@@ -235,13 +235,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch {
       /* keep the last successful catalog */
     }
-    try {
-      const res = await fetch("/api/providers");
-      const data = (await res.json()) as { providers?: Provider[] };
-      if (Array.isArray(data.providers)) setProviders(data.providers);
-    } catch {
-      /* keep the last successful provider list */
-    }
     setCatalogReady(true);
   }, []);
 
@@ -303,11 +296,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Load the live catalogue + provider roster once the shell hydrates, so
   // every page renders what the Admin panel actually manages.
   useEffect(() => {
-    queueMicrotask(() => void refreshCatalog());
-    window.addEventListener("focus", refreshCatalog);
-    return () => {
-      window.removeEventListener("focus", refreshCatalog);
+    const refreshProviders = async () => {
+      try {
+        const res = await fetch("/api/providers", { cache: "force-cache" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { providers?: Provider[] };
+        if (Array.isArray(data.providers)) setProviders(data.providers);
+      } catch {
+        /* keep the last successful provider list */
+      }
     };
+    queueMicrotask(() => {
+      void refreshCatalog();
+      void refreshProviders();
+    });
+    const refreshOnFocus = () => {
+      void refreshCatalog();
+      void refreshProviders();
+    };
+    window.addEventListener("focus", refreshOnFocus);
+    return () => window.removeEventListener("focus", refreshOnFocus);
   }, [refreshCatalog]);
 
   useEffect(() => {
