@@ -38,21 +38,25 @@ export async function GET(req: Request) {
   const hasPoint =
     latRaw !== null && lngRaw !== null && Number.isFinite(lat) && Number.isFinite(lng);
 
+  // The public coverage roster is independent of dispatch eligibility. Return it
+  // before reading bookings and wallets: those collections are only needed for live
+  // matching and would otherwise add two full database reads to every page load.
+  if (!serviceId && !hasPoint) {
+    const providerRows = await all<Provider & { kycStatus?: string; activeBookingId?: string }>("providers");
+    const coverageRoster = providerRows
+      .filter((provider) => isInsideJaipur(provider))
+      .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng));
+    return NextResponse.json(
+      { providers: coverageRoster, radiusKm: null, ring: null, serviceCity: "Jaipur" },
+      { headers: { "Cache-Control": "public, s-maxage=20, stale-while-revalidate=40" } },
+    );
+  }
+
   const [providerRows, bookingRows, walletRows] = await Promise.all([
     all<Provider & { kycStatus?: string; activeBookingId?: string }>("providers"),
     all<{ providerId: string; status: string }>("bookings"),
     all<{ providerId: string; balance?: number }>("wallets"),
   ]);
-  // The unfiltered roster powers the public "Areas We Serve" section.
-  // Include providers who are currently busy/offline or have served before;
-  // dispatch eligibility is applied only to service-specific matching below.
-  if (!serviceId && !hasPoint) {
-    const coverageRoster = providerRows
-      .filter((provider) => isInsideJaipur(provider))
-      .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng));
-    return NextResponse.json({ providers: coverageRoster, radiusKm: null, ring: null, serviceCity: "Jaipur" });
-  }
-
   const minimumWallet = await minWallet();
   const busyIds = new Set(bookingRows
     .filter((booking) => ["accepted", "enroute", "arrived", "in_progress"].includes(booking.status))

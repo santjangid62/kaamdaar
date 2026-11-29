@@ -69,6 +69,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+  final Set<int> _visitedTabs = {0};
 
   @override
   void initState() {
@@ -80,7 +81,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final active = _tab == index;
     return Expanded(child: InkWell(
       borderRadius: BorderRadius.circular(18),
-      onTap: () => setState(() => _tab = index),
+      onTap: () => setState(() {
+        _tab = index;
+        _visitedTabs.add(index);
+      }),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 9),
@@ -97,13 +101,22 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      _HomeTab(onOpenProfile: () => setState(() => _tab = 2)),
+      _HomeTab(onOpenProfile: () => setState(() {
+        _tab = 2;
+        _visitedTabs.add(2);
+      })),
       const BookingsScreen(),
       const ProfileScreen(),
     ];
     return Scaffold(
       body: Stack(children: [
-        IndexedStack(index: _tab, children: pages),
+        IndexedStack(
+          index: _tab,
+          children: [
+            for (var i = 0; i < pages.length; i++)
+              if (_visitedTabs.contains(i)) pages[i] else const SizedBox.shrink(),
+          ],
+        ),
         const KaamdaarBotLauncher(),
       ]),
       bottomNavigationBar: SafeArea(

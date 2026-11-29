@@ -149,22 +149,7 @@ export default function HomeView() {
     <div>
       {/* ── hero ───────────────────────────────────────────── */}
       <section className="relative isolate min-h-[650px] overflow-hidden bg-navy sm:min-h-[700px]">
-        {/* Muted, looping home-services footage; dark overlays keep all copy readable. */}
-        <video
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-35 sm:opacity-45"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          poster="https://images.pexels.com/videos/7641376/pexels-photo-7641376.jpeg?auto=compress&dpr=1&h=750&w=1260"
-          aria-hidden="true"
-        >
-          <source
-            src="https://videos.pexels.com/video-files/7641376/7641376-hd_1920_1080_30fps.mp4"
-            type="video/mp4"
-          />
-        </video>
+        {/* Lightweight CSS hero background: no autoplay video download or decode. */}
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,24,46,0.98)_0%,rgba(7,24,46,0.90)_42%,rgba(7,24,46,0.58)_72%,rgba(7,24,46,0.52)_100%)]" />
         <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(7,24,46,0.9)_0%,transparent_35%,rgba(7,24,46,0.22)_100%)]" />
         <div className="absolute -right-40 -top-40 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl" />

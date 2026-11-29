@@ -26,6 +26,7 @@ class ProviderShell extends StatefulWidget {
 
 class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserver {
   int _tab = 0;
+  final Set<int> _visitedTabs = {0};
   bool _watchingOffers = false;
 
   @override
@@ -82,7 +83,10 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
     return Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: () => setState(() => _tab = index),
+        onTap: () => setState(() {
+          _tab = index;
+          _visitedTabs.add(index);
+        }),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
@@ -103,15 +107,19 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
 
   @override
   Widget build(BuildContext context) {
+    const pages = <Widget>[
+      DashboardTab(),
+      JobsTab(),
+      MissedBookingsTab(),
+      WalletTab(),
+      ProfileTab(),
+    ];
     return Scaffold(
       body: IndexedStack(
         index: _tab,
-        children: const [
-          DashboardTab(),
-          JobsTab(),
-          MissedBookingsTab(),
-          WalletTab(),
-          ProfileTab(),
+        children: [
+          for (var i = 0; i < pages.length; i++)
+            if (_visitedTabs.contains(i)) pages[i] else const SizedBox.shrink(),
         ],
       ),
       bottomNavigationBar: SafeArea(
