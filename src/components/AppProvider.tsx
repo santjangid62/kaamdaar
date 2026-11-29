@@ -298,7 +298,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const refreshProviders = async () => {
       try {
-        const res = await fetch("/api/providers", { cache: "force-cache" });
+        const res = await fetch("/api/providers");
         if (!res.ok) return;
         const data = (await res.json()) as { providers?: Provider[] };
         if (Array.isArray(data.providers)) setProviders(data.providers);
