@@ -25,6 +25,7 @@ export const NAV: NavGroup[] = [
     items: [
       { slug: "all-bookings", label: "All Bookings", icon: "List" },
       { slug: "live-bookings", label: "Live Bookings", icon: "Monitor" },
+      { slug: "live-locations", label: "Live Locations", icon: "MapPin" },
       { slug: "cancelled-bookings", label: "Cancelled Bookings", icon: "CircleX" },
       { slug: "cancellation-requests", label: "Cancellation Requests", icon: "ClipboardCheck" },
     ],
@@ -51,62 +52,7 @@ export const NAV: NavGroup[] = [
       { slug: "provider-details", label: "Provider Details", icon: "IdCard" },
       { slug: "kyc-queue", label: "KYC Queue", icon: "ClipboardCheck" },
       { slug: "provider-payouts", label: "Provider Payouts", icon: "Banknote" },
-      { slug: "provider-payments", label: "Joining Payments", icon: "CreditCard" },
-      { slug: "reviews", label: "Reviews", icon: "Star" },
-    ],
-  },
-  {
-    section: "Services",
-    items: [
-      { slug: "catalog-import", label: "Import Excel Catalogue", icon: "FileSpreadsheet" },
-      { slug: "categories", label: "Categories", icon: "Grid3X3" },
-      { slug: "services", label: "Services", icon: "Wrench" },
-      { slug: "subcategories", label: "Subcategories", icon: "ListTree" },
-      { slug: "sub-services", label: "Service Details", icon: "List" },
-      { slug: "pricing-commission", label: "Pricing & Commission", icon: "Tag" },
-    ],
-  },
-  {
-    section: "Finance",
-    items: [
-      { slug: "invoices", label: "Invoices", icon: "FileText" },
-      { slug: "payments", label: "Payments", icon: "CreditCard" },
-      { slug: "payment-confirmations", label: "Booking Payment Checks", icon: "ShieldCheck" },
-      { slug: "wallet-transactions", label: "Wallet Transactions", icon: "Wallet" },
-      { slug: "commission-revenue", label: "Commission & Revenue", icon: "ChartPie" },
-    ],
-  },
-  {
-    section: "CMS & Content",
-    items: [
-      { slug: "banners", label: "Banners", icon: "ImageIcon" },
-      { slug: "faqs", label: "FAQs", icon: "CircleHelp" },
-    ],
-  },
-  {
-    items: [
-      { slug: "notifications", label: "Notifications", icon: "Bell" },
-      { slug: "pages", label: "Pages", icon: "FileText" },
-    ],
-  },
-  {
-    section: "Reports & Analytics",
-    items: [
-      { slug: "reports", label: "Reports", icon: "ChartBar" },
-      { slug: "insights", label: "Insights", icon: "Lightbulb" },
-    ],
-  },
-  {
-    section: "Settings",
-    items: [
-      { slug: "admin-users", label: "Admin Users", icon: "Users" },
-      { slug: "roles-permissions", label: "Roles & Permissions", icon: "Shield" },
-      { slug: "system-settings", label: "System Settings", icon: "Settings" },
+      { slug: "provider-payments", label: "Provider Payments", icon: "Wallet" },
     ],
   },
 ];
-
-export function navLabelFor(slug: string): string {
-  for (const g of NAV) for (const it of g.items) if (it.slug === slug) return it.label;
-  return "Dashboard";
-}
