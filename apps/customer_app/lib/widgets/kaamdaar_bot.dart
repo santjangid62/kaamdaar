@@ -18,7 +18,7 @@ class _KaamdaarBotLauncherState extends State<KaamdaarBotLauncher> {
   Widget build(BuildContext context) {
     return Positioned(
       right: _position == null ? 16 : null,
-      bottom: _position == null ? 18 : null,
+      bottom: _position == null ? 92 : null,
       left: _position?.dx,
       top: _position?.dy,
       child: GestureDetector(
@@ -39,7 +39,7 @@ class _KaamdaarBotLauncherState extends State<KaamdaarBotLauncher> {
             customBorder: const CircleBorder(),
             onTap: () => _showBot(context),
             child: const SizedBox(
-              width: 58, height: 58,
+              width: 54, height: 54,
               child: Icon(Icons.smart_toy_rounded, color: KColors.navy, size: 31),
             ),
           ),
