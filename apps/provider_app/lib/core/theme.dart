@@ -149,8 +149,12 @@ class CardBox extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: borderColor ?? const Color(0xFFE9EDF3)),
-        boxShadow: [BoxShadow(color: PColors.ink.withValues(alpha: .055), blurRadius: 20, offset: const Offset(0, 7))],
         boxShadow: [
+          BoxShadow(
+            color: PColors.ink.withValues(alpha: .055),
+            blurRadius: 20,
+            offset: const Offset(0, 7),
+          ),
           BoxShadow(
             color: Colors.black.withValues(alpha: .04),
             blurRadius: 12,
