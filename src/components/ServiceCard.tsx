@@ -14,7 +14,7 @@ export default function ServiceCard({ service }: { service: Service }) {
     SERVICE_ICONS[service.id] ??
     FALLBACK_ICON;
   const { s } = useLang();
-  const { providers, location } = useApp();
+  const { providers } = useApp();
   const [availableCount, setAvailableCount] = useState(() => providers.filter((provider) =>
     provider.verified === true && provider.availabilityStatus === "available" &&
     !provider.activeBookingId && (provider.services ?? []).includes(service.id)
