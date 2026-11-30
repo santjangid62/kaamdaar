@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { all, ready } from "../../../../server/db";
 import { isAuthed } from "../../../../lib/admin/auth";
 import type { Booking, Provider } from "../../../../lib/types";
+import { isInsideJaipur } from "../../../../lib/areas";
 
 export async function GET() {
   await ready();
@@ -14,7 +15,7 @@ export async function GET() {
   const providers = providerRows
     .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng) &&
       Math.abs(provider.lat) <= 90 && Math.abs(provider.lng) <= 180 &&
-      /jaipur/i.test(provider.city ?? ""))
+      isInsideJaipur({ lat: provider.lat, lng: provider.lng }))
     .map((provider) => {
       const lastSeenAt = provider.locationUpdatedAt ?? provider.currentLocation?.capturedAt ?? provider.availabilityUpdatedAt ?? null;
       const fresh = typeof lastSeenAt === "number" && now - lastSeenAt <= 90_000;
