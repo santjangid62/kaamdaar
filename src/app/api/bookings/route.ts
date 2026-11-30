@@ -172,6 +172,12 @@ export async function POST(req: Request) {
     body.serviceId,
     origin,
   );
+  if (candidates.length === 0) {
+    return NextResponse.json(
+      { error: "No Provider for this Service is Available Right Now, Try After Some Time" },
+      { status: 409 },
+    );
+  }
   const rate = await commissionRate();
   const now = Date.now();
   const dispatchDeadlineAt = now + 5 * 60_000;
