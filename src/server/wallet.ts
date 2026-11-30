@@ -5,8 +5,8 @@
 import { get, insert, upsert, uid } from "./db";
 
 export const MIN_WALLET_BALANCE = 200;
-// Legacy providers without a wallet row start at zero; newly added providers receive a one-time onboarding credit via ensureProviderWallet.
-export const DEFAULT_WALLET_BALANCE = 0;
+// Every provider receives a one-time ₹500 opening credit when their wallet is first initialized.
+export const DEFAULT_WALLET_BALANCE = 500;
 
 export interface WalletRow {
   providerId: string;
@@ -60,15 +60,9 @@ export async function ensureProviderWallet(providerId: string): Promise<WalletRo
 }
 
 export async function getWallet(providerId: string): Promise<WalletRow> {
-  const row = await get<WalletRow>("wallets", providerId);
-  if (row) return row;
-  // The row must exist before a debit/recharge can patch it — a default that
-  // is only returned (never stored) made every later patch a silent no-op.
-  return upsert("wallets", providerId, {
-    providerId,
-    balance: DEFAULT_WALLET_BALANCE,
-    updatedAt: Date.now(),
-  });
+  // Existing providers are initialized lazily as well; an existing balance is
+  // never overwritten and the opening credit is guarded by the wallet's unique id.
+  return ensureProviderWallet(providerId);
 }
 
 export async function addTxn(txn: Omit<WalletTxn, "id" | "createdAt">): Promise<WalletTxn> {
