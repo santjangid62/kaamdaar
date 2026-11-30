@@ -470,7 +470,7 @@ class _HomeTabState extends State<_HomeTab> {
       child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
           children: [
             /* Kaamdaar brand + saved location + profile */
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -514,45 +514,25 @@ class _HomeTabState extends State<_HomeTab> {
             Row(
               children: [
                 Expanded(
-                  child: Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      TextField(
-                        controller: _search,
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
-                          hintText: '',
-                          prefixIcon: const Icon(Icons.search_rounded, color: KColors.navy),
-                          suffixIcon: _search.text.isEmpty ? null : IconButton(
-                            icon: const Icon(Icons.close, color: Colors.black45),
-                            onPressed: () { _search.clear(); setState(() {}); },
-                          ),
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 15),
-                          filled: true, fillColor: const Color(0xFFF7F8FA),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16),
-                            borderSide: const BorderSide(color: Color(0xFFE7EAF0))),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16),
-                            borderSide: const BorderSide(color: Color(0xFFE7EAF0))),
-                        ),
+                  child: TextField(
+                    controller: _search,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: _searchHints[_searchHintIndex],
+                      hintStyle: const TextStyle(color: Colors.black45, fontSize: 13.5),
+                      prefixIcon: const Icon(Icons.search_rounded, color: KColors.navy),
+                      suffixIcon: _search.text.isEmpty ? null : IconButton(
+                        icon: const Icon(Icons.close, color: Colors.black45),
+                        onPressed: () { _search.clear(); setState(() {}); },
                       ),
-                      if (_search.text.isEmpty)
-                        Positioned(left: 52, right: 8, child: IgnorePointer(
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 420),
-                            transitionBuilder: (child, animation) => FadeTransition(
-                              opacity: animation,
-                              child: SlideTransition(
-                                position: Tween<Offset>(begin: const Offset(0, .35), end: Offset.zero).animate(animation),
-                                child: child,
-                              ),
-                            ),
-                            child: Text(_searchHints[_searchHintIndex], key: ValueKey(_searchHintIndex),
-                              maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.black45, fontSize: 13.5)),
-                          ),
-                        )),
-                    ],
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 15, horizontal: 12),
+                      filled: true, fillColor: const Color(0xFFF7F8FA),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(color: Color(0xFFE7EAF0))),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(color: Color(0xFFE7EAF0))),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
