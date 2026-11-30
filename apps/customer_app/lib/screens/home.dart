@@ -88,11 +88,11 @@ class _HomeScreenState extends State<HomeScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(color: active ? KColors.navy : Colors.transparent, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: active ? KColors.flame : Colors.transparent, borderRadius: BorderRadius.circular(18)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: active ? Colors.white : Colors.black45, size: 21),
+          Icon(icon, color: active ? KColors.navy : Colors.black45, size: 21),
           const SizedBox(height: 3),
-          Text(label, style: TextStyle(color: active ? Colors.white : Colors.black45, fontSize: 10.5, fontWeight: FontWeight.w800)),
+          Text(label, style: TextStyle(color: active ? KColors.navy : Colors.black45, fontSize: 10.5, fontWeight: FontWeight.w900)),
         ]),
       ),
     ));
@@ -122,13 +122,14 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 4, 18, 10),
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE8EDF4)),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: const Color(0xFFE9EDF3)),
+              
               boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.12), blurRadius: 22, offset: const Offset(0, 8))],
             ),
             child: Row(children: [
