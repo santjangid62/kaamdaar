@@ -224,8 +224,8 @@ export interface Wallet {
 }
 
 /** Every Pro must keep at least this much in the wallet (company rule). */
-export const MIN_WALLET_BALANCE = 500;
-export const DEFAULT_WALLET_BALANCE = 1000;
+export const MIN_WALLET_BALANCE = 200;
+export const DEFAULT_WALLET_BALANCE = 500;
 
 export async function getWallet(providerId: string): Promise<Wallet> {
   try {
@@ -246,7 +246,8 @@ export async function getWallet(providerId: string): Promise<Wallet> {
       })),
     };
   } catch {
-    return { providerId, balance: DEFAULT_WALLET_BALANCE, txns: [] };
+    // Fail closed: a network/auth error must never make an unfetched wallet look funded.
+    return { providerId, balance: 0, txns: [] };
   }
 }
 
@@ -258,16 +259,3 @@ export async function debitCommission(
 ): Promise<Wallet> {
   await api<{ wallet: { balance: number } }>(`/api/wallets/${encodeURIComponent(providerId)}`, {
     method: "POST",
-    body: JSON.stringify({ kind: "commission", amount: commission, note }),
-  });
-  return getWallet(providerId);
-}
-
-/** Top-up used when the balance drops below the ₹500 minimum. */
-export async function rechargeWallet(providerId: string, amount: number): Promise<Wallet> {
-  await api<{ wallet: { balance: number } }>(`/api/wallets/${encodeURIComponent(providerId)}`, {
-    method: "POST",
-    body: JSON.stringify({ kind: "recharge", amount }),
-  });
-  return getWallet(providerId);
-}
