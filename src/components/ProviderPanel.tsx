@@ -24,7 +24,6 @@ import { fill, useLang } from "../lib/i18n";
 import {
   getWallet,
   MIN_WALLET_BALANCE,
-  rechargeWallet,
   updateBooking,
   type Wallet,
 } from "../lib/store";
@@ -185,16 +184,6 @@ export default function ProviderPanel({
     } finally { setBusy(false); }
   }
 
-  async function doRecharge() {
-    if (!proId) return;
-    setBusy(true);
-    try {
-      setWalletState(await rechargeWallet(proId, 500));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   /* ---------------- request tab body ---------------- */
   let requestBody: React.ReactNode = (
     <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">
@@ -215,9 +204,7 @@ export default function ProviderPanel({
             <p className="flex items-center gap-1.5 text-xs font-semibold text-red-600">
               <Lock className="h-3.5 w-3.5" /> {d.walletBlocked}
             </p>
-            <button type="button" onClick={() => void doRecharge()} disabled={busy} className="btn-accent mt-2 w-full justify-center">
-              {d.recharge}
-            </button>
+            <p className="mt-2 text-xs text-red-700">Please contact Kaamdaar Admin to recharge your wallet. Wallet credits are verified by Admin.</p>
           </div>
         ) : (
           <button
@@ -437,14 +424,7 @@ export default function ProviderPanel({
                     </p>
                     <p className="mt-1 text-xs text-blue-200">{d.minBalance}</p>
                     {low && (
-                      <button
-                        type="button"
-                        onClick={() => void doRecharge()}
-                        disabled={busy}
-                        className="btn-accent mt-3 w-full justify-center"
-                      >
-                        {d.recharge}
-                      </button>
+                      <p className="mt-2 text-xs text-red-700">Please contact Kaamdaar Admin to recharge your wallet. Wallet credits are verified by Admin.</p>
                     )}
                   </div>
                   {low && (
