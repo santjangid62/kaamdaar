@@ -3,7 +3,7 @@ import Image from "next/image";
 import type { Service } from "../lib/types";
 import { Clock, IndianRupee, Users } from "lucide-react";
 import { useApp } from "./AppProvider";
-import { haversineKm } from "../lib/geo";
+import { useEffect, useState } from "react";
 import { useCatLabel, useLang, useServiceLabels } from "../lib/i18n";
 import { FALLBACK_ICON, ICONS, SERVICE_ICONS, serviceTone } from "../lib/service-icons";
 
@@ -15,7 +15,28 @@ export default function ServiceCard({ service }: { service: Service }) {
     FALLBACK_ICON;
   const { s } = useLang();
   const { providers, location } = useApp();
-  const availableCount = providers.filter((provider) => provider.verified === true && provider.availabilityStatus === "available" && !provider.activeBookingId && (provider.services ?? []).includes(service.id) && (!location || (Number.isFinite(provider.lat) && Number.isFinite(provider.lng) && haversineKm(location, provider) <= 5))).length;
+  const [availableCount, setAvailableCount] = useState(() => providers.filter((provider) =>
+    provider.verified === true && provider.availabilityStatus === "available" &&
+    !provider.activeBookingId && (provider.services ?? []).includes(service.id)
+  ).length);
+
+  useEffect(() => {
+    let alive = true;
+    const refresh = async () => {
+      try {
+        const response = await fetch(`/api/providers?serviceIds=${encodeURIComponent(service.id)}`, { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json() as { serviceCounts?: Record<string, number> };
+        const count = data.serviceCounts?.[service.id];
+        if (alive && typeof count === "number") setAvailableCount(count);
+      } catch {
+        // Keep the last known live count when the network is unavailable.
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 30000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [service.id]);
   const labels = useServiceLabels();
   const cat = useCatLabel();
   const { name, tagline, duration } = labels(service);
@@ -76,7 +97,7 @@ export default function ServiceCard({ service }: { service: Service }) {
       <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
         <Users className="h-3.5 w-3.5" />
         {availableCount} Kaamdaar available
-        <span className="font-normal text-slate-400">{location ? "within 5 km" : "in Jaipur"}</span>
+        <span className="font-normal text-slate-400">in Jaipur</span>
       </div>
     </Link>
   );
