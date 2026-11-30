@@ -85,6 +85,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
   @override
   void dispose() {
     _countTimer?.cancel();
+    _categoryScrollController.dispose();
     super.dispose();
   }
 
