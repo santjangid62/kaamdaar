@@ -82,7 +82,10 @@ export async function debitCommission(
 ): Promise<WalletRow> {
   if (!Number.isFinite(amount) || amount <= 0) return getWallet(providerId);
   const wallet = await getWallet(providerId);
-  const balance = Math.max(0, wallet.balance - amount);
+  const balance = wallet.balance - amount;
+  if (balance < MIN_WALLET_BALANCE) {
+    throw new Error(`Insufficient usable wallet balance. Keep at least ₹${MIN_WALLET_BALANCE} in the wallet.`);
+  }
   const bookingId = typeof extra.bookingId === "string" ? extra.bookingId : "";
   // A booking has exactly one commission ledger entry. Mongo's unique _id
   // makes concurrent Admin verification retries compete for this single claim.
@@ -119,10 +122,11 @@ export async function debitCommission(
   return { ...wallet, balance };
 }
 
-export async function rechargeWallet(providerId: string, amount: number, paymentId?: string): Promise<WalletRow> {
+export async function rechargeWallet(providerId: string, amount: number, paymentId?: string, source: "provider" | "admin" = "provider"): Promise<WalletRow> {
+  if (!Number.isFinite(amount) || amount < 1 || amount > 100000) throw new Error("Recharge amount must be between ₹1 and ₹100,000");
   const wallet = await getWallet(providerId);
   const balance = wallet.balance + amount;
   await upsert("wallets", providerId, { providerId, balance, updatedAt: Date.now() });
-  await addTxn({ providerId, balanceAfter: balance, kind: "recharge", amount, paymentId, note: paymentId ? "Demo joining fee credit" : "Wallet recharge" });
+  await addTxn({ providerId, balanceAfter: balance, kind: "recharge", amount, paymentId, note: source === "admin" ? "Admin wallet credit" : "Provider self-service wallet recharge" });
   return { ...wallet, balance };
 }
