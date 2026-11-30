@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { MapPin, RefreshCw, Navigation, Users, Phone, AlertTriangle, Clock3 } from "lucide-react";
-import type { LiveProvider } from "../../../components/admin/live-provider-map";
+import type { LiveProvider, LiveBookingLocation } from "../../../components/admin/live-provider-map";
 
 const LiveProviderMap = dynamic(() => import("../../../components/admin/live-provider-map"), { ssr: false });
 
@@ -66,6 +66,13 @@ export default function AdminLiveLocationsPage() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
+  const bookingLocations = useMemo<LiveBookingLocation[]>(() => bookings.map((booking) => ({
+    id: booking.id,
+    serviceName: booking.serviceName,
+    customer: booking.customerLivePoint,
+    provider: booking.providerLivePoint,
+  })), [bookings]);
+
   const counts = useMemo(() => ({
     available: providers.filter((p) => p.status === "available").length,
     busy: providers.filter((p) => p.status === "busy").length,
@@ -98,9 +105,9 @@ export default function AdminLiveLocationsPage() {
         <section className="mb-8 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold text-slate-900"><MapPin className="mr-2 inline h-4 w-4 text-blue-700" /> City-wide Jaipur provider locations</h2>
-            <span className="text-xs text-slate-500">Hover a marker for provider name and phone</span>
+            <span className="text-xs text-slate-500">Provider pins show status; C = customer, P = provider; dashed line = direct GPS separation</span>
           </div>
-          <LiveProviderMap providers={providers} selectedId={selectedProvider} onSelect={setSelectedProvider} />
+          <LiveProviderMap providers={providers} bookings={bookingLocations} selectedId={selectedProvider} onSelect={setSelectedProvider} />
           <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate-600">
             {(["available", "busy", "offline", "stale"] as const).map((status) => (
               <span key={status} className="inline-flex items-center gap-1.5"><i className={`h-2.5 w-2.5 rounded-full ${status === "available" ? "bg-emerald-600" : status === "busy" ? "bg-amber-500" : status === "offline" ? "bg-slate-500" : "bg-red-600"}`} />{STATUS[status].label}</span>
