@@ -73,13 +73,23 @@ export async function GET(req: Request) {
       (walletRows.find((wallet) => wallet.providerId === provider.id)?.balance ?? 0) >= minimumWallet
     );
 
-  // Batch availability snapshot for the customer app's service catalogue.
-  if (serviceIds.length > 0 && hasPoint) {
+  // Catalogue counters represent the live platform-wide roster, not the
+  // customer's 5 km dispatch radius. This keeps every service discoverable
+  // even when no matching Pro is nearby; POST /api/bookings still dispatches
+  // only to eligible matching Pros inside the configured 5 km radius.
+  if (serviceIds.length > 0) {
+    const platformAvailable = providerRows
+      .filter((provider) => isInsideJaipur(provider))
+      .filter((provider) => provider.verified === true && provider.availabilityStatus === "available")
+      .filter((provider) => !provider.activeBookingId && !busyIds.has(provider.id))
+      .filter((provider) =>
+        (walletRows.find((wallet) => wallet.providerId === provider.id)?.balance ?? 0) >= minimumWallet
+      );
     const serviceCounts = Object.fromEntries(serviceIds.map((id) => [
       id,
-      matchProvidersInRings(providers, id, { lat, lng }).length,
+      platformAvailable.filter((provider) => (provider.services ?? []).includes(id)).length,
     ]));
-    return NextResponse.json({ serviceCounts, radiusKm: WIDE_RING_KM, serviceCity: "Jaipur" });
+    return NextResponse.json({ serviceCounts, radiusKm: null, countScope: "platform", serviceCity: "Jaipur" });
   }
 
   if (hasPoint && !isInsideJaipur({ lat, lng })) {
