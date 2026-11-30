@@ -334,9 +334,26 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
                   onTap: () => widget.onServiceTap(service),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Container(width: 54, height: 54,
-                        decoration: BoxDecoration(color: KColors.flame.withOpacity(.09), borderRadius: BorderRadius.circular(13)),
-                        child: Icon(_catalogIconFor(service.icon.isEmpty ? service.category : service.icon), color: KColors.flame, size: 27)),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(13),
+                        child: Container(
+                          width: 54, height: 54,
+                          color: KColors.flame.withOpacity(.09),
+                          child: service.image.trim().isNotEmpty
+                              ? Image.network(
+                                  service.image,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Icon(
+                                    _catalogIconFor(service.icon.isEmpty ? service.category : service.icon),
+                                    color: KColors.flame, size: 27,
+                                  ),
+                                )
+                              : Icon(
+                                  _catalogIconFor(service.icon.isEmpty ? service.category : service.icon),
+                                  color: KColors.flame, size: 27,
+                                ),
+                        ),
+                      ),
                       const SizedBox(width: 9),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(service.name, maxLines: 2, overflow: TextOverflow.ellipsis,
