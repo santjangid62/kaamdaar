@@ -129,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(28),
               border: Border.all(color: const Color(0xFFE9EDF3)),
-              boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.10), blurRadius: 24, offset: const Offset(0, 8))],
+              
               boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.12), blurRadius: 22, offset: const Offset(0, 8))],
             ),
             child: Row(children: [
