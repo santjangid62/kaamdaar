@@ -209,8 +209,8 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
               physics: const NeverScrollableScrollPhysics(),
               itemCount: bundles.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3, mainAxisSpacing: 9, crossAxisSpacing: 9,
-                childAspectRatio: .91,
+                crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10,
+                childAspectRatio: .78,
               ),
               itemBuilder: (context, index) {
                 final bundle = bundles[index];
@@ -226,18 +226,18 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                     ),
                   )),
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(7, 10, 7, 8),
+                    padding: const EdgeInsets.fromLTRB(6, 9, 6, 8),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF8F9FB), borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: const Color(0xFFE9EDF2)),
                     ),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Expanded(child: Icon(_catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
-                        size: 35, color: KColors.flame)),
-                      const SizedBox(height: 4),
+                      Icon(_catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
+                        size: 29, color: KColors.flame),
+                      const SizedBox(height: 7),
                       Text(bundle.name, maxLines: 2, textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: KColors.navy)),
+                        style: const TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.w800, color: KColors.navy)),
                       const SizedBox(height: 4),
                                       Wrap(
                         alignment: WrapAlignment.center,
