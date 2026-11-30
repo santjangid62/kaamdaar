@@ -406,23 +406,61 @@ class _HomeTabState extends State<_HomeTab> {
   }
 
   void _open(ServiceItem s) {
-    if (_providerCounts.containsKey(s.id) && (_providerCounts[s.id] ?? 0) == 0) {
-      showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          icon: const Icon(Icons.info_outline_rounded, color: KColors.flame, size: 34),
-          title: const Text('Sorry!'),
-          content: const Text('Sorry No Provider is Available right now.\nTry after some time.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('OK')),
-          ],
-        ),
-      );
-      return;
-    }
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => ServiceDetailScreen(service: s)))
-        .then((_) => _load());
+    showModalBottomSheet<void>(
+      context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
+      builder: (sheetContext) => SafeArea(top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          decoration: const BoxDecoration(color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Center(child: Container(width: 42, height: 4,
+              decoration: BoxDecoration(color: const Color(0xFFD9DEE7), borderRadius: BorderRadius.circular(8)))),
+            const SizedBox(height: 18),
+            Row(children: [
+              Container(width: 64, height: 64, clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(color: KColors.flame.withOpacity(.10), borderRadius: BorderRadius.circular(16)),
+                child: s.image.trim().isNotEmpty
+                  ? Image.network(s.image, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Icon(iconFor(s.icon.isEmpty ? s.category : s.icon), color: KColors.flame, size: 30))
+                  : Icon(iconFor(s.icon.isEmpty ? s.category : s.icon), color: KColors.flame, size: 30)),
+              const SizedBox(width: 13),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.name, style: const TextStyle(color: KColors.navy, fontSize: 18, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 5),
+                Text(s.price == 0 ? 'Price on request' : 'Starting ${rupees(s.price)}',
+                  style: const TextStyle(color: KColors.flame, fontWeight: FontWeight.w900, fontSize: 14)),
+              ])),
+            ]),
+            const SizedBox(height: 14),
+            Text(s.tagline.trim().isEmpty ? 'Professional home service at your doorstep.' : s.tagline,
+              style: const TextStyle(color: Colors.black54, fontSize: 13, height: 1.45)),
+            const SizedBox(height: 12),
+            ProviderCountLabel(count: _providerCounts[s.id]),
+            const SizedBox(height: 18),
+            SizedBox(width: double.infinity, height: 52,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  if (_providerCounts.containsKey(s.id) && (_providerCounts[s.id] ?? 0) == 0) {
+                    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+                      icon: const Icon(Icons.info_outline_rounded, color: KColors.flame, size: 34),
+                      title: const Text('No provider available'),
+                      content: const Text('No provider is available right now. Please try again later.'),
+                      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('OK'))],
+                    ));
+                    return;
+                  }
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => ServiceDetailScreen(service: s))).then((_) => _load());
+                },
+                icon: const Icon(Icons.arrow_forward_rounded),
+                label: const Text('Book Now', style: TextStyle(fontWeight: FontWeight.w900)),
+                style: ElevatedButton.styleFrom(backgroundColor: KColors.flame, foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)), elevation: 0))),
+          ]),
+        )),
+    );
   }
 
   @override
