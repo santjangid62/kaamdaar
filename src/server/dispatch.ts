@@ -4,6 +4,7 @@ import { appendEvents, newEvent } from "./events";
 import { cancelProviderJobOffer, sendProviderJobOffer } from "./fcm";
 import { haversineKm } from "../lib/geo";
 import { minWallet } from "./settings";
+import { ensureProviderWallet } from "./wallet";
 
 const MAX_RADIUS_KM = 5;
 const RING_WINDOW_MS = 60_000;
@@ -41,6 +42,9 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
       activeBookingId?: string;
       locationUpdatedAt?: number;
     }>("providers");
+    // Migrate legacy providers exactly once before evaluating wallet eligibility.
+    // Existing wallet balances are preserved; missing wallets receive ₹500 + ledger entry.
+    await Promise.all((booking.dispatchQueueIds ?? []).map((providerId) => ensureProviderWallet(providerId)));
     const wallets = await all<{ providerId: string; balance: number }>("wallets");
     const activeBookings = await all<Booking>("bookings");
     const minimum = await minWallet();
