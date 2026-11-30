@@ -132,7 +132,7 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
           !provider.activeBookingId &&
           !busyIds.has(provider.id) &&
           live &&
-          wallet >= minimum &&
+          wallet > minimum &&
           (provider.services ?? []).includes(booking.serviceId);
       });
 
