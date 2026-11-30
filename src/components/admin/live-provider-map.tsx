@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Map as LeafletMap, Marker } from "leaflet";
+import type { Map as LeafletMap, Marker, Polyline } from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 export type LiveProvider = {
@@ -20,14 +20,18 @@ const LABELS: Record<LiveProvider["status"], string> = {
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 
-export default function LiveProviderMap({ providers, selectedId, onSelect }: {
-  providers: LiveProvider[]; selectedId?: string; onSelect: (id: string) => void;
+export type LiveBookingLocation = { id: string; serviceName: string; customer: { lat: number; lng: number } | null; provider: { lat: number; lng: number } | null };
+
+export default function LiveProviderMap({ providers, bookings, selectedId, onSelect }: {
+  providers: LiveProvider[]; bookings: LiveBookingLocation[]; selectedId?: string; onSelect: (id: string) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
   const markers = useRef(new Map<string, Marker>());
-  const latest = useRef({ providers, selectedId, onSelect });
-  useEffect(() => { latest.current = { providers, selectedId, onSelect }; }, [providers, selectedId, onSelect]);
+  const bookingMarkers = useRef(new Map<string, Marker[]>());
+  const bookingLines = useRef(new Map<string, Polyline>());
+  const latest = useRef({ providers, bookings, selectedId, onSelect });
+  useEffect(() => { latest.current = { providers, bookings, selectedId, onSelect }; }, [providers, bookings, selectedId, onSelect]);
 
   useEffect(() => {
     let disposed = false;
@@ -42,7 +46,7 @@ export default function LiveProviderMap({ providers, selectedId, onSelect }: {
       }).addTo(instance);
 
       const render = () => {
-        const { providers: rows, selectedId: selected, onSelect: select } = latest.current;
+        const { providers: rows, bookings: jobs, selectedId: selected, onSelect: select } = latest.current;
         const seen = new Set<string>();
         for (const p of rows) {
           seen.add(p.id);
@@ -73,6 +77,39 @@ export default function LiveProviderMap({ providers, selectedId, onSelect }: {
         for (const [id, marker] of markers.current) {
           if (!seen.has(id)) { marker.remove(); markers.current.delete(id); }
         }
+
+        // Customer/provider GPS pins and a dashed straight-line separation, not a road route.
+        const seenJobs = new Set<string>();
+        for (const job of jobs) {
+          if (!job.customer && !job.provider) continue;
+          seenJobs.add(job.id);
+          (bookingMarkers.current.get(job.id) ?? []).forEach((item) => item.remove());
+          const jobMarkers: Marker[] = [];
+          const points: [number, number][] = [];
+          if (job.customer) {
+            const point: [number, number] = [job.customer.lat, job.customer.lng];
+            points.push(point);
+            jobMarkers.push(L.marker(point, { icon: L.divIcon({ className: "kaamdaar-job-pin", html: '<span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#2563eb;color:white;border:2px solid white;font-weight:800">C</span>', iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindTooltip("Customer · " + job.serviceName).addTo(instance));
+          }
+          if (job.provider) {
+            const point: [number, number] = [job.provider.lat, job.provider.lng];
+            points.push(point);
+            jobMarkers.push(L.marker(point, { icon: L.divIcon({ className: "kaamdaar-job-pin", html: '<span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#f26a21;color:white;border:2px solid white;font-weight:800">P</span>', iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindTooltip("Provider · " + job.serviceName).addTo(instance));
+          }
+          bookingMarkers.current.set(job.id, jobMarkers);
+          const previous = bookingLines.current.get(job.id);
+          if (previous) previous.remove();
+          if (points.length === 2) bookingLines.current.set(job.id, L.polyline(points, { color: "#7c3aed", weight: 3, opacity: 0.75, dashArray: "7 7" }).addTo(instance));
+        }
+        for (const [id, items] of bookingMarkers.current) {
+          if (!seenJobs.has(id)) {
+            items.forEach((item) => item.remove());
+            bookingMarkers.current.delete(id);
+            const line = bookingLines.current.get(id);
+            if (line) line.remove();
+            bookingLines.current.delete(id);
+          }
+        }
       };
       render();
       (instance as LeafletMap & { __kaamdaarRender?: () => void }).__kaamdaarRender = render;
@@ -80,6 +117,8 @@ export default function LiveProviderMap({ providers, selectedId, onSelect }: {
     return () => {
       disposed = true;
       markers.current.clear();
+      bookingMarkers.current.clear();
+      bookingLines.current.clear();
       map.current?.remove();
       map.current = null;
     };
@@ -88,7 +127,7 @@ export default function LiveProviderMap({ providers, selectedId, onSelect }: {
   useEffect(() => {
     const instance = map.current as (LeafletMap & { __kaamdaarRender?: () => void }) | null;
     instance?.__kaamdaarRender?.();
-  }, [providers, selectedId]);
+  }, [providers, bookings, selectedId]);
 
   return <div ref={el} className="h-[440px] w-full rounded-2xl" aria-label="Live Jaipur provider map" />;
 }
