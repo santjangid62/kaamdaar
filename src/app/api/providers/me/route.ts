@@ -42,6 +42,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Valid Indian mobile is required" }, { status: 422 });
   }
   const provider = await findByPhone(phone);
+  if (provider) await ensureProviderWallet(provider.id);
   return NextResponse.json({ provider });
 }
 
@@ -103,6 +104,7 @@ export async function POST(req: Request) {
 
   if (existing) {
     const updated = await patch<Provider>("providers", existing.id, data);
+    await ensureProviderWallet(existing.id);
     return NextResponse.json({ provider: updated });
   }
 
