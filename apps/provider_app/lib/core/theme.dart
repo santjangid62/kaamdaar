@@ -23,7 +23,7 @@ ThemeData providerTheme() {
       secondary: PColors.ink,
       surface: Colors.white,
     ),
-    scaffoldBackgroundColor: PColors.surface,
+    scaffoldBackgroundColor: const Color(0xFFF7F8FA),
   );
   return base.copyWith(
     appBarTheme: const AppBarTheme(
@@ -39,7 +39,7 @@ ThemeData providerTheme() {
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
       ),
       enabledBorder: OutlineInputBorder(
@@ -81,8 +81,8 @@ class PrimaryBtn extends StatelessWidget {
           foregroundColor: Colors.white,
           disabledBackgroundColor: color.withValues(alpha: .45),
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900),
         ),
         child: busy
             ? const SizedBox(
@@ -147,8 +147,9 @@ class CardBox extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor ?? const Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: borderColor ?? const Color(0xFFE9EDF3)),
+        boxShadow: [BoxShadow(color: PColors.ink.withValues(alpha: .055), blurRadius: 20, offset: const Offset(0, 7))],
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: .04),
