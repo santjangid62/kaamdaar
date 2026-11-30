@@ -46,6 +46,8 @@ class BlinkitStyleServiceCatalog extends StatefulWidget {
 
 class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog> {
   String? _selectedCategory;
+  final ScrollController _categoryScrollController = ScrollController();
+  final Map<String, GlobalKey> _categoryKeys = {};
   late Map<String, int> _counts = Map<String, int>.from(widget.providerCounts);
   Timer? _countTimer;
   bool _refreshingCounts = false;
@@ -86,6 +88,32 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
     super.dispose();
   }
 
+  void _selectCategory(String category) {
+    setState(() => _selectedCategory = category);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final key = _categoryKeys[category];
+      final targetContext = key?.currentContext;
+      if (targetContext != null) {
+        Scrollable.ensureVisible(
+          targetContext,
+          duration: const Duration(milliseconds: 360),
+          curve: Curves.easeInOutCubic,
+          alignment: 0.5,
+        );
+      }
+    });
+  }
+
+  void _swipeCategory(DragEndDetails details) {
+    final categories = widget.categories;
+    if (categories.isEmpty || details.primaryVelocity == null || details.primaryVelocity == 0) return;
+    final current = categories.contains(_selectedCategory) ? categories.indexOf(_selectedCategory!) : 0;
+    final next = details.primaryVelocity! < 0
+        ? (current + 1 < categories.length ? current + 1 : current)
+        : (current > 0 ? current - 1 : current);
+    if (next != current) _selectCategory(categories[next]);
+  }
+
   List<ServiceItem> _children(String parentId) =>
       widget.services.where((s) => s.parent == parentId).toList()
         ..sort((a, b) => a.name.compareTo(b.name));
@@ -102,30 +130,26 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
     final selectedCategory = categories.contains(_selectedCategory) ? _selectedCategory : null;
     final roots = widget.services.where((s) => s.parent.isEmpty).toList();
     final visibleCategories = selectedCategory == null ? categories : [selectedCategory];
-    return GestureDetector(
-      onHorizontalDragEnd: (details) {
-        if (categories.isEmpty || details.primaryVelocity == null || details.primaryVelocity == 0) return;
-        final current = selectedCategory == null ? 0 : categories.indexOf(selectedCategory);
-        final next = details.primaryVelocity! < 0
-            ? (current + 1 < categories.length ? current + 1 : categories.length - 1)
-            : (current - 1 >= 0 ? current - 1 : 0);
-        setState(() => _selectedCategory = categories[next]);
-      },
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(
         height: 46,
         child: ListView.separated(
+          controller: _categoryScrollController,
+          physics: const BouncingScrollPhysics(),
           scrollDirection: Axis.horizontal,
           itemCount: categories.length,
           separatorBuilder: (_, __) => const SizedBox(width: 8),
           itemBuilder: (context, index) {
             final category = categories[index];
             final active = category == selectedCategory;
+            final key = _categoryKeys.putIfAbsent(category, () => GlobalKey());
             return InkWell(
+              key: key,
               borderRadius: BorderRadius.circular(13),
-              onTap: () => setState(() => _selectedCategory = active ? null : category),
+              onTap: () => active ? setState(() => _selectedCategory = null) : _selectCategory(category),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeInOutCubic,
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(horizontal: 15),
                 decoration: BoxDecoration(
@@ -143,7 +167,23 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
         ),
       ),
       const SizedBox(height: 18),
-      ...visibleCategories.map((category) {
+      GestureDetector(
+        onHorizontalDragEnd: _swipeCategory,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 280),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(.035, 0), end: Offset.zero).animate(animation),
+              child: child,
+            ),
+          ),
+          child: Column(
+            key: ValueKey<String>(selectedCategory ?? '__all_categories__'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: visibleCategories.map((category) {
         final categoryRoots = roots.where((root) => root.category.trim() == category).toList();
         final bundles = categoryRoots.expand((root) {
           final children = _children(root.id);
@@ -198,9 +238,23 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: KColors.navy)),
                       const SizedBox(height: 4),
-                      Text('${leaves.length} services • $count online', maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 8.5, color: Colors.black54)),
+                                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 3,
+                        runSpacing: 3,
+                        children: [
+                          _CatalogCountBadge(
+                            label: '${leaves.length} service${leaves.length == 1 ? '' : 's'}',
+                            background: const Color(0xFFEAF1FF),
+                            foreground: const Color(0xFF315DB5),
+                          ),
+                          _CatalogCountBadge(
+                            label: '$count online',
+                            background: const Color(0xFFE6F7EF),
+                            foreground: const Color(0xFF138653),
+                          ),
+                        ],
+                      ),
                     ]),
                   ),
                 );
@@ -208,8 +262,11 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
             ),
           ]),
         );
-      }),
-    ]));
+            }).toList(),
+          ),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -234,6 +291,8 @@ class _CategoryBrowseScreen extends StatefulWidget {
 
 class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
   String? _selectedId;
+  final ScrollController _leftNavController = ScrollController();
+  final Map<String, GlobalKey> _leftNavKeys = {};
   late Map<String, int> _counts = Map<String, int>.from(widget.providerCounts);
   Timer? _countTimer;
   bool _refreshingCounts = false;
@@ -271,7 +330,23 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
   @override
   void dispose() {
     _countTimer?.cancel();
+    _leftNavController.dispose();
     super.dispose();
+  }
+
+  void _selectLeftItem(String id) {
+    setState(() => _selectedId = id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final targetContext = _leftNavKeys[id]?.currentContext;
+      if (targetContext != null) {
+        Scrollable.ensureVisible(
+          targetContext,
+          duration: const Duration(milliseconds: 340),
+          curve: Curves.easeInOutCubic,
+          alignment: 0.45,
+        );
+      }
+    });
   }
 
   List<ServiceItem> _children(String id) =>
@@ -303,14 +378,19 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
         SizedBox(
           width: 116,
           child: ListView.builder(
+            controller: _leftNavController,
+            physics: const BouncingScrollPhysics(),
             itemCount: leftItems.length,
             itemBuilder: (context, index) {
               final item = leftItems[index];
               final active = selected.id == item.id;
+              final itemKey = _leftNavKeys.putIfAbsent(item.id, () => GlobalKey());
               return InkWell(
-                onTap: () => setState(() => _selectedId = item.id),
+                key: itemKey,
+                onTap: () => _selectLeftItem(item.id),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeInOutCubic,
                   padding: const EdgeInsets.fromLTRB(8, 16, 8, 16),
                   decoration: BoxDecoration(
                     color: active ? Colors.white : const Color(0xFFF1F3F6),
@@ -392,6 +472,37 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
       ]),
     );
   }
+}
+
+class _CatalogCountBadge extends StatelessWidget {
+  final String label;
+  final Color background;
+  final Color foreground;
+
+  const _CatalogCountBadge({
+    required this.label,
+    required this.background,
+    required this.foreground,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 8,
+        fontWeight: FontWeight.w900,
+        color: foreground,
+      ),
+    ),
+  );
 }
 
 class ProviderCountLabel extends StatelessWidget {
