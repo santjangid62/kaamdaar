@@ -91,11 +91,11 @@ body {
 }
 
 @utility card {
-  @apply rounded-2xl border border-slate-200/80 bg-white shadow-[0_10px_30px_-24px_rgba(11,31,58,0.55)] transition-[border-color,box-shadow,transform] duration-200;
+  @apply rounded-3xl border border-slate-200/80 bg-white shadow-[0_16px_36px_-26px_rgba(11,31,58,0.42)] transition-[border-color,box-shadow,transform] duration-200;
 }
 
 @utility btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-flame px-5 py-3 text-sm font-extrabold text-navy shadow-sm transition hover:bg-flame-400 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 /* Orange CTA — brand accent, navy text keeps it readable */
@@ -108,7 +108,7 @@ body {
 }
 
 @utility field {
-  @apply w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-100;
+  @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-flame focus:ring-4 focus:ring-flame-100;
 }
 
 :where(a, button, input, select, textarea):focus-visible {
