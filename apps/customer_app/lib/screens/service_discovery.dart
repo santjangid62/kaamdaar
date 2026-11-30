@@ -102,7 +102,16 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
     final selectedCategory = categories.contains(_selectedCategory) ? _selectedCategory : null;
     final roots = widget.services.where((s) => s.parent.isEmpty).toList();
     final visibleCategories = selectedCategory == null ? categories : [selectedCategory];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return GestureDetector(
+      onHorizontalDragEnd: (details) {
+        if (categories.isEmpty || details.primaryVelocity == null || details.primaryVelocity == 0) return;
+        final current = selectedCategory == null ? 0 : categories.indexOf(selectedCategory);
+        final next = details.primaryVelocity! < 0
+            ? (current + 1 < categories.length ? current + 1 : categories.length - 1)
+            : (current - 1 >= 0 ? current - 1 : 0);
+        setState(() => _selectedCategory = categories[next]);
+      },
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(
         height: 46,
         child: ListView.separated(
@@ -200,7 +209,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
           ]),
         );
       }),
-    ]);
+    ]));
   }
 }
 
@@ -330,9 +339,15 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
               separatorBuilder: (_, __) => const Divider(height: 18),
               itemBuilder: (context, index) {
                 final service = shownServices[index];
-                return InkWell(
-                  onTap: () => widget.onServiceTap(service),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                return Card(
+                  margin: EdgeInsets.zero, elevation: 1, color: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15),
+                    side: const BorderSide(color: Color(0xFFE9EDF2))),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(15),
+                    onTap: () => widget.onServiceTap(service),
+                    child: Padding(padding: const EdgeInsets.all(11),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(13),
@@ -366,7 +381,9 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
                     ]),
                     const SizedBox(height: 7),
                     ProviderCountLabel(count: _counts[service.id]),
-                  ]),
+                      ]),
+                    ),
+                  ),
                 );
               },
             ),
