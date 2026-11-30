@@ -259,3 +259,16 @@ export async function debitCommission(
 ): Promise<Wallet> {
   await api<{ wallet: { balance: number } }>(`/api/wallets/${encodeURIComponent(providerId)}`, {
     method: "POST",
+    body: JSON.stringify({ kind: "commission", amount: commission, note }),
+  });
+  return getWallet(providerId);
+}
+
+/** Admin-verified top-up; providers cannot directly credit their own wallet. */
+export async function rechargeWallet(providerId: string, amount: number): Promise<Wallet> {
+  await api<{ wallet: { balance: number } }>(`/api/wallets/${encodeURIComponent(providerId)}`, {
+    method: "POST",
+    body: JSON.stringify({ kind: "recharge", amount }),
+  });
+  return getWallet(providerId);
+}
