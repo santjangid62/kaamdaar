@@ -91,14 +91,14 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
           decoration: BoxDecoration(
-            color: active ? PColors.ink : Colors.transparent,
+            color: active ? PColors.flame : Colors.transparent,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, color: active ? Colors.white : Colors.black45, size: 20),
+            Icon(icon, color: active ? PColors.ink : Colors.black45, size: 20),
             const SizedBox(height: 3),
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: active ? Colors.white : Colors.black45, fontSize: 9.5, fontWeight: FontWeight.w800)),
+              style: TextStyle(color: active ? PColors.ink : Colors.black45, fontSize: 9.5, fontWeight: FontWeight.w900)),
           ]),
         ),
       ),
@@ -125,13 +125,14 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE8EDF4)),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: const Color(0xFFE9EDF3)),
+              boxShadow: [BoxShadow(color: PColors.ink.withValues(alpha: .10), blurRadius: 24, offset: const Offset(0, 8))],
               boxShadow: [BoxShadow(color: PColors.ink.withValues(alpha: .12), blurRadius: 22, offset: const Offset(0, 8))],
             ),
             child: Row(children: [
@@ -450,11 +451,11 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
               padding: const EdgeInsets.fromLTRB(18, 18, 16, 16),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF0B2240), Color(0xFF123D55), Color(0xFF0E7468)],
+                  colors: [Color(0xFF0B2240), Color(0xFF12304F), Color(0xFFB94D00)],
                   begin: Alignment.topLeft, end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(24),
-                boxShadow: [BoxShadow(color: PColors.greenDark.withValues(alpha: .18), blurRadius: 20, offset: const Offset(0, 9))],
+                boxShadow: [BoxShadow(color: PColors.ink.withValues(alpha: .20), blurRadius: 20, offset: const Offset(0, 9))],
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
