@@ -33,10 +33,17 @@ export async function GET(req: Request, ctx: { params: Promise<{ providerId: str
 
 export async function POST(req: Request, ctx: { params: Promise<{ providerId: string }> }) {
   await ready();
-  if (!(await isAuthed())) {
-    return NextResponse.json({ error: "Only an administrator can verify and credit a wallet recharge" }, { status: 403 });
-  }
   const { providerId } = await ctx.params;
+  const admin = await isAuthed();
+  let source: "provider" | "admin" = "admin";
+  if (!admin) {
+    const identity = await firebaseIdentityFromRequest(req);
+    if (!identity) return NextResponse.json({ error: "Firebase sign-in is required" }, { status: 401 });
+    const providers = await all<Provider>("providers");
+    const own = providers.find((p) => normalizeIndianPhone(p.phone ?? "") === identity.phone);
+    if (!own || own.id !== providerId) return NextResponse.json({ error: "You can only recharge your own wallet" }, { status: 403 });
+    source = "provider";
+  }
   let body: { kind?: string; amount?: number; paymentId?: string };
   try {
     body = (await req.json()) as typeof body;
@@ -44,9 +51,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ providerId: st
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
   const amount = Number(body.amount);
-  if (body.kind !== "recharge" || !Number.isFinite(amount) || amount <= 0 || amount > 100000) {
+  if ((admin && body.kind !== "recharge") || !Number.isFinite(amount) || amount < 1 || amount > 100000) {
     return NextResponse.json({ error: "A verified positive recharge amount is required" }, { status: 422 });
   }
-  const wallet = await rechargeWallet(providerId, amount, body.paymentId);
-  return NextResponse.json({ wallet });
+  try {
+    const wallet = await rechargeWallet(providerId, amount, body.paymentId, source);
+    return NextResponse.json({ wallet });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Wallet recharge failed" }, { status: 422 });
+  }
 }
