@@ -146,13 +146,13 @@ class _BookingsScreenState extends State<BookingsScreen> {
                       : _view.isEmpty
                           ? ListView(
                               padding: const EdgeInsets.all(24),
-                              children: const [
-                                SizedBox(height: 70),
-                                Icon(Icons.inbox_outlined, size: 48, color: Colors.black26),
-                                SizedBox(height: 10),
+                              children: [
+                                const SizedBox(height: 70),
+                                const Icon(Icons.inbox_outlined, size: 48, color: Colors.black26),
+                                const SizedBox(height: 10),
                                 Center(
                                     child: Text(KaamdaarLanguage.text('No bookings here yet', 'Abhi koi booking nahi hai'),
-                                        style: TextStyle(color: Colors.black45))),
+                                        style: const TextStyle(color: Colors.black45))),
                               ],
                             )
                           : ListView(
