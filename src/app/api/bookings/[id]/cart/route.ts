@@ -29,7 +29,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     normalizeIndianPhone(row.phone ?? "") === identity.phone);
   if (!customer) return NextResponse.json({ error: "Only the booking customer can add services" }, { status: 403 });
 
-  if (!booking.providerId || !["accepted", "enroute", "arrived"].includes(booking.status)) {
+  if (!booking.providerId || !["accepted", "scheduled", "enroute", "arrived"].includes(booking.status)) {
     return NextResponse.json({ error: "Services can be added after a provider accepts and before work starts" }, { status: 409 });
   }
 
