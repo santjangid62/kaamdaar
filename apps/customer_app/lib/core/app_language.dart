@@ -10,19 +10,21 @@ class KaamdaarLanguage {
   static Future<String> load() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_key) ?? '';
-    language.value = saved;
-    return saved;
+    final normalized = saved == 'hi' ? 'hinglish' : saved;
+    language.value = normalized;
+    if (saved == 'hi') await prefs.setString(_key, 'hinglish');
+    return normalized;
   }
 
   static Future<void> save(String value) async {
-    final normalized = value == 'hi' ? 'hi' : 'en';
+    final normalized = const {'en', 'hinglish', 'hi'}.contains(value) ? value : 'en';
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, normalized);
     language.value = normalized;
   }
 
-  static String text(String english, String hinglish) =>
-      language.value == 'hi' ? hinglish : english;
+  static String text(String english, String hinglish, [String? hindi]) =>
+      language.value == 'hi' ? (hindi ?? hinglish) : language.value == 'hinglish' ? hinglish : english;
 }
 
 /// Shown after successful OTP on first sign-in; later changes are available
@@ -82,7 +84,9 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
               const SizedBox(height: 30),
               _choice('en', 'English', 'Continue in English'),
               const SizedBox(height: 12),
-              _choice('hi', 'Hinglish', 'Hindi bol-chaal + English terms'),
+              _choice('hinglish', 'Hinglish', 'Hindi bol-chaal + English terms'),
+              const SizedBox(height: 12),
+              _choice('hi', 'हिन्दी (Hindi)', 'पूरी ऐप हिन्दी में'),
               const Spacer(),
               SizedBox(
                 height: 54,
@@ -119,7 +123,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
           border: Border.all(color: selected ? const Color(0xFFFFC857) : Colors.white24, width: selected ? 2 : 1),
         ),
         child: Row(children: [
-          Icon(value == 'en' ? Icons.language : Icons.chat_bubble_outline,
+          Icon(value == 'en' ? Icons.language : value == 'hi' ? Icons.translate_rounded : Icons.chat_bubble_outline,
             color: selected ? const Color(0xFFFFC857) : Colors.white70, size: 28),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
