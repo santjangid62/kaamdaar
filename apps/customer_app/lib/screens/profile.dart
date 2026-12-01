@@ -127,8 +127,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'en'),
             child: Row(children: [const Icon(Icons.language), const SizedBox(width: 12), const Text('English'), if (current == 'en') const Spacer(), if (current == 'en') const Icon(Icons.check, color: KColors.green)])),
+          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'hinglish'),
+            child: Row(children: [const Icon(Icons.chat_bubble_outline), const SizedBox(width: 12), const Text('Hinglish'), if (current == 'hinglish') const Spacer(), if (current == 'hinglish') const Icon(Icons.check, color: KColors.green)])),
           SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'hi'),
-            child: Row(children: [const Icon(Icons.chat_bubble_outline), const SizedBox(width: 12), const Text('Hinglish'), if (current == 'hi') const Spacer(), if (current == 'hi') const Icon(Icons.check, color: KColors.green)])),
+            child: Row(children: [const Icon(Icons.translate_rounded), const SizedBox(width: 12), const Text('हिन्दी (Hindi)'), if (current == 'hi') const Spacer(), if (current == 'hi') const Icon(Icons.check, color: KColors.green)])),
         ],
       ),
     );
