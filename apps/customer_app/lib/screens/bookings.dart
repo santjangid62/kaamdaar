@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
+import '../core/app_language.dart';
 import '../core/theme.dart';
 import 'tracking.dart';
 
@@ -37,7 +38,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
       if (user == null) {
         if (!mounted) return;
         setState(() {
-          _error = 'Please log in to see your bookings.';
+          _error = KaamdaarLanguage.text('Please log in to see your bookings.', 'Bookings dekhne ke liye login karein.');
         });
         return;
       }
@@ -59,14 +60,14 @@ class _BookingsScreenState extends State<BookingsScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cancel booking?'),
-        content: TextField(controller: controller, maxLines: 3, decoration: const InputDecoration(labelText: 'Reason (optional)')),
+        title: const Text(KaamdaarLanguage.text('Cancel booking?', 'Booking cancel karein?')),
+        content: TextField(controller: controller, maxLines: 3, decoration: const InputDecoration(labelText: KaamdaarLanguage.text('Reason (optional)', 'Reason (optional)'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Keep booking')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(KaamdaarLanguage.text('Keep booking', 'Booking rehne dein'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: KColors.red),
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Cancel booking'),
+            child: const Text(KaamdaarLanguage.text('Cancel booking', 'Booking cancel karein')),
           ),
         ],
       ),
@@ -99,7 +100,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
             padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text('Booking History',
+              child: Text(KaamdaarLanguage.text('Booking History', 'Booking History'),
                   style: TextStyle(
                       fontSize: 18, fontWeight: FontWeight.w900, color: KColors.navy)),
             ),
@@ -107,7 +108,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
-              children: ['All', 'Upcoming', 'Completed'].asMap().entries.map((e) {
+              children: [KaamdaarLanguage.text('All', 'Sabhi'), KaamdaarLanguage.text('Upcoming', 'Aane Wali'), KaamdaarLanguage.text('Completed', 'Complete')].asMap().entries.map((e) {
                 final active = _tab == e.key;
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
@@ -139,7 +140,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                             const SizedBox(height: 10),
                             Text(_error!, textAlign: TextAlign.center),
                             const SizedBox(height: 14),
-                            GhostBtn(label: 'Retry', onPressed: _load, color: KColors.flame),
+                            GhostBtn(label: KaamdaarLanguage.text('Retry', 'Dobara koshish karein'), onPressed: _load, color: KColors.flame),
                           ],
                         )
                       : _view.isEmpty
@@ -150,7 +151,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                 Icon(Icons.inbox_outlined, size: 48, color: Colors.black26),
                                 SizedBox(height: 10),
                                 Center(
-                                    child: Text('No bookings here yet',
+                                    child: Text(KaamdaarLanguage.text('No bookings here yet', 'Abhi koi booking nahi hai'),
                                         style: TextStyle(color: Colors.black45))),
                               ],
                             )
