@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
+import '../core/app_language.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import 'auth.dart';
@@ -114,6 +115,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
     }
+  }
+
+  Future<void> _chooseLanguage() async {
+    final current = await KaamdaarLanguage.load();
+    if (!mounted) return;
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Choose language / Language select karein'),
+        children: [
+          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'en'),
+            child: Row(children: [const Icon(Icons.language), const SizedBox(width: 12), const Text('English'), if (current == 'en') const Spacer(), if (current == 'en') const Icon(Icons.check, color: KColors.green)])),
+          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'hi'),
+            child: Row(children: [const Icon(Icons.chat_bubble_outline), const SizedBox(width: 12), const Text('Hinglish'), if (current == 'hi') const Spacer(), if (current == 'hi') const Icon(Icons.check, color: KColors.green)])),
+        ],
+      ),
+    );
+    if (selected == null) return;
+    await KaamdaarLanguage.save(selected);
+    if (mounted) setState(() {});
   }
 
   Future<void> _logout() async {
@@ -284,6 +305,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _tile(Icons.payment, 'Payment Methods', () {
               _soon();
             }),
+            _tile(Icons.translate_rounded, 'Language / Bhasha', _chooseLanguage),
             _tile(Icons.devices, 'Pair Web Browser', _pairBrowser),
             _tile(Icons.help_outline, 'Help & Support', () async {
               await showDialog<void>(
