@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:async';
 
 import '../core/api.dart';
+import '../core/app_language.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import 'bookings.dart';
@@ -133,9 +134,9 @@ class _HomeScreenState extends State<HomeScreen> {
               boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.12), blurRadius: 22, offset: const Offset(0, 8))],
             ),
             child: Row(children: [
-              _navItem(0, Icons.home_rounded, 'Home'),
-              _navItem(1, Icons.receipt_long_rounded, 'Bookings'),
-              _navItem(2, Icons.person_rounded, 'Profile'),
+              _navItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
+              _navItem(1, Icons.receipt_long_rounded, KaamdaarLanguage.text('Bookings', 'Bookings')),
+              _navItem(2, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
             ]),
           ),
         ),
