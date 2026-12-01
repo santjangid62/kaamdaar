@@ -316,7 +316,6 @@ class BookingItem {
   final Map<String, dynamic>? additionalWorkProposal;
   final String? additionalWorkOtp;
   final List<Map<String, dynamic>> serviceItems;
-  final int? paymentReportedAt;
   final int? paymentVerifiedAt;
   final String notes;
   final double? customerLat;
