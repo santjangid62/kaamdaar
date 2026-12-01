@@ -54,9 +54,7 @@ class _SplashScreenState extends State<SplashScreen> {
     try {
       final seen = await Api.onboarded;
       final user = await Api.restoreSession();
-      if (!seen) {
-        next = const OnboardingScreen();
-      } else if (user == null) {
+      if (user == null) {
         next = const LoginScreen();
       } else {
         next = const ProviderShell();
