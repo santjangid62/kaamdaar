@@ -437,6 +437,171 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     );
   }
 
+  Future<void> _proposeAdditionalWork() async {
+    final booking = _booking;
+    final provider = _me;
+    if (booking == null || provider == null) return;
+    try {
+      final catalog = await Api.get('/api/catalog');
+      final offered = ((catalog['services'] as List?) ?? [])
+          .whereType<Map<String, dynamic>>()
+          .where((row) => provider.services.contains(row['id']?.toString()) && row['active'] != false)
+          .toList();
+      if (offered.isEmpty) throw Exception('Your approved service list is empty. Contact Admin to update your services.');
+
+      String serviceId = offered.first['id'].toString();
+      final name = TextEditingController(text: (offered.first['name'] ?? '').toString());
+      final description = TextEditingController();
+      final price = TextEditingController();
+      final quantity = TextEditingController(text: '1');
+      final duration = TextEditingController(text: '0');
+      final items = <Map<String, dynamic>>[];
+      final submitted = await showDialog<List<Map<String, dynamic>>>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Additional work quote'),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Customer ko har extra kaam aur uska rate clearly batayein. Customer approval OTP ke bina amount add nahi hoga.'),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: serviceId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Your approved service category'),
+                  items: offered.map((row) => DropdownMenuItem(
+                    value: row['id'].toString(),
+                    child: Text((row['name'] ?? row['id']).toString(), overflow: TextOverflow.ellipsis),
+                  )).toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setDialogState(() {
+                      serviceId = value;
+                      final row = offered.firstWhere((item) => item['id'].toString() == value);
+                      name.text = (row['name'] ?? '').toString();
+                    });
+                  },
+                ),
+                const SizedBox(height: 8),
+                TextField(controller: name, decoration: const InputDecoration(labelText: 'Work / part name')),
+                TextField(controller: description, maxLines: 2, decoration: const InputDecoration(labelText: 'Details (optional)')),
+                Row(children: [
+                  Expanded(child: TextField(controller: price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Rate (₹)', prefixText: '₹'))),
+                  const SizedBox(width: 8),
+                  Expanded(child: TextField(controller: quantity, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quantity'))),
+                ]),
+                TextField(controller: duration, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Extra time (minutes)')),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  onPressed: () {
+                    final rate = int.tryParse(price.text.trim()) ?? 0;
+                    final qty = int.tryParse(quantity.text.trim()) ?? 0;
+                    final mins = int.tryParse(duration.text.trim()) ?? 0;
+                    if (name.text.trim().isEmpty || rate <= 0 || qty < 1 || qty > 20 || mins < 0) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Work name, valid rate and quantity are required.')));
+                      return;
+                    }
+                    setDialogState(() {
+                      items.add({
+                        'serviceId': serviceId,
+                        'name': name.text.trim(),
+                        'description': description.text.trim(),
+                        'unitPrice': rate,
+                        'quantity': qty,
+                        'durationMinutes': mins,
+                      });
+                      price.clear();
+                      quantity.text = '1';
+                      duration.text = '0';
+                      description.clear();
+                    });
+                  },
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add work item'),
+                ),
+                if (items.isNotEmpty) ...[
+                  const Divider(height: 20),
+                  ...items.asMap().entries.map((entry) {
+                    final row = entry.value;
+                    return ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(row['name'].toString()),
+                      subtitle: Text('${row['quantity']} × ₹${row['unitPrice']}'),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete_outline, color: PColors.red),
+                        onPressed: () => setDialogState(() => items.removeAt(entry.key)),
+                      ),
+                    );
+                  }),
+                  Text('Quote total: ₹${items.fold<int>(0, (sum, row) => sum + (row['quantity'] as int) * (row['unitPrice'] as int))}',
+                    style: const TextStyle(fontWeight: FontWeight.w900)),
+                ],
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: items.isEmpty ? null : () => Navigator.pop(ctx, List<Map<String, dynamic>>.from(items)),
+              child: const Text('Send quote to customer'),
+            ),
+          ],
+        )),
+      );
+      name.dispose();
+      description.dispose();
+      price.dispose();
+      quantity.dispose();
+      duration.dispose();
+      if (submitted == null || submitted.isEmpty || !mounted) return;
+      setState(() => _busy = true);
+      await Api.post('/api/bookings/${booking.id}/additional-work', {'items': submitted});
+      await _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Additional work quote sent. Customer approval OTP is required before work continues.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _verifyAdditionalWorkOtp() async {
+    final booking = _booking;
+    if (booking == null) return;
+    final controller = TextEditingController();
+    final otp = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Customer approval OTP'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          maxLength: 6,
+          decoration: const InputDecoration(labelText: 'Enter OTP shared by customer'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Verify & add work')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (otp == null || otp.length != 6) return;
+    setState(() => _busy = true);
+    try {
+      await Api.patch('/api/bookings/${booking.id}/additional-work', {'action': 'accept', 'otp': otp});
+      await _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Customer approved. Additional work added and work timer restarted.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _takePayment() async {
     final b = _booking;
     final me = _me;
@@ -1008,19 +1173,26 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
           onPressed: _startOtp,
         );
       case 'in_progress':
-        return Column(
-          children: [
-            PrimaryBtn(
-              label: 'Work Completed',
-              icon: Icons.check_circle_outline,
-              busy: _busy,
-              onPressed: _completeWork,
-            ),
+        final quote = b.additionalWorkProposal;
+        if (quote != null && quote['status'] == 'pending') {
+          return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Additional work quote sent', style: TextStyle(fontWeight: FontWeight.w900)),
+            Text('Waiting for customer OTP approval · ₹${quote['total'] ?? 0}'),
             const SizedBox(height: 8),
-            const Text('Customer ko completion OTP dikhega — verify karte hi payment lega.',
-                style: TextStyle(fontSize: 11, color: Colors.black45)),
-          ],
-        );
+            PrimaryBtn(label: 'Enter customer approval OTP', icon: Icons.verified_user, busy: _busy, onPressed: _verifyAdditionalWorkOtp),
+          ]));
+        }
+        return Column(children: [
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _proposeAdditionalWork,
+            icon: const Icon(Icons.add_circle_outline),
+            label: const Text('Add additional work / parts'),
+          ),
+          const SizedBox(height: 8),
+          PrimaryBtn(label: 'Work Completed', icon: Icons.check_circle_outline, busy: _busy, onPressed: _completeWork),
+          const SizedBox(height: 8),
+          const Text('Customer ko completion OTP dikhega — verify karte hi payment lega.', style: TextStyle(fontSize: 11, color: Colors.black45)),
+        ]);
       case 'pending_confirm':
         return const SizedBox.shrink();
       case 'completed':
