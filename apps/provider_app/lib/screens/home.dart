@@ -622,7 +622,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
 
             Row(
               children: [
-                const Text(KaamdaarLanguage.text('New Service Requests', 'Naye Service Requests'),
+                Text(KaamdaarLanguage.text('New Service Requests', 'Naye Service Requests'),
                     style: TextStyle(
                         fontWeight: FontWeight.w900, fontSize: 15, color: PColors.ink)),
                 const SizedBox(width: 8),
@@ -638,7 +638,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                             fontWeight: FontWeight.w800)),
                   ),
                 const Spacer(),
-                TextButton(onPressed: () => _load(), child: const Text(KaamdaarLanguage.text('Refresh', 'Refresh karein'))),
+                TextButton(onPressed: () => _load(), child: Text(KaamdaarLanguage.text('Refresh', 'Refresh karein'))),
               ],
             ),
             const SizedBox(height: 4),
@@ -669,7 +669,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
 
             if (_active.isNotEmpty) ...[
               const SizedBox(height: 14),
-              const Text(KaamdaarLanguage.text('Ongoing Job', 'Chalta Hua Kaam'),
+              Text(KaamdaarLanguage.text('Ongoing Job', 'Chalta Hua Kaam'),
                   style: TextStyle(
                       fontWeight: FontWeight.w900, fontSize: 15, color: PColors.ink)),
               const SizedBox(height: 8),
@@ -860,7 +860,7 @@ class _OfferCard extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Text(KaamdaarLanguage.text('You earn', 'Aapki kamai'),
+              Text(KaamdaarLanguage.text('You earn', 'Aapki kamai'),
                   style: TextStyle(fontSize: 11.5, color: Colors.black45)),
               const SizedBox(width: 6),
               Text(rupees(me - commissionOf(me)),
@@ -887,7 +887,7 @@ class _OfferCard extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: const Text(KaamdaarLanguage.text('Decline', 'Mana karein'),
+                    child: Text(KaamdaarLanguage.text('Decline', 'Mana karein'),
                         style: TextStyle(fontWeight: FontWeight.w800)),
                   ),
                 ),
@@ -906,7 +906,7 @@ class _OfferCard extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: const Text(KaamdaarLanguage.text('Accept', 'Accept karein'),
+                    child: Text(KaamdaarLanguage.text('Accept', 'Accept karein'),
                         style: TextStyle(fontWeight: FontWeight.w800)),
                   ),
                 ),
@@ -1194,9 +1194,9 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
                     const SizedBox(height: 12), GhostBtn(label: 'Retry', onPressed: _load, color: PColors.flame),
                   ])
                 : ListView(padding: const EdgeInsets.all(16), children: [
-                    const Text(KaamdaarLanguage.text('Cancelled Bookings & Missed', 'Cancelled aur Missed Bookings'), style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: PColors.ink)),
+                    Text(KaamdaarLanguage.text('Cancelled Bookings & Missed', 'Cancelled aur Missed Bookings'), style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: PColors.ink)),
                     const SizedBox(height: 4),
-                    const Text(KaamdaarLanguage.text('Offers you cancelled or declined, plus requests you missed', 'Aapke cancel/decline kiye gaye aur miss hue requests'), style: TextStyle(fontSize: 12, color: Colors.black45)),
+                    Text(KaamdaarLanguage.text('Offers you cancelled or declined, plus requests you missed', 'Aapke cancel/decline kiye gaye aur miss hue requests'), style: TextStyle(fontSize: 12, color: Colors.black45)),
                     const SizedBox(height: 14),
                     Row(children: [
                       Expanded(child: _missedStat('Today', '$today')),
@@ -1329,7 +1329,7 @@ class _WalletTabState extends State<WalletTab> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 26),
           children: [
-            const Text(KaamdaarLanguage.text('My Wallet', 'Mera Wallet'),
+            Text(KaamdaarLanguage.text('My Wallet', 'Mera Wallet'),
                 style: TextStyle(
                     fontSize: 18, fontWeight: FontWeight.w900, color: PColors.ink)),
             const SizedBox(height: 12),
@@ -1345,7 +1345,7 @@ class _WalletTabState extends State<WalletTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(KaamdaarLanguage.text('Total Balance', 'Total Balance'),
+                  Text(KaamdaarLanguage.text('Total Balance', 'Total Balance'),
                       style: TextStyle(color: Colors.white70, fontSize: 12)),
                   const SizedBox(height: 4),
                   Text(rupees(balance),
@@ -1364,7 +1364,7 @@ class _WalletTabState extends State<WalletTab> {
               ),
             ),
             const SizedBox(height: 18),
-            const Text(KaamdaarLanguage.text('Recent Transactions', 'Recent Transactions'),
+            Text(KaamdaarLanguage.text('Recent Transactions', 'Recent Transactions'),
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
             const SizedBox(height: 8),
             if (_txns.isEmpty)
@@ -1585,7 +1585,7 @@ class _ProfileTabState extends State<ProfileTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(KaamdaarLanguage.text('Services you provide', 'Aapki Services'),
+                Text(KaamdaarLanguage.text('Services you provide', 'Aapki Services'),
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                 const SizedBox(height: 8),
                 Wrap(
@@ -1632,7 +1632,7 @@ class _ProfileTabState extends State<ProfileTab> {
             showDialog<void>(
               context: context,
               builder: (ctx) => AlertDialog(
-                title: const Text(KaamdaarLanguage.text('Help & Support', 'Help aur Support')),
+                title: Text(KaamdaarLanguage.text('Help & Support', 'Help aur Support')),
                 content: const Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
