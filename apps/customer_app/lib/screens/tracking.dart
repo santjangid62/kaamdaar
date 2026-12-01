@@ -113,7 +113,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       if (mounted && ((previousStatus != null && previousStatus != b?.status) ||
           (!previouslyFailed && b?.dispatchFailedAt != null))) {
         final message = b?.dispatchFailedAt != null
-            ? 'No provider is accepting your request right now. Please try again after some time.'
+            ? (b?.dispatchFailedMessage.isNotEmpty == true ? b!.dispatchFailedMessage : 'No Nearby Provider Found')
             : b?.status == 'accepted'
                 ? 'Professional ne aapki booking accept kar li hai.'
                 : b?.status == 'enroute'
@@ -350,7 +350,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         child: Column(children: [
           const Icon(Icons.error_outline, color: KColors.red, size: 42),
           const SizedBox(height: 10),
-          const Text('We’re sorry — no professional accepted your booking', textAlign: TextAlign.center, style: TextStyle(color: KColors.red, fontSize: 16, fontWeight: FontWeight.w900)),
+          Text(b.dispatchFailedMessage == 'No Nearby Provider Found' ? 'No Nearby Provider Found' : 'We’re sorry — no professional accepted your booking', textAlign: TextAlign.center, style: const TextStyle(color: KColors.red, fontSize: 16, fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
           Text(b.dispatchFailedMessage.isNotEmpty ? b.dispatchFailedMessage : 'Maaf kijiye, 5 minute tak koi professional aapki booking accept nahi kar saka. Kripya dobara booking karein ya support se sampark karein.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54, fontSize: 13)),
         ]),
