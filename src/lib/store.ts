@@ -8,7 +8,7 @@
  * pages did not need to change.
  */
 
-import type { Address, Booking, User } from "./types";
+import type { Address, Booking, Service, User } from "./types";
 import { getFirebaseAuth, isFirebaseConfigured } from "./firebase";
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -204,6 +204,21 @@ export async function updateBooking(
   } catch {
     return null;
   }
+}
+
+/** Public service catalogue used by the customer cart. */
+export async function listServiceCatalog(): Promise<Service[]> {
+  const data = await api<{ services: Service[] }>("/api/catalog");
+  return data.services ?? [];
+}
+
+/** Add service IDs to an already accepted provider booking; server revalidates coverage and prices. */
+export async function addServicesToBooking(bookingId: string, serviceIds: string[]): Promise<Booking> {
+  const data = await api<{ booking: Booking }>(`/api/bookings/${encodeURIComponent(bookingId)}/cart`, {
+    method: "POST",
+    body: JSON.stringify({ serviceIds }),
+  });
+  return data.booking;
 }
 
 /* ------------------------------- wallets ------------------------------- */
