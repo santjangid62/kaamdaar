@@ -214,6 +214,12 @@ class _HomeTabState extends State<_HomeTab> {
 
   Future<void> _detectLocation() async {
     try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        if (mounted) setState(() => _locationLabel = 'Turn on phone Location to continue');
+        await Geolocator.openLocationSettings();
+        return;
+      }
+    try {
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
