@@ -372,6 +372,7 @@ class BookingItem {
     required this.serviceName,
     this.providerId = "",
     this.providerName = "",
+    this.providerServices = const [],
     required this.address,
     this.mode = "instant",
     this.date = "",
