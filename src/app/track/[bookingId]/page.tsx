@@ -12,6 +12,7 @@ import {
   MapPin,
   RefreshCcw,
   ShieldCheck,
+  ShoppingCart,
   Star,
   XCircle,
 } from "lucide-react";
@@ -20,8 +21,8 @@ import DispatchMap, { type MapProviderMarker } from "../../../components/Dispatc
 import { fill, useLang } from "../../../lib/i18n";
 import { commissionOf } from "../../../lib/dispatch";
 import { haversineKm } from "../../../lib/geo";
-import { listBookings, updateBooking } from "../../../lib/store";
-import type { Booking, GeoPoint } from "../../../lib/types";
+import { addServicesToBooking, listBookings, listServiceCatalog, updateBooking } from "../../../lib/store";
+import type { Booking, GeoPoint, Service } from "../../../lib/types";
 
 const STEPS = [
   "dispatched",
@@ -49,6 +50,11 @@ function TrackView() {
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cartBusy, setCartBusy] = useState(false);
+  const [cartServices, setCartServices] = useState<Service[]>([]);
+  const [cartSelected, setCartSelected] = useState<string[]>([]);
+  const [cartError, setCartError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!user) return;
@@ -124,6 +130,40 @@ function TrackView() {
       await refresh();
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function openProviderCart() {
+    if (!booking || !booking.providerId) return;
+    setCartBusy(true);
+    setCartError(null);
+    try {
+      const catalogue = await listServiceCatalog();
+      const existing = new Set((booking.serviceItems ?? []).map((item) => item.id));
+      const allowed = new Set(booking.providerServices ?? []);
+      setCartServices(catalogue.filter((service) => allowed.has(service.id) && !existing.has(service.id)));
+      setCartSelected([]);
+      setCartOpen(true);
+    } catch (error) {
+      setCartError(error instanceof Error ? error.message : "Could not load this provider's services.");
+    } finally {
+      setCartBusy(false);
+    }
+  }
+
+  async function addProviderCartItems() {
+    if (!booking || cartSelected.length === 0) return;
+    setCartBusy(true);
+    setCartError(null);
+    try {
+      await addServicesToBooking(booking.id, cartSelected);
+      setCartOpen(false);
+      setCartSelected([]);
+      await refresh();
+    } catch (error) {
+      setCartError(error instanceof Error ? error.message : "Unable to update this booking.");
+    } finally {
+      setCartBusy(false);
     }
   }
 
@@ -409,6 +449,58 @@ function TrackView() {
                     </li>
                   ))}
                 </ul>
+              )}
+            </div>
+          )}
+
+          {/* provider-specific service cart: available until work starts */}
+          {pro && ["accepted", "scheduled", "enroute", "arrived"].includes(status) && (
+            <div className="card p-5">
+              <h2 className="flex items-center gap-2 font-extrabold text-slate-900">
+                <ShoppingCart className="h-5 w-5 text-flame-600" /> Add services from this Provider
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Only services offered by {pro.name} can be added. They stay in this booking and its final invoice.
+              </p>
+              <button type="button" onClick={() => void openProviderCart()} disabled={cartBusy}
+                className="btn-ghost mt-3 w-full justify-center">
+                {cartBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}
+                Add Service to Cart
+              </button>
+              {cartError && <p role="alert" className="mt-2 text-xs font-semibold text-red-600">{cartError}</p>}
+              {cartOpen && (
+                <div className="mt-4 rounded-xl border border-slate-200 p-3">
+                  <p className="text-sm font-bold text-slate-800">Choose additional services</p>
+                  <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
+                    {cartServices.length === 0 ? (
+                      <p className="text-sm text-slate-500">This provider has no other services available to add.</p>
+                    ) : cartServices.map((service) => (
+                      <label key={service.id} className="flex cursor-pointer items-start gap-3 rounded-lg bg-slate-50 p-3">
+                        <input type="checkbox" checked={cartSelected.includes(service.id)}
+                          onChange={(event) => setCartSelected((current) => event.target.checked
+                            ? [...current, service.id]
+                            : current.filter((id) => id !== service.id))} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold text-slate-800">{service.name}</span>
+                          <span className="block text-xs text-slate-500">{service.duration || "Duration as required"}</span>
+                        </span>
+                        <span className="text-sm font-extrabold text-navy">₹{service.price}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-3">
+                    <span className="text-sm font-bold text-slate-700">Added total</span>
+                    <span className="font-extrabold text-flame-700">₹{cartServices.filter((service) => cartSelected.includes(service.id)).reduce((sum, service) => sum + service.price, 0)}</span>
+                  </div>
+                  {cartError && <p role="alert" className="mt-2 text-xs font-semibold text-red-600">{cartError}</p>}
+                  <div className="mt-3 flex gap-2">
+                    <button type="button" className="btn-ghost flex-1 justify-center" onClick={() => setCartOpen(false)}>Cancel</button>
+                    <button type="button" className="btn-primary flex-1 justify-center" disabled={cartBusy || cartSelected.length === 0}
+                      onClick={() => void addProviderCartItems()}>
+                      {cartBusy ? "Adding…" : "Add to this booking"}
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
           )}
