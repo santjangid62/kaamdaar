@@ -149,6 +149,8 @@ export interface Booking {
   serviceName: string;
   providerId: string;
   providerName: string;
+  /** Immutable service coverage snapshot of the provider who accepted this booking. */
+  providerServices?: string[];
   address: Address;
   mode: BookingMode;
   date: string; // yyyy-mm-dd
