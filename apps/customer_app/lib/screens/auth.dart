@@ -31,13 +31,11 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
     // Returning customers go straight to booking; an account created but never
     // completed (empty name) is sent back to the profile step, like the web.
-    final Widget next = !seen
-        ? const OnboardingScreen()
-        : (user == null
-            ? const LoginScreen()
-            : (user.firstName.trim().isEmpty
-                ? ProfileSetupScreen(user: user)
-                : const HomeScreen(homeTab: 0)));
+    final Widget next = user == null
+        ? const LoginScreen()
+        : (user.firstName.trim().isEmpty
+            ? ProfileSetupScreen(user: user)
+            : const HomeScreen(homeTab: 0));
     Navigator.of(context)
         .pushReplacement(MaterialPageRoute(builder: (_) => next));
   }
