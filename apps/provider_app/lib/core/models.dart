@@ -368,7 +368,6 @@ class BookingItem {
         additionalWorkProposal: j["additionalWorkProposal"] is Map<String, dynamic> ? Map<String, dynamic>.from(j["additionalWorkProposal"] as Map<String, dynamic>) : null,
         additionalWorkOtp: j["additionalWorkOtp"]?.toString(),
         serviceItems: (j["serviceItems"] as List? ?? []).whereType<Map<String, dynamic>>().map((row) => Map<String, dynamic>.from(row)).toList(),
-        paymentReportedAt: _optInt(j["paymentReportedAt"]),
         paymentVerifiedAt: _optInt(j["paymentVerifiedAt"]),
         notes: (j["notes"] ?? "").toString(),
         customerLat: origin?["lat"] == null
@@ -420,7 +419,6 @@ class BookingItem {
     this.additionalWorkProposal,
     this.additionalWorkOtp,
     this.serviceItems = const [],
-    this.paymentReportedAt,
     this.paymentVerifiedAt,
     this.notes = "",
     this.customerLat,
