@@ -277,7 +277,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                             const SizedBox(height: 14),
                             _otpCard(b),
                           ],
-                          if (b.status == 'in_progress' && b.additionalWorkProposal?['status'] == 'pending') ...[
+                          if (b.status == 'in_progress' && b.additionalWorkProposal?['status'] == 'pending' && ((b.additionalWorkProposal?['expiresAt'] as num?)?.toInt() ?? 0) > DateTime.now().millisecondsSinceEpoch) ...[
                             const SizedBox(height: 14),
                             _additionalWorkCard(b),
                           ],
@@ -733,7 +733,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
 
   Widget _additionalWorkCard(BookingItem booking) {
     final proposal = booking.additionalWorkProposal;
-    if (proposal == null || proposal['status'] != 'pending') return const SizedBox.shrink();
+    if (proposal == null || proposal['status'] != 'pending' || ((proposal['expiresAt'] as num?)?.toInt() ?? 0) <= DateTime.now().millisecondsSinceEpoch) return const SizedBox.shrink();
     final items = (proposal['items'] as List? ?? []).whereType<Map<String, dynamic>>().toList();
     return CardBox(
       borderColor: KColors.flame.withValues(alpha: .35),
