@@ -989,24 +989,6 @@ const kStatusActivity = <String, String>{
   'cancelled': 'This booking was cancelled.',
 };
 
-class _Row2 extends StatelessWidget {
-  final String label, value;
-  const _Row2(this.label, this.value);
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-            child: Text(label,
-                style: const TextStyle(fontSize: 12.5, color: Colors.black54))),
-        Text(value,
-            style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
-      ],
-    );
-  }
-}
-
 /// Expanding ring used while the request is being dispatched.
 class _Pulse extends StatefulWidget {
   const _Pulse();
