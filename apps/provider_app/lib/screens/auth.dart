@@ -52,7 +52,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
     Widget next;
     try {
-      final seen = await Api.onboarded;
+      // Onboarding is intentionally skipped: first-time providers go directly to login.
       final user = await Api.restoreSession();
       if (user == null) {
         next = const LoginScreen();
