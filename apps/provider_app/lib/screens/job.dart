@@ -41,6 +41,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
   bool _customerReviewSubmitted = false;
   final _customerReviewText = TextEditingController();
   Position? _currentPosition;
+  final GlobalKey _navigationSectionKey = GlobalKey();
 
   @override
   void initState() {
@@ -174,11 +175,14 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
 
 
   void _focusInAppMap() {
-    // Navigation stays inside this Job Details screen; the live map is shown
-    // in the enroute section below the address card.
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('In-app navigation is shown on this screen.'),
-    ));
+    final target = _navigationSectionKey.currentContext;
+    if (target != null) {
+      Scrollable.ensureVisible(target,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeInOut,
+        alignment: .12,
+      );
+    }
   }
 
   Future<void> _patch(Map<String, dynamic> changes) async {
@@ -410,7 +414,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
                       _addressCard(b),
                       if (b.status == 'enroute') ...[
                         const SizedBox(height: 14),
-                        _navigationCard(b),
+                        KeyedSubtree(key: _navigationSectionKey, child: _navigationCard(b)),
                       ],
                       if (b.status == 'arrived') ...[
                         const SizedBox(height: 14),
