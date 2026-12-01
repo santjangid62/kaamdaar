@@ -973,8 +973,8 @@ class _JobsTabState extends State<JobsTab> {
     return SafeArea(
       child: Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(KaamdaarLanguage.text('My Jobs', 'Mere Kaam'),
@@ -1008,8 +1008,8 @@ class _JobsTabState extends State<JobsTab> {
                   : view.isEmpty
                       ? ListView(
                           padding: const EdgeInsets.all(30),
-                          children: const [
-                            SizedBox(height: 60),
+                          children: [
+                            const SizedBox(height: 60),
                             Icon(Icons.work_off_outlined, size: 44, color: Colors.black26),
                             SizedBox(height: 8),
                             Center(
