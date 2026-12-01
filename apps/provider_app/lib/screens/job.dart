@@ -13,6 +13,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
@@ -135,22 +136,27 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
       });
       if (!_paymentSuccessPopupShown && previousPaidAt == null && latest?.paidAt != null && mounted) {
         _paymentSuccessPopupShown = true;
-        final earnings = (latest!.amount - latest.commission).clamp(0, latest.amount);
-        WidgetsBinding.instance.addPostFrameCallback((_) async {
-          if (!mounted) return;
-          await showDialog<void>(
-            context: context,
-            barrierDismissible: false,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Services successfully completed!'),
-              content: Text('Your total earning after Kaamdaar commission is ₹$earnings.'),
-              actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-            ),
-          );
-          if (!mounted) return;
-          final target = _providerReviewKey.currentContext;
-          if (target != null) await Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 450), alignment: 0.15);
-        });
+        final prefs = await SharedPreferences.getInstance();
+        final popupKey = 'kaamdaar_provider_earning_popup_${widget.bookingId}';
+        if (prefs.getBool(popupKey) != true) {
+          await prefs.setBool(popupKey, true);
+          final earnings = (latest!.amount - latest.commission).clamp(0, latest.amount);
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            if (!mounted) return;
+            await showDialog<void>(
+              context: context,
+              barrierDismissible: false,
+              builder: (ctx) => AlertDialog(
+                title: const Text('Services successfully completed!'),
+                content: Text('Your total earning after Kaamdaar commission is ₹$earnings.'),
+                actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+              ),
+            );
+            if (!mounted) return;
+            final target = _providerReviewKey.currentContext;
+            if (target != null) await Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 450), alignment: 0.15);
+          });
+        }
       }
       if (_booking?.status == 'enroute') {
         await WakelockPlus.enable();
