@@ -23,8 +23,24 @@ class KaamdaarLanguage {
     language.value = normalized;
   }
 
+  static const Map<String, String> _hindiLabels = {
+    'Home': 'होम', 'Bookings': 'बुकिंग', 'Profile': 'प्रोफ़ाइल',
+    'Jobs': 'काम', 'Cancelled': 'रद्द बुकिंग', 'Wallet': 'वॉलेट',
+    'Choose your language': 'अपनी भाषा चुनें', 'Continue': 'आगे बढ़ें',
+    'Language / Bhasha': 'भाषा', 'Notifications': 'सूचनाएँ',
+    'Search': 'खोजें', 'View all': 'सभी देखें', 'Refresh': 'रीफ्रेश करें',
+    'My Jobs': 'मेरे काम', 'New Service Requests': 'नए सर्विस अनुरोध',
+    'Ongoing Job': 'चल रहा काम', 'You are Online': 'आप ऑनलाइन हैं',
+    'You are Offline': 'आप ऑफलाइन हैं', 'Today': 'आज',
+    'Earnings': 'कमाई', 'Rating': 'रेटिंग', 'reviews': 'रिव्यू',
+    'Balance': 'बैलेंस', 'Accept': 'स्वीकार करें', 'Decline': 'मना करें',
+    'No jobs here yet': 'अभी कोई काम नहीं है', 'My Wallet': 'मेरा वॉलेट',
+    'Total Balance': 'कुल बैलेंस', 'Recent Transactions': 'हाल के लेन-देन',
+    'Help & Support': 'मदद और सहायता', 'Payment Methods': 'भुगतान के तरीके',
+  };
+
   static String text(String english, String hinglish, [String? hindi]) =>
-      language.value == 'hi' ? (hindi ?? hinglish) : language.value == 'hinglish' ? hinglish : english;
+      language.value == 'hi' ? (hindi ?? _hindiLabels[english] ?? hinglish) : language.value == 'hinglish' ? hinglish : english;
 }
 
 /// Shown after successful OTP on first sign-in; later changes are available
