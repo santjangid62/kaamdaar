@@ -10,6 +10,7 @@ import 'dart:convert';
 
 import '../core/api.dart';
 import '../core/app_language.dart';
+import '../core/app_language.dart';
 import '../core/job_alerts.dart';
 import '../core/push_notifications.dart';
 import '../core/models.dart';
@@ -137,7 +138,7 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
               boxShadow: [BoxShadow(color: PColors.ink.withValues(alpha: .12), blurRadius: 22, offset: const Offset(0, 8))],
             ),
             child: Row(children: [
-              _providerNavItem(0, Icons.home_rounded, 'Home'),
+              _providerNavItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
               _providerNavItem(1, Icons.work_rounded, 'Jobs'),
               _providerNavItem(2, Icons.event_busy_rounded, 'Cancelled'),
               _providerNavItem(3, Icons.account_balance_wallet_rounded, 'Wallet'),
