@@ -100,7 +100,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   return NextResponse.json({ proposal, message: "Quote sent to customer for OTP approval" }, { status: 201 });
 }
 
-/** Customer approves or rejects the quote; accepted lines become part of this same booking. */
+/** Provider enters the OTP shared by the customer; the customer may reject the quote in their app. */
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   await ready();
   const { id } = await ctx.params;
@@ -114,8 +114,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
   const users = await all<User>("users");
+  const providers = await all<Provider & { phone?: string }>("providers");
   const customer = users.find((row) => normalizeIndianPhone(row.phone ?? "") === identity.phone && row.id === booking.userId);
-  if (!customer) return NextResponse.json({ error: "Only the booking customer can verify additional work" }, { status: 403 });
+  const provider = providers.find((row) => normalizeIndianPhone(row.phone ?? "") === identity.phone && row.id === booking.providerId);
 
   const body = await req.json().catch(() => null) as { action?: string; otp?: string } | null;
   const proposal = booking.additionalWorkProposal;
@@ -125,6 +126,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     return NextResponse.json({ error: "This quote expired. Ask the provider to send it again." }, { status: 410 });
   }
   if (body?.action === "reject") {
+    if (!customer) return NextResponse.json({ error: "Only the booking customer can reject this quote" }, { status: 403 });
     const events = appendEvents(booking.events, [newEvent("customer", "additional_work_rejected", "Customer rejected the additional-work quote")]);
     const updated = await patch("bookings", id, {
       additionalWorkProposal: { ...proposal, status: "rejected", rejectedAt: Date.now() },
@@ -133,8 +135,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     });
     return NextResponse.json({ booking: updated });
   }
-  if (body?.action !== "accept" || String(body.otp ?? "") !== booking.additionalWorkOtp) {
-    return NextResponse.json({ error: "Valid customer verification OTP is required" }, { status: 403 });
+  if (body?.action !== "accept" || !provider || provider.id !== proposal.providerId ||
+      String(body.otp ?? "") !== booking.additionalWorkOtp) {
+    return NextResponse.json({ error: "Assigned provider must enter the customer's valid approval OTP" }, { status: 403 });
   }
   if (booking.status !== "in_progress") return NextResponse.json({ error: "This service is no longer in progress" }, { status: 409 });
 
