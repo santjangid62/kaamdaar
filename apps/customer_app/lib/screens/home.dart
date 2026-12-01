@@ -378,7 +378,7 @@ class _HomeTabState extends State<_HomeTab> {
       if (!available || !mounted) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Voice search is not available on this device')),
+            const SnackBar(content: Text(KaamdaarLanguage.text('Voice search is not available on this device', 'Voice search is not available on this device', 'इस डिवाइस पर आवाज़ से खोज उपलब्ध नहीं है'))),
           );
         }
         return;
@@ -600,7 +600,7 @@ class _HomeTabState extends State<_HomeTab> {
                           child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 42)),
                         const SizedBox(width: 13),
                         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Grow Your Business with Smart Technology',
+                          Text(KaamdaarLanguage.text('Grow Your Business with Smart Technology', 'Grow Your Business with Smart Technology', 'स्मार्ट टेक्नोलॉजी से अपना व्यवसाय बढ़ाएँ'),
                             maxLines: 2, style: TextStyle(color: Colors.white, fontSize: 15, height: 1.2, fontWeight: FontWeight.w900)),
                           SizedBox(height: 5),
                           Text('Websites • Apps • Software • Automation',
@@ -619,7 +619,7 @@ class _HomeTabState extends State<_HomeTab> {
                   child: Center(child: CircularProgressIndicator(color: KColors.flame)))
               else if (_error != null)
                 CardBox(child: Column(children: [
-                  Text('Could not load services: $_error', textAlign: TextAlign.center,
+                  Text(KaamdaarLanguage.text('Could not load services: $_error', 'Could not load services: $_error', 'सेवाएँ लोड नहीं हो सकीं: $_error'), textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.black54, fontSize: 13)),
                   const SizedBox(height: 10),
                   GhostBtn(label: 'Retry', onPressed: _load, color: KColors.flame),
@@ -634,7 +634,7 @@ class _HomeTabState extends State<_HomeTab> {
             ] else ...[
               if (_filtered.isEmpty)
                 const Padding(padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: Text('No services match your search', style: TextStyle(color: Colors.black45))))
+                  child: Center(child: Text(KaamdaarLanguage.text('No services match your search', 'No services match your search', 'आपकी खोज से मेल खाती कोई सेवा नहीं मिली'), style: TextStyle(color: Colors.black45))))
               else
                 ..._filtered.map((service) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
