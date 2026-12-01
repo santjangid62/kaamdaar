@@ -83,21 +83,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _restoreActiveBooking() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final bookingId = prefs.getString('kaamdaar_active_tracking_booking');
-      if (bookingId == null || bookingId.isEmpty) return;
       final user = await Api.restoreSession();
       if (user == null) return;
-      final booking = await Api.booking(user.id, bookingId);
-      if (booking == null || !booking.isLive) {
-        await prefs.remove('kaamdaar_active_tracking_booking');
-        return;
-      }
-      if (!mounted) return;
+      final bookings = await Api.userBookings(user.id);
+      final active = bookings.where((booking) => booking.isLive).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        'kaamdaar_active_tracking_bookings',
+        active.map((booking) => booking.id).toList(),
+      );
+      if (active.isEmpty || !mounted) return;
+      // Restore the most recently active booking; all other simultaneous
+      // provider bookings remain available in the Bookings tab.
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
         await Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => TrackScreen(bookingId: booking.id),
+          builder: (_) => TrackScreen(bookingId: active.first.id),
         ));
       });
     } catch (_) {
