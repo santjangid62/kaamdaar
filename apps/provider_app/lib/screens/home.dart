@@ -1208,10 +1208,10 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
                       DropdownButtonFormField<String>(
                         value: _period, decoration: const InputDecoration(labelText: 'Date range'),
                         items: const [
-                          DropdownMenuItem(value: 'today', child: Text('Today')),
-                          DropdownMenuItem(value: '7days', child: Text('Last 7 days')),
-                          DropdownMenuItem(value: '30days', child: Text('Last 30 days')),
-                          DropdownMenuItem(value: 'all', child: Text('All time')),
+                          DropdownMenuItem(value: 'today', child: Text(KaamdaarLanguage.text('Today', 'Today', 'आज'))),
+                          DropdownMenuItem(value: '7days', child: Text(KaamdaarLanguage.text('Last 7 days', 'Last 7 days', 'पिछले 7 दिन'))),
+                          DropdownMenuItem(value: '30days', child: Text(KaamdaarLanguage.text('Last 30 days', 'Last 30 days', 'पिछले 30 दिन'))),
+                          DropdownMenuItem(value: 'all', child: Text(KaamdaarLanguage.text('All time', 'All time', 'अब तक'))),
                         ],
                         onChanged: (v) => setState(() => _period = v ?? 'today'),
                       ),
@@ -1219,16 +1219,16 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
                       DropdownButtonFormField<String>(
                         value: _outcome, decoration: const InputDecoration(labelText: 'Outcome'),
                         items: const [
-                          DropdownMenuItem(value: 'all', child: Text('All')),
-                          DropdownMenuItem(value: 'missed', child: Text('Missed — no response')),
-                          DropdownMenuItem(value: 'rejected', child: Text('Cancelled by Provider')),
+                          DropdownMenuItem(value: 'all', child: Text(KaamdaarLanguage.text('All', 'All', 'सभी'))),
+                          DropdownMenuItem(value: 'missed', child: Text(KaamdaarLanguage.text('Missed — no response', 'Missed — no response', 'छूटी हुई — जवाब नहीं दिया'))),
+                          DropdownMenuItem(value: 'rejected', child: Text(KaamdaarLanguage.text('Cancelled by Provider', 'Cancelled by Provider', 'प्रोफेशनल द्वारा रद्द'))),
                         ],
                         onChanged: (v) => setState(() => _outcome = v ?? 'all'),
                       ),
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
                         value: _service, decoration: const InputDecoration(labelText: 'Service'),
-                        items: [const DropdownMenuItem(value: 'all', child: Text('All services')),
+                        items: [const DropdownMenuItem(value: 'all', child: Text(KaamdaarLanguage.text('All services', 'All services', 'सभी सेवाएँ'))),
                           ...services.map((s) => DropdownMenuItem(value: s, child: Text(s)))],
                         onChanged: (v) => setState(() => _service = v ?? 'all'),
                       ),
@@ -1240,7 +1240,7 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
                     ])),
                     const SizedBox(height: 12),
                     if (_filtered.isEmpty)
-                      const CardBox(child: Padding(padding: EdgeInsets.all(18), child: Center(child: Text('No missed bookings match these filters.'))))
+                      const CardBox(child: Padding(padding: EdgeInsets.all(18), child: Center(child: Text(KaamdaarLanguage.text('No missed bookings match these filters.', 'No missed bookings match these filters.', 'इन फ़िल्टर में कोई छूटी हुई बुकिंग नहीं मिली।')))))
                     else
                       ..._filtered.map((b) {
                         final missed = _isMissed(b);
@@ -1357,7 +1357,7 @@ class _WalletTabState extends State<WalletTab> {
                     style: TextStyle(color: Colors.white70, fontSize: 11.5),
                   ),
                   const SizedBox(height: 8),
-                  Text('Minimum balance ₹200 — 10% commission is debited after every paid job.',
+                  Text(KaamdaarLanguage.text('Minimum balance ₹200 — 10% commission is debited after every paid job.', 'Minimum balance ₹200 — 10% commission is debited after every paid job.', 'न्यूनतम बैलेंस ₹200 — हर भुगतान वाले काम के बाद 10% कमीशन कटेगा।'),
                       style: TextStyle(
                           color: Colors.white.withValues(alpha: .8), fontSize: 10.5)),
                 ],
