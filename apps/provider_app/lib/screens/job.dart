@@ -11,7 +11,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
@@ -173,30 +172,13 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     }
   }
 
-  Future<void> _openCustomerMap(BookingItem booking) async {
-    final lat = booking.customerLat;
-    final lng = booking.customerLng;
-    if (lat == null || lng == null ||
-        !lat.isFinite || !lng.isFinite ||
-        lat.abs() > 90 || lng.abs() > 180) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Customer ka map pin available nahi hai.')),
-        );
-      }
-      return;
-    }
-    final uri = Uri.https('www.google.com', '/maps/dir/', {
-      'api': '1',
-      'destination': '$lat,$lng',
-      'travelmode': 'driving',
-    });
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Google Maps open nahi ho paya.')),
-      );
-    }
+
+  void _focusInAppMap() {
+    // Navigation stays inside this Job Details screen; the live map is shown
+    // in the enroute section below the address card.
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('In-app navigation is shown on this screen.'),
+    ));
   }
 
   Future<void> _patch(Map<String, dynamic> changes) async {
@@ -539,15 +521,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => _openCustomerMap(booking),
-              icon: const Icon(Icons.directions),
-              label: const Text('Open turn-by-turn directions'),
-            ),
-          ),
+          const SizedBox(height: 6),
+          const Text('Live location updates are active. Follow the route shown here and tap “I Have Arrived” when you reach the customer.',
+              style: TextStyle(fontSize: 11.5, color: Colors.black54)),
         ],
       ),
     );
@@ -661,7 +637,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              onPressed: () => _openCustomerMap(b),
+              onPressed: () => _focusInAppMap(),
               icon: const Icon(Icons.map_outlined, size: 18),
               label: const Text('View customer location / Navigate'),
             ),
@@ -852,7 +828,6 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
             await _patch({'navigationStarted': true, 'status': 'enroute'});
             if (_booking?.status == 'enroute') {
               _startLiveGps();
-              await _openCustomerMap(_booking!);
             }
           },
         );
