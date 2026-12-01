@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/api.dart';
+import '../core/app_language.dart';
 import '../core/theme.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -36,7 +37,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications'), actions: [
+      appBar: AppBar(title: Text(KaamdaarLanguage.text('Notifications', 'Notifications')), actions: [
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
       ]),
       body: _loading
@@ -44,7 +45,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           : _error != null
               ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)))
               : _rows.isEmpty
-                  ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.notifications_none_rounded, size: 48, color: Colors.black26),
                       SizedBox(height: 10),
                       Text('You are all caught up', style: TextStyle(fontWeight: FontWeight.w800, color: KColors.navy)),
@@ -85,7 +86,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               Text(message, style: const TextStyle(fontSize: 12.5, height: 1.4, color: Colors.black87)),
                               if (complaintId.isNotEmpty) ...[
                                 const SizedBox(height: 7),
-                                Text('Complaint ID: $complaintId', style: const TextStyle(fontSize: 11, color: KColors.green, fontWeight: FontWeight.w800)),
+                                Text('${KaamdaarLanguage.text('Complaint ID', 'Complaint ID')}: $complaintId', style: const TextStyle(fontSize: 11, color: KColors.green, fontWeight: FontWeight.w800)),
                               ],
                               const SizedBox(height: 7),
                               Text('${created.day.toString().padLeft(2, '0')}/${created.month.toString().padLeft(2, '0')}/${created.year}  •  ${TimeOfDay.fromDateTime(created).format(context)}',
