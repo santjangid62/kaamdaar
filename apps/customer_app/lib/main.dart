@@ -28,8 +28,7 @@ class KaamdaarApp extends StatelessWidget {
       theme: kamTheme(),
       builder: (context, child) => ValueListenableBuilder<String>(
         valueListenable: KaamdaarLanguage.language,
-        builder: (context, _, app) => app ?? const SizedBox.shrink(),
-        child: null,
+        builder: (context, _, __) => child ?? const SizedBox.shrink(),
       ),
       home: const SplashScreen(),
     );
