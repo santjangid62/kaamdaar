@@ -89,17 +89,17 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
           _visitedTabs.add(index);
         }),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
+          duration: const Duration(milliseconds: 280),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 2),
           decoration: BoxDecoration(
             color: active ? PColors.flame : Colors.transparent,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, color: active ? PColors.ink : Colors.black45, size: 20),
+            Icon(icon, color: active ? PColors.ink : Colors.black45, size: 27),
             const SizedBox(height: 3),
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: active ? PColors.ink : Colors.black45, fontSize: 9.5, fontWeight: FontWeight.w900)),
+              style: TextStyle(color: active ? PColors.ink : Colors.black45, fontSize: 10.5, fontWeight: FontWeight.w900)),
           ]),
         ),
       ),
@@ -130,9 +130,9 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Colors.white.withValues(alpha: .72),
               borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: const Color(0xFFE9EDF3)),
+              border: Border.all(color: Colors.white.withValues(alpha: .35)),
               
               boxShadow: [BoxShadow(color: PColors.ink.withValues(alpha: .12), blurRadius: 22, offset: const Offset(0, 8))],
             ),
