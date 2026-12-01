@@ -10,7 +10,6 @@ import 'dart:convert';
 
 import '../core/api.dart';
 import '../core/app_language.dart';
-import '../core/app_language.dart';
 import '../core/job_alerts.dart';
 import '../core/push_notifications.dart';
 import '../core/models.dart';
@@ -139,9 +138,9 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
             ),
             child: Row(children: [
               _providerNavItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
-              _providerNavItem(1, Icons.work_rounded, 'Jobs'),
-              _providerNavItem(2, Icons.event_busy_rounded, 'Cancelled'),
-              _providerNavItem(3, Icons.account_balance_wallet_rounded, 'Wallet'),
+              _providerNavItem(1, Icons.work_rounded, KaamdaarLanguage.text('Jobs', 'Kaam')),
+              _providerNavItem(2, Icons.event_busy_rounded, KaamdaarLanguage.text('Cancelled', 'Cancel')),
+              _providerNavItem(3, Icons.account_balance_wallet_rounded, KaamdaarLanguage.text('Wallet', 'Wallet')),
               _providerNavItem(4, Icons.person_rounded, 'Profile'),
             ]),
           ),
@@ -467,7 +466,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Good Morning, ${_user?.firstName.isNotEmpty == true ? _user!.firstName : me.name.split(' ').first}!',
+                    Text('${KaamdaarLanguage.text('Good Morning', 'Namaste')}, ${_user?.firstName.isNotEmpty == true ? _user!.firstName : me.name.split(' ').first}!',
                       style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white)),
                     const SizedBox(height: 5),
                     InkWell(onTap: _detectProviderLocation, child: Row(children: [
@@ -492,9 +491,9 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                       color: _available ? const Color(0xFF4ADE80) : Colors.white54, shape: BoxShape.circle)),
                     const SizedBox(width: 9),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(_available ? 'You are Online' : 'You are Offline',
+                      Text(_available ? KaamdaarLanguage.text('You are Online', 'Aap Online hain') : KaamdaarLanguage.text('You are Offline', 'Aap Offline hain'),
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
-                      Text(_available ? 'New service requests are enabled' : 'Turn on to receive nearby jobs',
+                      Text(_available ? KaamdaarLanguage.text('New service requests are enabled', 'Naye service requests milenge') : KaamdaarLanguage.text('Turn on to receive nearby jobs', 'Nearby jobs ke liye Online karein'),
                         style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: 10.5)),
                     ])),
                     Switch(value: _available, activeThumbColor: const Color(0xFF4ADE80),
@@ -509,13 +508,13 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
             CardBox(
               child: Row(
                 children: [
-                  _stat('Today', '$_todayJobs', 'Jobs'),
+                  _stat(KaamdaarLanguage.text('Today', 'Aaj'), '$_todayJobs', KaamdaarLanguage.text('Jobs', 'Kaam')),
                   _divider(),
-                  _stat('Earnings', rupees(_todayEarnings), 'Today'),
+                  _stat(KaamdaarLanguage.text('Earnings', 'Kamai'), rupees(_todayEarnings), KaamdaarLanguage.text('Today', 'Aaj')),
                   _divider(),
-                  _stat('Rating', me.rating.toStringAsFixed(1), '${me.reviewCount} rev'),
+                  _stat(KaamdaarLanguage.text('Rating', 'Rating'), me.rating.toStringAsFixed(1), '${me.reviewCount} ${KaamdaarLanguage.text('reviews', 'reviews')}'),
                   _divider(),
-                  _stat('Wallet', rupees(_wallet?.balance ?? 0), 'Balance'),
+                  _stat(KaamdaarLanguage.text('Wallet', 'Wallet'), rupees(_wallet?.balance ?? 0), KaamdaarLanguage.text('Balance', 'Balance')),
                 ],
               ),
             ),
