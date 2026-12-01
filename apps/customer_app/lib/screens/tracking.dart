@@ -153,18 +153,23 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       }
       if (!_thanksPopupShown && previousPaidAt == null && b?.paidAt != null && mounted) {
         _thanksPopupShown = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) async {
-          if (!mounted) return;
-          await showDialog<void>(
-            context: context,
-            barrierDismissible: false,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Thanks for choosing Kaamdaar!'),
-              content: const Text('Your payment has been verified. Please rate the provider and service.'),
-              actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-            ),
-          );
-        });
+        final prefs = await SharedPreferences.getInstance();
+        final popupKey = 'kaamdaar_thanks_popup_${widget.bookingId}';
+        if (prefs.getBool(popupKey) != true) {
+          await prefs.setBool(popupKey, true);
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            if (!mounted) return;
+            await showDialog<void>(
+              context: context,
+              barrierDismissible: false,
+              builder: (ctx) => AlertDialog(
+                title: const Text('Thanks for choosing Kaamdaar!'),
+                content: const Text('Your payment has been verified. Please rate the provider and service.'),
+                actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+              ),
+            );
+          });
+        }
       }
     } catch (e) {
       // A temporary DNS/network drop must not replace a valid tracking screen
