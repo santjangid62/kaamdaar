@@ -209,13 +209,22 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         return NextResponse.json({ error: "A valid customer start OTP is required" }, { status: 403 });
       }
       changes.startedAt = Date.now();
+      changes.workSegments = [{ startedAt: Date.now() }];
     }
     if (changes.status === "pending_confirm") {
       if (booking.status !== "in_progress") {
         return NextResponse.json({ error: "Work can be completed only after it has started" }, { status: 409 });
       }
+      if (booking.additionalWorkProposal?.status === "pending" &&
+          (booking.additionalWorkProposal.expiresAt ?? 0) > Date.now()) {
+        return NextResponse.json({ error: "Wait for the customer to accept or reject the additional-work quote before completing the job" }, { status: 409 });
+      }
       changes.workMarkedCompleteAt = Date.now();
       changes.completeOtp = generateOtp();
+      const segments = [...(booking.workSegments ?? [])];
+      const last = segments[segments.length - 1];
+      if (last && !last.endedAt) segments[segments.length - 1] = { ...last, endedAt: Date.now() };
+      changes.workSegments = segments;
     }
     if (changes.status === "completed") {
       if (booking.status !== "pending_confirm" || !booking.completeOtp ||
@@ -615,7 +624,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     }
   }
   if (actorRole === "provider") {
-    const { startOtp: _startOtp, completeOtp: _completeOtp, ...safeBooking } = updated;
+    const { startOtp: _startOtp, completeOtp: _completeOtp, additionalWorkOtp: _additionalWorkOtp, ...safeBooking } = updated;
     return NextResponse.json({ booking: safeBooking });
   }
   return NextResponse.json({ booking: updated });
