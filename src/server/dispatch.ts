@@ -74,7 +74,9 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
         missedProviderIds: [...nextMissed],
         providerOfferHistory: previousHistory,
         dispatchFailedAt: now,
-        dispatchFailedMessage: "No provider is accepting your request right now. Please try again after some time.",
+        dispatchFailedMessage: Number(booking.dispatchNotifiedTotal ?? 0) === 0
+          ? "No Nearby Provider Found"
+          : "Nearby providers were notified, but no one accepted the request. Please try again.",
         events: appendEvents(booking.events, [
           ...(outstanding.length && expiredNow
             ? [newEvent("system", "offer_missed", `${outstanding.length} provider offer(s) expired in the final search ring`)]
@@ -88,8 +90,10 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
         await insert("notifications", {
           id: uid("ntf"),
           type: "booking_provider_unavailable",
-          title: "No provider is accepting your request right now",
-          message: "Please try again after some time.",
+          title: Number(booking.dispatchNotifiedTotal ?? 0) === 0 ? "No Nearby Provider Found" : "No provider accepted your request",
+          message: Number(booking.dispatchNotifiedTotal ?? 0) === 0
+            ? "5 km ke andar abhi koi eligible provider nahi mila."
+            : "Nearby providers ko request bheji gayi thi, lekin kisi ne accept nahi kiya. Please try again.",
           userId: booking.userId,
           userName: customer?.phone ?? booking.phone ?? "Customer",
           phone: customer?.phone ?? booking.phone ?? "",
@@ -112,8 +116,8 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
     // FCM is an optional delivery channel, not an eligibility requirement:
     // the Web portal and Provider app also receive offers through inbox polling.
     const previouslyContacted = new Set([
-      ...(booking.notifiedIds ?? []),
-      ...(booking.missedProviderIds ?? []),
+      ...(nextRing === MAX_RADIUS_KM ? [] : (booking.notifiedIds ?? [])),
+      ...(nextRing === MAX_RADIUS_KM ? [] : (booking.missedProviderIds ?? [])),
       ...(booking.rejectedProviderIds ?? []),
     ]);
     const queue = booking.dispatchQueueIds ?? [];
@@ -122,7 +126,9 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
       .filter((provider): provider is Provider & { fcmTokens?: string[]; activeBookingId?: string; locationUpdatedAt?: number } => Boolean(provider))
       .filter((provider) => {
         const distance = booking.originPoint ? haversineKm(booking.originPoint, provider) : Infinity;
-        const inRing = distance >= nextRing - 1 && distance <= nextRing;
+        const inRing = nextRing === MAX_RADIUS_KM
+          ? distance <= MAX_RADIUS_KM
+          : distance > nextRing - 1 && distance <= nextRing;
         const live = provider.locationUpdatedAt != null && now - provider.locationUpdatedAt <= LIVE_LOCATION_MAX_AGE_MS;
         const wallet = wallets.find((row) => row.providerId === provider.id)?.balance ?? 0;
         return inRing &&
@@ -144,7 +150,9 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
       "system",
       "dispatch_ring",
       ringProviders.length
-        ? `Ring ${nextRing} km opened; ${ringProviders.length} eligible provider(s) notified`
+        ? nextRing === MAX_RADIUS_KM
+          ? `Final 5 km broadcast; ${ringProviders.length} eligible provider(s) notified (first accept wins)`
+          : `Ring ${nextRing} km opened; ${ringProviders.length} eligible provider(s) notified`
         : `Ring ${nextRing} km opened; no live eligible provider found`,
     );
     const advanced = await claimDispatchAdvance(booking.id, expiresAt, {
