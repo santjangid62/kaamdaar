@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:printing/printing.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
@@ -40,6 +41,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   final List<XFile> _complaintEvidence = [];
   bool _complaintBusy = false;
   bool _complaintSubmitted = false;
+  bool _thanksPopupShown = false;
 
   @override
   void initState() {
@@ -116,6 +118,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       await _saveActiveTrackingId(active: b?.isLive == true);
       final previousStatus = _booking?.status;
+      final previousPaidAt = _booking?.paidAt;
       final previouslyFailed = _booking?.dispatchFailedAt != null;
       setState(() {
         _booking = b;
@@ -147,6 +150,21 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                                 : null;
         if (message != null) ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(message)));
+      }
+      if (!_thanksPopupShown && previousPaidAt == null && b?.paidAt != null && mounted) {
+        _thanksPopupShown = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          if (!mounted) return;
+          await showDialog<void>(
+            context: context,
+            barrierDismissible: false,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Thanks for choosing Kaamdaar!'),
+              content: const Text('Your payment has been verified. Please rate the provider and service.'),
+              actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+            ),
+          );
+        });
       }
     } catch (e) {
       // A temporary DNS/network drop must not replace a valid tracking screen
@@ -258,6 +276,10 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                           if (b.status == 'pending_confirm') ...[
                             const SizedBox(height: 14),
                             _otpCard(b),
+                          ],
+                          if (b.status == 'in_progress' && b.additionalWorkProposal?['status'] == 'pending') ...[
+                            const SizedBox(height: 14),
+                            _additionalWorkCard(b),
                           ],
                           if (b.status == 'completed' && b.paidAt == null) ...[
                             const SizedBox(height: 14),
@@ -700,30 +722,82 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _invoiceCard(BookingItem b) {
+  Future<void> _downloadInvoice(BookingItem booking) async {
+    try {
+      final bytes = await Api.invoicePdf(booking.id);
+      await Printing.sharePdf(bytes: bytes, filename: 'Kaamdaar-Invoice-${booking.id}.pdf');
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Widget _additionalWorkCard(BookingItem booking) {
+    final proposal = booking.additionalWorkProposal;
+    if (proposal == null || proposal['status'] != 'pending') return const SizedBox.shrink();
+    final items = (proposal['items'] as List? ?? []).whereType<Map<String, dynamic>>().toList();
     return CardBox(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Text('Invoice',
-                  style: TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
-              const Spacer(),
-              Text('#${b.id}', style: const TextStyle(color: Colors.black45, fontSize: 11)),
-            ],
-          ),
-          const Divider(height: 22),
-          _row(b.serviceName, rupees(b.amount)),
-          const SizedBox(height: 6),
-          const _Row2('Visiting / diagnosis', '₹0'),
-          const SizedBox(height: 6),
-          const _Row2('Additional work', '₹0'),
-          const Divider(height: 22),
-          _row('Total Amount', rupees(b.amount), bold: true),
-        ],
-      ),
+      borderColor: KColors.flame.withValues(alpha: .35),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Additional work approval', style: TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
+        const SizedBox(height: 5),
+        const Text('Provider ne extra repair / parts ka quote diya hai. Details aur total check karein. OTP sirf tab provider ko batayein jab aap quote approve karte hain.'),
+        const Divider(height: 18),
+        ...items.map((row) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: _row('${row['name']} × ${row['quantity']}',
+            rupees(((row['unitPrice'] as num? ?? 0) * (row['quantity'] as num? ?? 1)).round())),
+        )),
+        const Divider(height: 18),
+        _row('Additional amount', rupees((proposal['total'] as num? ?? 0).round()), bold: true),
+        const SizedBox(height: 10),
+        const Text('Customer approval OTP', style: TextStyle(fontWeight: FontWeight.w800)),
+        Center(child: Text(booking.additionalWorkOtp ?? '------',
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 7, color: KColors.flame))),
+        const Text('Provider ko OTP batane se quote approve hoga aur current service ka timer dobara start hoga.',
+          style: TextStyle(fontSize: 11, color: Colors.black54)),
+        Align(alignment: Alignment.centerRight, child: TextButton(
+          onPressed: _busy ? null : () async {
+            final yes = await _confirm('Reject additional work?', 'The provider will not add these items or charges to your booking.');
+            if (yes) {
+              try {
+                await Api.patch('/api/bookings/${booking.id}/additional-work', {'action': 'reject'});
+                await _refresh();
+              } catch (e) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+              }
+            }
+          },
+          child: const Text('Reject quote', style: TextStyle(color: KColors.red)),
+        )),
+      ]),
     );
+  }
+
+  Widget _invoiceCard(BookingItem b) {
+    return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const Text('Invoice', style: TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
+        const Spacer(),
+        Text('#${b.id}', style: const TextStyle(color: Colors.black45, fontSize: 11)),
+      ]),
+      const Divider(height: 22),
+      if (b.serviceItems.isNotEmpty)
+        ...b.serviceItems.map((item) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: _row('${item['name'] ?? 'Service'}${item['quantity'] == null ? '' : ' × ${item['quantity']}'}',
+            rupees((item['price'] as num? ?? 0).round())),
+        ))
+      else
+        _row(b.serviceName, rupees(b.amount)),
+      const Divider(height: 22),
+      _row('Total Amount', rupees(b.amount), bold: true),
+      const SizedBox(height: 12),
+      SizedBox(width: double.infinity, child: OutlinedButton.icon(
+        onPressed: () => _downloadInvoice(b),
+        icon: const Icon(Icons.picture_as_pdf_outlined),
+        label: const Text('Download / Share Invoice PDF'),
+      )),
+    ]));
   }
 
   Widget _row(String label, String value, {bool bold = false}) {
