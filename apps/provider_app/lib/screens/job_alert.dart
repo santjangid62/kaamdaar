@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/job_alerts.dart';
+import '../core/app_language.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 
@@ -102,7 +103,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                           children: [
                             Icon(Icons.bolt, size: 13, color: Colors.white),
                             SizedBox(width: 3),
-                            Text('LIVE REQUEST',
+                            Text(KaamdaarLanguage.text('LIVE REQUEST', 'LIVE JOB'),
                                 style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 10.5,
@@ -157,7 +158,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                     ),
                   ),
                   const SizedBox(height: 22),
-                  const Text('NAYA JOB REQUEST',
+                  Text(KaamdaarLanguage.text('NEW JOB REQUEST', 'NAYA JOB REQUEST'),
                       style: TextStyle(
                           color: PColors.amber,
                           fontSize: 12,
@@ -165,7 +166,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                           fontWeight: FontWeight.w900)),
                   const SizedBox(height: 7),
                   const Text(
-                    'Location aur earning check karke 40 seconds ke andar decision lein',
+                    KaamdaarLanguage.text('Check the location and earnings, then decide within 40 seconds.', 'Location aur earning check karke 40 seconds ke andar decision lein'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white60, fontSize: 11.5, height: 1.35),
                   ),
@@ -198,7 +199,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                             'Customer ${b.phone.isEmpty ? '' : '+91 ${b.phone}'}'),
                         const SizedBox(height: 10),
                         _row(Icons.home_repair_service,
-                            b.mode == 'instant' ? 'Instant booking' : 'Scheduled'),
+                            b.mode == 'instant' ? KaamdaarLanguage.text('Instant booking', 'Turant booking') : KaamdaarLanguage.text('Scheduled', 'Schedule booking')),
                       ],
                     ),
                   ),
@@ -206,11 +207,11 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                   Row(
                     children: [
                       Expanded(
-                        child: _amount(rupees(b.amount), 'Job value'),
+                        child: _amount(rupees(b.amount), KaamdaarLanguage.text('Job value', 'Job ki value')),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: _amount(rupees(earn), 'Your earning after 10% fee',
+                        child: _amount(rupees(earn), KaamdaarLanguage.text('Your earning after 10% fee', '10% fee ke baad aapki earning'),
                             highlight: true),
                       ),
                     ],
@@ -230,7 +231,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14)),
                             ),
-                            child: const Text('Cancel Request',
+                            child: Text(KaamdaarLanguage.text('Reject Request', 'Request reject karein'),
                                 style: TextStyle(
                                     fontWeight: FontWeight.w800, fontSize: 15)),
                           ),
@@ -244,7 +245,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                           child: ElevatedButton.icon(
                             onPressed: () => _finish('accepted'),
                             icon: const Icon(Icons.check_circle, size: 20),
-                            label: const Text('Accept Job',
+                            label: Text(KaamdaarLanguage.text('Accept Job', 'Job accept karein'),
                                 style: TextStyle(
                                     fontWeight: FontWeight.w900, fontSize: 16)),
                             style: ElevatedButton.styleFrom(
@@ -261,7 +262,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                      '${JobAlertCenter.alertSeconds}s tak reply na dene par offer apne aap band ho jayega',
+                      KaamdaarLanguage.text('The offer expires automatically if you do not respond within ${JobAlertCenter.alertSeconds} seconds.', '${JobAlertCenter.alertSeconds} seconds mein reply nahi diya to offer apne aap expire ho jayega'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                           color: Colors.white38, fontSize: 10.5)),
