@@ -2,6 +2,7 @@
 library;
 /// home screen — location header, search, banner, categories, recent bookings.
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -76,6 +77,30 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _tab = widget.homeTab;
+    _restoreHomeTab();
+  }
+
+  Future<void> _restoreHomeTab() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getInt('kaamdaar_customer_home_tab');
+      if (!mounted || saved == null || saved < 0 || saved > 2) return;
+      setState(() {
+        _tab = saved;
+        _visitedTabs.add(saved);
+      });
+    } catch (_) {
+      // Keep the default Home tab if local preference storage is unavailable.
+    }
+  }
+
+  Future<void> _saveHomeTab(int index) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('kaamdaar_customer_home_tab', index);
+    } catch (_) {
+      // Tab navigation must remain usable even if persistence fails.
+    }
   }
 
   Widget _navItem(int index, IconData icon, String label) {
@@ -85,6 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
       onTap: () => setState(() {
         _tab = index;
         _visitedTabs.add(index);
+        _saveHomeTab(index);
       }),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 280),
@@ -105,6 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _HomeTab(onOpenProfile: () => setState(() {
         _tab = 2;
         _visitedTabs.add(2);
+        _saveHomeTab(2);
       })),
       const BookingsScreen(),
       const ProfileScreen(),
