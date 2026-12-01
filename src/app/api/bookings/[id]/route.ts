@@ -403,6 +403,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         : 0;
       changes.providerName = pro.name;
       changes.providerProfile = toProfile(pro, distanceKm);
+      changes.providerServices = [...new Set(pro.services ?? [])];
       changes.providerPoint = { lat: acceptPoint.lat, lng: acceptPoint.lng, accuracy: acceptPoint.accuracy };
       changes.livePoint = { lat: acceptPoint.lat, lng: acceptPoint.lng, accuracy: acceptPoint.accuracy };
       changes.pingAt = Date.now();
