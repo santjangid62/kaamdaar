@@ -116,7 +116,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     await _refresh();
     _poll = Timer.periodic(const Duration(seconds: 4), (_) {
       final b = _booking;
-      if (b != null && b.status != 'completed' && b.status != 'cancelled') _refresh();
+      if (b != null && b.status != 'cancelled' && (b.status != 'completed' || b.paidAt == null)) _refresh();
     });
   }
 
