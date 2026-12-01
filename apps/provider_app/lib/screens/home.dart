@@ -1207,7 +1207,7 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
                     CardBox(child: Column(children: [
                       DropdownButtonFormField<String>(
                         value: _period, decoration: const InputDecoration(labelText: 'Date range'),
-                        items: const [
+                        items: [
                           DropdownMenuItem(value: 'today', child: Text(KaamdaarLanguage.text('Today', 'Today', 'आज'))),
                           DropdownMenuItem(value: '7days', child: Text(KaamdaarLanguage.text('Last 7 days', 'Last 7 days', 'पिछले 7 दिन'))),
                           DropdownMenuItem(value: '30days', child: Text(KaamdaarLanguage.text('Last 30 days', 'Last 30 days', 'पिछले 30 दिन'))),
@@ -1218,7 +1218,7 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
                         value: _outcome, decoration: const InputDecoration(labelText: 'Outcome'),
-                        items: const [
+                        items: [
                           DropdownMenuItem(value: 'all', child: Text(KaamdaarLanguage.text('All', 'All', 'सभी'))),
                           DropdownMenuItem(value: 'missed', child: Text(KaamdaarLanguage.text('Missed — no response', 'Missed — no response', 'छूटी हुई — जवाब नहीं दिया'))),
                           DropdownMenuItem(value: 'rejected', child: Text(KaamdaarLanguage.text('Cancelled by Provider', 'Cancelled by Provider', 'प्रोफेशनल द्वारा रद्द'))),
@@ -1228,7 +1228,7 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
                         value: _service, decoration: const InputDecoration(labelText: 'Service'),
-                        items: [const DropdownMenuItem(value: 'all', child: Text(KaamdaarLanguage.text('All services', 'All services', 'सभी सेवाएँ'))),
+                        items: [DropdownMenuItem(value: 'all', child: Text(KaamdaarLanguage.text('All services', 'All services', 'सभी सेवाएँ'))),
                           ...services.map((s) => DropdownMenuItem(value: s, child: Text(s)))],
                         onChanged: (v) => setState(() => _service = v ?? 'all'),
                       ),
@@ -1240,7 +1240,7 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
                     ])),
                     const SizedBox(height: 12),
                     if (_filtered.isEmpty)
-                      const CardBox(child: Padding(padding: EdgeInsets.all(18), child: Center(child: Text(KaamdaarLanguage.text('No missed bookings match these filters.', 'No missed bookings match these filters.', 'इन फ़िल्टर में कोई छूटी हुई बुकिंग नहीं मिली।')))))
+                      CardBox(child: Padding(padding: EdgeInsets.all(18), child: Center(child: Text(KaamdaarLanguage.text('No missed bookings match these filters.', 'No missed bookings match these filters.', 'इन फ़िल्टर में कोई छूटी हुई बुकिंग नहीं मिली।')))))
                     else
                       ..._filtered.map((b) {
                         final missed = _isMissed(b);
