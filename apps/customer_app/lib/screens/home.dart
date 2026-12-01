@@ -87,13 +87,13 @@ class _HomeScreenState extends State<HomeScreen> {
         _visitedTabs.add(index);
       }),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 9),
+        duration: const Duration(milliseconds: 280),
+        padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: BoxDecoration(color: active ? const Color(0xFFFFF1D2) : Colors.transparent, borderRadius: BorderRadius.circular(18)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: active ? KColors.flame : Colors.black45, size: 22),
+          Icon(icon, color: active ? KColors.flame : Colors.black45, size: 28),
           const SizedBox(height: 3),
-          Text(label, style: TextStyle(color: active ? KColors.navy : Colors.black45, fontSize: 10.5, fontWeight: FontWeight.w900)),
+          Text(label, style: TextStyle(color: active ? KColors.navy : Colors.black45, fontSize: 11, fontWeight: FontWeight.w900)),
         ]),
       ),
     ));
@@ -127,9 +127,9 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Colors.white.withOpacity(.72),
               borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: const Color(0xFFE9EDF3)),
+              border: Border.all(color: Colors.white.withOpacity(.35)),
               
               boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.12), blurRadius: 22, offset: const Offset(0, 8))],
             ),
