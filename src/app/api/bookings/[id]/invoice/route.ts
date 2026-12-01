@@ -5,7 +5,6 @@ import { isAuthed } from "../../../../../lib/admin/auth";
 import { createBookingInvoicePdf } from "../../../../../server/invoice-pdf";
 import type { Booking, Provider, User } from "../../../../../lib/types";
 
-export const dynamic = "force-dynamic";
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   await ready();
