@@ -303,6 +303,11 @@ class BookingItem {
   final ProviderProfile? providerProfile;
   final String? startOtp;
   final String? completeOtp;
+  final Map<String, dynamic>? additionalWorkProposal;
+  final String? additionalWorkOtp;
+  final List<Map<String, dynamic>> serviceItems;
+  final int? paymentReportedAt;
+  final int? paymentVerifiedAt;
   final String notes;
 
   factory BookingItem.fromJson(Map<String, dynamic> j) => BookingItem(
@@ -349,6 +354,11 @@ class BookingItem {
             : null,
         startOtp: j["startOtp"]?.toString(),
         completeOtp: j["completeOtp"]?.toString(),
+        additionalWorkProposal: j["additionalWorkProposal"] is Map<String, dynamic> ? Map<String, dynamic>.from(j["additionalWorkProposal"] as Map<String, dynamic>) : null,
+        additionalWorkOtp: j["additionalWorkOtp"]?.toString(),
+        serviceItems: (j["serviceItems"] as List? ?? []).whereType<Map<String, dynamic>>().map((row) => Map<String, dynamic>.from(row)).toList(),
+        paymentReportedAt: _optInt(j["paymentReportedAt"]),
+        paymentVerifiedAt: _optInt(j["paymentVerifiedAt"]),
         notes: (j["notes"] ?? "").toString(),
       );
 
@@ -391,6 +401,11 @@ class BookingItem {
     this.providerProfile,
     this.startOtp,
     this.completeOtp,
+    this.additionalWorkProposal,
+    this.additionalWorkOtp,
+    this.serviceItems = const [],
+    this.paymentReportedAt,
+    this.paymentVerifiedAt,
     this.notes = "",
   });
 
