@@ -2,6 +2,7 @@
 library;
 /// in progress → OTP confirm → completed, mirroring the web /track page.
 import 'dart:async';
+import '../core/app_language.dart';
 import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
 
@@ -212,7 +213,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                   ),
                 )
               : b == null
-                  ? const Center(child: Text('Booking not found'))
+                  ? const Center(child: Text(KaamdaarLanguage.text('Booking not found', 'Booking not found', 'बुकिंग नहीं मिली')))
                   : RefreshIndicator(
                       onRefresh: _refresh,
                       child: ListView(
@@ -278,7 +279,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
               style: const TextStyle(fontWeight: FontWeight.w800)),
           if (reported) ...[
             const SizedBox(height: 8),
-            Text('Payment reported by provider. Admin verification is pending.',
+            Text(KaamdaarLanguage.text('Payment reported by provider. Admin verification is pending.', 'Payment reported by provider. Admin verification is pending.', 'प्रोफेशनल ने भुगतान की जानकारी दी है। एडमिन की जाँच बाकी है।'),
                 style: const TextStyle(color: KColors.green, fontWeight: FontWeight.w700)),
           ] else ...[
             const SizedBox(height: 10),
@@ -491,7 +492,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                 if (p.verified)
                   const Padding(
                     padding: EdgeInsets.only(top: 4),
-                    child: Text('Verified • Background checked',
+                    child: Text(KaamdaarLanguage.text('Verified • Background checked', 'Verified • Background checked', 'सत्यापित • बैकग्राउंड जाँच पूरी'),
                         style: TextStyle(color: KColors.green, fontSize: 11.5)),
                   ),
               ],
@@ -499,7 +500,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
           ),
           IconButton(
             onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Calling is enabled after assignment')),
+              const SnackBar(content: Text(KaamdaarLanguage.text('Calling is enabled after assignment', 'Calling is enabled after assignment', 'बुकिंग मिलने के बाद कॉल कर सकते हैं'))),
             ),
             icon: const Icon(Icons.call, color: KColors.green),
           ),
@@ -773,7 +774,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
               onPressed: _complaintBusy ? null : () async {
                 final issue = _complaintText.text.trim();
                 if (issue.length < 10) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please describe the issue in at least 10 characters.')));
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(KaamdaarLanguage.text('Please describe the issue in at least 10 characters.', 'Please describe the issue in at least 10 characters.', 'समस्या का विवरण कम से कम 10 अक्षरों में लिखें।'))));
                   return;
                 }
                 setState(() => _complaintBusy = true);
