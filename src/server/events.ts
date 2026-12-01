@@ -28,6 +28,9 @@ export const EVENT_TITLE: Record<string, string> = {
   paid: "Payment collected and Admin verified",
   payment_reported: "Provider reported payment — Admin verification pending",
   payment_disputed: "Payment report disputed by Admin",
+  additional_work_proposed: "Provider sent an additional-work quote",
+  additional_work_accepted: "Customer approved additional work",
+  additional_work_rejected: "Customer rejected additional work",
   rescheduled: "Booking details updated",
 };
 
