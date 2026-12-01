@@ -60,10 +60,10 @@ class _BookingsScreenState extends State<BookingsScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(KaamdaarLanguage.text('Cancel booking?', 'Booking cancel karein?')),
-        content: TextField(controller: controller, maxLines: 3, decoration: const InputDecoration(labelText: KaamdaarLanguage.text('Reason (optional)', 'Reason (optional)'))),
+        title: Text(KaamdaarLanguage.text('Cancel booking?', 'Booking cancel karein?')),
+        content: TextField(controller: controller, maxLines: 3, decoration: InputDecoration(labelText: KaamdaarLanguage.text('Reason (optional)', 'Reason (optional)'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(KaamdaarLanguage.text('Keep booking', 'Booking rehne dein'))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(KaamdaarLanguage.text('Keep booking', 'Booking rehne dein'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: KColors.red),
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
@@ -146,8 +146,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
                       : _view.isEmpty
                           ? ListView(
                               padding: const EdgeInsets.all(24),
-                              children: const [
-                                SizedBox(height: 70),
+                              children: [
+                                SizedBox(height: 70,
                                 Icon(Icons.inbox_outlined, size: 48, color: Colors.black26),
                                 SizedBox(height: 10),
                                 Center(
