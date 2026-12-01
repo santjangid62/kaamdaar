@@ -91,7 +91,8 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     await _refresh();
     // poll while the booking is still live so the Pro's actions appear here
     _poll = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (_booking == null || _booking!.isLive) _refresh();
+      final b = _booking;
+      if (b == null || b.isLive || (b.status == 'completed' && b.paidAt == null)) _refresh();
     });
   }
 
