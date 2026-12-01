@@ -385,7 +385,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Container(padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
                 decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(26), border: Border.all(color: Colors.white.withOpacity(.20))),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(_otpSent ? 'Verify your number' : 'Partner login', style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
+                  Text(_otpSent ? KaamdaarLanguage.text('Verify your number', 'Mobile number verify karein') : KaamdaarLanguage.text('Partner login', 'Partner login karein'), style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 6),
                   Text(_otpSent ? 'Enter the OTP sent to +91 ${_phone.text}' : 'Login or register to start receiving service requests.', style: TextStyle(color: Colors.white.withOpacity(.65), fontSize: 12.5)),
                   const SizedBox(height: 20),
@@ -400,7 +400,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 8),
                     Text('Only Indian mobile numbers are accepted.', style: TextStyle(color: Colors.white.withOpacity(.48), fontSize: 10.5)),
                     const SizedBox(height: 18),
-                    PrimaryBtn(label: 'Send OTP', busy: _busy, onPressed: _sendOtp, color: PColors.green),
+                    PrimaryBtn(label: KaamdaarLanguage.text('Send OTP', 'OTP bhejein'), busy: _busy, onPressed: _sendOtp, color: PColors.green),
                   ] else ...[
                     TextField(controller: _otp, focusNode: _otpFocus, keyboardType: TextInputType.number, textAlign: TextAlign.center, maxLength: 6,
                       onChanged: (v) { if (v.trim().length == 6 && !_busy) _verify(); },
@@ -408,8 +408,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       decoration: InputDecoration(counterText: '', hintText: '••••••', hintStyle: TextStyle(color: Colors.white.withOpacity(.25)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: Colors.white.withOpacity(.25))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF69D5B0), width: 1.5)), filled: false)),
                     if (_hint != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_hint!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFFD38A), fontSize: 12, fontWeight: FontWeight.w700))),
                     const SizedBox(height: 16),
-                    PrimaryBtn(label: 'Verify & Continue', busy: _busy, onPressed: _verify, color: PColors.green),
-                    TextButton(onPressed: _busy ? null : () => setState(() { _otpSent = false; _otp.clear(); }), child: const Text('Change mobile number', style: TextStyle(color: Color(0xFF9DDCC8)))),
+                    PrimaryBtn(label: KaamdaarLanguage.text('Verify & Continue', 'Verify karke aage badhein'), busy: _busy, onPressed: _verify, color: PColors.green),
+                    TextButton(onPressed: _busy ? null : () => setState(() { _otpSent = false; _otp.clear(); }), child: Text(KaamdaarLanguage.text('Change mobile number', 'Mobile number badlein'), style: TextStyle(color: Color(0xFF9DDCC8)))),
                   ],
                   if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 12))),
                   const SizedBox(height: 14),
