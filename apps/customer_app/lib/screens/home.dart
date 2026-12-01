@@ -78,6 +78,31 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _tab = widget.homeTab;
     _restoreHomeTab();
+    _restoreActiveBooking();
+  }
+
+  Future<void> _restoreActiveBooking() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final bookingId = prefs.getString('kaamdaar_active_tracking_booking');
+      if (bookingId == null || bookingId.isEmpty) return;
+      final user = await Api.restoreSession();
+      if (user == null) return;
+      final booking = await Api.booking(user.id, bookingId);
+      if (booking == null || !booking.isLive) {
+        await prefs.remove('kaamdaar_active_tracking_booking');
+        return;
+      }
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => TrackScreen(bookingId: booking.id),
+        ));
+      });
+    } catch (_) {
+      // If network is temporarily unavailable, keep the Home screen usable.
+    }
   }
 
   Future<void> _restoreHomeTab() async {
