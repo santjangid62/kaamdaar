@@ -602,7 +602,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                   const SizedBox(height: 8),
                   if (_catalog.isEmpty)
-                    const CardBox(
+                    CardBox(
                         child: Text(KaamdaarLanguage.text('No services in the catalogue yet. Ask the admin to add services.', 'No services in the catalogue yet. Ask the admin to add services.', 'कैटलॉग में अभी सेवाएँ नहीं हैं। एडमिन से सेवाएँ जोड़ने को कहें।'),
                             style: TextStyle(color: Colors.black54, fontSize: 12.5)))
                   else
