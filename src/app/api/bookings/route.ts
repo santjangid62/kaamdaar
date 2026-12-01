@@ -100,7 +100,7 @@ export async function GET(req: Request) {
           (b.notifiedIds ?? []).includes(providerId) &&
           !(b.missedProviderIds ?? []).includes(providerId) &&
           !(b.rejectedProviderIds ?? []).includes(providerId)))
-        .map(({ startOtp: _startOtp, completeOtp: _completeOtp, ...safe }) => safe)
+        .map(({ startOtp: _startOtp, completeOtp: _completeOtp, additionalWorkOtp: _additionalWorkOtp, ...safe }) => safe)
     : rows;
   return NextResponse.json({ bookings: visibleRows });
 }
