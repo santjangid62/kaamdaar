@@ -619,8 +619,6 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     }
     final current = LatLng(currentLat, currentLng);
     final destination = LatLng(destinationLat, destinationLng);
-    final center = LatLng((current.latitude + destination.latitude) / 2,
-        (current.longitude + destination.longitude) / 2);
     return CardBox(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
