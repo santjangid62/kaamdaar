@@ -592,6 +592,39 @@ class _HomeTabState extends State<_HomeTab> {
             ),
             const SizedBox(height: 16),
 
+            if (!filtering && _recent.isNotEmpty) ...[
+              const Text('Your active booking', style: TextStyle(
+                fontWeight: FontWeight.w900, fontSize: 16, color: KColors.navy)),
+              const SizedBox(height: 9),
+              ..._recent.take(2).map((b) => Padding(
+                padding: const EdgeInsets.only(bottom: 9),
+                child: CardBox(
+                  onTap: () async {
+                    await Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => TrackScreen(bookingId: b.id)));
+                    _load();
+                  },
+                  child: Row(children: [
+                    Container(width: 44, height: 44,
+                      decoration: BoxDecoration(color: KColors.flame.withOpacity(.10),
+                        borderRadius: BorderRadius.circular(13)),
+                      child: const Icon(Icons.home_repair_service_rounded, color: KColors.flame)),
+                    const SizedBox(width: 11),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(b.serviceName, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
+                      const SizedBox(height: 3),
+                      Text('Track your service • ${b.date} • ${b.slot}',
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                    ])),
+                    StatusChip(status: b.status),
+                    const Icon(Icons.chevron_right, color: KColors.flame),
+                  ]),
+                ),
+              )),
+              const SizedBox(height: 7),
+            ],
             if (!filtering) ...[
               // Sponsored placement reserved for future ad-network inventory.
               Container(
@@ -682,51 +715,7 @@ class _HomeTabState extends State<_HomeTab> {
                 )),
             ],
 
-            /* recent / live bookings */
-            if (!filtering && _recent.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              const Text('My Bookings',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: KColors.navy)),
-              const SizedBox(height: 10),
-              ..._recent.take(3).map((b) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: CardBox(
-                      onTap: () async {
-                        await Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => TrackScreen(bookingId: b.id)));
-                        _load();
-                      },
-                      child: Row(
-                        children: [
-                          Container(
-                            height: 46,
-                            width: 46,
-                            decoration: BoxDecoration(
-                              color: KColors.blue.withOpacity(.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(Icons.receipt_long, color: KColors.blue),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(b.serviceName,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w800, fontSize: 14.5)),
-                                Text(b.date.isEmpty ? 'Today' : b.date,
-                                    style:
-                                        const TextStyle(color: Colors.black54, fontSize: 12.5)),
-                              ],
-                            ),
-                          ),
-                          StatusChip(status: b.status),
-                        ],
-                      ),
-                    ),
-                  )),
-            ],
+
           ],
         ),
       ),
