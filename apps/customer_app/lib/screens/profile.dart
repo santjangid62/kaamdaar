@@ -81,12 +81,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       setState(() => _user = updated);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile photo saved successfully')),
+        const SnackBar(content: Text(KaamdaarLanguage.text('Profile photo saved successfully', 'Profile photo saved successfully', 'प्रोफ़ाइल फ़ोटो सफलतापूर्वक सेव हुई'))),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save profile photo: $e')),
+        SnackBar(content: Text(KaamdaarLanguage.text('Could not save profile photo: $e', 'Could not save profile photo: $e', 'प्रोफ़ाइल फ़ोटो सेव नहीं हो सकी: $e'))),
       );
     }
   }
@@ -489,7 +489,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                       children: [
                         Icon(Icons.location_off_outlined, size: 44, color: Colors.black26),
                         SizedBox(height: 8),
-                        Text('No saved addresses yet',
+                        Text(KaamdaarLanguage.text('No saved addresses yet', 'No saved addresses yet', 'अभी कोई पता सेव नहीं है'),
                             style: TextStyle(color: Colors.black45)),
                       ],
                     ),
