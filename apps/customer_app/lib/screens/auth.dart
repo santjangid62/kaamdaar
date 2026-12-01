@@ -317,12 +317,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       border: Border.all(color: Colors.white.withOpacity(.20)),
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      const Text('Customer login', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
+                      Text(KaamdaarLanguage.text('Customer login', 'Customer login karein'), style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 6),
                       Text('Login or create your account using your mobile number.',
                         style: TextStyle(color: Colors.white.withOpacity(.65), fontSize: 12.5)),
                       const SizedBox(height: 20),
-                      const Text('MOBILE NUMBER', style: TextStyle(color: Color(0xFFFFC857), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+                      Text(KaamdaarLanguage.text('MOBILE NUMBER', 'MOBILE NUMBER'), style: TextStyle(color: Color(0xFFFFC857), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
                       const SizedBox(height: 9),
                       Container(
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
@@ -348,7 +348,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 12)),
                       ],
                       const SizedBox(height: 18),
-                      PrimaryBtn(label: 'Continue with OTP', busy: _busy,
+                      PrimaryBtn(label: KaamdaarLanguage.text('Continue with OTP', 'OTP ke saath continue karein'), busy: _busy,
                         onPressed: _busy ? null : _sendOtp),
                       const SizedBox(height: 14),
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -463,7 +463,7 @@ class _OtpScreenState extends State<OtpScreen> {
                 decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(26),
                   border: Border.all(color: Colors.white.withOpacity(.20))),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const Text('Verify your number', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
+                  Text(KaamdaarLanguage.text('Verify your number', 'Mobile number verify karein'), style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 6),
                   Text('Your OTP is valid for this sign-in session.', style: TextStyle(color: Colors.white.withOpacity(.65), fontSize: 12.5)),
                   const SizedBox(height: 20),
@@ -485,7 +485,7 @@ class _OtpScreenState extends State<OtpScreen> {
                   if (_error != null) Padding(padding: const EdgeInsets.only(top: 12),
                     child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 12))),
                   const SizedBox(height: 16),
-                  PrimaryBtn(label: 'Verify & Continue', busy: _busy, onPressed: _verify),
+                  PrimaryBtn(label: KaamdaarLanguage.text('Verify & Continue', 'Verify karke aage badhein'), busy: _busy, onPressed: _verify),
                   TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(),
                     child: const Text('Change mobile number', style: TextStyle(color: Color(0xFFFFD38A)))),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
