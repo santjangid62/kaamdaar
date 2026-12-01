@@ -71,12 +71,21 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   Future<void> _saveActiveTrackingId({bool active = true}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final ids = prefs.getStringList('kaamdaar_active_tracking_bookings') ?? <String>[];
+      if (active) {
+        if (!ids.contains(widget.bookingId)) ids.add(widget.bookingId);
+      } else {
+        ids.remove(widget.bookingId);
+      }
+      await prefs.setStringList('kaamdaar_active_tracking_bookings', ids);
+      // Keep the legacy key for older app versions during rollout.
       if (active) {
         await prefs.setString('kaamdaar_active_tracking_booking', widget.bookingId);
-      } else {
-        final saved = prefs.getString('kaamdaar_active_tracking_booking');
-        if (saved == widget.bookingId) {
+      } else if (prefs.getString('kaamdaar_active_tracking_booking') == widget.bookingId) {
+        if (ids.isEmpty) {
           await prefs.remove('kaamdaar_active_tracking_booking');
+        } else {
+          await prefs.setString('kaamdaar_active_tracking_booking', ids.last);
         }
       }
     } catch (_) {
