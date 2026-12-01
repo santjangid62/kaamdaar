@@ -513,7 +513,7 @@ class _HomeTabState extends State<_HomeTab> {
               ),
             ]),
             const SizedBox(height: 16),
-            Text('Hi ${_user?.name ?? 'there'} 👋', style: const TextStyle(color: Colors.black54, fontSize: 12.5)),
+            Text('Hi ${_user?.name ?? 'there'} 👋', style: const TextStyle(color: KColors.navy, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: -.2)),
             const SizedBox(height: 8),
 
             /* search bar */
