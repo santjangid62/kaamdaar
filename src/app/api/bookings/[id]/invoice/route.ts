@@ -31,7 +31,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   }
 
   const pdf = createBookingInvoicePdf(booking, customerName);
-  return new NextResponse(pdf, {
+  // Copy into a concrete ArrayBuffer so the Web Response BodyInit type is portable.
+  const body = Uint8Array.from(pdf).buffer;
+  return new NextResponse(body, {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
