@@ -146,7 +146,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
     final visibleCategories = selectedCategory == null ? categories : [selectedCategory];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(
-        height: 46,
+        height: 54,
         child: ListView.separated(
           controller: _categoryScrollController,
           physics: const BouncingScrollPhysics(),
@@ -171,10 +171,20 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                   borderRadius: BorderRadius.circular(13),
                   border: Border.all(color: active ? KColors.navy : const Color(0xFFE8ECF2)),
                 ),
-                child: Text(category, style: TextStyle(
-                  color: active ? Colors.white : KColors.navy,
-                  fontSize: 12, fontWeight: FontWeight.w800,
-                )),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  AnimatedScale(
+                    scale: active ? 1.08 : 1,
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutBack,
+                    child: Icon(_catalogIconFor(category),
+                      size: 19, color: active ? Colors.white : _catalogAccent(category)),
+                  ),
+                  const SizedBox(width: 7),
+                  Text(category, style: TextStyle(
+                    color: active ? Colors.white : KColors.navy,
+                    fontSize: 12, fontWeight: FontWeight.w800,
+                  )),
+                ]),
               ),
             );
           },
