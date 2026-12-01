@@ -223,7 +223,6 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
         await Geolocator.openLocationSettings();
         return;
       }
-    try {
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
