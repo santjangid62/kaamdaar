@@ -415,13 +415,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 14),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Icon(Icons.shield_outlined, color: Colors.white.withOpacity(.48), size: 14), const SizedBox(width: 6),
-                    Text('Secure OTP authentication', style: TextStyle(color: Colors.white.withOpacity(.48), fontSize: 10.5)),
+                    Text(KaamdaarLanguage.text('Secure OTP authentication', 'Secure OTP authentication', 'सुरक्षित OTP सत्यापन'), style: TextStyle(color: Colors.white.withOpacity(.48), fontSize: 10.5)),
                   ]),
                 ]),
               ),
             )),
             const SizedBox(height: 24),
-            Text('By continuing you agree to our Terms & Privacy Policy.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.45), fontSize: 11)),
+            Text(KaamdaarLanguage.text('By continuing you agree to our Terms & Privacy Policy.', 'By continuing you agree to our Terms & Privacy Policy.', 'आगे बढ़ने पर आप हमारी शर्तों और गोपनीयता नीति से सहमत होते हैं।'), textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.45), fontSize: 11)),
             const SizedBox(height: 8),
             Text('© Unique IT Solutions • Kaamdaar Partner', textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.32), fontSize: 10)),
           ]),
@@ -603,7 +603,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   const SizedBox(height: 8),
                   if (_catalog.isEmpty)
                     const CardBox(
-                        child: Text('No services in the catalogue yet. Ask the admin to add services.',
+                        child: Text(KaamdaarLanguage.text('No services in the catalogue yet. Ask the admin to add services.', 'No services in the catalogue yet. Ask the admin to add services.', 'कैटलॉग में अभी सेवाएँ नहीं हैं। एडमिन से सेवाएँ जोड़ने को कहें।'),
                             style: TextStyle(color: Colors.black54, fontSize: 12.5)))
                   else
                     Wrap(
