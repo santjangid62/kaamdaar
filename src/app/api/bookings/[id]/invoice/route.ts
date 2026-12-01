@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { all, get, ready } from "../../../../../../server/db";
-import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../../../server/firebase-auth";
-import { isAuthed } from "../../../../../../lib/admin/auth";
-import { createBookingInvoicePdf } from "../../../../../../server/invoice-pdf";
-import type { Booking, Provider, User } from "../../../../../../lib/types";
+import { all, get, ready } from "../../../../../server/db";
+import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../../server/firebase-auth";
+import { isAuthed } from "../../../../../lib/admin/auth";
+import { createBookingInvoicePdf } from "../../../../../server/invoice-pdf";
+import type { Booking, Provider, User } from "../../../../../lib/types";
 
 export const dynamic = "force-dynamic";
 
