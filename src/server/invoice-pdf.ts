@@ -1,5 +1,7 @@
 import type { Booking } from "../lib/types";
 
+type InvoiceItem = { name: string; price: number; quantity?: number; description?: string };
+
 function ascii(value: unknown): string {
   return String(value ?? "")
     .replace(/₹/g, "INR ")
@@ -18,7 +20,7 @@ function money(value: number): string {
 
 /** Small dependency-free PDF invoice; Helvetica keeps the document portable. */
 export function createBookingInvoicePdf(
-  booking: Booking & { serviceItems?: Array<{ name: string; price: number; quantity?: number; description?: string }> },
+  booking: Booking,
   customerName: string,
 ): Uint8Array {
   const lines: string[] = [
@@ -34,7 +36,7 @@ export function createBookingInvoicePdf(
     "DESCRIPTION                                      QTY       AMOUNT",
     "------------------------------------------------------------------",
   ];
-  const items = booking.serviceItems?.length
+  const items: InvoiceItem[] = booking.serviceItems?.length
     ? booking.serviceItems
     : [{ name: booking.serviceName, price: booking.amount, quantity: 1 }];
   for (const item of items) {
