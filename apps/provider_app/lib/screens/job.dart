@@ -41,6 +41,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
   String? _otpError;
   int _customerRating = 0;
   bool _customerReviewSubmitted = false;
+  bool _paymentSuccessPopupShown = false;
+  final GlobalKey _providerReviewKey = GlobalKey();
   final _customerReviewText = TextEditingController();
   Position? _currentPosition;
   final GlobalKey _navigationSectionKey = GlobalKey();
@@ -125,10 +127,31 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
       final jobs = await Api.inbox(me.id);
       final found = jobs.where((b) => b.id == widget.bookingId).toList();
       if (!mounted) return;
+      final previousPaidAt = _booking?.paidAt;
+      final latest = found.isEmpty ? null : found.first;
       setState(() {
-        _booking = found.isEmpty ? null : found.first;
+        _booking = latest;
         _error = found.isEmpty ? 'This job is no longer assigned to you.' : null;
       });
+      if (!_paymentSuccessPopupShown && previousPaidAt == null && latest?.paidAt != null && mounted) {
+        _paymentSuccessPopupShown = true;
+        final earnings = (latest!.amount - latest.commission).clamp(0, latest.amount);
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          if (!mounted) return;
+          await showDialog<void>(
+            context: context,
+            barrierDismissible: false,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Services successfully completed!'),
+              content: Text('Your total earning after Kaamdaar commission is ₹$earnings.'),
+              actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+            ),
+          );
+          if (!mounted) return;
+          final target = _providerReviewKey.currentContext;
+          if (target != null) await Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 450), alignment: 0.15);
+        });
+      }
       if (_booking?.status == 'enroute') {
         await WakelockPlus.enable();
         _startLiveGps();
@@ -726,7 +749,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
                         _invoiceCard(b),
                         if (b.paidAt != null) ...[
                           const SizedBox(height: 14),
-                          _customerReviewCard(b),
+                          KeyedSubtree(key: _providerReviewKey, child: _customerReviewCard(b)),
                         ],
                       ],
                       const SizedBox(height: 16),
