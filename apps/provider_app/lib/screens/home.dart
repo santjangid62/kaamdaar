@@ -1368,7 +1368,7 @@ class _WalletTabState extends State<WalletTab> {
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
             const SizedBox(height: 8),
             if (_txns.isEmpty)
-              const CardBox(
+              CardBox(
                   child: Text(KaamdaarLanguage.text('No transactions yet', 'Abhi koi transaction nahi hai'),
                       style: TextStyle(color: Colors.black45, fontSize: 12.5)))
             else
