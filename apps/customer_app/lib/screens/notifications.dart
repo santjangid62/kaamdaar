@@ -48,9 +48,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.notifications_none_rounded, size: 48, color: Colors.black26),
                       SizedBox(height: 10),
-                      Text('You are all caught up', style: TextStyle(fontWeight: FontWeight.w800, color: KColors.navy)),
+                      Text(KaamdaarLanguage.text('You are all caught up', 'You are all caught up', 'आपने सभी सूचनाएँ देख ली हैं'), style: TextStyle(fontWeight: FontWeight.w800, color: KColors.navy)),
                       SizedBox(height: 4),
-                      Text('Booking and support updates will appear here.', style: TextStyle(color: Colors.black54, fontSize: 12)),
+                      Text(KaamdaarLanguage.text('Booking and support updates will appear here.', 'Booking and support updates will appear here.', 'बुकिंग और सहायता से जुड़े अपडेट यहाँ दिखाई देंगे।'), style: TextStyle(color: Colors.black54, fontSize: 12)),
                     ]))
                   : RefreshIndicator(
                       onRefresh: _load,
