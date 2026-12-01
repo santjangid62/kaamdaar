@@ -53,7 +53,7 @@ export async function GET(req: Request) {
   }
 
   const [providerRows, bookingRows, walletRows] = await Promise.all([
-    all<Provider & { kycStatus?: string; activeBookingId?: string }>("providers"),
+    all<Provider & { kycStatus?: string; activeBookingId?: string; locationUpdatedAt?: number }>("providers"),
     all<{ providerId: string; status: string }>("bookings"),
     all<{ providerId: string; balance?: number }>("wallets"),
   ]);
@@ -82,6 +82,9 @@ export async function GET(req: Request) {
       .filter((provider) => isInsideJaipur(provider))
       .filter((provider) => provider.verified === true && provider.availabilityStatus === "available")
       .filter((provider) => !provider.activeBookingId && !busyIds.has(provider.id))
+      .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng))
+      .filter((provider) => hasPoint && haversineKm({ lat, lng }, provider) <= WIDE_RING_KM)
+      .filter((provider) => provider.locationUpdatedAt != null && Date.now() - provider.locationUpdatedAt <= 2 * 60_000)
       .filter((provider) =>
         (walletRows.find((wallet) => wallet.providerId === provider.id)?.balance ?? 0) >= minimumWallet
       );
