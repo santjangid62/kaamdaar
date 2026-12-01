@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+import '../core/app_language.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -289,7 +290,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     if (reason.trim().length < 10) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Please enter a genuine reason (at least 10 characters).'),
+          content: Text(KaamdaarLanguage.text('Please enter a genuine reason (at least 10 characters).', 'Please enter a genuine reason (at least 10 characters).', 'कृपया सही कारण लिखें (कम से कम 10 अक्षर)।')),
         ));
       }
       return;
@@ -299,7 +300,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
       await _refresh();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Cancellation request sent to Kaamdaar Admin. Your booking stays active until Admin reviews it.'),
+          content: Text(KaamdaarLanguage.text('Cancellation request sent to Kaamdaar Admin. Your booking stays active until Admin reviews it.', 'Cancellation request sent to Kaamdaar Admin. Your booking stays active until Admin reviews it.', 'रद्द करने का अनुरोध एडमिन को भेज दिया गया है। एडमिन की समीक्षा तक बुकिंग चालू रहेगी।')),
         ));
       }
     } catch (e) {
@@ -330,7 +331,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
           children: [
             const Padding(
               padding: EdgeInsets.all(16),
-              child: Text('Payment received',
+              child: Text(KaamdaarLanguage.text('Payment received', 'Payment received', 'भुगतान प्राप्त हुआ'),
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
             ),
             ListTile(
@@ -473,8 +474,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
         const Icon(Icons.timer_outlined, color: PColors.green, size: 25),
         const SizedBox(width: 10),
         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Work duration', style: TextStyle(fontWeight: FontWeight.w800, color: PColors.ink)),
-          Text('Timer starts from server-recorded work start time', style: TextStyle(fontSize: 10.5, color: Colors.black54)),
+          Text(KaamdaarLanguage.text('Work duration', 'Work duration', 'काम की अवधि'), style: TextStyle(fontWeight: FontWeight.w800, color: PColors.ink)),
+          Text(KaamdaarLanguage.text('Timer starts from server-recorded work start time', 'Timer starts from server-recorded work start time', 'टाइमर सर्वर पर दर्ज काम शुरू होने के समय से चलेगा'), style: TextStyle(fontSize: 10.5, color: Colors.black54)),
         ])),
         Text('$hours:$minutes:$seconds', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: PColors.green)),
       ]),
@@ -487,7 +488,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     if (destinationLat == null || destinationLng == null ||
         !destinationLat.isFinite || !destinationLng.isFinite ||
         destinationLat.abs() > 90 || destinationLng.abs() > 180) {
-      return const CardBox(child: Text('Customer map pin is not available for in-app navigation.'));
+      return const CardBox(child: Text(KaamdaarLanguage.text('Customer map pin is not available for in-app navigation.', 'Customer map pin is not available for in-app navigation.', 'ऐप में नेविगेशन के लिए ग्राहक का मैप पिन उपलब्ध नहीं है।')));
     }
     final gps = _currentPosition;
     final fallback = _me;
@@ -496,7 +497,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     if (currentLat == null || currentLng == null ||
         !currentLat.isFinite || !currentLng.isFinite ||
         currentLat.abs() > 90 || currentLng.abs() > 180) {
-      return const CardBox(child: Text('Waiting for your current GPS location…'));
+      return const CardBox(child: Text(KaamdaarLanguage.text('Waiting for your current GPS location…', 'Waiting for your current GPS location…', 'आपकी वर्तमान GPS लोकेशन का इंतज़ार है…')));
     }
     final current = LatLng(currentLat, currentLng);
     final destination = LatLng(destinationLat, destinationLng);
@@ -783,7 +784,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
 
   Widget _customerReviewCard(BookingItem booking) {
     if (_customerReviewSubmitted) {
-      return const CardBox(child: Text('Customer rating submitted. Thank you.',
+      return const CardBox(child: Text(KaamdaarLanguage.text('Customer rating submitted. Thank you.', 'Customer rating submitted. Thank you.', 'ग्राहक की रेटिंग भेज दी गई। धन्यवाद।'),
           style: TextStyle(color: PColors.green, fontWeight: FontWeight.w700)));
     }
     return CardBox(
@@ -890,10 +891,10 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
         return const SizedBox.shrink();
       case 'completed':
         if (b.paymentStatus == 'reported') {
-          return const CardBox(child: Text('Payment report sent. Admin verification is pending.', style: TextStyle(color: PColors.blue, fontSize: 12.5)));
+          return const CardBox(child: Text(KaamdaarLanguage.text('Payment report sent. Admin verification is pending.', 'Payment report sent. Admin verification is pending.', 'भुगतान रिपोर्ट भेज दी गई है। एडमिन की जाँच बाकी है।'), style: TextStyle(color: PColors.blue, fontSize: 12.5)));
         }
         if (b.paymentStatus == 'disputed') {
-          return const CardBox(child: Text('Payment report is disputed. Please contact Admin.', style: TextStyle(color: PColors.red, fontSize: 12.5)));
+          return const CardBox(child: Text(KaamdaarLanguage.text('Payment report is disputed. Please contact Admin.', 'Payment report is disputed. Please contact Admin.', 'भुगतान रिपोर्ट पर विवाद है। कृपया एडमिन से संपर्क करें।'), style: TextStyle(color: PColors.red, fontSize: 12.5)));
         }
         if (b.paidAt != null || b.paymentStatus == 'verified') {
           return Container(
