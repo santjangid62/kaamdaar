@@ -734,7 +734,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   ],
                 ),
                 if (_addresses.isEmpty)
-                  const CardBox(
+                  CardBox(
                       child: Text(KaamdaarLanguage.text('No saved addresses. Tap “+ Add New” to add one.', 'No saved addresses. Tap “+ Add New” to add one.', 'कोई पता सेव नहीं है। जोड़ने के लिए “+ Add New” दबाएँ।'),
                           style: TextStyle(color: Colors.black54)))
                 else
