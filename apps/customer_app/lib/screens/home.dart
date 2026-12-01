@@ -378,7 +378,7 @@ class _HomeTabState extends State<_HomeTab> {
       if (!available || !mounted) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text(KaamdaarLanguage.text('Voice search is not available on this device', 'Voice search is not available on this device', 'इस डिवाइस पर आवाज़ से खोज उपलब्ध नहीं है'))),
+            SnackBar(content: Text(KaamdaarLanguage.text('Voice search is not available on this device', 'Voice search is not available on this device', 'इस डिवाइस पर आवाज़ से खोज उपलब्ध नहीं है'))),
           );
         }
         return;
@@ -599,7 +599,7 @@ class _HomeTabState extends State<_HomeTab> {
                             border: Border.all(color: Colors.white.withOpacity(.24))),
                           child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 42)),
                         const SizedBox(width: 13),
-                        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(KaamdaarLanguage.text('Grow Your Business with Smart Technology', 'Grow Your Business with Smart Technology', 'स्मार्ट टेक्नोलॉजी से अपना व्यवसाय बढ़ाएँ'),
                             maxLines: 2, style: TextStyle(color: Colors.white, fontSize: 15, height: 1.2, fontWeight: FontWeight.w900)),
                           SizedBox(height: 5),
@@ -633,8 +633,8 @@ class _HomeTabState extends State<_HomeTab> {
                 ),
             ] else ...[
               if (_filtered.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: Text(KaamdaarLanguage.text('No services match your search', 'No services match your search', 'आपकी खोज से मेल खाती कोई सेवा नहीं मिली'), style: TextStyle(color: Colors.black45))))
+                Padding(padding: const EdgeInsets.symmetric(vertical: 40),
+                  child: Center(child: Text(KaamdaarLanguage.text('No services match your search', 'No services match your search', 'आपकी खोज से मेल खाती कोई सेवा नहीं मिली'), style: const TextStyle(color: Colors.black45))))
               else
                 ..._filtered.map((service) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
