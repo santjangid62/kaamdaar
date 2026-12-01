@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { all, get, patch, ready } from "../../../../../server/db";
+import { all, get, insert, patch, ready, uid } from "../../../../../server/db";
 import { commissionRate } from "../../../../../server/settings";
 import { appendEvents, newEvent } from "../../../../../server/events";
 import { generateOtp } from "../../../../../lib/dispatch";
@@ -97,6 +97,19 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     newEvent("provider", "additional_work_proposed", `Provider proposed additional work worth ₹${proposal.total}`),
   ]);
   await patch("bookings", id, { additionalWorkProposal: proposal, additionalWorkOtp: otp, events });
+  await insert("notifications", {
+    id: uid("ntf"),
+    type: "additional_work_quote",
+    title: "Provider requested approval for extra work",
+    message: `${provider.name} has proposed additional work worth ₹${proposal.total} for your ${booking.serviceName} booking. Review the quote and share the approval OTP only if you agree.`,
+    userId: booking.userId,
+    userName: booking.phone || "Customer",
+    phone: booking.phone || "",
+    platform: "Additional work quote",
+    bookingId: booking.id,
+    readAt: null,
+    createdAt: now,
+  });
   return NextResponse.json({ proposal, message: "Quote sent to customer for OTP approval" }, { status: 201 });
 }
 
