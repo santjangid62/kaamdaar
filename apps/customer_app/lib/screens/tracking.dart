@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -44,6 +45,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _saveActiveTrackingId();
     _init();
   }
 
@@ -62,6 +64,22 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     _reviewText.dispose();
     _complaintText.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveActiveTrackingId({bool active = true}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (active) {
+        await prefs.setString('kaamdaar_active_tracking_booking', widget.bookingId);
+      } else {
+        final saved = prefs.getString('kaamdaar_active_tracking_booking');
+        if (saved == widget.bookingId) {
+          await prefs.remove('kaamdaar_active_tracking_booking');
+        }
+      }
+    } catch (_) {
+      // Tracking still works if local persistence is unavailable.
+    }
   }
 
   Future<void> _init() async {
@@ -96,6 +114,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         try { savedReview = await Api.getReview(widget.bookingId); } catch (_) { /* allow booking details to remain visible */ }
       }
       if (!mounted) return;
+      await _saveActiveTrackingId(active: b?.isLive == true);
       final previousStatus = _booking?.status;
       final previouslyFailed = _booking?.dispatchFailedAt != null;
       setState(() {
