@@ -68,7 +68,7 @@ class _ProviderFeedbackScreenState extends State<ProviderFeedbackScreen> with Si
   }
 
   Widget _complaintList() {
-    if (_complaints.isEmpty) return const Center(child: Text(KaamdaarLanguage.text('No complaints linked to your bookings.', 'No complaints linked to your bookings.', 'आपकी बुकिंग से जुड़ी कोई शिकायत नहीं है।'), style: TextStyle(color: Colors.black54)));
+    if (_complaints.isEmpty) return Center(child: Text(KaamdaarLanguage.text('No complaints linked to your bookings.', 'No complaints linked to your bookings.', 'आपकी बुकिंग से जुड़ी कोई शिकायत नहीं है।'), style: TextStyle(color: Colors.black54)));
     return RefreshIndicator(onRefresh: _load, child: ListView.separated(
       padding: const EdgeInsets.all(14), itemCount: _complaints.length,
       separatorBuilder: (_, __) => const SizedBox(height: 9),
@@ -127,7 +127,7 @@ class _ProviderFeedbackScreenState extends State<ProviderFeedbackScreen> with Si
           'bookingId': review['bookingId'], 'actorRole': 'provider',
           'customerRating': rating, 'text': controller.text.trim(),
         });
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(KaamdaarLanguage.text('Review updated. No further edits are allowed.', 'Review updated. No further edits are allowed.', 'समीक्षा अपडेट हो गई। अब और बदलाव नहीं किए जा सकते।'))));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(KaamdaarLanguage.text('Review updated. No further edits are allowed.', 'Review updated. No further edits are allowed.', 'समीक्षा अपडेट हो गई। अब और बदलाव नहीं किए जा सकते।'))));
         await _load();
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
@@ -137,7 +137,7 @@ class _ProviderFeedbackScreenState extends State<ProviderFeedbackScreen> with Si
   }
 
   Widget _authoredReviewList() {
-    if (_authoredReviews.isEmpty) return const Center(child: Text(KaamdaarLanguage.text('You have not rated any customers yet.', 'You have not rated any customers yet.', 'आपने अभी तक किसी ग्राहक को रेटिंग नहीं दी है।'), style: TextStyle(color: Colors.black54)));
+    if (_authoredReviews.isEmpty) return Center(child: Text(KaamdaarLanguage.text('You have not rated any customers yet.', 'You have not rated any customers yet.', 'आपने अभी तक किसी ग्राहक को रेटिंग नहीं दी है।'), style: TextStyle(color: Colors.black54)));
     return RefreshIndicator(onRefresh: _load, child: ListView.separated(
       padding: const EdgeInsets.all(14), itemCount: _authoredReviews.length,
       separatorBuilder: (_, __) => const SizedBox(height: 9),
@@ -158,14 +158,14 @@ class _ProviderFeedbackScreenState extends State<ProviderFeedbackScreen> with Si
           const SizedBox(height: 8),
           if (canEdit) Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(
             onPressed: () => _editAuthoredReview(r), icon: const Icon(Icons.edit_outlined, size: 16), label: const Text('Edit once')))
-          else const Align(alignment: Alignment.centerRight, child: Text(KaamdaarLanguage.text('Editing used • Locked', 'Editing used • Locked', 'संपादन हो चुका • लॉक'), style: TextStyle(fontSize: 11, color: Colors.black45, fontWeight: FontWeight.w700))),
+          else Align(alignment: Alignment.centerRight, child: Text(KaamdaarLanguage.text('Editing used • Locked', 'Editing used • Locked', 'संपादन हो चुका • लॉक'), style: TextStyle(fontSize: 11, color: Colors.black45, fontWeight: FontWeight.w700))),
         ]));
       },
     ));
   }
 
   Widget _reviewList() {
-    if (_reviews.isEmpty) return const Center(child: Text(KaamdaarLanguage.text('No customer reviews yet.', 'No customer reviews yet.', 'अभी कोई ग्राहक समीक्षा नहीं है।'), style: TextStyle(color: Colors.black54)));
+    if (_reviews.isEmpty) return Center(child: Text(KaamdaarLanguage.text('No customer reviews yet.', 'No customer reviews yet.', 'अभी कोई ग्राहक समीक्षा नहीं है।'), style: TextStyle(color: Colors.black54)));
     return RefreshIndicator(onRefresh: _load, child: ListView.separated(
       padding: const EdgeInsets.all(14), itemCount: _reviews.length,
       separatorBuilder: (_, __) => const SizedBox(height: 9),
