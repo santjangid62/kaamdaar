@@ -566,6 +566,54 @@ class _HomeTabState extends State<_HomeTab> {
             const SizedBox(height: 16),
 
             if (!filtering) ...[
+              // Sponsored placement reserved for future ad-network inventory.
+              Container(
+                margin: const EdgeInsets.only(bottom: 16),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF0B2240), Color(0xFF155B55), Color(0xFFFF7A00)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.12), blurRadius: 16, offset: const Offset(0, 7))],
+                ),
+                child: Stack(children: [
+                  Positioned(right: -18, top: -24,
+                    child: Icon(Icons.play_circle_fill_rounded, size: 142, color: Colors.white.withOpacity(.10))),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 13, 16, 15),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(color: Colors.white.withOpacity(.18), borderRadius: BorderRadius.circular(7)),
+                          child: const Text('ADVERTISEMENT', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .8))),
+                        const Spacer(),
+                        const Text('Unique IT Solutions', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w700)),
+                      ]),
+                      const SizedBox(height: 12),
+                      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                        Container(width: 62, height: 62,
+                          decoration: BoxDecoration(color: Colors.white.withOpacity(.16), borderRadius: BorderRadius.circular(15),
+                            border: Border.all(color: Colors.white.withOpacity(.24))),
+                          child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 42)),
+                        const SizedBox(width: 13),
+                        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('Grow Your Business with Smart Technology',
+                            maxLines: 2, style: TextStyle(color: Colors.white, fontSize: 15, height: 1.2, fontWeight: FontWeight.w900)),
+                          SizedBox(height: 5),
+                          Text('Websites • Apps • Software • Automation',
+                            maxLines: 2, style: TextStyle(color: Colors.white70, fontSize: 10.5, height: 1.3)),
+                        ])),
+                      ]),
+                      const SizedBox(height: 10),
+                      const Text('Sponsored video preview · Unique IT Solutions',
+                        style: TextStyle(color: Colors.white60, fontSize: 9)),
+                    ]),
+                  ),
+                ]),
+              ),
               if (_loading)
                 const Padding(padding: EdgeInsets.symmetric(vertical: 40),
                   child: Center(child: CircularProgressIndicator(color: KColors.flame)))
