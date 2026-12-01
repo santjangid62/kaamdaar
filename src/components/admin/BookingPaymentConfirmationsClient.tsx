@@ -5,7 +5,7 @@ import { CheckCircle2, RefreshCw, ShieldAlert } from "lucide-react";
 
 type Report = {
   id: string; serviceName: string; amount: number; providerName: string; providerId: string;
-  phone: string; paymentMethod?: "cash" | "upi"; paymentReference?: string;
+  phone: string; paymentMethod?: "cash" | "upi"; paymentReference?: string; serviceItems?: Array<{ id: string; name: string; price: number; quantity?: number; additional?: boolean }>;
   paymentReportedAt?: number; paymentStatus?: string; userId: string; date: string; slot: string;
 };
 
@@ -56,7 +56,7 @@ export default function BookingPaymentConfirmationsClient() {
       <table className="w-full min-w-[900px] text-left text-sm">
         <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{["Booking / Service","Provider","Amount","Method / Reference","Reported at","Admin action"].map(x=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
         <tbody>{rows.map(row=><tr key={row.id} className="border-t border-slate-100 align-top">
-          <td className="px-4 py-3"><b>{row.id}</b><div className="text-xs text-slate-500">{row.serviceName}</div><div className="text-xs text-slate-400">{row.date} · {row.slot}</div></td>
+          <td className="px-4 py-3"><b>{row.id}</b><div className="text-xs text-slate-500">{row.serviceName}</div>{row.serviceItems?.some(item => item.additional) && <div className="mt-1 text-[11px] text-amber-700">Additional work: {row.serviceItems.filter(item => item.additional).map(item => item.name).join(", ")}</div>}<div className="text-xs text-slate-400">{row.date} · {row.slot}</div></td>
           <td className="px-4 py-3"><b>{row.providerName}</b><div className="text-xs text-slate-500">{row.phone}</div></td>
           <td className="px-4 py-3 font-bold">₹{row.amount}</td>
           <td className="px-4 py-3"><b className="uppercase">{row.paymentMethod ?? "—"}</b><div className="max-w-[220px] break-all text-xs text-slate-500">{row.paymentReference || "Cash — reconcile manually"}</div></td>
