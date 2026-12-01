@@ -89,9 +89,9 @@ class _HomeScreenState extends State<HomeScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(color: active ? KColors.flame : Colors.transparent, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: active ? const Color(0xFFFFF1D2) : Colors.transparent, borderRadius: BorderRadius.circular(18)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: active ? KColors.navy : Colors.black45, size: 21),
+          Icon(icon, color: active ? KColors.flame : Colors.black45, size: 22),
           const SizedBox(height: 3),
           Text(label, style: TextStyle(color: active ? KColors.navy : Colors.black45, fontSize: 10.5, fontWeight: FontWeight.w900)),
         ]),
