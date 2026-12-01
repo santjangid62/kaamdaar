@@ -7,6 +7,19 @@ import '../core/api.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 
+Color _catalogAccent(String category) {
+  switch (category.toLowerCase()) {
+    case 'kitchen': return const Color(0xFFE58A24);
+    case 'cleaning': return const Color(0xFF2687D8);
+    case 'laundry': return const Color(0xFF7B61C9);
+    case 'appliances': return const Color(0xFF0D9488);
+    case 'special': return const Color(0xFFDB4C72);
+    case 'beauty': return const Color(0xFFCE5AA5);
+    case 'home services': return const Color(0xFF3C78C5);
+    default: return const Color(0xFF278B72);
+  }
+}
+
 IconData _catalogIconFor(String key) {
   final value = key.toLowerCase();
   if (value.contains('ac') || value.contains('air')) return Icons.ac_unit;
@@ -233,7 +246,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                     ),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Icon(_catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
-                        size: 29, color: KColors.flame),
+                        size: 29, color: _catalogAccent(category)),
                       const SizedBox(height: 7),
                       Text(bundle.name, maxLines: 2, textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
