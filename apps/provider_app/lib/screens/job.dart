@@ -1206,7 +1206,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
         );
       case 'in_progress':
         final quote = b.additionalWorkProposal;
-        if (quote != null && quote['status'] == 'pending') {
+        final quotePending = quote != null && quote['status'] == 'pending' &&
+            ((quote['expiresAt'] as num?)?.toInt() ?? 0) > DateTime.now().millisecondsSinceEpoch;
+        if (quotePending) {
           return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Additional work quote sent', style: TextStyle(fontWeight: FontWeight.w900)),
             Text('Waiting for customer OTP approval · ₹${quote['total'] ?? 0}'),
