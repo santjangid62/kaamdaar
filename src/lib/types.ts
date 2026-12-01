@@ -157,7 +157,7 @@ export interface Booking {
   amount: number;
   /** Immutable price/time snapshot of the parent service and selected add-ons. */
   selectedSubServiceIds?: string[];
-  serviceItems?: Array<{ id: string; name: string; price: number; durationMinutes: number }>;
+  serviceItems?: Array<{ id: string; name: string; price: number; durationMinutes: number; serviceId?: string; description?: string; quantity?: number; unitPrice?: number; additional?: boolean }>;
   durationMinutes?: number;
   status: BookingStatus;
   createdAt: number;
@@ -195,6 +195,23 @@ export interface Booking {
   enrouteAt?: number;
   arrivedAt?: number;
   startedAt?: number;
+  /** Individual work intervals; accepted additional work starts a fresh timer segment. */
+  workSegments?: Array<{ startedAt: number; endedAt?: number }>;
+  /** Provider quote awaiting customer OTP approval. */
+  additionalWorkProposal?: {
+    id: string;
+    providerId: string;
+    providerName: string;
+    items: Array<{ serviceId: string; name: string; description?: string; quantity: number; unitPrice: number; durationMinutes: number }>;
+    total: number;
+    status: "pending" | "accepted" | "rejected" | "expired";
+    createdAt: number;
+    expiresAt: number;
+    acceptedAt?: number;
+    rejectedAt?: number;
+  };
+  /** Customer-only verification code; provider responses must redact it. */
+  additionalWorkOtp?: string;
   completedAt?: number;
   paidAt?: number;
   paymentMethod?: PaymentMethod;
