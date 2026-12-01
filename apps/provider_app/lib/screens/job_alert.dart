@@ -99,7 +99,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                           color: PColors.flame,
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
                             Icon(Icons.bolt, size: 13, color: Colors.white),
                             SizedBox(width: 3),
@@ -165,7 +165,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                           letterSpacing: 2,
                           fontWeight: FontWeight.w900)),
                   const SizedBox(height: 7),
-                  const Text(
+                  Text(
                     KaamdaarLanguage.text('Check the location and earnings, then decide within 40 seconds.', 'Location aur earning check karke 40 seconds ke andar decision lein'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white60, fontSize: 11.5, height: 1.35),
