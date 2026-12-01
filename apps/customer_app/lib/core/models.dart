@@ -271,6 +271,7 @@ class BookingItem {
   final String serviceName;
   final String providerId;
   final String providerName;
+  final List<String> providerServices;
   final AddressItem address;
   final String mode;
   final String date;
@@ -318,6 +319,7 @@ class BookingItem {
         serviceName: (j["serviceName"] ?? "").toString(),
         providerId: (j["providerId"] ?? "").toString(),
         providerName: (j["providerName"] ?? "").toString(),
+        providerServices: _strList(j["providerServices"]),
         address: AddressItem.fromJson(
             (j["address"] as Map<String, dynamic>?) ?? const {}),
         mode: (j["mode"] ?? "instant").toString(),
