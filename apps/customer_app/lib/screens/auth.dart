@@ -26,7 +26,7 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _decide() async {
     await Future.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
-    final seen = await Api.onboarded;
+    // Onboarding is intentionally skipped: first-time users go directly to login.
     final user = await Api.restoreSession();
     if (!mounted) return;
     // Returning customers go straight to booking; an account created but never
