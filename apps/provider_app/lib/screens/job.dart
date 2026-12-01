@@ -658,6 +658,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: FlutterMap(
+                mapController: _navigationMapController,
                 options: MapOptions(initialCenter: current, initialZoom: 15),
                 children: [
                   TileLayer(
