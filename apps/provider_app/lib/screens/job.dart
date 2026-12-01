@@ -1077,11 +1077,20 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
             ],
           ),
           const Divider(height: 20),
-          _row(b.serviceName, rupees(b.amount)),
-          const SizedBox(height: 4),
-          _row('Commission (10%)', '− ${rupees(commissionOf(b.amount))}'),
+          if (b.serviceItems.isNotEmpty)
+            ...b.serviceItems.map((item) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: _row(
+                '${item['name'] ?? 'Service'}${item['quantity'] == null ? '' : ' × ${item['quantity']}'}',
+                rupees((item['price'] as num? ?? 0).round()),
+              ),
+            ))
+          else
+            _row(b.serviceName, rupees(b.amount)),
           const Divider(height: 20),
-          _row('You receive', rupees(b.amount - commissionOf(b.amount)), bold: true),
+          _row('Kaamdaar commission', '− ${rupees(b.commission)}'),
+          const Divider(height: 20),
+          _row('Your total earning', rupees((b.amount - b.commission).clamp(0, b.amount)), bold: true),
         ],
       ),
     );
