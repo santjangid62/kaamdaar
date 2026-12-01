@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
+import '../core/app_language.dart';
 import '../core/theme.dart';
 import 'home.dart';
 import 'setup.dart';
@@ -410,8 +411,12 @@ class _OtpScreenState extends State<OtpScreen> {
     try {
       final result = await Api.verifyOtp(widget.phone, code);
       if (!mounted) return;
-      final Widget next = (result.isNew || result.user.firstName.trim().isEmpty)
+      final Widget destination = (result.isNew || result.user.firstName.trim().isEmpty)
           ? ProfileSetupScreen(user: result.user) : const HomeScreen(homeTab: 0);
+      final prefsLanguage = await KaamdaarLanguage.load();
+      final Widget next = prefsLanguage.isEmpty
+          ? LanguageSelectionScreen(next: destination)
+          : destination;
       Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => next), (_) => false);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
