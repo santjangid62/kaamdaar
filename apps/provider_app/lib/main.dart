@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'core/job_alerts.dart';
 import 'core/push_notifications.dart';
 import 'core/theme.dart';
+import 'core/app_language.dart';
 import 'screens/auth.dart';
 
 Future<void> main() async {
@@ -16,6 +17,7 @@ Future<void> main() async {
     await Firebase.initializeApp();
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   }
+  await KaamdaarLanguage.load();
   runApp(const KaamdaarProviderApp());
 }
 
@@ -29,6 +31,11 @@ class KaamdaarProviderApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       navigatorKey: jobAlertNavigatorKey,
       theme: providerTheme(),
+      builder: (context, child) => ValueListenableBuilder<String>(
+        valueListenable: KaamdaarLanguage.language,
+        builder: (context, _, app) => app ?? const SizedBox.shrink(),
+        child: null,
+      ),
       home: const SplashScreen(),
     );
   }
