@@ -265,6 +265,10 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                           _statusCard(b),
                           const SizedBox(height: 14),
                           _providerCard(b),
+                          if (['accepted', 'enroute', 'arrived'].contains(b.status)) ...[
+                            const SizedBox(height: 14),
+                            _providerCartCard(b),
+                          ],
                           if (b.liveLat != null && b.liveLng != null && b.liveLat!.abs() <= 90 && b.liveLng!.abs() <= 180) ...[
                             const SizedBox(height: 14),
                             _liveMap(b),
@@ -725,6 +729,102 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _addProviderServicesToCart(BookingItem booking) async {
+    if (booking.providerId.isEmpty || booking.providerServices.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Provider service list is not available for this booking. Please refresh or contact support.'),
+      ));
+      return;
+    }
+    try {
+      final catalogue = await Api.catalog();
+      final alreadyAdded = booking.serviceItems.map((item) => item['id']?.toString() ?? '').toSet();
+      final available = catalogue.where((service) =>
+        booking.providerServices.contains(service.id) && !alreadyAdded.contains(service.id)
+      ).toList();
+      if (available.isEmpty) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('This provider does not have any other services available to add.'),
+        ));
+        return;
+      }
+      final selected = <String>{};
+      final chosen = await showDialog<Set<String>>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(builder: (ctx, setDialogState) {
+          final total = available.where((service) => selected.contains(service.id))
+              .fold<int>(0, (sum, service) => sum + service.price);
+          return AlertDialog(
+            title: const Text('Add services from your Provider'),
+            content: SizedBox(
+              width: 440,
+              child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('Only services offered by ${booking.providerName} are shown. All selected services will stay under this same booking and invoice.'),
+                  const SizedBox(height: 10),
+                  ...available.map((service) => CheckboxListTile(
+                    value: selected.contains(service.id),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(service.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text('${rupees(service.price)} · ${service.duration.isEmpty ? 'Time as required' : service.duration}'),
+                    onChanged: (value) => setDialogState(() {
+                      if (value == true) {
+                        selected.add(service.id);
+                      } else {
+                        selected.remove(service.id);
+                      }
+                    }),
+                  )),
+                  const Divider(),
+                  Row(children: [
+                    const Expanded(child: Text('Added services total', style: TextStyle(fontWeight: FontWeight.w800))),
+                    Text(rupees(total), style: const TextStyle(fontWeight: FontWeight.w900, color: KColors.flame)),
+                  ]),
+                ]),
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              FilledButton(
+                onPressed: selected.isEmpty ? null : () => Navigator.pop(ctx, Set<String>.from(selected)),
+                style: FilledButton.styleFrom(backgroundColor: KColors.flame),
+                child: const Text('Add to this booking'),
+              ),
+            ],
+          );
+        }),
+      );
+      if (chosen == null || chosen.isEmpty || !mounted) return;
+      setState(() => _busy = true);
+      await Api.post('/api/bookings/${booking.id}/cart', {'serviceIds': chosen.toList()});
+      await _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Selected services added to the same Provider booking.'),
+      ));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _providerCartCard(BookingItem booking) {
+    if (!['accepted', 'enroute', 'arrived'].contains(booking.status)) return const SizedBox.shrink();
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Add more services from this Provider', style: TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
+        const SizedBox(height: 5),
+        Text('You can add other services offered by ${booking.providerName}. They will be added to this booking and the same final invoice.'),
+        const SizedBox(height: 10),
+        SizedBox(width: double.infinity, child: OutlinedButton.icon(
+          onPressed: _busy ? null : () => _addProviderServicesToCart(booking),
+          icon: const Icon(Icons.add_shopping_cart),
+          label: const Text('Add Service to Cart'),
+        )),
+      ]),
     );
   }
 
