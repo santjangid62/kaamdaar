@@ -1,6 +1,7 @@
 /// Service detail (Overview / Pricing / FAQ tabs) → booking review → dispatch.
 library;
 import 'dart:convert';
+import '../core/app_language.dart';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -734,7 +735,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 ),
                 if (_addresses.isEmpty)
                   const CardBox(
-                      child: Text('No saved addresses. Tap “+ Add New” to add one.',
+                      child: Text(KaamdaarLanguage.text('No saved addresses. Tap “+ Add New” to add one.', 'No saved addresses. Tap “+ Add New” to add one.', 'कोई पता सेव नहीं है। जोड़ने के लिए “+ Add New” दबाएँ।'),
                           style: TextStyle(color: Colors.black54)))
                 else
                   ..._addresses.map((a) => Padding(
