@@ -67,7 +67,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: KColors.red),
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text(KaamdaarLanguage.text('Cancel booking', 'Booking cancel karein')),
+            child: Text(KaamdaarLanguage.text('Cancel booking', 'Booking cancel karein')),
           ),
         ],
       ),
@@ -96,8 +96,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
     return SafeArea(
       child: Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(KaamdaarLanguage.text('Booking History', 'Booking History'),
@@ -146,8 +146,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
                       : _view.isEmpty
                           ? ListView(
                               padding: const EdgeInsets.all(24),
-                              children: [
-                                SizedBox(height: 70,
+                              children: const [
+                                SizedBox(height: 70),
                                 Icon(Icons.inbox_outlined, size: 48, color: Colors.black26),
                                 SizedBox(height: 10),
                                 Center(
