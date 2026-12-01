@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../core/api.dart';
+import '../core/app_language.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import 'home.dart';
@@ -327,12 +328,15 @@ class _LoginScreenState extends State<LoginScreen> {
       final user = await Api.verifyOtp(tenDigits(_phone.text), code);
       final provider = await Api.me(user.phone);
       if (!mounted) return;
+      final Widget destination = provider == null
+          ? RegistrationScreen(user: user)
+          : const ProviderShell();
+      final savedLanguage = await KaamdaarLanguage.load();
+      final Widget next = savedLanguage.isEmpty
+          ? LanguageSelectionScreen(next: destination)
+          : destination;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) => provider == null
-              ? RegistrationScreen(user: user)
-              : const ProviderShell(),
-        ),
+        MaterialPageRoute(builder: (_) => next),
         (route) => false,
       );
     } catch (e) {
