@@ -265,7 +265,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                           _statusCard(b),
                           const SizedBox(height: 14),
                           _providerCard(b),
-                          if (['accepted', 'enroute', 'arrived'].contains(b.status)) ...[
+                          if (['accepted', 'scheduled', 'enroute', 'arrived'].contains(b.status)) ...[
                             const SizedBox(height: 14),
                             _providerCartCard(b),
                           ],
@@ -812,7 +812,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   }
 
   Widget _providerCartCard(BookingItem booking) {
-    if (!['accepted', 'enroute', 'arrived'].contains(booking.status)) return const SizedBox.shrink();
+    if (!['accepted', 'scheduled', 'enroute', 'arrived'].contains(booking.status)) return const SizedBox.shrink();
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Add more services from this Provider', style: TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
