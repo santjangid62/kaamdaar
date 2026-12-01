@@ -7,6 +7,8 @@ import '../core/app_language.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -42,6 +44,13 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
   final _customerReviewText = TextEditingController();
   Position? _currentPosition;
   final GlobalKey _navigationSectionKey = GlobalKey();
+  final MapController _navigationMapController = MapController();
+  List<LatLng> _roadRoute = [];
+  List<Map<String, dynamic>> _roadSteps = [];
+  int _roadStepIndex = 0;
+  bool _routeLoading = false;
+  String? _routeError;
+  DateTime? _lastRouteRequest;
 
   @override
   void initState() {
@@ -160,7 +169,20 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
           timeLimit: Duration(seconds: 8),
         ),
       );
-      if (mounted) setState(() => _currentPosition = point);
+      if (mounted) {
+        setState(() => _currentPosition = point);
+        if (_roadRoute.isNotEmpty) {
+          _updateRoadStep(point);
+          try { _navigationMapController.move(LatLng(point.latitude, point.longitude), 16); } catch (_) {}
+        }
+      }
+      if (_roadRoute.isEmpty && _booking?.status == 'enroute') {
+        await _fetchRoadRoute(fromLat: point.latitude, fromLng: point.longitude);
+      } else if (_roadRoute.isNotEmpty && (_lastRouteRequest == null ||
+          DateTime.now().difference(_lastRouteRequest!).inMinutes >= 3)) {
+        final offRoute = _distanceToRoute(point) > 90;
+        if (offRoute) await _fetchRoadRoute(fromLat: point.latitude, fromLng: point.longitude);
+      }
       await Api.updateJob(b.id, {
         'providerPing': {
           'lat': point.latitude,
@@ -173,6 +195,116 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     }
   }
 
+
+  Future<void> _fetchRoadRoute({double? fromLat, double? fromLng}) async {
+    final booking = _booking;
+    final gps = _currentPosition;
+    final startLat = fromLat ?? gps?.latitude ?? _me?.lat;
+    final startLng = fromLng ?? gps?.longitude ?? _me?.lng;
+    final endLat = booking?.customerLat;
+    final endLng = booking?.customerLng;
+    if (startLat == null || startLng == null || endLat == null || endLng == null) return;
+    if (_routeLoading) return;
+    _routeLoading = true;
+    _lastRouteRequest = DateTime.now();
+    if (mounted) setState(() => _routeError = null);
+    try {
+      final uri = Uri.https('router.project-osrm.org',
+          '/route/v1/driving/$startLng,$startLat;$endLng,$endLat', {
+        'overview': 'full',
+        'geometries': 'geojson',
+        'steps': 'true',
+      });
+      final response = await http.get(uri).timeout(const Duration(seconds: 18));
+      if (response.statusCode != 200) throw Exception('Route service returned ${response.statusCode}');
+      final payload = jsonDecode(response.body) as Map<String, dynamic>;
+      if (payload['code'] != 'Ok') throw Exception('No driving route found');
+      final routes = payload['routes'] as List? ?? [];
+      if (routes.isEmpty) throw Exception('No driving route found');
+      final route = routes.first as Map<String, dynamic>;
+      final geometry = route['geometry'] as Map<String, dynamic>;
+      final coordinates = geometry['coordinates'] as List? ?? [];
+      final points = coordinates.whereType<List>().where((v) => v.length >= 2)
+          .map((v) => LatLng((v[1] as num).toDouble(), (v[0] as num).toDouble()))
+          .toList();
+      final legs = route['legs'] as List? ?? [];
+      final leg = legs.isEmpty ? <String, dynamic>{} : legs.first as Map<String, dynamic>;
+      final steps = (leg['steps'] as List? ?? [])
+          .whereType<Map>()
+          .map((step) => Map<String, dynamic>.from(step))
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _roadRoute = points;
+        _roadSteps = steps;
+        _roadStepIndex = 0;
+        _routeError = null;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _routeError = error.toString());
+    } finally {
+      _routeLoading = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  void _updateRoadStep(Position position) {
+    if (_roadSteps.isEmpty) return;
+    var nearest = _roadStepIndex;
+    var nearestDistance = double.infinity;
+    for (var i = _roadStepIndex; i < _roadSteps.length; i++) {
+      final maneuver = _roadSteps[i]['maneuver'] as Map? ?? {};
+      final location = maneuver['location'] as List? ?? [];
+      if (location.length < 2) continue;
+      final distance = Geolocator.distanceBetween(
+        position.latitude, position.longitude,
+        (location[1] as num).toDouble(), (location[0] as num).toDouble(),
+      );
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearest = i;
+      }
+    }
+    if (nearest != _roadStepIndex && mounted) {
+      setState(() => _roadStepIndex = nearest);
+    }
+  }
+
+  double _distanceToRoute(Position position) {
+    if (_roadRoute.isEmpty) return double.infinity;
+    var best = double.infinity;
+    for (final point in _roadRoute) {
+      final distance = Geolocator.distanceBetween(
+        position.latitude, position.longitude, point.latitude, point.longitude);
+      if (distance < best) best = distance;
+    }
+    return best;
+  }
+
+  String _roadInstruction(Map<String, dynamic> step) {
+    final maneuver = step['maneuver'] as Map? ?? {};
+    final type = (maneuver['type'] ?? 'continue').toString();
+    final modifier = (maneuver['modifier'] ?? '').toString();
+    final road = (step['name'] ?? '').toString();
+    final action = switch (type) {
+      'depart' => 'Start driving',
+      'arrive' => 'You have arrived',
+      'turn' => 'Turn ${modifier.isEmpty ? 'ahead' : modifier}',
+      'merge' => 'Merge ${modifier.isEmpty ? 'ahead' : modifier}',
+      'roundabout' || 'rotary' => 'Enter the roundabout',
+      'on ramp' => 'Take the ramp',
+      'off ramp' => 'Take the exit',
+      'fork' => 'Keep ${modifier.isEmpty ? 'ahead' : modifier}',
+      'end of road' => 'At the end, turn ${modifier.isEmpty ? 'ahead' : modifier}',
+      _ => 'Continue',
+    };
+    return road.isEmpty ? action : '$action onto $road';
+  }
+
+  String _metersLabel(double? meters) {
+    if (meters == null) return '';
+    return meters >= 1000 ? '${(meters / 1000).toStringAsFixed(1)} km' : '${meters.round()} m';
+  }
 
   void _focusInAppMap() {
     final target = _navigationSectionKey.currentContext;
@@ -493,24 +625,47 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('In-app navigation', style: TextStyle(fontWeight: FontWeight.w900, color: PColors.ink)),
-          const SizedBox(height: 6),
-          const Text('Keep this screen open while travelling. Your live GPS is shared with the customer and Admin.',
-              style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+          Row(children: [
+            const Icon(Icons.navigation_rounded, color: PColors.green, size: 21),
+            const SizedBox(width: 7),
+            const Expanded(child: Text('Turn-by-turn navigation', style: TextStyle(fontWeight: FontWeight.w900, color: PColors.ink))),
+            if (_routeLoading) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+            IconButton(
+              tooltip: 'Refresh route',
+              onPressed: _routeLoading ? null : () => _fetchRoadRoute(),
+              icon: const Icon(Icons.refresh_rounded, size: 19),
+            ),
+          ]),
+          if (_roadSteps.isNotEmpty) Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(color: PColors.green.withValues(alpha: .10), borderRadius: BorderRadius.circular(14)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_roadInstruction(_roadSteps[_roadStepIndex]),
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: PColors.ink)),
+              const SizedBox(height: 5),
+              Text('Next turn in ${_metersLabel((_roadSteps[_roadStepIndex]['distance'] as num?)?.toDouble())}',
+                style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+            ]),
+          ) else if (_routeError != null)
+            Text('Route unavailable: $_routeError. Check internet and refresh.',
+              style: const TextStyle(fontSize: 11, color: PColors.red))
+          else
+            const Text('Preparing driving route…', style: TextStyle(fontSize: 11.5, color: Colors.black54)),
           const SizedBox(height: 10),
           SizedBox(
             height: 250,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: FlutterMap(
-                options: MapOptions(initialCenter: center, initialZoom: 14),
+                options: MapOptions(initialCenter: current, initialZoom: 15),
                 children: [
                   TileLayer(
                     urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.kaamdaar.kaamdaar_provider',
                   ),
                   PolylineLayer(polylines: [
-                    Polyline(points: [current, destination], strokeWidth: 4, color: PColors.green),
+                    Polyline(points: _roadRoute.isNotEmpty ? _roadRoute : [current, destination], strokeWidth: 5, color: PColors.green),
                   ]),
                   MarkerLayer(markers: [
                     Marker(point: current, width: 44, height: 44,
@@ -832,6 +987,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
             await _patch({'navigationStarted': true, 'status': 'enroute'});
             if (_booking?.status == 'enroute') {
               _startLiveGps();
+              unawaited(_fetchRoadRoute());
             }
           },
         );
