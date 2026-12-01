@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'core/theme.dart';
+import 'core/app_language.dart';
 import 'screens/auth.dart';
 
 Future<void> main() async {
@@ -12,6 +13,7 @@ Future<void> main() async {
   if (defaultTargetPlatform == TargetPlatform.android) {
     await Firebase.initializeApp();
   }
+  await KaamdaarLanguage.load();
   runApp(const KaamdaarApp());
 }
 
@@ -24,6 +26,11 @@ class KaamdaarApp extends StatelessWidget {
       title: 'Kaamdaar',
       debugShowCheckedModeBanner: false,
       theme: kamTheme(),
+      builder: (context, child) => ValueListenableBuilder<String>(
+        valueListenable: KaamdaarLanguage.language,
+        builder: (context, _, app) => app ?? const SizedBox.shrink(),
+        child: null,
+      ),
       home: const SplashScreen(),
     );
   }
