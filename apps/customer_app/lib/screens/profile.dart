@@ -81,7 +81,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       setState(() => _user = updated);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(KaamdaarLanguage.text('Profile photo saved successfully', 'Profile photo saved successfully', 'प्रोफ़ाइल फ़ोटो सफलतापूर्वक सेव हुई'))),
+        SnackBar(content: Text(KaamdaarLanguage.text('Profile photo saved successfully', 'Profile photo saved successfully', 'प्रोफ़ाइल फ़ोटो सफलतापूर्वक सेव हुई'))),
       );
     } catch (e) {
       if (!mounted) return;
@@ -483,7 +483,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 if (_list.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 40),
                     child: Column(
                       children: [
