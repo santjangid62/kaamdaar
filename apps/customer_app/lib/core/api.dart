@@ -7,6 +7,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
@@ -142,6 +143,18 @@ class Api {
     throw ApiException(
       'Internet connection is temporarily unavailable. Please check your network and try again.',
     );
+  }
+
+  static Future<Uint8List> invoicePdf(String bookingId) async {
+    final r = await http.get(
+      Uri.parse('$baseUrl/api/bookings/$bookingId/invoice'),
+      headers: await _headers(),
+    ).timeout(const Duration(seconds: 30));
+    if (r.statusCode >= 400) {
+      final data = await _decode(r);
+      throw ApiException((data['error'] ?? 'Invoice download failed').toString(), r.statusCode);
+    }
+    return r.bodyBytes;
   }
 
   static Future<Map<String, dynamic>> patch(String path, Map body) async {
