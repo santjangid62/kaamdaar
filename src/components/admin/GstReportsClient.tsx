@@ -58,7 +58,7 @@ export default function GstReportsClient() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Monthly GST Reports</h1>
-        <p className="mt-1 text-sm text-slate-500">Download the verified, paid invoice register for your CA. Reports include taxable value, 5% GST and invoice total.</p>
+        <p className="mt-1 text-sm text-slate-500">Download the verified, paid invoice register for your CA. Reports use the saved GST Settings, including the configured tax rate and seller details.</p>
       </div>
       <section className="max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2">
