@@ -17,12 +17,13 @@ function ascii(value: unknown): string {
 function money(value: number): string {
   return `INR ${Math.max(0, value).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
-export function bookingInvoiceNumber(booking: Pick<Booking, "id" | "paidAt" | "completedAt" | "createdAt">, settings?: Pick<GstSettings, "invoicePrefix">): string {
+export function bookingInvoiceNumber(booking: Pick<Booking, "id" | "paidAt" | "completedAt" | "createdAt">, settings?: Pick<GstSettings, "invoicePrefix" | "invoiceNumberFormat">): string {
   const timestamp = booking.paidAt ?? booking.completedAt ?? booking.createdAt;
   const date = new Date(timestamp);
   const month = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, "0")}`;
   const suffix = booking.id.replace(/[^a-zA-Z0-9]/g, "").slice(-8).toUpperCase().padStart(8, "0");
-  return `${settings?.invoicePrefix || "KDM"}/${month}/${suffix}`;
+  const template = settings?.invoiceNumberFormat || "{PREFIX}/{YYYYMM}/{SEQUENCE}";
+  return template.replaceAll("{PREFIX}", settings?.invoicePrefix || "KDM").replaceAll("{YYYYMM}", month).replaceAll("{SEQUENCE}", suffix);
 }
 
 /** Small dependency-free PDF invoice; values are sourced from Admin GST Settings. */
