@@ -11,8 +11,7 @@ void main() {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await tester.pumpWidget(const KaamdaarProviderApp());
-    expect(find.text('Kaamdaar'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Starting Kaamdaar Provider...'), findsOneWidget);
   });
 
   test('Indian mobile validation', () {

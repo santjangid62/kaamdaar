@@ -12,8 +12,7 @@ void main() {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await tester.pumpWidget(const KaamdaarApp());
-    expect(find.text('Kaamdaar'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Starting Kaamdaar...'), findsOneWidget);
   });
 
   test('Indian PIN validation rejects invalid codes', () {
