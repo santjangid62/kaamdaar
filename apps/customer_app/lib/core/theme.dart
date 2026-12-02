@@ -53,6 +53,8 @@ ThemeData kamTheme({DateTime? now}) {
     scaffoldBackgroundColor: background,
   );
   return base.copyWith(
+    iconTheme: IconThemeData(color: primary),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(backgroundColor: primary, foregroundColor: Colors.white),
     appBarTheme: AppBarTheme(backgroundColor: background, foregroundColor: KColors.navy,
       elevation: 0, centerTitle: false,
       titleTextStyle: const TextStyle(color: KColors.navy, fontSize: 18, fontWeight: FontWeight.w800)),
