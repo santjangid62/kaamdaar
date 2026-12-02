@@ -71,6 +71,8 @@ export const NAV: NavGroup[] = [
     section: "Finance",
     items: [
       { slug: "invoices", label: "Invoices", icon: "FileText" },
+      { slug: "gst-settings", label: "GST Settings", icon: "Settings" },
+      { slug: "gst-reports", label: "GST Reports", icon: "FileText" },
       { slug: "payments", label: "Payments", icon: "CreditCard" },
       { slug: "payment-confirmations", label: "Booking Payment Checks", icon: "ShieldCheck" },
       { slug: "wallet-transactions", label: "Wallet Transactions", icon: "Wallet" },

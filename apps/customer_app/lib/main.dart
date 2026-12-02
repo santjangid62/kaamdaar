@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -22,11 +23,16 @@ class KaamdaarApp extends StatefulWidget {
 
 class _KaamdaarAppState extends State<KaamdaarApp> {
   late Future<void> _startup;
+  DateTime _themeNow = DateTime.now();
+  Timer? _themeClock;
 
   @override
   void initState() {
     super.initState();
     _startup = _initialize();
+    _themeClock = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() => _themeNow = DateTime.now());
+    });
   }
 
   Future<void> _initialize() async {
@@ -34,6 +40,12 @@ class _KaamdaarAppState extends State<KaamdaarApp> {
       await Firebase.initializeApp();
     }
     await KaamdaarLanguage.load();
+  }
+
+  @override
+  void dispose() {
+    _themeClock?.cancel();
+    super.dispose();
   }
 
   void _retryStartup() {
@@ -45,7 +57,7 @@ class _KaamdaarAppState extends State<KaamdaarApp> {
     return MaterialApp(
       title: 'Kaamdaar',
       debugShowCheckedModeBanner: false,
-      theme: kamTheme(),
+      theme: kamTheme(now: _themeNow),
       builder: (context, child) => ValueListenableBuilder<String>(
         valueListenable: KaamdaarLanguage.language,
         child: child,

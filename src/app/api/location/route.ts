@@ -15,6 +15,9 @@ export async function POST(request: Request) {
   if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
     return NextResponse.json({ error: "Valid latitude and longitude are required" }, { status: 422 });
   }
+  if (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100) {
+    return NextResponse.json({ error: "A fresh GPS fix with accuracy of 100 metres or better is required" }, { status: 422 });
+  }
   await ready();
   const location = {
     latitude: lat, longitude: lng,

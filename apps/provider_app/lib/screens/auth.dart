@@ -7,6 +7,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../core/api.dart';
@@ -14,6 +15,7 @@ import '../core/app_language.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import 'home.dart';
+import 'job.dart';
 
 /// Indian mobile: 10 digits, must start 6–9 (a +91 prefix is accepted).
 String? validateIndianMobile(String? v) {
@@ -59,6 +61,27 @@ class _SplashScreenState extends State<SplashScreen> {
         next = const LoginScreen();
       } else {
         next = const ProviderShell();
+        // If Android recreated the process while a provider was inside a job,
+        // reopen that same job instead of dropping them at the dashboard.
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final activeId = prefs.getString('kaamdaar_provider_active_job');
+          if (activeId != null && activeId.isNotEmpty) {
+            final me = await Api.me(user.phone);
+            if (me != null) {
+              final jobs = await Api.inbox(me.id);
+              final active = jobs.where((b) => b.id == activeId &&
+                const {'accepted','scheduled','enroute','arrived','in_progress','pending_confirm'}.contains(b.status));
+              if (active.isNotEmpty) {
+                next = JobDetailScreen(bookingId: activeId, provider: me);
+              } else {
+                await prefs.remove('kaamdaar_provider_active_job');
+              }
+            }
+          }
+        } catch (_) {
+          // Continue to dashboard when the network is unavailable.
+        }
       }
     } catch (_) {
       // A local session/storage read failure must not strand startup.

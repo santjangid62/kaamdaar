@@ -4,10 +4,9 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:geolocator/geolocator.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 
 import '../core/api.dart';
 import '../core/app_language.dart';
@@ -35,7 +34,21 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _restoreProviderTab();
     _watchOffers();
+  }
+
+  Future<void> _restoreProviderTab() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getInt('kaamdaar_provider_home_tab');
+      if (!mounted || saved == null || saved < 0 || saved > 4) return;
+      setState(() { _tab = saved; _visitedTabs.add(saved); });
+    } catch (_) {}
+  }
+
+  Future<void> _saveProviderTab(int index) async {
+    try { final prefs = await SharedPreferences.getInstance(); await prefs.setInt('kaamdaar_provider_home_tab', index); } catch (_) {}
   }
 
   @override
@@ -88,12 +101,13 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
         onTap: () => setState(() {
           _tab = index;
           _visitedTabs.add(index);
+          _saveProviderTab(index);
         }),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 280),
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 2),
           decoration: BoxDecoration(
-            color: active ? PColors.flame : Colors.transparent,
+            color: active ? Theme.of(context).colorScheme.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -234,6 +248,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
       if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
         if (mounted) setState(() => _locationLabel = 'Enable location to share your service area');
+        if (permission == LocationPermission.deniedForever) await Geolocator.openAppSettings();
         return;
       }
       var position = await Geolocator.getCurrentPosition(
@@ -249,39 +264,23 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
         } catch (_) {}
       }
       final locationIsPrecise = position.accuracy <= 100;
-      final savedCity = _me?.city.trim() ?? '';
+      // The provider profile city is a registration address, not live GPS.
+      // Never use it as a fallback for the current device location.
       var label = locationIsPrecise
-          ? (savedCity.isNotEmpty ? savedCity : 'Location detected')
+          ? (reverseGeocode ? 'Resolving current GPS address…' : _locationLabel)
           : 'GPS accuracy low (±${position.accuracy.round()} m) — move outdoors and tap to retry';
-      if (locationIsPrecise && reverseGeocode) try {
-        final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
-          'format': 'jsonv2', 'lat': '${position.latitude}', 'lon': '${position.longitude}',
-          'zoom': '18', 'addressdetails': '1', 'accept-language': 'en',
-        });
-        final response = await http.get(uri, headers: {
-          'User-Agent': 'Kaamdaar/1.0 (location lookup)',
-          'Accept-Language': 'en-IN,en;q=0.9',
-        }).timeout(const Duration(seconds: 6));
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body) as Map<String, dynamic>;
-          final a = (data['address'] as Map?)?.cast<String, dynamic>() ?? {};
-          final street = [a['house_number'], a['road']].where((v) => v != null && '$v'.isNotEmpty).join(' ');
-          final locality = a['suburb'] ?? a['neighbourhood'] ?? a['quarter'] ?? a['village'] ?? a['town'] ?? a['city_district'] ?? a['city'] ?? '';
-          final city = a['city'] ?? a['town'] ?? a['village'] ?? a['state_district'] ?? '';
-          final pin = a['postcode'] ?? '';
-          label = [street, locality, city, pin].where((v) => '$v'.isNotEmpty).toSet().join(', ');
-          if (label.isEmpty) {
-            label = (data['display_name'] ?? '').toString();
-          }
-        }
-      } catch (_) {}
-      // Never leave the header saying only “Current location” when reverse
-      // geocoding is temporarily unavailable. Use the provider's saved city;
-      // GPS coordinates are still synced independently below.
+      if (locationIsPrecise && reverseGeocode) {
+        try {
+          final data = await Api.get('/api/geocode?lat=${position.latitude}&lng=${position.longitude}');
+          final resolved = (data['label'] ?? '').toString().trim();
+          if (resolved.isNotEmpty && resolved != 'Current location') label = resolved;
+        } catch (_) {}
+      }
+      // If reverse geocoding is unavailable, show a truthful GPS fallback,
+      // never the stale city saved in the provider profile.
       if (locationIsPrecise &&
-          (label.isEmpty || label == 'Current location' || label == 'Location detected') &&
-          savedCity.isNotEmpty) {
-        label = savedCity;
+          (label.isEmpty || label == 'Resolving current GPS address…')) {
+        label = 'GPS ${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)}';
       }
       if (mounted) setState(() => _locationLabel = label);
       if (locationIsPrecise) {
@@ -462,8 +461,8 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
             Container(
               padding: const EdgeInsets.fromLTRB(18, 18, 16, 16),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF0B2240), Color(0xFF12304F), Color(0xFFB94D00)],
+                gradient: LinearGradient(
+                  colors: [PColors.ink, Theme.of(context).colorScheme.primary, Theme.of(context).colorScheme.secondary],
                   begin: Alignment.topLeft, end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(24),
@@ -472,7 +471,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${KaamdaarLanguage.text('Good Morning', 'Namaste')}, ${_user?.firstName.isNotEmpty == true ? _user!.firstName : me.name.split(' ').first}!',
+                    Text('${kaamdaarGreeting(hindi: KaamdaarLanguage.language.value == 'hi', hinglish: KaamdaarLanguage.language.value == 'hinglish')}, ${_user?.firstName.isNotEmpty == true ? _user!.firstName : me.name.split(' ').first}!',
                       style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white)),
                     const SizedBox(height: 5),
                     InkWell(onTap: _detectProviderLocation, child: Row(children: [
