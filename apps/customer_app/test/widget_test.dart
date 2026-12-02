@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kaamdaar_customer/core/theme.dart';
@@ -7,6 +8,8 @@ import 'package:kaamdaar_customer/screens/profile.dart';
 
 void main() {
   testWidgets('app boots to the splash screen', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await tester.pumpWidget(const KaamdaarApp());
     expect(find.text('Kaamdaar'), findsOneWidget);

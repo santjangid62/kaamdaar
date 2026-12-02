@@ -114,6 +114,9 @@ jobs:
       - name: Analyze
         working-directory: apps/${{ matrix.app }}
         run: flutter analyze --no-fatal-infos
+      - name: Run Flutter widget and unit tests
+        working-directory: apps/${{ matrix.app }}
+        run: flutter test --reporter expanded
       - name: Build Android APK against Production API
         working-directory: apps/${{ matrix.app }}
         run: >-
