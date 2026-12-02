@@ -60,6 +60,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _me = widget.provider;
+    SharedPreferences.getInstance().then((prefs) => prefs.setString('kaamdaar_provider_active_job', widget.bookingId));
     _init();
     _workClock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && _booking?.status == 'in_progress') setState(() {});
@@ -134,6 +135,14 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
         _booking = latest;
         _error = found.isEmpty ? 'This job is no longer assigned to you.' : null;
       });
+      final prefs = await SharedPreferences.getInstance();
+      if (latest == null || const {'completed','cancelled','missed','rejected'}.contains(latest.status)) {
+        if (prefs.getString('kaamdaar_provider_active_job') == widget.bookingId) {
+          await prefs.remove('kaamdaar_provider_active_job');
+        }
+      } else {
+        await prefs.setString('kaamdaar_provider_active_job', widget.bookingId);
+      }
       if (!_paymentSuccessPopupShown && previousPaidAt == null && latest?.paidAt != null && mounted) {
         _paymentSuccessPopupShown = true;
         final prefs = await SharedPreferences.getInstance();
