@@ -41,7 +41,8 @@ export type Collection =
   | "deviceSessions"
   | "adminUsers"
   | "auditLogs"
-  | "settings";
+  | "settings"
+  | "postalLocations";
 
 export const COLLECTIONS: Collection[] = [
   "users", "addresses", "bookings", "providers", "services", "categories", "subcategories",
@@ -797,6 +798,75 @@ export async function ready(): Promise<void> {
     throw new Error("[db] MONGODB_URI is required in production; refusing ephemeral file storage.");
   }
   await engine.seed();
+}
+
+
+
+export interface PostalLocationRecord {
+  id: string;
+  state: string;
+  district: string;
+  locality: string;
+  pinCode: string;
+  latitude?: number;
+  longitude?: number;
+  coordinateStatus: "in_bounds" | "swapped" | "missing" | "outside_india";
+}
+
+let postalIndexesPromise: Promise<void> | null = null;
+export async function ensurePostalLocationIndexes(): Promise<void> {
+  if (!MONGODB_URI) return;
+  if (!postalIndexesPromise) {
+    postalIndexesPromise = (async () => {
+      const collection = (await mongoDb()).collection("postalLocations");
+      await Promise.all([
+        collection.createIndex({ location: "2dsphere" }, { name: "location_2dsphere" }),
+        collection.createIndex({ pinCode: 1 }, { name: "pinCode_1" }),
+        collection.createIndex({ state: 1, district: 1 }, { name: "state_district_1" }),
+        (await mongoDb()).collection("providers").createIndex({ location: "2dsphere" }, { name: "provider_location_2dsphere" }),
+      ]);
+    })().catch((error) => {
+      postalIndexesPromise = null;
+      throw error;
+    });
+  }
+  await postalIndexesPromise;
+}
+
+export async function nearestPostalLocation(
+  latitude: number,
+  longitude: number,
+  maxDistanceMeters = 10_000,
+): Promise<PostalLocationRecord | null> {
+  if (!MONGODB_URI) return null;
+  await ensurePostalLocationIndexes();
+  const doc = await (await mongoDb()).collection("postalLocations").findOne(
+    { location: { $near: {
+      $geometry: { type: "Point", coordinates: [longitude, latitude] },
+      $maxDistance: maxDistanceMeters,
+    } } },
+    { projection: {
+      _id: 0, id: 1, state: 1, district: 1, locality: 1, pinCode: 1,
+      latitude: 1, longitude: 1, coordinateStatus: 1,
+    } },
+  );
+  return doc as PostalLocationRecord | null;
+}
+
+export async function searchPostalLocationsByPinCode(
+  pinCode: string,
+  limit = 30,
+): Promise<PostalLocationRecord[]> {
+  if (!MONGODB_URI) return [];
+  await ensurePostalLocationIndexes();
+  return (await mongoDb()).collection("postalLocations")
+    .find({ pinCode }, { projection: {
+      _id: 0, id: 1, state: 1, district: 1, locality: 1, pinCode: 1,
+      latitude: 1, longitude: 1, coordinateStatus: 1,
+    } })
+    .sort({ locality: 1 })
+    .limit(Math.min(Math.max(limit, 1), 100))
+    .toArray() as unknown as PostalLocationRecord[];
 }
 
 /** Read-only connection probe used by the deployment readiness endpoint. */

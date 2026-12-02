@@ -238,12 +238,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     _lastRouteRequest = DateTime.now();
     if (mounted) setState(() => _routeError = null);
     try {
-      final uri = Uri.https('router.project-osrm.org',
-          '/route/v1/driving/$startLng,$startLat;$endLng,$endLat', {
-        'overview': 'full',
-        'geometries': 'geojson',
-        'steps': 'true',
-      });
+      final uri = Uri.parse(
+        '${Api.baseUrl}/api/route?startLat=$startLat&startLng=$startLng&endLat=$endLat&endLng=$endLng',
+      );
       final response = await http.get(uri).timeout(const Duration(seconds: 18));
       if (response.statusCode != 200) throw Exception('Route service returned ${response.statusCode}');
       final payload = jsonDecode(response.body) as Map<String, dynamic>;

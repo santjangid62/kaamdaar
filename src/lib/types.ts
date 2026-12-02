@@ -82,7 +82,7 @@ export interface GeoResult extends GeoPoint {
   city: string;
   pincode?: string;
   /** Distinguishes a user-selected Jaipur locality from a device GPS estimate. */
-  source?: "manual" | "device";
+  source?: "manual" | "device" | "postal_database" | "openstreetmap" | "coordinates";
 }
 
 export interface Address {

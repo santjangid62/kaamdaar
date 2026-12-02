@@ -28,7 +28,13 @@ class _SplashScreenState extends State<SplashScreen> {
     await Future.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
     // Onboarding is intentionally skipped: first-time users go directly to login.
-    final user = await Api.restoreSession();
+    dynamic user;
+    try {
+      user = await Api.restoreSession();
+    } catch (_) {
+      // A local secure-storage read failure must not strand the customer app.
+      user = null;
+    }
     if (!mounted) return;
     // Returning customers go straight to booking; an account created but never
     // completed (empty name) is sent back to the profile step, like the web.

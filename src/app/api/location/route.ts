@@ -27,12 +27,12 @@ export async function POST(request: Request) {
     if (!isInsideJaipur({ lat, lng })) {
       return NextResponse.json({ error: "Provider location must remain inside Jaipur service areas." }, { status: 422 });
     }
-    await patch("providers", providers[0].id, { lat, lng, currentLocation: location, locationUpdatedAt: location.capturedAt });
+    await patch("providers", providers[0].id, { lat, lng, location: { type: "Point", coordinates: [lng, lat] }, currentLocation: location, locationUpdatedAt: location.capturedAt });
     return NextResponse.json({ ok: true, role: "provider", location });
   }
   const users = await find<User & { id: string; phone?: string }>("users", (u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
   if (users[0]) {
-    await patch("users", users[0].id, { currentLocation: location, locationUpdatedAt: location.capturedAt });
+    await patch("users", users[0].id, { location: { type: "Point", coordinates: [lng, lat] }, currentLocation: location, locationUpdatedAt: location.capturedAt });
     return NextResponse.json({ ok: true, role: "customer", location });
   }
   return NextResponse.json({ error: "No account is linked to this signed-in phone" }, { status: 404 });

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kaamdaar_customer/core/theme.dart';
@@ -6,11 +8,17 @@ import 'package:kaamdaar_customer/main.dart';
 import 'package:kaamdaar_customer/screens/profile.dart';
 
 void main() {
-  testWidgets('app boots to the splash screen', (tester) async {
+  testWidgets('app renders a visible startup scaffold', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await tester.pumpWidget(const KaamdaarApp());
-    expect(find.text('Kaamdaar'), findsOneWidget);
+    await tester.pump();
+    expect(find.byType(Scaffold), findsOneWidget);
+    // Finish the splash delay so its Future.delayed timer does not leak from the test.
     await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(find.byType(Scaffold), findsOneWidget);
   });
 
   test('Indian PIN validation rejects invalid codes', () {

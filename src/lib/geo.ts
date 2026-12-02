@@ -106,30 +106,27 @@ export async function browserLocation(): Promise<GeoPoint> {
 
 /** Reverse geocode to a readable label. Falls back gracefully when offline/blocked. */
 export async function reverseGeocode(point: GeoPoint): Promise<GeoResult> {
-  // Prefer Google Maps reverse geocoding through a server endpoint so the key
-  // stays private. Fall back gracefully when Google is not configured.
+  // Use the server-side postal database first and OpenStreetMap fallback second.
+  // Centralizing reverse lookup keeps Nominatim rate limiting and caching on the server.
   try {
     const res = await fetch(`/api/geocode?lat=${point.lat}&lng=${point.lng}`, { cache: "no-store" });
     if (res.ok) {
-      const data = (await res.json()) as { label?: string; city?: string; pincode?: string };
-      if (data.label) return { ...point, label: data.label, city: data.city ?? "", pincode: data.pincode };
+      const data = (await res.json()) as {
+        label?: string; city?: string; pincode?: string;
+        source?: "postal_database" | "openstreetmap" | "coordinates";
+      };
+      if (data.label) {
+        return {
+          ...point,
+          label: data.label,
+          city: data.city ?? "",
+          pincode: data.pincode,
+          source: data.source,
+        };
+      }
     }
-  } catch { /* use fallback geocoder */ }
-  try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${point.lat}&lon=${point.lng}&zoom=18&addressdetails=1&accept-language=en`;
-    const res = await fetch(url, { headers: { Accept: "application/json" } });
-    if (!res.ok) throw new Error(`geocode ${res.status}`);
-    const data = (await res.json()) as { address?: Record<string, string>; name?: string; display_name?: string };
-    const a = data.address ?? {};
-    const locality = a.suburb || a.neighbourhood || a.quarter || a.residential || a.village || a.town || a.city_district || a.city || data.name || "";
-    const city = a.city || a.town || a.village || a.state_district || a.state || "";
-    const pincode = a.postcode || "";
-    const street = [a.house_number, a.road].filter(Boolean).join(" ");
-    const label = [...new Set([street, locality, city, pincode].filter(Boolean))].join(", ") || data.display_name || "Current location";
-    return { ...point, label, city, pincode };
-  } catch {
-    return { ...point, label: "Current location", city: "" };
-  }
+  } catch { /* show coordinates without blocking the location flow */ }
+  return { ...point, label: "Current location", city: "", source: "coordinates" };
 }
 
 export interface CityCluster {
