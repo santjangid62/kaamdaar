@@ -7,11 +7,13 @@ import CustomerComplaintsClient from "../../../../components/admin/CustomerCompl
 import { buildSection } from "../../../../server/sections";
 import GstReportsClient from "../../../../components/admin/GstReportsClient";
 import GstSettingsClient from "../../../../components/admin/GstSettingsClient";
+import InvoicesClient from "../../../../components/admin/InvoicesClient";
 
 export const instant = false;
 
 export default async function SectionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
+  if (section === "invoices") return <InvoicesClient />;
   if (section === "gst-settings") return <GstSettingsClient />;
   if (section === "gst-reports") return <GstReportsClient />;
   if (section === "provider-payments") return <ProviderPaymentsClient />;
