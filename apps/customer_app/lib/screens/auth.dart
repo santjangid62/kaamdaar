@@ -28,7 +28,7 @@ class _SplashScreenState extends State<SplashScreen> {
     await Future.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
     // Onboarding is intentionally skipped: first-time users go directly to login.
-    SessionUser? user;
+    dynamic user;
     try {
       user = await Api.restoreSession();
     } catch (_) {
