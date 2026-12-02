@@ -183,6 +183,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                       ),
                       child: Icon(isAll ? Icons.grid_view_rounded : _catalogIconFor(category), size: 22,
                         color: active ? Colors.white : (isAll ? KColors.navy : _catalogAccent(category)),
+                      ),
                     ),
                     const SizedBox(height: 5),
                     Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
