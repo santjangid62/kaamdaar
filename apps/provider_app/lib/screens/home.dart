@@ -462,7 +462,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
               padding: const EdgeInsets.fromLTRB(18, 18, 16, 16),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF0B2240), Color(0xFF12304F), Color(0xFFB94D00)],
+                  colors: [PColors.ink, Theme.of(context).colorScheme.primary, Theme.of(context).colorScheme.secondary],
                   begin: Alignment.topLeft, end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(24),
