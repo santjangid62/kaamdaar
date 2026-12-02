@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import type { Booking, Provider } from "../../lib/types";
 import { sendOtp, verifyProviderOtp, resetOtpFlow } from "../../lib/auth-service";
+import { browserLocation } from "../../lib/geo";
 
 type WalletData = { wallet: { balance: number }; txns: Array<{
   id: string; amount: number; kind: string; note: string; balanceAfter: number; createdAt: number;
@@ -234,26 +235,27 @@ export default function ProviderPortalPage() {
     try {
       let patch: Record<string, unknown>;
       if (accept) {
-        if (!navigator.geolocation) {
-          throw new Error("Is device/browser mein location support nahi hai. Booking accept karne ke liye Provider App use karein.");
-        }
-        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, (geoError) => {
-            const message = geoError.code === geoError.PERMISSION_DENIED
-              ? "Location permission allow karein, phir booking accept karein."
-              : geoError.code === geoError.TIMEOUT
+        let point: { lat: number; lng: number; accuracy: number };
+        try {
+          point = await browserLocation();
+        } catch (error) {
+          const code = error instanceof Error ? error.message : "position-unavailable";
+          const message = code === "permission-denied"
+            ? "Location permission allow karein, phir booking accept karein."
+            : code === "low-accuracy"
+              ? "GPS accuracy 100 metres se zyada hai. Precise device location on karke dobara try karein."
+              : code === "timeout"
                 ? "Location milne mein der hui. Dobara try karein."
                 : "Current location nahi mil saki. Location/GPS on karke dobara try karein.";
-            reject(new Error(message));
-          }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
-        });
+          throw new Error(message);
+        }
         patch = {
           status: "accepted",
           providerId: provider.id,
           providerAcceptPoint: {
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-            accuracy: position.coords.accuracy,
+            lat: point.lat,
+            lng: point.lng,
+            accuracy: point.accuracy,
           },
         };
       } else {
