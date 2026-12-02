@@ -3,12 +3,14 @@ library;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api.dart';
 import '../core/app_language.dart';
 import '../core/theme.dart';
 import 'home.dart';
 import 'setup.dart';
+import 'tracking.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -38,11 +40,33 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
     // Returning customers go straight to booking; an account created but never
     // completed (empty name) is sent back to the profile step, like the web.
-    final Widget next = user == null
+    Widget next = user == null
         ? const LoginScreen()
         : (user.firstName.trim().isEmpty
             ? ProfileSetupScreen(user: user)
             : const HomeScreen(homeTab: 0));
+    if (user != null && user.firstName.trim().isNotEmpty) {
+      // Restore the exact live booking screen after Android kills the process
+      // while the customer is viewing tracking.
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final ids = prefs.getStringList('kaamdaar_active_tracking_bookings') ?? <String>[];
+        final legacy = prefs.getString('kaamdaar_active_tracking_booking');
+        final candidates = <String>[...ids.reversed, if (legacy != null && !ids.contains(legacy)) legacy];
+        for (final id in candidates) {
+          final booking = await Api.booking(user.id, id);
+          if (booking != null && booking.isLive) {
+            next = TrackScreen(bookingId: id);
+            break;
+          }
+          ids.remove(id);
+        }
+        await prefs.setStringList('kaamdaar_active_tracking_bookings', ids);
+        if (ids.isEmpty) await prefs.remove('kaamdaar_active_tracking_booking');
+      } catch (_) {
+        // Session recovery must still fall back to Home if offline.
+      }
+    }
     Navigator.of(context)
         .pushReplacement(MaterialPageRoute(builder: (_) => next));
   }
