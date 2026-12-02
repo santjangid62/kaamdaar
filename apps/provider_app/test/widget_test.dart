@@ -14,6 +14,10 @@ void main() {
     await tester.pumpWidget(const KaamdaarProviderApp());
     await tester.pump();
     expect(find.byType(Scaffold), findsOneWidget);
+    // Finish the splash delay so its Future.delayed timer does not leak from the test.
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(find.byType(Scaffold), findsOneWidget);
   });
 
   test('Indian mobile validation', () {
