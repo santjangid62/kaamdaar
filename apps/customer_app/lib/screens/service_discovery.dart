@@ -151,16 +151,17 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
           controller: _categoryScrollController,
           physics: const BouncingScrollPhysics(),
           scrollDirection: Axis.horizontal,
-          itemCount: categories.length,
+          itemCount: categories.length + 1,
           separatorBuilder: (_, __) => const SizedBox(width: 17),
           itemBuilder: (context, index) {
-            final category = categories[index];
-            final active = category == selectedCategory;
-            final key = _categoryKeys.putIfAbsent(category, () => GlobalKey());
+            final isAll = index == 0;
+            final category = isAll ? 'All' : categories[index - 1];
+            final active = isAll ? selectedCategory == null : category == selectedCategory;
+            final key = isAll ? null : _categoryKeys.putIfAbsent(category, () => GlobalKey());
             return InkWell(
               key: key,
               borderRadius: BorderRadius.circular(16),
-              onTap: () => active ? setState(() => _selectedCategory = null) : _selectCategory(category),
+              onTap: () => setState(() => _selectedCategory = isAll ? null : category),
               child: SizedBox(
                 width: 66,
                 child: AnimatedContainer(
@@ -176,12 +177,12 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                       duration: const Duration(milliseconds: 240),
                       width: 43, height: 43,
                       decoration: BoxDecoration(
-                        color: active ? KColors.navy : _catalogAccent(category).withOpacity(.10),
+                        color: active ? KColors.navy : (isAll ? const Color(0xFFEAF0F7) : _catalogAccent(category).withOpacity(.10)),
                         shape: BoxShape.circle,
-                        border: Border.all(color: active ? KColors.navy : _catalogAccent(category).withOpacity(.18)),
+                        border: Border.all(color: active ? KColors.navy : (isAll ? const Color(0xFFDCE4EF) : _catalogAccent(category).withOpacity(.18))),
                       ),
-                      child: Icon(_catalogIconFor(category), size: 22,
-                        color: active ? Colors.white : _catalogAccent(category)),
+                      child: Icon(isAll ? Icons.grid_view_rounded : _catalogIconFor(category), size: 22,
+                        color: active ? Colors.white : (isAll ? KColors.navy : _catalogAccent(category)),
                     ),
                     const SizedBox(height: 5),
                     Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
