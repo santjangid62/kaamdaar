@@ -146,45 +146,50 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
     final visibleCategories = selectedCategory == null ? categories : [selectedCategory];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(
-        height: 54,
+        height: 78,
         child: ListView.separated(
           controller: _categoryScrollController,
           physics: const BouncingScrollPhysics(),
           scrollDirection: Axis.horizontal,
           itemCount: categories.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          separatorBuilder: (_, __) => const SizedBox(width: 17),
           itemBuilder: (context, index) {
             final category = categories[index];
             final active = category == selectedCategory;
             final key = _categoryKeys.putIfAbsent(category, () => GlobalKey());
             return InkWell(
               key: key,
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(16),
               onTap: () => active ? setState(() => _selectedCategory = null) : _selectCategory(category),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeInOutCubic,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                decoration: BoxDecoration(
-                  color: active ? KColors.navy : Colors.white,
-                  borderRadius: BorderRadius.circular(13),
-                  border: Border.all(color: active ? KColors.navy : const Color(0xFFE8ECF2)),
-                ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  AnimatedScale(
-                    scale: active ? 1.08 : 1,
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutBack,
-                    child: Icon(_catalogIconFor(category),
-                      size: 19, color: active ? Colors.white : _catalogAccent(category)),
+              child: SizedBox(
+                width: 66,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeInOutCubic,
+                  padding: const EdgeInsets.only(top: 3),
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(
+                      color: active ? KColors.flame : Colors.transparent, width: 3)),
                   ),
-                  const SizedBox(width: 7),
-                  Text(category, style: TextStyle(
-                    color: active ? Colors.white : KColors.navy,
-                    fontSize: 12, fontWeight: FontWeight.w800,
-                  )),
-                ]),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 240),
+                      width: 43, height: 43,
+                      decoration: BoxDecoration(
+                        color: active ? KColors.navy : _catalogAccent(category).withOpacity(.10),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: active ? KColors.navy : _catalogAccent(category).withOpacity(.18)),
+                      ),
+                      child: Icon(_catalogIconFor(category), size: 22,
+                        color: active ? Colors.white : _catalogAccent(category)),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: active ? KColors.flame : KColors.navy,
+                        fontSize: 10.5, fontWeight: active ? FontWeight.w900 : FontWeight.w700)),
+                  ]),
+                ),
               ),
             );
           },
