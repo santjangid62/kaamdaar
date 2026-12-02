@@ -232,6 +232,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
       if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
         if (mounted) setState(() => _locationLabel = 'Enable location to share your service area');
+        if (permission == LocationPermission.deniedForever) await Geolocator.openAppSettings();
         return;
       }
       var position = await Geolocator.getCurrentPosition(
