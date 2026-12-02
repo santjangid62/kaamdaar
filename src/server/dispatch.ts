@@ -7,13 +7,13 @@ import { minWallet } from "./settings";
 import { ensureProviderWallet } from "./wallet";
 
 const MAX_RADIUS_KM = 5;
-const RING_WINDOW_MS = 60_000;
+const RING_WINDOW_MS = 40_000;
 const TOTAL_SEARCH_MS = 5 * 60_000;
 const LIVE_LOCATION_MAX_AGE_MS = 2 * 60_000;
 
 /**
  * Progressive provider dispatch. Each non-empty one-kilometre ring gets up to
- * 60 seconds; empty rings are skipped immediately. The fifth ring remains open
+ * 40 seconds; empty rings are skipped immediately. The fifth ring remains open
  * until the five-minute deadline. All providers inside the active ring are notified
  * together; first atomic accept wins. Every poll advances the state machine.
  */
@@ -33,10 +33,6 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
     const allResponded = ringIds.length > 0 && ringIds.every((id) => rejected.has(id) || missed.has(id));
 
     if (now < expiresAt && !allResponded) return;
-    // Keep the final 4–5 km ring open until the full five-minute deadline,
-    // even if every provider in that last ring rejects early.
-    if (allResponded && Number(booking.dispatchRingKm ?? 0) >= MAX_RADIUS_KM && now < deadline) return;
-
     const providers = await all<Provider & {
       fcmTokens?: string[];
       activeBookingId?: string;
@@ -67,7 +63,11 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
       }
     }
 
-    const nextRing = Math.max(1, Number(booking.dispatchRingKm ?? 0) + 1);
+    const currentRing = Number(booking.dispatchRingKm ?? 0);
+    // Once the search reaches 5 km, keep opening 40-second batches of providers
+    // not contacted before. This preserves the full five-minute search deadline
+    // without giving any individual offer more than 40 seconds.
+    const nextRing = currentRing >= MAX_RADIUS_KM ? MAX_RADIUS_KM : Math.max(1, currentRing + 1);
     if (nextRing > MAX_RADIUS_KM || now >= deadline) {
       const failed = await claimDispatchAdvance(booking.id, expiresAt, {
         notifiedIds: [],
@@ -116,8 +116,8 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
     // FCM is an optional delivery channel, not an eligibility requirement:
     // the Web portal and Provider app also receive offers through inbox polling.
     const previouslyContacted = new Set([
-      ...(nextRing === MAX_RADIUS_KM ? [] : (booking.notifiedIds ?? [])),
-      ...(nextRing === MAX_RADIUS_KM ? [] : (booking.missedProviderIds ?? [])),
+      ...(booking.notifiedIds ?? []),
+      ...(booking.missedProviderIds ?? []),
       ...(booking.rejectedProviderIds ?? []),
     ]);
     const queue = booking.dispatchQueueIds ?? [];
@@ -142,18 +142,18 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
           (provider.services ?? []).includes(booking.serviceId);
       });
 
-    const ringExpiry = nextRing === MAX_RADIUS_KM
-      ? deadline
-      : ringProviders.length ? Math.min(now + RING_WINDOW_MS, deadline) : now;
+    const ringExpiry = ringProviders.length
+      ? Math.min(now + RING_WINDOW_MS, deadline)
+      : nextRing === MAX_RADIUS_KM ? deadline : now;
     const oldRecipients = expiredNow ? outstanding.filter((id) => !rejected.has(id)) : [];
     const ringEvent = newEvent(
       "system",
       "dispatch_ring",
       ringProviders.length
         ? nextRing === MAX_RADIUS_KM
-          ? `Final 5 km broadcast; ${ringProviders.length} eligible provider(s) notified (first accept wins)`
+          ? `5 km radius batch opened; ${ringProviders.length} new eligible provider(s) notified (first accept wins)`
           : `Ring ${nextRing} km opened; ${ringProviders.length} eligible provider(s) notified`
-        : `Ring ${nextRing} km opened; no live eligible provider found`,
+        : `Ring ${nextRing} km opened; no new live eligible provider found`,
     );
     const advanced = await claimDispatchAdvance(booking.id, expiresAt, {
       dispatchRingKm: nextRing,
@@ -167,7 +167,7 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
       providerOfferHistory: previousHistory,
       events: appendEvents(booking.events, [
         ...(oldRecipients.length
-          ? [newEvent("system", "offer_missed", `${oldRecipients.length} provider offer(s) expired after 60 seconds`)]
+          ? [newEvent("system", "offer_missed", `${oldRecipients.length} provider offer(s) expired after 40 seconds`)]
           : []),
         ringEvent,
       ]),
@@ -196,8 +196,8 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
       return;
     }
 
-    // Empty rings are skipped immediately; ring five always waits for the
-    // common five-minute deadline so the total search duration is preserved.
+    // Empty rings below 5 km are skipped immediately. At 5 km, wait until
+    // the common five-minute deadline when no uncontacted provider remains.
     if (ringExpiry > now) return;
   }
 }
