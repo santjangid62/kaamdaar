@@ -10,7 +10,7 @@ KaamdaarDayPart kaamdaarDayPart([DateTime? value]) {
   if(hour>=17&&hour<21)return KaamdaarDayPart.evening;
   return KaamdaarDayPart.night;
 }
-String kaamdaarGreeting({bool hindi=false,DateTime? now}) {
+String kaamdaarGreeting({bool hindi=false, bool hinglish=false, DateTime? now}) {
   switch(kaamdaarDayPart(now)){
     case KaamdaarDayPart.morning:return hindi?'शुभ प्रभात':'Good Morning';
     case KaamdaarDayPart.afternoon:return hindi?'शुभ दोपहर':(hinglish?'Namaste':'Good Afternoon');
