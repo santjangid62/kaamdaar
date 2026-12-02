@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
+import '../core/app_language.dart';
 
 import '../core/models.dart';
 import '../core/theme.dart';
@@ -155,7 +156,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
           separatorBuilder: (_, __) => const SizedBox(width: 17),
           itemBuilder: (context, index) {
             final isAll = index == 0;
-            final category = isAll ? 'All' : categories[index - 1];
+            final category = isAll ? KaamdaarLanguage.text('All', 'All', 'सभी') : categories[index - 1];
             final active = isAll ? selectedCategory == null : category == selectedCategory;
             final key = isAll ? null : _categoryKeys.putIfAbsent(category, () => GlobalKey());
             return InkWell(
