@@ -1,0 +1,1159 @@
+/// Live dispatch tracking — searching → assigned → enroute → arrived →
+library;
+/// in progress → OTP confirm → completed, mirroring the web /track page.
+import 'dart:async';
+import '../core/app_language.dart';
+import 'dart:convert';
+import 'package:image_picker/image_picker.dart';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:printing/printing.dart';
+
+import '../core/api.dart';
+import '../core/models.dart';
+import '../core/theme.dart';
+
+class TrackScreen extends StatefulWidget {
+  final String bookingId;
+  const TrackScreen({super.key, required this.bookingId});
+
+  @override
+  State<TrackScreen> createState() => _TrackScreenState();
+}
+
+class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
+  BookingItem? _booking;
+  SessionUser? _user;
+  Timer? _poll;
+  bool _loading = true;
+  bool _busy = false;
+  bool _refreshing = false;
+  String? _error;
+  int _rating = 0;
+  int _serviceRating = 0;
+  final _reviewText = TextEditingController();
+  Map<String, dynamic>? _savedReview;
+  DateTime? _startedAt;
+  final _complaintText = TextEditingController();
+  final List<XFile> _complaintEvidence = [];
+  bool _complaintBusy = false;
+  bool _complaintSubmitted = false;
+  bool _thanksPopupShown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _saveActiveTrackingId();
+    _init();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Re-fetch after unlock/app switching; keep the last good booking visible.
+      unawaited(_refresh());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _poll?.cancel();
+    _reviewText.dispose();
+    _complaintText.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveActiveTrackingId({bool active = true}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ids = prefs.getStringList('kaamdaar_active_tracking_bookings') ?? <String>[];
+      if (active) {
+        if (!ids.contains(widget.bookingId)) ids.add(widget.bookingId);
+      } else {
+        ids.remove(widget.bookingId);
+      }
+      await prefs.setStringList('kaamdaar_active_tracking_bookings', ids);
+      // Keep the legacy key for older app versions during rollout.
+      if (active) {
+        await prefs.setString('kaamdaar_active_tracking_booking', widget.bookingId);
+      } else if (prefs.getString('kaamdaar_active_tracking_booking') == widget.bookingId) {
+        if (ids.isEmpty) {
+          await prefs.remove('kaamdaar_active_tracking_booking');
+        } else {
+          await prefs.setString('kaamdaar_active_tracking_booking', ids.last);
+        }
+      }
+    } catch (_) {
+      // Tracking still works if local persistence is unavailable.
+    }
+  }
+
+  Future<void> _init() async {
+    final user = await Api.restoreSession();
+    if (!mounted) return;
+    setState(() => _user = user);
+    await _refresh();
+    // poll while the booking is still live so the Pro's actions appear here
+    _poll = Timer.periodic(const Duration(seconds: 4), (_) {
+      final b = _booking;
+      if (b == null || b.isLive || (b.status == 'completed' && b.paidAt == null)) _refresh();
+    });
+  }
+
+  Future<void> _refresh() async {
+    if (_refreshing) return;
+    _refreshing = true;
+    final user = _user;
+    if (user == null) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = 'Please log in again.';
+        });
+      }
+      _refreshing = false;
+      return;
+    }
+    try {
+      final b = await Api.booking(user.id, widget.bookingId);
+      Map<String, dynamic>? savedReview;
+      if (b != null && b.status == 'completed' && b.paidAt != null) {
+        try { savedReview = await Api.getReview(widget.bookingId); } catch (_) { /* allow booking details to remain visible */ }
+      }
+      if (!mounted) return;
+      await _saveActiveTrackingId(active: b?.isLive == true);
+      final previousStatus = _booking?.status;
+      final previousPaidAt = _booking?.paidAt;
+      final previouslyFailed = _booking?.dispatchFailedAt != null;
+      setState(() {
+        _booking = b;
+        _error = b == null ? 'Booking not found.' : null;
+        if (savedReview != null) {
+          _savedReview = savedReview;
+          _rating = ((savedReview['providerRating'] ?? savedReview['rating'] ?? 0) as num).toInt();
+          _serviceRating = ((savedReview['serviceRating'] ?? 0) as num).toInt();
+          _reviewText.text = (savedReview['text'] ?? '').toString();
+        }
+        if (b?.startedAt != null && _startedAt == null) {
+          _startedAt = DateTime.fromMillisecondsSinceEpoch(b!.startedAt!);
+        }
+      });
+      if (mounted && ((previousStatus != null && previousStatus != b?.status) ||
+          (!previouslyFailed && b?.dispatchFailedAt != null))) {
+        final message = b?.dispatchFailedAt != null
+            ? (b?.dispatchFailedMessage.isNotEmpty == true ? b!.dispatchFailedMessage : 'No Nearby Provider Found')
+            : b?.status == 'accepted'
+                ? 'Professional ne aapki booking accept kar li hai.'
+                : b?.status == 'enroute'
+                    ? 'Professional aapki location ki taraf aa raha hai. Live location map par dekhein.'
+                    : b?.status == 'arrived'
+                        ? 'Professional aapke location par pahunch gaya hai.'
+                        : b?.status == 'pending_confirm'
+                            ? 'Work completion OTP aa gaya hai. Provider ko OTP batayein.'
+                            : b?.status == 'completed'
+                                ? 'Completion OTP verify ho gaya. Work complete!'
+                                : null;
+        if (message != null) ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+      if (!_thanksPopupShown && previousPaidAt == null && b?.paidAt != null && mounted) {
+        _thanksPopupShown = true;
+        final prefs = await SharedPreferences.getInstance();
+        final popupKey = 'kaamdaar_thanks_popup_${widget.bookingId}';
+        if (prefs.getBool(popupKey) != true) {
+          await prefs.setBool(popupKey, true);
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            if (!mounted) return;
+            await showDialog<void>(
+              context: context,
+              barrierDismissible: false,
+              builder: (ctx) => AlertDialog(
+                title: const Text('Thanks for choosing Kaamdaar!'),
+                content: const Text('Your payment has been verified. Please rate the provider and service.'),
+                actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+              ),
+            );
+          });
+        }
+      }
+    } catch (e) {
+      // A temporary DNS/network drop must not replace a valid tracking screen
+      // with a full-page error. The next poll/resume will retry automatically.
+      if (mounted && _booking == null) setState(() => _error = e.toString());
+    } finally {
+      _refreshing = false;
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _patch(Map<String, dynamic> patch) async {
+    final user = _user, b = _booking;
+    if (user == null || b == null) return;
+    setState(() => _busy = true);
+    try {
+      final updated = await Api.updateBooking(user.id, b.id, patch);
+      if (!mounted) return;
+      setState(() => _booking = updated);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<bool> _confirm(String title, String body) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: KColors.flame),
+            child: const Text('Yes'),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _cancel() async {
+    if (!await _confirm('Cancel booking?', 'The Professional will be notified immediately.')) {
+      return;
+    }
+    await _patch({'status': 'cancelled'});
+  }
+
+
+  @override
+  Widget build(BuildContext context) {
+    final b = _booking;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(b == null ? 'Track Booking' : b.serviceName),
+        actions: [
+          IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator(color: KColors.flame))
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.error_outline, size: 42, color: KColors.red),
+                        const SizedBox(height: 10),
+                        Text(_error!, textAlign: TextAlign.center),
+                        const SizedBox(height: 14),
+                        GhostBtn(label: 'Retry', onPressed: _refresh, color: KColors.flame),
+                      ],
+                    ),
+                  ),
+                )
+              : b == null
+                  ? Center(child: Text(KaamdaarLanguage.text('Booking not found', 'Booking not found', 'बुकिंग नहीं मिली')))
+                  : RefreshIndicator(
+                      onRefresh: _refresh,
+                      child: ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          _statusCard(b),
+                          const SizedBox(height: 14),
+                          _providerCard(b),
+                          if (['accepted', 'scheduled', 'enroute', 'arrived'].contains(b.status)) ...[
+                            const SizedBox(height: 14),
+                            _providerCartCard(b),
+                          ],
+                          if (b.liveLat != null && b.liveLng != null && b.liveLat!.abs() <= 90 && b.liveLng!.abs() <= 180) ...[
+                            const SizedBox(height: 14),
+                            _liveMap(b),
+                          ],
+                          const SizedBox(height: 14),
+                          _stepper(b),
+                          const SizedBox(height: 14),
+                          _addressCard(b),
+                          const SizedBox(height: 14),
+                          _complaintCard(b),
+                          if (b.status == 'arrived') ...[
+                            const SizedBox(height: 14),
+                            _startOtpCard(b),
+                          ],
+                          if (b.status == 'pending_confirm') ...[
+                            const SizedBox(height: 14),
+                            _otpCard(b),
+                          ],
+                          if (b.status == 'in_progress' && b.additionalWorkProposal?['status'] == 'pending' && ((b.additionalWorkProposal?['expiresAt'] as num?)?.toInt() ?? 0) > DateTime.now().millisecondsSinceEpoch) ...[
+                            const SizedBox(height: 14),
+                            _additionalWorkCard(b),
+                          ],
+                          if (b.status == 'completed' && b.paidAt == null) ...[
+                            const SizedBox(height: 14),
+                            _paymentSelectionCard(b),
+                          ],
+                          if (b.status == 'completed' && b.paidAt != null) ...[
+                            const SizedBox(height: 14),
+                            _invoiceCard(b),
+                            const SizedBox(height: 14),
+                            _reviewCard(),
+                          ],
+                          const SizedBox(height: 90),
+                        ],
+                      ),
+                    ),
+      bottomNavigationBar: b == null || _loading
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: _actions(b),
+              ),
+            ),
+    );
+  }
+
+  Widget _paymentSelectionCard(BookingItem b) {
+    final selected = b.paymentMethod;
+    final reported = b.paymentStatus == 'reported' || b.paymentStatus == 'verified';
+    return CardBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Choose Payment Method',
+              style: TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
+          const SizedBox(height: 6),
+          Text('Total payable: ${rupees(b.amount)}',
+              style: const TextStyle(fontWeight: FontWeight.w800)),
+          if (reported) ...[
+            const SizedBox(height: 8),
+            Text(KaamdaarLanguage.text('Payment reported by provider. Admin verification is pending.', 'Payment reported by provider. Admin verification is pending.', 'प्रोफेशनल ने भुगतान की जानकारी दी है। एडमिन की जाँच बाकी है।'),
+                style: const TextStyle(color: KColors.green, fontWeight: FontWeight.w700)),
+          ] else ...[
+            const SizedBox(height: 10),
+            if (selected != null)
+              Text('Selected: ${selected.toUpperCase()}',
+                  style: const TextStyle(color: KColors.green, fontWeight: FontWeight.w800)),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _patch({'paymentMethod': 'cash'}),
+                    icon: const Icon(Icons.payments_outlined),
+                    label: const Text('Cash'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _busy ? null : () => _patch({'paymentMethod': 'upi'}),
+                    icon: const Icon(Icons.qr_code_2),
+                    label: const Text('UPI'),
+                  ),
+                ),
+              ],
+            ),
+            const Text('Choose how you will pay the professional. The professional will confirm collection in their app.',
+                style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _actions(BookingItem b) {
+    if (b.isLive && !['in_progress', 'pending_confirm'].contains(b.status)) {
+      return Row(
+        children: [
+          Expanded(
+            child: SizedBox(
+              height: 50,
+              child: OutlinedButton(
+                onPressed: _busy ? null : _cancel,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: KColors.red,
+                  side: BorderSide(color: KColors.red.withOpacity(.5)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                child: const Text('Cancel Booking',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return GhostBtn(
+      label: 'Back to Home',
+      onPressed: () => Navigator.of(context).pop(),
+      color: KColors.navy,
+    );
+  }
+
+  Widget _statusCard(BookingItem b) {
+    final searching = b.status == 'dispatched' && b.dispatchFailedAt == null;
+    if (b.dispatchFailedAt != null) {
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(color: const Color(0xFFFFF1F2), borderRadius: BorderRadius.circular(20), border: Border.all(color: KColors.red.withOpacity(.3))),
+        child: Column(children: [
+          const Icon(Icons.error_outline, color: KColors.red, size: 42),
+          const SizedBox(height: 10),
+          Text(b.dispatchFailedMessage == 'No Nearby Provider Found' ? 'No Nearby Provider Found' : 'We’re sorry — no professional accepted your booking', textAlign: TextAlign.center, style: const TextStyle(color: KColors.red, fontSize: 16, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Text(b.dispatchFailedMessage.isNotEmpty ? b.dispatchFailedMessage : 'Maaf kijiye, 5 minute tak koi professional aapki booking accept nahi kar saka. Kripya dobara booking karein ya support se sampark karein.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54, fontSize: 13)),
+        ]),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: searching
+              ? [KColors.blue, const Color(0xFF1D4ED8)]
+              : [KColors.navy, const Color(0xFF173A6B)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        children: [
+          if (searching) ...[
+            const _Pulse(),
+            const SizedBox(height: 14),
+            const Text('Searching for nearby providers…',
+                style: TextStyle(
+                    color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 6),
+            Text(
+                b.dispatchRadiusKm > 0
+                    ? '${b.dispatchRingKm.clamp(1, 5)} km ring ke providers ko request bheji ja rahi hai.'
+                    : 'Nearby professionals are being contacted ring by ring.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white.withOpacity(.78), fontSize: 12.5)),
+            const SizedBox(height: 10),
+            Text('Search time left: ${_dispatchRemaining(b)}',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
+            const SizedBox(height: 8),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.radar, color: Colors.white70, size: 16),
+              const SizedBox(width: 6),
+              Text('Search radius: ${b.dispatchRingKm.clamp(1, 5)} / 5 km',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+              const SizedBox(width: 14),
+              const Icon(Icons.notifications_active_outlined, color: Colors.white70, size: 16),
+              const SizedBox(width: 5),
+              Text('${b.dispatchNotifiedTotal} providers notified',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+            ]),
+          ] else ...[
+            Icon(
+              b.status == 'completed'
+                  ? Icons.check_circle
+                  : b.status == 'cancelled'
+                      ? Icons.cancel
+                      : b.status == 'pending_confirm'
+                          ? Icons.verified_user
+                          : Icons.local_shipping,
+              color: b.status == 'cancelled' ? KColors.red : KColors.flame,
+              size: 46,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              kStatusLabels[b.status] ?? b.status,
+              style: const TextStyle(
+                  color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              kStatusActivity[b.status] ?? '',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white.withOpacity(.78), fontSize: 12.5),
+            ),
+            if (b.etaMinutes > 0 &&
+                (b.status == 'accepted' || b.status == 'enroute')) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(.14),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text('Arriving in ~${b.etaMinutes} min',
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)),
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _providerCard(BookingItem b) {
+    final p = b.providerProfile;
+    if (p == null) {
+      return CardBox(
+        child: Row(
+          children: [
+            const Icon(Icons.info_outline, color: KColors.blue),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'We are notifying verified professionals near you. You will see your Pro here the moment one accepts.',
+                style: TextStyle(color: Colors.black54, fontSize: 12.5),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return CardBox(
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 26,
+            backgroundColor: KColors.navy.withOpacity(.1),
+            child: Text(p.name.isEmpty ? 'P' : p.name[0].toUpperCase(),
+                style: const TextStyle(
+                    fontWeight: FontWeight.w900, fontSize: 20, color: KColors.navy)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(p.name,
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    const Icon(Icons.star, size: 14, color: KColors.amber),
+                    Text(' ${p.rating.toStringAsFixed(1)}',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    Text(' • ${p.jobs} jobs',
+                        style: const TextStyle(color: Colors.black45, fontSize: 12)),
+                  ],
+                ),
+                if (p.verified)
+                  Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: Text(KaamdaarLanguage.text('Verified • Background checked', 'Verified • Background checked', 'सत्यापित • बैकग्राउंड जाँच पूरी'),
+                        style: TextStyle(color: KColors.green, fontSize: 11.5)),
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(KaamdaarLanguage.text('Calling is enabled after assignment', 'Calling is enabled after assignment', 'बुकिंग मिलने के बाद कॉल कर सकते हैं'))),
+            ),
+            icon: const Icon(Icons.call, color: KColors.green),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _dispatchRemaining(BookingItem b) {
+    final deadline = b.dispatchDeadlineAt ?? (b.createdAt + 5 * 60 * 1000);
+    final seconds = ((deadline - DateTime.now().millisecondsSinceEpoch) / 1000).ceil().clamp(0, 300);
+    return '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+  }
+
+  Widget _liveMap(BookingItem b) {
+    final provider = LatLng(b.liveLat!, b.liveLng!);
+    final customerLat = b.address.lat;
+    final customerLng = b.address.lng;
+    final hasDestination = customerLat != null && customerLng != null && customerLat.abs() <= 90 && customerLng.abs() <= 180;
+    final destination = hasDestination ? LatLng(customerLat, customerLng) : provider;
+    final center = LatLng((provider.latitude + destination.latitude) / 2, (provider.longitude + destination.longitude) / 2);
+    final age = b.pingAt == null ? null : DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(b.pingAt!)).inSeconds.clamp(0, 9999);
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Professional live location', style: TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
+        const SizedBox(height: 4),
+        Row(children: [
+          const Icon(Icons.my_location, color: KColors.green, size: 15),
+          const SizedBox(width: 5),
+          Expanded(child: Text(age == null ? 'Location received' : 'Updated $age sec ago', style: const TextStyle(fontSize: 11.5, color: Colors.black54))),
+          if (b.etaMinutes > 0 && (b.status == 'accepted' || b.status == 'enroute'))
+            Text('ETA ~${b.etaMinutes} min', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: KColors.green)),
+        ]),
+        const SizedBox(height: 10),
+        SizedBox(height: 250, child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: FlutterMap(
+            key: ValueKey('provider-live-${b.liveLat}-${b.liveLng}'),
+            options: MapOptions(initialCenter: center, initialZoom: 14),
+            children: [
+              TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.kaamdaar.kaamdaar_customer'),
+              MarkerLayer(markers: [
+                Marker(point: provider, width: 46, height: 46, child: const Icon(Icons.two_wheeler, color: KColors.blue, size: 34)),
+                if (hasDestination) Marker(point: destination, width: 46, height: 46, child: const Icon(Icons.location_on, color: KColors.red, size: 38)),
+              ]),
+              RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+            ],
+          ),
+        )),
+      ]),
+    );
+  }
+
+  Widget _stepper(BookingItem b) {
+    const steps = ['Assigned', 'On Way', 'Arrived', 'Started', 'Completed'];
+    int active = 0;
+    if (b.status == 'accepted' || b.status == 'scheduled') active = 0;
+    if (b.status == 'enroute') active = 1;
+    if (b.status == 'arrived') active = 2;
+    if (b.status == 'in_progress' || b.status == 'pending_confirm') active = 3;
+    if (b.status == 'completed') active = 4;
+    return CardBox(
+      child: Row(
+        children: steps.asMap().entries.map((e) {
+          final done = e.key <= active;
+          return Expanded(
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    if (e.key > 0)
+                      Expanded(
+                          child: Container(
+                              height: 2,
+                              color: done ? KColors.flame : const Color(0xFFE2E8F0))),
+                    Container(
+                      height: 14,
+                      width: 14,
+                      decoration: BoxDecoration(
+                        color: done ? KColors.flame : Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                            color: done ? KColors.flame : const Color(0xFFCBD5E1),
+                            width: 2),
+                      ),
+                    ),
+                    if (e.key < steps.length - 1)
+                      Expanded(
+                          child: Container(
+                              height: 2,
+                              color: e.key < active
+                                  ? KColors.flame
+                                  : const Color(0xFFE2E8F0))),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(e.value,
+                    style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: done ? FontWeight.w800 : FontWeight.w500,
+                        color: done ? KColors.navy : Colors.black38)),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _addressCard(BookingItem b) {
+    return CardBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Service Address',
+              style: TextStyle(fontWeight: FontWeight.w800, color: KColors.navy)),
+          const SizedBox(height: 6),
+          Text(b.address.oneLine,
+              style: const TextStyle(color: Colors.black54, fontSize: 12.5)),
+          const Divider(height: 22),
+          Row(
+            children: [
+              const Icon(Icons.event, size: 16, color: Colors.black45),
+              const SizedBox(width: 6),
+              Text('${b.date} • ${b.slot}',
+                  style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+              const Spacer(),
+              StatusChip(status: b.status),
+            ],
+          ),
+          if (b.notes.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text('Note: ${b.notes}',
+                style: const TextStyle(fontSize: 12, color: Colors.black45)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _startOtpCard(BookingItem b) {
+    return CardBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Service Start OTP',
+              style: TextStyle(fontWeight: FontWeight.w800, color: KColors.navy)),
+          const SizedBox(height: 6),
+          const Text('Professional ke pahunchne par ye OTP unhe batayein. Isse pehle service start nahi hogi.',
+              style: TextStyle(color: Colors.black54, fontSize: 12.5)),
+          const SizedBox(height: 12),
+          Center(
+            child: Text(b.startOtp ?? '------',
+              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 8)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _otpCard(BookingItem b) {
+    return CardBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Your work completion OTP',
+              style: TextStyle(fontWeight: FontWeight.w800, color: KColors.navy)),
+          const SizedBox(height: 6),
+          const Text('Kaam poora hone ki tasdeek ke liye ye OTP Professional ko batayein.',
+              style: TextStyle(color: Colors.black54, fontSize: 12.5)),
+          const SizedBox(height: 12),
+          Center(
+            child: Text(b.completeOtp ?? '------',
+              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 8)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _addProviderServicesToCart(BookingItem booking) async {
+    if (booking.providerId.isEmpty || booking.providerServices.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Provider service list is not available for this booking. Please refresh or contact support.'),
+      ));
+      return;
+    }
+    try {
+      final catalogue = await Api.catalog();
+      final alreadyAdded = booking.serviceItems.map((item) => item['id']?.toString() ?? '').toSet();
+      final available = catalogue.where((service) =>
+        booking.providerServices.contains(service.id) && !alreadyAdded.contains(service.id)
+      ).toList();
+      if (available.isEmpty) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('This provider does not have any other services available to add.'),
+        ));
+        return;
+      }
+      final selected = <String>{};
+      final chosen = await showDialog<Set<String>>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(builder: (ctx, setDialogState) {
+          final total = available.where((service) => selected.contains(service.id))
+              .fold<int>(0, (sum, service) => sum + service.price);
+          return AlertDialog(
+            title: const Text('Add services from your Provider'),
+            content: SizedBox(
+              width: 440,
+              child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('Only services offered by ${booking.providerName} are shown. All selected services will stay under this same booking and invoice.'),
+                  const SizedBox(height: 10),
+                  ...available.map((service) => CheckboxListTile(
+                    value: selected.contains(service.id),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(service.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text('${rupees(service.price)} · ${service.duration.isEmpty ? 'Time as required' : service.duration}'),
+                    onChanged: (value) => setDialogState(() {
+                      if (value == true) {
+                        selected.add(service.id);
+                      } else {
+                        selected.remove(service.id);
+                      }
+                    }),
+                  )),
+                  const Divider(),
+                  Row(children: [
+                    const Expanded(child: Text('Added services total', style: TextStyle(fontWeight: FontWeight.w800))),
+                    Text(rupees(total), style: const TextStyle(fontWeight: FontWeight.w900, color: KColors.flame)),
+                  ]),
+                ]),
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              FilledButton(
+                onPressed: selected.isEmpty ? null : () => Navigator.pop(ctx, Set<String>.from(selected)),
+                style: FilledButton.styleFrom(backgroundColor: KColors.flame),
+                child: const Text('Add to this booking'),
+              ),
+            ],
+          );
+        }),
+      );
+      if (chosen == null || chosen.isEmpty || !mounted) return;
+      setState(() => _busy = true);
+      await Api.post('/api/bookings/${booking.id}/cart', {'serviceIds': chosen.toList()});
+      await _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Selected services added to the same Provider booking.'),
+      ));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _providerCartCard(BookingItem booking) {
+    if (!['accepted', 'scheduled', 'enroute', 'arrived'].contains(booking.status)) return const SizedBox.shrink();
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Add more services from this Provider', style: TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
+        const SizedBox(height: 5),
+        Text('You can add other services offered by ${booking.providerName}. They will be added to this booking and the same final invoice.'),
+        const SizedBox(height: 10),
+        SizedBox(width: double.infinity, child: OutlinedButton.icon(
+          onPressed: _busy ? null : () => _addProviderServicesToCart(booking),
+          icon: const Icon(Icons.add_shopping_cart),
+          label: const Text('Add Service to Cart'),
+        )),
+      ]),
+    );
+  }
+
+  Future<void> _downloadInvoice(BookingItem booking) async {
+    try {
+      final bytes = await Api.invoicePdf(booking.id);
+      await Printing.sharePdf(bytes: bytes, filename: 'Kaamdaar-Invoice-${booking.id}.pdf');
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Widget _additionalWorkCard(BookingItem booking) {
+    final proposal = booking.additionalWorkProposal;
+    if (proposal == null || proposal['status'] != 'pending' || ((proposal['expiresAt'] as num?)?.toInt() ?? 0) <= DateTime.now().millisecondsSinceEpoch) return const SizedBox.shrink();
+    final items = (proposal['items'] as List? ?? []).whereType<Map<String, dynamic>>().toList();
+    return CardBox(
+      borderColor: KColors.flame.withValues(alpha: .35),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Additional work approval', style: TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
+        const SizedBox(height: 5),
+        const Text('Provider ne extra repair / parts ka quote diya hai. Details aur total check karein. OTP sirf tab provider ko batayein jab aap quote approve karte hain.'),
+        const Divider(height: 18),
+        ...items.map((row) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: _row('${row['name']} × ${row['quantity']}',
+            rupees(((row['unitPrice'] as num? ?? 0) * (row['quantity'] as num? ?? 1)).round())),
+        )),
+        const Divider(height: 18),
+        _row('Additional amount', rupees((proposal['total'] as num? ?? 0).round()), bold: true),
+        const SizedBox(height: 10),
+        const Text('Customer approval OTP', style: TextStyle(fontWeight: FontWeight.w800)),
+        Center(child: Text(booking.additionalWorkOtp ?? '------',
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 7, color: KColors.flame))),
+        const Text('Provider ko OTP batane se quote approve hoga aur current service ka timer dobara start hoga.',
+          style: TextStyle(fontSize: 11, color: Colors.black54)),
+        Align(alignment: Alignment.centerRight, child: TextButton(
+          onPressed: _busy ? null : () async {
+            final yes = await _confirm('Reject additional work?', 'The provider will not add these items or charges to your booking.');
+            if (yes) {
+              try {
+                await Api.patch('/api/bookings/${booking.id}/additional-work', {'action': 'reject'});
+                await _refresh();
+              } catch (e) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+              }
+            }
+          },
+          child: const Text('Reject quote', style: TextStyle(color: KColors.red)),
+        )),
+      ]),
+    );
+  }
+
+  Widget _invoiceCard(BookingItem b) {
+    return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const Text('Invoice', style: TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
+        const Spacer(),
+        Text('#${b.id}', style: const TextStyle(color: Colors.black45, fontSize: 11)),
+      ]),
+      const Divider(height: 22),
+      if (b.serviceItems.isNotEmpty)
+        ...b.serviceItems.map((item) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: _row('${item['name'] ?? 'Service'}${item['quantity'] == null ? '' : ' × ${item['quantity']}'}',
+            rupees((item['price'] as num? ?? 0).round())),
+        ))
+      else
+        _row(b.serviceName, rupees(b.amount)),
+      const Divider(height: 22),
+      _row('Total Amount', rupees(b.amount), bold: true),
+      const SizedBox(height: 12),
+      SizedBox(width: double.infinity, child: OutlinedButton.icon(
+        onPressed: () => _downloadInvoice(b),
+        icon: const Icon(Icons.picture_as_pdf_outlined),
+        label: const Text('Download / Share Invoice PDF'),
+      )),
+    ]));
+  }
+
+  Widget _row(String label, String value, {bool bold = false}) {
+    return Row(
+      children: [
+        Expanded(
+            child: Text(label,
+                style: TextStyle(
+                    fontWeight: bold ? FontWeight.w800 : FontWeight.w600, fontSize: 13))),
+        Text(value,
+            style: TextStyle(
+                fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
+                color: bold ? KColors.navy : Colors.black87)),
+      ],
+    );
+  }
+
+  Widget _complaintCard(BookingItem booking) {
+    if (_complaintSubmitted) {
+      return const CardBox(child: Text('Your complaint has been submitted. Kaamdaar Support will review it and reply in your notifications.',
+          style: TextStyle(color: KColors.green, fontWeight: FontWeight.w700)));
+    }
+    return CardBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Need help with this booking?', style: TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
+          const SizedBox(height: 5),
+          const Text('Raise a complaint and attach photos as evidence (up to 3 files).',
+              style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _complaintText,
+            maxLines: 4,
+            maxLength: 3000,
+            decoration: const InputDecoration(
+              hintText: 'Describe the issue in at least 10 characters…',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: _complaintBusy ? null : () async {
+                final files = await ImagePicker().pickMultiImage(imageQuality: 75, maxWidth: 1600);
+                if (!mounted || files.isEmpty) return;
+                setState(() {
+                  _complaintEvidence
+                    ..clear()
+                    ..addAll(files.take(3));
+                });
+              },
+              icon: const Icon(Icons.attach_file),
+              label: Text(_complaintEvidence.isEmpty ? 'Attach evidence' : '${_complaintEvidence.length} file(s) attached'),
+            ),
+          ),
+          if (_complaintEvidence.isNotEmpty)
+            ..._complaintEvidence.map((file) => Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
+            )),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _complaintBusy ? null : () async {
+                final issue = _complaintText.text.trim();
+                if (issue.length < 10) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(KaamdaarLanguage.text('Please describe the issue in at least 10 characters.', 'Please describe the issue in at least 10 characters.', 'समस्या का विवरण कम से कम 10 अक्षरों में लिखें।'))));
+                  return;
+                }
+                setState(() => _complaintBusy = true);
+                try {
+                  final attachments = <Map<String, String>>[];
+                  for (final file in _complaintEvidence) {
+                    final bytes = await file.readAsBytes();
+                    if (bytes.length > 1500000) {
+                      throw Exception('${file.name} is larger than 1.5 MB. Please choose a smaller file.');
+                    }
+                    final lower = file.name.toLowerCase();
+                    final mime = lower.endsWith('.png') ? 'image/png'
+                        : lower.endsWith('.webp') ? 'image/webp'
+                        : lower.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg';
+                    attachments.add({
+                      'name': file.name,
+                      'dataUrl': 'data:$mime;base64,${base64Encode(bytes)}',
+                    });
+                  }
+                  await Api.post('/api/complaints', {
+                    'bookingId': booking.id,
+                    'issue': issue,
+                    'attachments': attachments,
+                  });
+                  if (mounted) setState(() => _complaintSubmitted = true);
+                } catch (e) {
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                } finally {
+                  if (mounted) setState(() => _complaintBusy = false);
+                }
+              },
+              icon: const Icon(Icons.support_agent),
+              label: Text(_complaintBusy ? 'Submitting…' : 'Submit complaint'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _reviewCard() {
+    final b = _booking;
+    if (b == null) return const SizedBox.shrink();
+    final review = _savedReview;
+    final editCount = ((review?['editCount'] ?? 0) as num).toInt();
+    final canEdit = review != null && editCount < 1;
+    if (review != null && !canEdit) {
+      final providerRating = ((review['providerRating'] ?? review['rating'] ?? 0) as num).toInt();
+      final serviceRating = ((review['serviceRating'] ?? 0) as num).toInt();
+      return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Your Review', style: TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
+        const SizedBox(height: 8),
+        Text('Professional: $providerRating/5  •  Service: $serviceRating/5', style: const TextStyle(fontWeight: FontWeight.w700)),
+        if ((review['text'] ?? '').toString().trim().isNotEmpty) ...[
+          const SizedBox(height: 6), Text(review['text'].toString()),
+        ],
+        const SizedBox(height: 6),
+        const Text('You have used your one allowed edit. This review is now locked.', style: TextStyle(fontSize: 11.5, color: KColors.green, fontWeight: FontWeight.w700)),
+      ]));
+    }
+    Widget stars(int value, ValueChanged<int> onChanged) => Row(
+      children: List.generate(5, (i) => IconButton(
+        onPressed: () => onChanged(i + 1),
+        icon: Icon(i < value ? Icons.star : Icons.star_border, color: KColors.amber, size: 28),
+      )),
+    );
+    return CardBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(review == null ? 'Rate Your Experience' : 'Edit Your Review',
+              style: const TextStyle(fontWeight: FontWeight.w800, color: KColors.navy)),
+          const SizedBox(height: 5),
+          Text(review == null ? 'Share feedback for your professional and the service.' : 'One edit remaining. After saving, this review will be locked.',
+              style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+          const SizedBox(height: 8),
+          const Text('Professional rating', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          stars(_rating, (v) => setState(() => _rating = v)),
+          const Text('Service rating', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          stars(_serviceRating, (v) => setState(() => _serviceRating = v)),
+          TextField(
+            controller: _reviewText, maxLines: 3, maxLength: 1000,
+            decoration: const InputDecoration(hintText: 'Share your experience (optional)', border: OutlineInputBorder()),
+          ),
+          PrimaryBtn(
+            label: _busy ? 'Saving…' : (review == null ? 'Submit Review' : 'Save One-Time Edit'),
+            onPressed: _busy || _rating == 0 || _serviceRating == 0 ? null : () async {
+              setState(() => _busy = true);
+              try {
+                if (review == null) {
+                  await Api.submitReview(bookingId: b.id, providerRating: _rating, serviceRating: _serviceRating, text: _reviewText.text.trim());
+                } else {
+                  await Api.editReview(bookingId: b.id, providerRating: _rating, serviceRating: _serviceRating, text: _reviewText.text.trim());
+                }
+                final saved = await Api.getReview(b.id);
+                if (mounted) setState(() { _savedReview = saved; });
+              } catch (e) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+              } finally {
+                if (mounted) setState(() => _busy = false);
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+}
+
+const kStatusActivity = <String, String>{
+  'accepted': 'Your Professional has accepted the job and will start shortly.',
+  'scheduled': 'Your booking is scheduled. We will remind you before the slot.',
+  'enroute': 'Your Professional is on the way to your location.',
+  'arrived': 'Your Professional has arrived at your location.',
+  'in_progress': 'Work is in progress at your location.',
+  'pending_confirm': 'Work finished — verify the OTP to close the job.',
+  'completed': 'Your service has been completed successfully.',
+  'cancelled': 'This booking was cancelled.',
+};
+
+/// Expanding ring used while the request is being dispatched.
+class _Pulse extends StatefulWidget {
+  const _Pulse();
+
+  @override
+  State<_Pulse> createState() => _PulseState();
+}
+
+class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))
+        ..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 76,
+      width: 76,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                height: 76 * _c.value,
+                width: 76 * _c.value,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                      color: Colors.white.withOpacity(1 - _c.value), width: 2),
+                ),
+              ),
+              Container(
+                height: 40,
+                width: 40,
+                decoration: const BoxDecoration(
+                    color: Colors.white24, shape: BoxShape.circle),
+                child: const Icon(Icons.search, color: Colors.white, size: 22),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

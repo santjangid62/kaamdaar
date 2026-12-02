@@ -1,0 +1,60 @@
+import { NextResponse } from "next/server";
+import { all, ready } from "../../../../server/db";
+import { isAuthed } from "../../../../lib/admin/auth";
+import type { Booking, Provider } from "../../../../lib/types";
+import { isInsideJaipur } from "../../../../lib/areas";
+
+export async function GET() {
+  await ready();
+  if (!(await isAuthed())) return NextResponse.json({ error: "Admin authentication required" }, { status: 401 });
+  const [bookingRows, providerRows] = await Promise.all([
+    all<Booking>("bookings"),
+    all<Provider & { locationUpdatedAt?: number; currentLocation?: { accuracy?: number; capturedAt?: number } }>("providers"),
+  ]);
+  const now = Date.now();
+  const providers = providerRows
+    .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng) &&
+      Math.abs(provider.lat) <= 90 && Math.abs(provider.lng) <= 180 &&
+      isInsideJaipur({ lat: provider.lat, lng: provider.lng }))
+    .map((provider) => {
+      const lastSeenAt = provider.locationUpdatedAt ?? provider.currentLocation?.capturedAt ?? provider.availabilityUpdatedAt ?? null;
+      const fresh = typeof lastSeenAt === "number" && now - lastSeenAt <= 90_000;
+      const status = provider.activeBookingId || provider.availabilityStatus === "busy"
+        ? "busy"
+        : provider.availabilityStatus === "available" && fresh
+          ? "available"
+          : provider.availabilityStatus === "available"
+            ? "stale"
+            : "offline";
+      return {
+        id: provider.id,
+        name: provider.name,
+        phone: provider.phone ?? "",
+        lat: provider.lat,
+        lng: provider.lng,
+        status,
+        lastSeenAt,
+        accuracy: provider.currentLocation?.accuracy ?? null,
+        activeBookingId: provider.activeBookingId ?? "",
+      };
+    });
+  const providersById = new Map(providerRows.map((provider) => [provider.id, provider]));
+  const active = new Set(["dispatched", "accepted", "scheduled", "enroute", "arrived", "in_progress"]);
+  const bookings = bookingRows
+    .filter((booking) => active.has(booking.status))
+    .sort((a, b) => (b.customerPingAt ?? b.pingAt ?? b.createdAt) - (a.customerPingAt ?? a.pingAt ?? a.createdAt))
+    .map((booking) => ({
+      id: booking.id,
+      serviceName: booking.serviceName,
+      status: booking.status,
+      phone: booking.phone,
+      providerName: booking.providerName,
+      providerPhone: providersById.get(booking.providerId)?.phone ?? "",
+      address: booking.address,
+      customerLivePoint: booking.customerLivePoint ?? null,
+      customerPingAt: booking.customerPingAt ?? null,
+      providerLivePoint: booking.livePoint ?? booking.providerPoint ?? null,
+      providerPingAt: booking.pingAt ?? null,
+    }));
+  return NextResponse.json({ bookings, providers, generatedAt: now });
+}

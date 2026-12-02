@@ -1,0 +1,402 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import {
+  Bell, BriefcaseBusiness, CalendarX, CheckCircle2, IndianRupee, LogOut,
+  RefreshCw, Search, ShieldCheck, Star, Wallet, XCircle, Smartphone,
+} from "lucide-react";
+import type { Booking, Provider } from "../../lib/types";
+import { sendOtp, verifyProviderOtp, resetOtpFlow } from "../../lib/auth-service";
+
+type WalletData = { wallet: { balance: number }; txns: Array<{
+  id: string; amount: number; kind: string; note: string; balanceAfter: number; createdAt: number;
+}> };
+
+const ACTIVE = ["accepted", "scheduled", "enroute", "arrived", "in_progress", "pending_confirm"];
+const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n || 0);
+const date = (n: number) => n ? new Date(n).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+    cache: "no-store",
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || `Request failed (${response.status})`);
+  return body as T;
+}
+
+export default function ProviderPortalPage() {
+  const [step, setStep] = useState<"login" | "dashboard">("login");
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [provider, setProvider] = useState<Provider | null>(null);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [walletData, setWalletData] = useState<WalletData | null>(null);
+  const [tab, setTab] = useState<"overview" | "bookings" | "missed" | "wallet" | "reviews">("overview");
+  const [missedPeriod, setMissedPeriod] = useState("today");
+  const [missedOutcome, setMissedOutcome] = useState("all");
+  const [missedService, setMissedService] = useState("all");
+  const [missedSearch, setMissedSearch] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
+  const [offerClock, setOfferClock] = useState(0);
+  const [alertsEnabled, setAlertsEnabled] = useState(false);
+  const offerAudioRef = useRef<AudioContext | null>(null);
+  const seenOffersRef = useRef<Set<string>>(new Set());
+
+  const refresh = useCallback(async (p: Provider) => {
+    const [b, w] = await Promise.all([
+      api<{ bookings: Booking[] }>(`/api/bookings?providerId=${encodeURIComponent(p.id)}`),
+      api<WalletData>(`/api/wallets/${encodeURIComponent(p.id)}`),
+    ]);
+    setBookings(b.bookings || []);
+    setWalletData(w);
+  }, []);
+
+  const playOfferTone = useCallback(() => {
+    const audio = offerAudioRef.current;
+    if (!audio || audio.state !== "running") return;
+    [880, 660, 880].forEach((frequency, index) => {
+      const start = audio.currentTime + index * 0.2;
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.16, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+      oscillator.connect(gain);
+      gain.connect(audio.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.17);
+    });
+  }, []);
+
+  function enableIncomingAlerts() {
+    try {
+      if (!offerAudioRef.current && typeof window !== "undefined" && window.AudioContext) {
+        offerAudioRef.current = new window.AudioContext();
+      }
+      void offerAudioRef.current?.resume();
+      if ("Notification" in window && Notification.permission === "default") {
+        void Notification.requestPermission();
+      }
+      setAlertsEnabled(true);
+      setNotice("Incoming request sound enabled. Desktop alerts will appear when browser permission is granted.");
+    } catch {
+      setError("Browser sound permission could not be enabled. Please check browser settings.");
+    }
+  }
+
+  const resolveProvider = useCallback(async () => {
+    const session = await fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin" });
+    const sessionData = await session.json().catch(() => ({}));
+    if (!session.ok || sessionData.role !== "provider" || !sessionData.phone) {
+      throw new Error("Please sign in with your registered provider mobile number.");
+    }
+    const data = await api<{ provider: Provider | null }>(
+      `/api/providers/me?phone=${encodeURIComponent(String(sessionData.phone))}`,
+    );
+    if (!data.provider) throw new Error("Provider account not found for this paired phone.");
+    setProvider(data.provider);
+    setStep("dashboard");
+    await refresh(data.provider);
+  }, [refresh]);
+
+  useEffect(() => {
+    void resolveProvider().catch(() => {
+      // No valid web session yet; show the registered-mobile OTP login form.
+    });
+  }, [resolveProvider]);
+
+  useEffect(() => {
+    if (step !== "dashboard" || !provider) return;
+    const poll = () => void refresh(provider).catch((e) => setError(e.message));
+    const timer = window.setInterval(poll, 2500);
+    return () => window.clearInterval(timer);
+  }, [step, provider, refresh]);
+
+  const incoming = useMemo(() => bookings.filter(b => b.status === "dispatched" && (b.notifiedIds || []).includes(provider?.id || "")), [bookings, provider]);
+  const active = useMemo(() => bookings.find(b => b.providerId === provider?.id && ACTIVE.includes(b.status)), [bookings, provider]);
+  const activeOffer = incoming.find((booking) => booking.id === activeOfferId) ?? incoming[0] ?? null;
+  const activeOfferExpiry = activeOffer
+    ? activeOffer.offerExpiresAt ?? ((activeOffer.dispatchedAt ?? activeOffer.createdAt) + 40_000)
+    : 0;
+  const offerSecondsLeft = activeOffer ? Math.max(0, Math.ceil((activeOfferExpiry - offerClock) / 1000)) : 0;
+
+  useEffect(() => {
+    if (!incoming.length) {
+      setActiveOfferId(null);
+      return;
+    }
+    const fresh = incoming.filter((booking) => !seenOffersRef.current.has(booking.id));
+    if (!fresh.length) return;
+    fresh.forEach((booking) => seenOffersRef.current.add(booking.id));
+    setActiveOfferId((current) => current && incoming.some((booking) => booking.id === current) ? current : fresh[0].id);
+    if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") {
+      fresh.forEach((booking) => {
+        const notification = new Notification("New Kaamdaar service request", {
+          body: `${booking.serviceName} · ${booking.address?.label || booking.address?.line1 || "Jaipur"}`,
+          tag: `kaamdaar-offer-${booking.id}`,
+        });
+        notification.onclick = () => {
+          window.focus();
+          setActiveOfferId(booking.id);
+          notification.close();
+        };
+      });
+    }
+    if (alertsEnabled) playOfferTone();
+  }, [incoming, alertsEnabled, playOfferTone]);
+
+  useEffect(() => {
+    if (!activeOffer) return;
+    const timer = window.setInterval(() => setOfferClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [activeOffer?.id]);
+
+  useEffect(() => {
+    if (!activeOffer || !alertsEnabled) return;
+    playOfferTone();
+    const timer = window.setInterval(playOfferTone, 3500);
+    return () => window.clearInterval(timer);
+  }, [activeOffer?.id, alertsEnabled, playOfferTone]);
+  const completed = useMemo(() => bookings.filter(b => b.providerId === provider?.id && b.status === "completed"), [bookings, provider]);
+  const earnings = completed.filter(b => b.paymentStatus === "verified" || b.paidAt).reduce((sum, b) => sum + (b.amount || 0) - (b.commission || 0), 0);
+  const reviews = provider?.reviews || [];
+  const missedRecords = useMemo(() => bookings
+    .map((booking) => {
+      const history = (booking.providerOfferHistory ?? []).find((row) => row.providerId === (provider?.id || ""));
+      const outcome = history?.outcome ??
+        ((booking.missedProviderIds ?? []).includes(provider?.id || "") ? "missed" :
+          (booking.rejectedProviderIds ?? []).includes(provider?.id || "") ? "rejected" : null);
+      return outcome ? { booking, outcome, at: history?.at ?? booking.createdAt } : null;
+    })
+    .filter((row): row is { booking: Booking; outcome: "missed" | "rejected"; at: number } => row !== null),
+    [bookings, provider]);
+  const missedToday = missedRecords.filter((r) => r.outcome === "missed" &&
+    new Date(r.at).toDateString() === new Date().toDateString()).length;
+  const missedWeek = missedRecords.filter((r) => r.outcome === "missed" &&
+    r.at >= Date.now() - 7 * 24 * 60 * 60 * 1000).length;
+  const missedMonth = missedRecords.filter((r) => r.outcome === "missed" &&
+    r.at >= Date.now() - 30 * 24 * 60 * 60 * 1000).length;
+  const rejectedToday = missedRecords.filter((r) => r.outcome === "rejected" &&
+    new Date(r.at).toDateString() === new Date().toDateString()).length;
+  const filteredMissedRecords = missedRecords.filter(({ booking, outcome, at }) => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+    const from = missedPeriod === "today" ? today.getTime()
+      : missedPeriod === "yesterday" ? yesterday.getTime()
+      : missedPeriod === "7days" ? Date.now() - 7 * 86400000
+      : missedPeriod === "30days" ? Date.now() - 30 * 86400000 : 0;
+    const before = missedPeriod === "yesterday" ? today.getTime() : Number.POSITIVE_INFINITY;
+    const periodOk = at >= from && at < before;
+    const outcomeOk = missedOutcome === "all" || outcome === missedOutcome;
+    const serviceOk = missedService === "all" || booking.serviceName === missedService;
+    const q = missedSearch.trim().toLowerCase();
+    const searchOk = !q || [booking.id, booking.serviceName, booking.phone, booking.address?.label, booking.address?.line1]
+      .some((value) => String(value ?? "").toLowerCase().includes(q));
+    return periodOk && outcomeOk && serviceOk && searchOk;
+  });
+
+  async function requestProviderOtp(e: React.FormEvent) {
+    e.preventDefault(); setError(""); setBusy(true);
+    const digits = phone.replace(/\D/g, "");
+    const normalized = digits.length === 10 && /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : "";
+    if (!normalized) { setError("Valid 10-digit Indian mobile number enter karein."); setBusy(false); return; }
+    try { await sendOtp(normalized); setPhone(normalized); setOtpSent(true); setNotice("OTP sent. Please verify to continue."); }
+    catch (e) { setError(e instanceof Error ? e.message : "Firebase OTP send failed."); }
+    finally { setBusy(false); }
+  }
+
+  async function verifyProviderCode(e: React.FormEvent) {
+    e.preventDefault(); setError(""); setBusy(true);
+    try {
+      const normalized = phone.startsWith("+") ? phone : `+91${phone.replace(/\D/g, "")}`;
+      await verifyProviderOtp(normalized, otp.trim());
+      await resolveProvider(); setOtp(""); setOtpSent(false); setNotice("Provider login successful.");
+    } catch (e) { setError(e instanceof Error ? e.message : "OTP verification failed."); }
+    finally { setBusy(false); }
+  }
+
+  function backToPhone() { resetOtpFlow(); setOtp(""); setOtpSent(false); setError(""); setNotice(""); }
+
+  async function respondToOffer(booking: Booking, accept: boolean) {
+    if (!provider) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      let patch: Record<string, unknown>;
+      if (accept) {
+        if (!navigator.geolocation) {
+          throw new Error("Is device/browser mein location support nahi hai. Booking accept karne ke liye Provider App use karein.");
+        }
+        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, (geoError) => {
+            const message = geoError.code === geoError.PERMISSION_DENIED
+              ? "Location permission allow karein, phir booking accept karein."
+              : geoError.code === geoError.TIMEOUT
+                ? "Location milne mein der hui. Dobara try karein."
+                : "Current location nahi mil saki. Location/GPS on karke dobara try karein.";
+            reject(new Error(message));
+          }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+        });
+        patch = {
+          status: "accepted",
+          providerId: provider.id,
+          providerAcceptPoint: {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+            accuracy: position.coords.accuracy,
+          },
+        };
+      } else {
+        patch = { withdrawNotify: provider.id };
+      }
+      await api(`/api/bookings/${encodeURIComponent(booking.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ patch }),
+      });
+      await refresh(provider);
+      setNotice(accept
+        ? "Booking accepted. Ab aage ka poora workflow Provider App mein complete karein."
+        : "Booking declined. Yeh offer aapke web inbox se hata diya gaya hai.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Booking update failed."); }
+    finally { setBusy(false); }
+  }
+
+  async function logout() {
+    await fetch("/api/auth/session", { method: "DELETE", credentials: "same-origin" });
+    setProvider(null); setBookings([]); setWalletData(null); setStep("login"); setOtp(""); setOtpSent(false); setTab("overview");
+  }
+
+  if (step !== "dashboard" || !provider) {
+    return <main className="flex min-h-screen items-center justify-center bg-[#0B1F3A] px-4 py-10">
+      <div className="w-full max-w-sm">
+        <div className="mb-9 flex justify-center">
+          <Image
+            src="/kaamdaar-logo-white.png"
+            alt="Kaamdaar"
+            width={220}
+            height={76}
+            priority
+            className="h-auto w-52 object-contain"
+          />
+        </div>
+        <div className="rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
+          {!otpSent ? (
+            <form onSubmit={requestProviderOtp} className="space-y-5">
+              <div className="text-sm leading-6 text-slate-600">Apne Kaamdaar Provider account mein registered mobile number enter karein. OTP verify hone ke baad Provider Dashboard khulega.</div>
+              <label className="block text-sm font-semibold text-slate-800">Registered mobile number
+                <input value={phone} onChange={e=>setPhone(e.target.value.replace(/\D/g,"").slice(0,10))} inputMode="numeric" autoComplete="tel-national" type="tel" pattern="[6-9][0-9]{9}" maxLength={10} minLength={10} required placeholder="10-digit mobile number" className="mt-2 w-full rounded-xl border border-slate-200 p-3.5 text-center text-xl tracking-wider outline-none focus:border-orange-500" />
+              </label>
+              <button disabled={busy || !/^[6-9]\d{9}$/.test(phone)} className="w-full rounded-xl bg-[#FF7A00] p-3.5 font-bold text-[#0B1F3A] disabled:opacity-50">{busy?"Sending OTP…":"Send OTP"}</button>
+            </form>
+          ) : (
+            <form onSubmit={verifyProviderCode} className="space-y-5">
+              <p className="text-sm text-slate-600">OTP sent to <strong>{phone}</strong></p>
+              <label className="block text-sm font-semibold text-slate-800">6-digit OTP
+                <input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,6))} inputMode="numeric" autoComplete="one-time-code" required minLength={6} maxLength={6} placeholder="••••••" className="mt-2 w-full rounded-xl border border-slate-200 p-3.5 text-center text-2xl tracking-[0.5em] outline-none focus:border-orange-500" />
+              </label>
+              <button disabled={busy || otp.length!==6} className="w-full rounded-xl bg-[#FF7A00] p-3.5 font-bold text-[#0B1F3A] disabled:opacity-50">{busy?"Verifying…":"Verify OTP & Login"}</button>
+              <button type="button" onClick={backToPhone} className="w-full rounded-xl border p-3 text-sm font-semibold text-slate-600">Change mobile number</button>
+            </form>
+          )}
+          {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        </div>
+      </div>
+    </main>;
+  }
+
+  const nav = [
+    ["overview","Overview"],["bookings","Bookings"],["missed","Missed Bookings"],["wallet","Wallet & Payments"],["reviews","Reviews"],
+  ] as const;
+
+  return <main className="min-h-screen bg-slate-100 text-slate-900">
+    {activeOffer && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="incoming-offer-title">
+      <article className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+        <div className="flex items-start justify-between gap-4">
+          <div><p className="text-xs font-black uppercase tracking-widest text-orange-600">Kaamdaar · Incoming request</p><h2 id="incoming-offer-title" className="mt-1 text-2xl font-black text-slate-900">New service request</h2></div>
+          <span className={`rounded-full px-3 py-2 text-sm font-black tabular-nums ${offerSecondsLeft <= 10 ? "bg-red-100 text-red-700" : "bg-orange-100 text-orange-800"}`}>{offerSecondsLeft > 0 ? `${offerSecondsLeft}s left` : "Expired"}</span>
+        </div>
+        <div className="mt-5 rounded-2xl bg-slate-50 p-4">
+          <h3 className="text-xl font-black">{activeOffer.serviceName}</h3>
+          <p className="mt-2 text-sm text-slate-600">{activeOffer.address?.label || activeOffer.address?.line1 || "Jaipur"}</p>
+          <p className="mt-1 text-sm text-slate-500">{activeOffer.date} · {activeOffer.slot}</p>
+          <p className="mt-3 text-3xl font-black text-slate-900">{money(activeOffer.amount)}</p>
+          <p className="mt-2 text-xs text-slate-500">Please accept or reject before this offer expires.</p>
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button disabled={busy || offerSecondsLeft <= 0} onClick={() => void respondToOffer(activeOffer, true)} className="flex items-center justify-center gap-2 rounded-xl bg-flame p-3.5 font-black text-navy disabled:cursor-not-allowed disabled:opacity-40"><CheckCircle2 size={18}/> Accept</button>
+          <button disabled={busy || offerSecondsLeft <= 0} onClick={() => void respondToOffer(activeOffer, false)} className="flex items-center justify-center gap-2 rounded-xl border border-red-200 p-3.5 font-black text-red-700 disabled:cursor-not-allowed disabled:opacity-40"><XCircle size={18}/> Reject</button>
+        </div>
+        <p className="mt-4 text-center text-xs text-slate-400">If another device accepts first, this request will close automatically.</p>
+      </article>
+    </div>}
+    <header className="sticky top-0 z-20 border-b bg-white/95 backdrop-blur">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4">
+        <div className="flex items-center gap-3"><div className="rounded-xl bg-orange-100 p-2 text-orange-600"><BriefcaseBusiness/></div><div><p className="text-xs font-bold uppercase tracking-widest text-orange-600">Kaamdaar Pro</p><h1 className="font-black">{provider.name}</h1><p className="text-xs text-slate-500">{provider.phone} · {provider.city}</p></div></div>
+        <div className="flex items-center gap-2"><span className="hidden rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700 sm:inline-flex"><span className="mr-1">●</span> Live sync</span><button onClick={enableIncomingAlerts} className={`rounded-xl border px-3 py-2 text-xs font-bold ${alertsEnabled ? "border-green-200 bg-green-50 text-green-700" : "border-orange-200 bg-orange-50 text-orange-700"}`} title="Enable request sound and desktop notifications">{alertsEnabled ? "Alerts enabled" : "Enable alerts"}</button><button onClick={()=>void refresh(provider)} className="rounded-xl border p-2" title="Refresh"><RefreshCw size={18}/></button><button onClick={()=>void logout()} className="rounded-xl border p-2" title="Logout"><LogOut size={18}/></button></div>
+      </div>
+    </header>
+    <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[220px_1fr]">
+      <aside className="h-fit rounded-2xl bg-white p-3 shadow-sm"><nav className="grid grid-cols-2 gap-2 lg:grid-cols-1">{nav.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={`rounded-xl px-4 py-3 text-left text-sm font-bold ${tab===id?"bg-slate-900 text-white":"text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}</nav><div className="mt-4 rounded-xl bg-orange-50 p-3 text-xs leading-5 text-orange-900">Web par profile aur financial details sirf view mode mein hain. Booking accept karne ke baad work flow app mein hi chalega.</div></aside>
+      <section className="min-w-0 space-y-6">
+        {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+        {notice && <div className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</div>}
+        {incoming.length>0 && <div className="rounded-2xl border border-orange-200 bg-orange-50 p-5"><div className="mb-3 flex items-center gap-2 font-black text-orange-900"><Bell/> New service requests <span className="rounded-full bg-orange-600 px-2 py-0.5 text-xs text-white">{incoming.length}</span></div><div className="grid gap-3 md:grid-cols-2">{incoming.map(b=><article key={b.id} className="rounded-xl bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><h3 className="font-bold">{b.serviceName}</h3><span className="rounded-full bg-orange-100 px-2 py-1 text-xs font-bold text-orange-700">New</span></div><p className="mt-2 text-sm text-slate-600">{b.address?.label || b.address?.line1 || "Jaipur"} · {b.date} · {b.slot}</p><p className="mt-2 text-lg font-black">{money(b.amount)}</p><p className="mt-1 text-xs text-slate-400">Offer expires: {date(b.offerExpiresAt || 0)}</p><div className="mt-4 grid grid-cols-2 gap-2"><button disabled={busy} onClick={()=>void respondToOffer(b,true)} className="flex items-center justify-center gap-2 rounded-lg bg-flame p-2.5 text-sm font-bold text-navy transition hover:bg-flame-400 disabled:opacity-50"><CheckCircle2 size={16}/> Accept</button><button disabled={busy} onClick={()=>void respondToOffer(b,false)} className="flex items-center justify-center gap-2 rounded-lg border border-red-200 p-2.5 text-sm font-bold text-red-700 disabled:opacity-50"><XCircle size={16}/> Reject</button></div></article>)}</div></div>}
+        {active && <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5"><p className="font-black text-blue-900">Booking accepted · Continue in Provider App</p><p className="mt-1 text-sm text-blue-800">{active.serviceName} — {active.status.replaceAll("_"," ")}. Web controls are locked for this booking. Open the Provider App for navigation, arrival, OTP, work completion and payment steps.</p></div>}
+        {tab==="overview" && <>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[[<IndianRupee key="i"/>, "Net earnings", money(earnings)],[<BriefcaseBusiness key="b"/>, "Completed jobs", String(completed.length)],[<Wallet key="w"/>, "Wallet balance", money(walletData?.wallet.balance || 0)],[<Star key="s"/>, "Rating", `${provider.rating || 0} / 5`]].map(([icon,label,value],i)=><div key={i} className="rounded-2xl bg-white p-5 shadow-sm"><div className="mb-3 text-orange-600">{icon}</div><p className="text-sm text-slate-500">{label}</p><p className="mt-1 text-2xl font-black">{value}</p></div>)}
+          </div>
+          <div className="grid gap-4 xl:grid-cols-2"><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 font-black">Recent bookings</h2>{bookings.slice(0,5).map(b=><div key={b.id} className="flex justify-between gap-3 border-t py-3 text-sm"><span><b>{b.serviceName}</b><span className="block text-xs text-slate-400">{date(b.createdAt)}</span></span><span className="text-right font-bold">{b.status.replaceAll("_"," ")}<span className="block">{money(b.amount)}</span></span></div>)}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings yet.</p>}</div><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 font-black">Provider profile · View only</h2><dl className="grid grid-cols-2 gap-4 text-sm">{[["Name",provider.name],["Mobile",provider.phone||"—"],["Service areas",provider.city],["Experience",`${provider.experience||0} years`],["Verified",provider.verified?"Yes":"Pending"],["Services",(provider.services||[]).join(", ")||"—"]].map(([k,v])=><div key={k}><dt className="text-slate-400">{k}</dt><dd className="mt-1 font-semibold">{v}</dd></div>)}</dl></div></div>
+        </>}
+        {tab==="bookings" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-black">All bookings</h2>{bookings.map(b=><div key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><p className="font-bold">{b.serviceName}</p><p className="text-xs text-slate-500">{date(b.createdAt)} · {b.address?.label || b.address?.line1 || "Jaipur"}</p></div><div className="text-right"><p className="font-bold">{money(b.amount)}</p><p className="text-xs capitalize text-slate-500">{b.status.replaceAll("_"," ")}</p></div></div>)}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings found.</p>}</div>}
+        {tab==="missed" && <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              ["Missed today", missedToday, "bg-red-50 text-red-700"],
+              ["Missed · 7 days", missedWeek, "bg-orange-50 text-orange-700"],
+              ["Missed · 30 days", missedMonth, "bg-slate-100 text-slate-800"],
+              ["Cancelled by Provider · Today", rejectedToday, "bg-amber-50 text-amber-700"],
+            ].map(([label, value, style]) => <div key={String(label)} className={`rounded-2xl p-4 shadow-sm ${style}`}>
+              <p className="text-xs font-semibold">{label}</p><p className="mt-1 text-2xl font-black">{value}</p>
+            </div>)}
+          </div>
+          <div className="rounded-2xl bg-white p-5 shadow-sm">
+            <div className="mb-4 flex items-center gap-2"><CalendarX className="text-orange-600"/><h2 className="text-lg font-black">Cancelled by Provider &amp; Missed</h2></div>
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <select value={missedPeriod} onChange={e=>setMissedPeriod(e.target.value)} className="rounded-xl border p-3 text-sm">
+                <option value="today">Today</option><option value="yesterday">Yesterday</option><option value="7days">Last 7 days</option><option value="30days">Last 30 days</option><option value="all">All time</option>
+              </select>
+              <select value={missedOutcome} onChange={e=>setMissedOutcome(e.target.value)} className="rounded-xl border p-3 text-sm">
+                <option value="all">All outcomes</option><option value="missed">Missed (no response)</option><option value="rejected">Cancelled by Provider</option>
+              </select>
+              <select value={missedService} onChange={e=>setMissedService(e.target.value)} className="rounded-xl border p-3 text-sm">
+                <option value="all">All services</option>{Array.from(new Set(missedRecords.map(r=>r.booking.serviceName))).sort().map(name=><option key={name} value={name}>{name}</option>)}
+              </select>
+              <div className="flex items-center gap-2 rounded-xl border px-3"><Search size={16} className="text-slate-400"/><input value={missedSearch} onChange={e=>setMissedSearch(e.target.value)} placeholder="Booking ID, service, mobile…" className="min-w-0 flex-1 py-3 text-sm outline-none"/></div>
+            </div>
+            <div className="mt-4 space-y-3">
+              {filteredMissedRecords.map(({booking,outcome,at})=><article key={booking.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
+                <div className="min-w-0"><p className="font-bold">{booking.serviceName}</p><p className="mt-1 text-xs text-slate-500">{booking.id} · {date(at)}</p><p className="mt-1 text-xs text-slate-500">{booking.address?.label || booking.address?.line1 || "Jaipur"} · {booking.phone || "Customer"}</p></div>
+                <div className="text-right"><span className={`rounded-full px-3 py-1 text-xs font-bold ${outcome==="missed"?"bg-red-50 text-red-700":"bg-amber-50 text-amber-700"}`}>{outcome==="missed"?"Missed · 40 sec timeout":"Cancelled by Provider"}</span><p className="mt-2 font-black">{money(booking.amount)}</p></div>
+              </article>)}
+              {filteredMissedRecords.length===0 && <p className="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">Selected filters ke liye koi missed booking nahi mili.</p>}
+            </div>
+          </div>
+        </div>}
+        {tab==="wallet" && <div className="space-y-4"><div className="rounded-2xl bg-slate-900 p-6 text-white"><p className="text-sm text-slate-300">Available wallet balance</p><p className="mt-2 text-4xl font-black">{money(walletData?.wallet.balance || 0)}</p><p className="mt-2 text-xs text-slate-300">Wallet recharge online abhi configured nahi hai. Recharge ke liye admin/support se contact karein.</p></div><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-3 font-black">Payment & wallet history</h2>{(walletData?.txns||[]).map(t=><div key={t.id} className="flex justify-between gap-3 border-t py-3 text-sm"><div><p className="font-semibold">{t.note || t.kind}</p><p className="text-xs text-slate-400">{date(t.createdAt)} · Balance {money(t.balanceAfter)}</p></div><b className={t.amount<0?"text-red-600":"text-green-700"}>{t.amount<0?"−":"+"}{money(Math.abs(t.amount))}</b></div>)}{!walletData?.txns?.length&&<p className="text-sm text-slate-400">No wallet transactions.</p>}</div></div>}
+        {tab==="reviews" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-black">Customer reviews</h2>{reviews.map((r,i)=><article key={i} className="border-t py-4"><div className="flex items-center justify-between"><b>{r.author}</b><span className="flex items-center gap-1 text-amber-600"><Star size={15} fill="currentColor"/>{r.rating}/5</span></div><p className="mt-2 text-sm text-slate-600">{r.text || "No written comment."}</p></article>)}{reviews.length===0&&<p className="text-sm text-slate-400">No reviews received yet.</p>}</div>}
+        <p className="flex items-center gap-2 text-xs text-slate-400"><Smartphone size={14}/> Work start, navigation, arrival OTP, completion and customer verification are Provider App only. Dashboard refreshes automatically.</p>
+      </section>
+    </div>
+  </main>;
+}

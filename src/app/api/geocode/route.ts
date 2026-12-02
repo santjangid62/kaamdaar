@@ -24,13 +24,10 @@ export async function GET(request: Request) {
   }
 
   await ready();
-
-  // Prefer the local postal database. These are post-office/locality coordinates,
-  // not rooftop-level geocodes, so the UI should treat the label as an area hint.
   try {
     const postal = await nearestPostalLocation(lat, lng, 10_000);
     if (postal) {
-      const locality = postal.locality.replace(/\\s+(B\\.O\\.|S\\.O\\.|H\\.O\\.)$/i, "").trim();
+      const locality = postal.locality.replace(/\s+(B\.O\.|S\.O\.|H\.O\.)$/i, "").trim();
       const label = [locality, postal.district, postal.state, postal.pinCode].filter(Boolean).join(", ");
       const value: GeocodeResult = {
         label: label || "Nearby postal area",
@@ -45,8 +42,6 @@ export async function GET(request: Request) {
     console.error("[geocode] postal lookup unavailable", error);
   }
 
-  // OpenStreetMap Nominatim is a fallback for street-level labels when the
-  // postal dataset has no nearby coordinate. This is not called for GPS pings.
   try {
     const reverseUrl = new URL("https://nominatim.openstreetmap.org/reverse");
     reverseUrl.searchParams.set("format", "jsonv2");
@@ -86,10 +81,6 @@ export async function GET(request: Request) {
     return NextResponse.json(value);
   } catch (error) {
     console.error("[geocode] OSM reverse lookup unavailable", error);
-    return NextResponse.json({
-      label: "Current location",
-      city: "",
-      source: "coordinates",
-    });
+    return NextResponse.json({ label: "Current location", city: "", source: "coordinates" });
   }
 }

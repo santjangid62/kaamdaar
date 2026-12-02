@@ -813,7 +813,6 @@ export interface PostalLocationRecord {
   coordinateStatus: "valid" | "missing" | "invalid";
 }
 
-/** Lazily create indexes for the read-only India postal reference dataset. */
 let postalIndexesPromise: Promise<void> | null = null;
 export async function ensurePostalLocationIndexes(): Promise<void> {
   if (!MONGODB_URI) return;
@@ -833,7 +832,6 @@ export async function ensurePostalLocationIndexes(): Promise<void> {
   await postalIndexesPromise;
 }
 
-/** Return the closest validated Indian post-office point within maxDistanceMeters. */
 export async function nearestPostalLocation(
   latitude: number,
   longitude: number,
@@ -842,25 +840,18 @@ export async function nearestPostalLocation(
   if (!MONGODB_URI) return null;
   await ensurePostalLocationIndexes();
   const doc = await (await mongoDb()).collection("postalLocations").findOne(
-    {
-      location: {
-        $near: {
-          $geometry: { type: "Point", coordinates: [longitude, latitude] },
-          $maxDistance: maxDistanceMeters,
-        },
-      },
-    },
-    {
-      projection: {
-        _id: 0, id: 1, state: 1, district: 1, locality: 1, pinCode: 1,
-        latitude: 1, longitude: 1, coordinateStatus: 1,
-      },
-    },
+    { location: { $near: {
+      $geometry: { type: "Point", coordinates: [longitude, latitude] },
+      $maxDistance: maxDistanceMeters,
+    } } },
+    { projection: {
+      _id: 0, id: 1, state: 1, district: 1, locality: 1, pinCode: 1,
+      latitude: 1, longitude: 1, coordinateStatus: 1,
+    } },
   );
   return doc as PostalLocationRecord | null;
 }
 
-/** PIN-code lookup for address forms and locality suggestions. */
 export async function searchPostalLocationsByPinCode(
   pinCode: string,
   limit = 30,
@@ -868,12 +859,10 @@ export async function searchPostalLocationsByPinCode(
   if (!MONGODB_URI) return [];
   await ensurePostalLocationIndexes();
   return (await mongoDb()).collection("postalLocations")
-    .find({ pinCode }, {
-      projection: {
-        _id: 0, id: 1, state: 1, district: 1, locality: 1, pinCode: 1,
-        latitude: 1, longitude: 1, coordinateStatus: 1,
-      },
-    })
+    .find({ pinCode }, { projection: {
+      _id: 0, id: 1, state: 1, district: 1, locality: 1, pinCode: 1,
+      latitude: 1, longitude: 1, coordinateStatus: 1,
+    } })
     .sort({ locality: 1 })
     .limit(Math.min(Math.max(limit, 1), 100))
     .toArray() as unknown as PostalLocationRecord[];
