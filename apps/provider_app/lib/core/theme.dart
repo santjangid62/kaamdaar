@@ -26,7 +26,7 @@ ThemeData providerTheme({DateTime? now}) {
   final primary=switch(part){KaamdaarDayPart.morning=>const Color(0xFF0E9F6E),KaamdaarDayPart.afternoon=>const Color(0xFF0D9488),KaamdaarDayPart.evening=>const Color(0xFF7C3AED),KaamdaarDayPart.night=>const Color(0xFF2563EB)};
   final background=switch(part){KaamdaarDayPart.morning=>const Color(0xFFF1FAF5),KaamdaarDayPart.afternoon=>const Color(0xFFF0FAF8),KaamdaarDayPart.evening=>const Color(0xFFF7F3FF),KaamdaarDayPart.night=>const Color(0xFFF1F5FB)};
   final base=ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:primary,primary:primary,secondary:PColors.ink,surface:Colors.white),scaffoldBackgroundColor:background);
-  return base.copyWith(appBarTheme:AppBarTheme(backgroundColor:background,foregroundColor:PColors.ink,elevation:0,centerTitle:false,titleTextStyle:const TextStyle(color:PColors.ink,fontSize:18,fontWeight:FontWeight.w800)),
+  return base.copyWith(iconTheme:IconThemeData(color:primary),floatingActionButtonTheme:FloatingActionButtonThemeData(backgroundColor:primary,foregroundColor:Colors.white),appBarTheme:AppBarTheme(backgroundColor:background,foregroundColor:PColors.ink,elevation:0,centerTitle:false,titleTextStyle:const TextStyle(color:PColors.ink,fontSize:18,fontWeight:FontWeight.w800)),
     inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:Colors.white,contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:16),
       border:OutlineInputBorder(borderRadius:BorderRadius.circular(18),borderSide:const BorderSide(color:Color(0xFFE2E8F0))),
       enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE2E8F0))),
