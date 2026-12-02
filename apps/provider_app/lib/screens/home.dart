@@ -249,9 +249,10 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
         } catch (_) {}
       }
       final locationIsPrecise = position.accuracy <= 100;
-      final savedCity = _me?.city.trim() ?? '';
+      // The provider profile city is a registration address, not live GPS.
+      // Never use it as a fallback for the current device location.
       var label = locationIsPrecise
-          ? (savedCity.isNotEmpty ? savedCity : 'Location detected')
+          ? (reverseGeocode ? 'Resolving current GPS address…' : _locationLabel)
           : 'GPS accuracy low (±${position.accuracy.round()} m) — move outdoors and tap to retry';
       if (locationIsPrecise && reverseGeocode) try {
         final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
@@ -275,13 +276,11 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
           }
         }
       } catch (_) {}
-      // Never leave the header saying only “Current location” when reverse
-      // geocoding is temporarily unavailable. Use the provider's saved city;
-      // GPS coordinates are still synced independently below.
+      // If reverse geocoding is unavailable, show a truthful GPS fallback,
+      // never the stale city saved in the provider profile.
       if (locationIsPrecise &&
-          (label.isEmpty || label == 'Current location' || label == 'Location detected') &&
-          savedCity.isNotEmpty) {
-        label = savedCity;
+          (label.isEmpty || label == 'Resolving current GPS address…')) {
+        label = 'GPS ${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)}';
       }
       if (mounted) setState(() => _locationLabel = label);
       if (locationIsPrecise) {
