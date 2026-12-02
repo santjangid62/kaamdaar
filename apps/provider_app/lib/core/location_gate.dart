@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Shared blocking location gate for Customer and Provider apps.
 class LocationGate extends StatefulWidget {
@@ -29,6 +30,24 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
     await Future.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
     setState(() => _splash = false);
+    // Match Customer App: restore a verified gate only while GPS and permission
+    // remain enabled on this device.
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final verified = prefs.getBool('kaamdaar.location.verified') ?? false;
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      final permission = await Geolocator.checkPermission();
+      final permissionValid = permission == LocationPermission.whileInUse ||
+          permission == LocationPermission.always;
+      if (verified && serviceEnabled && permissionValid) {
+        if (mounted) setState(() {
+          _ready = true;
+          _checking = false;
+          _message = 'Location verification restored.';
+        });
+        return;
+      }
+    } catch (_) {}
     await _verify(requestPermission: true);
   }
 
@@ -84,6 +103,10 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
         _accuracy = fix.accuracy; _message = 'Location verified successfully.';
         _ready = true; _checking = false;
       });
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('kaamdaar.location.verified', true);
+      } catch (_) {}
     } on _GateError catch (e) {
       if (mounted) setState(() => _message = e.message);
     } on TimeoutException {
