@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { all, get, ready } from "../../../../../server/db";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../../server/firebase-auth";
 import { isAuthed } from "../../../../../lib/admin/auth";
-import { createBookingInvoicePdf } from "../../../../../server/invoice-pdf";
+import { bookingInvoiceNumber, createBookingInvoicePdf } from "../../../../../server/invoice-pdf";
 import type { Booking, Provider, User } from "../../../../../lib/types";
 
 
@@ -30,14 +30,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     customerName = [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() || "Customer";
   }
 
-  const pdf = createBookingInvoicePdf(booking, customerName);
+  const pdf = createBookingInvoicePdf(booking, customerName);\n  const invoiceNo = bookingInvoiceNumber(booking);
   // Copy into a concrete ArrayBuffer so the Web Response BodyInit type is portable.
   const body = Uint8Array.from(pdf).buffer;
   return new NextResponse(body, {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="Kaamdaar-Invoice-${booking.id}.pdf"`,
+      "Content-Disposition": `attachment; filename="${invoiceNo.replaceAll("/", "-")}.pdf"`,\n      "X-Kaamdaar-Invoice-Number": invoiceNo,
       "Cache-Control": "private, no-store",
     },
   });
