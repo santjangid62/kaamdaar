@@ -2,6 +2,7 @@
 library;
 /// home screen — location header, search, banner, categories, recent bookings.
 import 'package:flutter/material.dart';
+import 'dart:ui' show ImageFilter;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -142,11 +143,11 @@ class _HomeScreenState extends State<HomeScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 280),
         padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: BoxDecoration(color: active ? const Color(0xFFFFF1D2) : Colors.transparent, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: active ? KColors.flame : Colors.transparent, borderRadius: BorderRadius.circular(18)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: active ? KColors.flame : Colors.black45, size: 28),
+          Icon(icon, color: active ? Colors.white : KColors.navy.withOpacity(.62), size: 29),
           const SizedBox(height: 3),
-          Text(label, style: TextStyle(color: active ? KColors.navy : Colors.black45, fontSize: 11, fontWeight: FontWeight.w900)),
+          Text(label, style: TextStyle(color: active ? Colors.white : KColors.navy.withOpacity(.72), fontSize: 11, fontWeight: FontWeight.w900)),
         ]),
       ),
     ));
@@ -177,21 +178,26 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(.72),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: Colors.white.withOpacity(.35)),
-              
-              boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.12), blurRadius: 22, offset: const Offset(0, 8))],
-            ),
-            child: Row(children: [
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(30),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(.78),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: Colors.white.withOpacity(.72), width: 1.2),
+                  boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.16), blurRadius: 26, offset: const Offset(0, 9))],
+                ),
+                child: Row(children: [
               _navItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
               _navItem(1, Icons.receipt_long_rounded, KaamdaarLanguage.text('Bookings', 'Bookings')),
               _navItem(2, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
-            ]),
+                ]),
+              ),
+            ),
           ),
         ),
       ),
