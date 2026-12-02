@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   try {
     // A postal DB outage must not prevent the OSM fallback from working.
     await ready();
-    const postal = await nearestPostalLocation(lat, lng, 10_000);
+    const postal = await nearestPostalLocation(lat, lng, 1_000);
     if (postal) {
       const locality = postal.locality.replace(/\s+(B\.O\.|S\.O\.|H\.O\.)$/i, "").trim();
       const label = [locality, postal.district, postal.state, postal.pinCode].filter(Boolean).join(", ");
