@@ -823,6 +823,7 @@ export async function ensurePostalLocationIndexes(): Promise<void> {
         collection.createIndex({ location: "2dsphere" }, { name: "location_2dsphere" }),
         collection.createIndex({ pinCode: 1 }, { name: "pinCode_1" }),
         collection.createIndex({ state: 1, district: 1 }, { name: "state_district_1" }),
+        (await mongoDb()).collection("providers").createIndex({ location: "2dsphere" }, { name: "provider_location_2dsphere" }),
       ]);
     })().catch((error) => {
       postalIndexesPromise = null;
