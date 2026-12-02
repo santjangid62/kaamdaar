@@ -29,13 +29,19 @@ def make_doc(row_number, values):
     state, district, office, pin, office_type, delivery, division, region, circle, raw_lat, raw_lng = values
     state, district, office = text_value(state), text_value(district), text_value(office)
     pin_code = pin_value(pin)
-    lat, lng = number_value(raw_lat), number_value(raw_lng)
+    source_lat, source_lng = number_value(raw_lat), number_value(raw_lng)
+    lat, lng = source_lat, source_lng
     if lat is None or lng is None:
         status = "missing"
     elif INDIA_BOUNDS[0] <= lat <= INDIA_BOUNDS[1] and INDIA_BOUNDS[2] <= lng <= INDIA_BOUNDS[3]:
-        status = "valid"
+        status = "in_bounds"
+    elif INDIA_BOUNDS[2] <= lat <= INDIA_BOUNDS[3] and INDIA_BOUNDS[0] <= lng <= INDIA_BOUNDS[1]:
+        # A small subset of source rows has latitude/longitude columns swapped.
+        # Correct only when swapping puts both values inside India's bounds.
+        lat, lng = source_lng, source_lat
+        status = "swapped"
     else:
-        status = "invalid"
+        status = "outside_india"
     key = "|".join((str(row_number), state, district, office, pin_code))
     identifier = "po_" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:28]
     doc = {
@@ -44,9 +50,16 @@ def make_doc(row_number, values):
         "deliveryStatus": text_value(delivery), "postalDivision": text_value(division),
         "postalRegion": text_value(region), "postalCircle": text_value(circle),
         "latitude": lat, "longitude": lng, "coordinateStatus": status,
+        "sourceLatitude": source_lat, "sourceLongitude": source_lng,
+        "qualityFlags": [
+            flag for flag, missing in (
+                ("missing_state", not state),
+                ("missing_district", not district),
+            ) if missing
+        ],
         "source": SOURCE, "sourceRow": row_number,
     }
-    if status == "valid":
+    if status in ("in_bounds", "swapped"):
         doc["location"] = {"type": "Point", "coordinates": [lng, lat]}
     return doc, status
 
@@ -73,16 +86,17 @@ def main():
         client = MongoClient(uri, serverSelectionTimeoutMS=15000, retryWrites=True)
         client.admin.command("ping")
         collection = client[args.database]["postalLocations"]
-    total = valid = missing = invalid = written = 0
+    total = in_bounds = swapped = missing = outside_india = written = 0
     batch = []
     try:
         for row_number, values in enumerate(sheet.iter_rows(min_row=2, values_only=True), start=2):
             if not values or all(v is None for v in values): continue
             doc, status = make_doc(row_number, values)
             total += 1
-            if status == "valid": valid += 1
+            if status == "in_bounds": in_bounds += 1
+            elif status == "swapped": swapped += 1
             elif status == "missing": missing += 1
-            else: invalid += 1
+            else: outside_india += 1
             if not args.dry_run:
                 from pymongo import ReplaceOne
                 batch.append(ReplaceOne({"_id": doc["_id"]}, doc, upsert=True))
@@ -98,7 +112,10 @@ def main():
             collection.create_index([("pinCode", 1)], name="pinCode_1")
             collection.create_index([("state", 1), ("district", 1)], name="state_district_1")
         print(f"Rows processed: {total}")
-        print(f"Valid coordinates: {valid}; missing: {missing}; invalid/outside India: {invalid}")
+        print(
+            f"Coordinates in India bounds: {in_bounds}; swapped-axis corrected: {swapped}; "
+            f"missing: {missing}; outside India bounds: {outside_india}"
+        )
         if args.dry_run: print("DRY RUN: MongoDB unchanged.")
         else: print(f"Upserted/updated: {written} in {args.database}.postalLocations; no deletes performed.")
     finally:

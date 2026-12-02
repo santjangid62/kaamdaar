@@ -810,7 +810,7 @@ export interface PostalLocationRecord {
   pinCode: string;
   latitude?: number;
   longitude?: number;
-  coordinateStatus: "valid" | "missing" | "invalid";
+  coordinateStatus: "in_bounds" | "swapped" | "missing" | "outside_india";
 }
 
 let postalIndexesPromise: Promise<void> | null = null;

@@ -12,7 +12,11 @@ export MONGODB_DB=kaamdaar
 export MONGODB_URI='YOUR_PRODUCTION_MONGODB_URI'
 python scripts/import_postal_locations.py /path/to/India_Post_Offices_PIN_Lat_Long_Directory.xlsx
 ```
-The importer reads `All India Post Offices`, stores every source row, keeps missing/invalid coordinates for PIN/locality lookup, and creates GeoJSON points only for coordinates within a broad India bounding box. It uses deterministic upserts and never drops/deletes records.
+The importer reads `All India Post Offices`, stores every source row, keeps missing/out-of-bounds coordinates for PIN/locality lookup, and creates GeoJSON points only for coordinates that can be placed within a broad India bounding box. It safely swaps the latitude/longitude axes only when the swapped pair falls within India's bounds, and preserves both source coordinate values for audit. It uses deterministic upserts and never drops/deletes records.
+
+The supplied workbook contains 165,627 rows, 36 non-empty State/UT names, 749 distinct district names and 19,586 PIN codes. Its current coordinate audit found 151,010 in-bounds pairs, 791 axis-swapped pairs that can be safely corrected by the bounds rule, 12,015 rows with missing coordinates and 1,811 coordinate pairs outside India's bounds. 715 rows have missing State and District values; these rows are retained with quality flags rather than assigned fabricated administrative names.
+
+**Coordinate caveat:** these are post-office reference points, not verified rooftop or neighbourhood-centre coordinates. The workbook itself warns that they are not guaranteed exact address/area centroids. Use fresh device GPS or a verified address pin for service-radius decisions and navigation.
 
 Source coordinates describe post-office/locality reference points, not rooftop addresses. Reverse lookup returns an approximate postal area label; Nominatim is the OpenStreetMap fallback.
 
