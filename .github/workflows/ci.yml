@@ -57,6 +57,14 @@ jobs:
           src/server/db.ts
           src/server/fcm.ts
           src/server/firebase-auth.ts
+          src/app/api/geocode/route.ts
+          src/app/api/postal/lookup/route.ts
+          src/app/api/route/route.ts
+          src/lib/geo.ts
+      - name: Validate postal importer and OSRM preparation script
+        run: |
+          python3 -m py_compile scripts/import_postal_locations.py
+          bash -n infra/osrm/prepare-india.sh
       - name: Next.js production build
         run: npm run build
         env:
