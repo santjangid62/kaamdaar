@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:geolocator/geolocator.dart';
 
@@ -33,7 +34,21 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _restoreProviderTab();
     _watchOffers();
+  }
+
+  Future<void> _restoreProviderTab() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getInt('kaamdaar_provider_home_tab');
+      if (!mounted || saved == null || saved < 0 || saved > 4) return;
+      setState(() { _tab = saved; _visitedTabs.add(saved); });
+    } catch (_) {}
+  }
+
+  Future<void> _saveProviderTab(int index) async {
+    try { final prefs = await SharedPreferences.getInstance(); await prefs.setInt('kaamdaar_provider_home_tab', index); } catch (_) {}
   }
 
   @override
@@ -86,6 +101,7 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
         onTap: () => setState(() {
           _tab = index;
           _visitedTabs.add(index);
+          _saveProviderTab(index);
         }),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 280),
