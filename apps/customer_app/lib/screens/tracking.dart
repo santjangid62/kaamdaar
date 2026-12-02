@@ -28,6 +28,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   BookingItem? _booking;
   SessionUser? _user;
   Timer? _poll;
+  Timer? _workClock;
   bool _loading = true;
   bool _busy = false;
   bool _refreshing = false;
@@ -49,6 +50,9 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _saveActiveTrackingId();
     _init();
+    _workClock = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _booking?.status == 'in_progress') setState(() {});
+    });
   }
 
   @override
@@ -63,6 +67,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
+    _workClock?.cancel();
     _reviewText.dispose();
     _complaintText.dispose();
     super.dispose();
@@ -272,6 +277,10 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                         padding: const EdgeInsets.all(16),
                         children: [
                           _statusCard(b),
+                          if (b.status == 'in_progress') ...[
+                            const SizedBox(height: 14),
+                            _workTimerCard(b),
+                          ],
                           const SizedBox(height: 14),
                           _providerCard(b),
                           if (['accepted', 'scheduled', 'enroute', 'arrived'].contains(b.status)) ...[
@@ -322,6 +331,28 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                 child: _actions(b),
               ),
             ),
+    );
+  }
+
+  Widget _workTimerCard(BookingItem booking) {
+    final startedAt = booking.startedAt;
+    final elapsed = startedAt == null
+        ? Duration.zero
+        : DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(startedAt));
+    final safe = elapsed.isNegative ? Duration.zero : elapsed;
+    final hours = safe.inHours.toString().padLeft(2, '0');
+    final minutes = (safe.inMinutes % 60).toString().padLeft(2, '0');
+    final seconds = (safe.inSeconds % 60).toString().padLeft(2, '0');
+    return CardBox(
+      child: Row(children: [
+        const Icon(Icons.timer_outlined, color: KColors.flame, size: 25),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(KaamdaarLanguage.text('Work duration', 'Work duration', 'काम की अवधि'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(KaamdaarLanguage.text('Same server start time as your professional', 'Same server start time as your professional', 'आपके प्रोफेशनल के समान सर्वर टाइमर'), style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
+        ])),
+        Text('$hours:$minutes:$seconds', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: KColors.flame)),
+      ]),
     );
   }
 
