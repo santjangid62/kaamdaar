@@ -107,7 +107,7 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
           duration: const Duration(milliseconds: 280),
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 2),
           decoration: BoxDecoration(
-            color: active ? PColors.flame : Colors.transparent,
+            color: active ? Theme.of(context).colorScheme.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
