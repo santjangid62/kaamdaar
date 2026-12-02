@@ -11,8 +11,13 @@ function validCoordinates(lat: number, lng: number): boolean {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const lat = Number(url.searchParams.get("lat"));
-  const lng = Number(url.searchParams.get("lng"));
+  const rawLat = url.searchParams.get("lat");
+  const rawLng = url.searchParams.get("lng");
+  if (rawLat === null || rawLng === null || rawLat.trim() === "" || rawLng.trim() === "") {
+    return NextResponse.json({ error: "Latitude and longitude are required" }, { status: 422 });
+  }
+  const lat = Number(rawLat);
+  const lng = Number(rawLng);
   if (!validCoordinates(lat, lng)) {
     return NextResponse.json({ error: "Valid latitude and longitude are required" }, { status: 422 });
   }
@@ -23,8 +28,9 @@ export async function GET(request: Request) {
     return NextResponse.json(cached.value);
   }
 
-  await ready();
   try {
+    // A postal DB outage must not prevent the OSM fallback from working.
+    await ready();
     const postal = await nearestPostalLocation(lat, lng, 10_000);
     if (postal) {
       const locality = postal.locality.replace(/\s+(B\.O\.|S\.O\.|H\.O\.)$/i, "").trim();
