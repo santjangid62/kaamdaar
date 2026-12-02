@@ -312,23 +312,18 @@ class _HomeTabState extends State<_HomeTab> {
       var label = locationIsPrecise
           ? 'Current location'
           : 'GPS accuracy low (±${position.accuracy.round()} m) — tap to retry';
-      if (locationIsPrecise) try {
-        final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
-          'format': 'jsonv2', 'lat': '${position.latitude}', 'lon': '${position.longitude}',
-          'zoom': '18', 'addressdetails': '1', 'accept-language': 'en',
-        });
-        final response = await http.get(uri, headers: {'User-Agent': 'Kaamdaar/1.0 (location lookup)'});
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body) as Map<String, dynamic>;
-          final a = (data['address'] as Map?)?.cast<String, dynamic>() ?? {};
-          final street = [a['house_number'], a['road']].where((v) => v != null && '$v'.isNotEmpty).join(' ');
-          final locality = a['suburb'] ?? a['neighbourhood'] ?? a['quarter'] ?? a['village'] ?? a['town'] ?? a['city_district'] ?? a['city'] ?? '';
-          final city = a['city'] ?? a['town'] ?? a['village'] ?? a['state_district'] ?? '';
-          final pin = a['postcode'] ?? '';
-          label = [street, locality, city, pin].where((v) => '$v'.isNotEmpty).toSet().join(', ');
-          if (label.isEmpty) label = (data['display_name'] ?? 'Current location').toString();
+      if (locationIsPrecise) {
+        try {
+          final data = await Api.get('/api/geocode?lat=${position.latitude}&lng=${position.longitude}');
+          final resolved = (data['label'] ?? '').toString().trim();
+          if (resolved.isNotEmpty && resolved != 'Current location') label = resolved;
+          if (label == 'Current location' && resolved.isEmpty) {
+            label = 'GPS ${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)}';
+          }
+        } catch (_) {
+          label = 'GPS ${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)}';
         }
-      } catch (_) {}
+      }
       if (mounted) setState(() {
         _latitude = locationIsPrecise ? position.latitude : null;
         _longitude = locationIsPrecise ? position.longitude : null;
