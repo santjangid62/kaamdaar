@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { get, ready, upsert } from "../../../../../server/db";
-import { isAuthed } from "../../../../../lib/admin/auth";
+import { get, ready, upsert } from "../../../../server/db";
+import { isAuthed } from "../../../../lib/admin/auth";
 
 export type GstSettings = {
   legalName: string;
