@@ -1,6 +1,25 @@
-/// Kaamdaar brand theme — navy + flame orange, matching the web app.
+/// Kaamdaar brand theme — time-aware palettes that retain brand identity.
 library;
 import 'package:flutter/material.dart';
+
+enum KaamdaarDayPart { morning, afternoon, evening, night }
+
+KaamdaarDayPart kaamdaarDayPart([DateTime? value]) {
+  final hour = (value ?? DateTime.now()).hour;
+  if (hour >= 5 && hour < 12) return KaamdaarDayPart.morning;
+  if (hour >= 12 && hour < 17) return KaamdaarDayPart.afternoon;
+  if (hour >= 17 && hour < 21) return KaamdaarDayPart.evening;
+  return KaamdaarDayPart.night;
+}
+
+String kaamdaarGreeting({bool hindi = false, DateTime? now}) {
+  switch (kaamdaarDayPart(now)) {
+    case KaamdaarDayPart.morning: return hindi ? 'शुभ प्रभात' : 'Good Morning';
+    case KaamdaarDayPart.afternoon: return hindi ? 'शुभ दोपहर' : 'Good Afternoon';
+    case KaamdaarDayPart.evening: return hindi ? 'शुभ संध्या' : 'Good Evening';
+    case KaamdaarDayPart.night: return hindi ? 'नमस्कार' : 'Good Evening';
+  }
+}
 
 class KColors {
   static const navy = Color(0xFF0B2240);
@@ -13,222 +32,77 @@ class KColors {
   static const blue = Color(0xFF2563EB);
 }
 
-ThemeData kamTheme() {
+ThemeData kamTheme({DateTime? now}) {
+  final part = kaamdaarDayPart(now);
+  final primary = switch (part) {
+    KaamdaarDayPart.morning => const Color(0xFFE87924),
+    KaamdaarDayPart.afternoon => const Color(0xFF0D9488),
+    KaamdaarDayPart.evening => const Color(0xFF7C3AED),
+    KaamdaarDayPart.night => const Color(0xFF2563EB),
+  };
+  final background = switch (part) {
+    KaamdaarDayPart.morning => const Color(0xFFFFF9F1),
+    KaamdaarDayPart.afternoon => const Color(0xFFF0FAF8),
+    KaamdaarDayPart.evening => const Color(0xFFF7F3FF),
+    KaamdaarDayPart.night => const Color(0xFFF1F5FB),
+  };
   final base = ThemeData(
     useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: KColors.flame,
-      primary: KColors.flame,
-      secondary: KColors.navy,
-      surface: Colors.white,
-    ),
-    scaffoldBackgroundColor: const Color(0xFFF7F8FA),
+    colorScheme: ColorScheme.fromSeed(seedColor: primary, primary: primary,
+      secondary: KColors.navy, surface: Colors.white),
+    scaffoldBackgroundColor: background,
   );
   return base.copyWith(
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.white,
-      foregroundColor: KColors.navy,
-      elevation: 0,
-      centerTitle: false,
-      titleTextStyle: TextStyle(
-        color: KColors.navy,
-        fontSize: 18,
-        fontWeight: FontWeight.w800,
-      ),
-    ),
+    appBarTheme: AppBarTheme(backgroundColor: background, foregroundColor: KColors.navy,
+      elevation: 0, centerTitle: false,
+      titleTextStyle: const TextStyle(color: KColors.navy, fontSize: 18, fontWeight: FontWeight.w800)),
     inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: Colors.white,
+      filled: true, fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: KColors.flame, width: 1.6),
-      ),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: primary, width: 1.6)),
     ),
   );
 }
 
 /// Full-width brand CTA.
 class PrimaryBtn extends StatelessWidget {
-  final String label;
-  final VoidCallback? onPressed;
-  final bool busy;
-  final IconData? icon;
-
-  const PrimaryBtn({
-    super.key,
-    required this.label,
-    this.onPressed,
-    this.busy = false,
-    this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 56,
-      child: ElevatedButton(
-        onPressed: busy ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: KColors.flame,
-          foregroundColor: KColors.navy,
-          disabledBackgroundColor: KColors.flame.withOpacity(.5),
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-        ),
-        child: busy
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.4, color: KColors.navy),
-              )
-            : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
-                Text(label),
-              ]),
-      ),
-    );
-  }
+  final String label; final VoidCallback? onPressed; final bool busy; final IconData? icon;
+  const PrimaryBtn({super.key, required this.label, this.onPressed, this.busy = false, this.icon});
+  @override Widget build(BuildContext context) => SizedBox(height: 56, child: ElevatedButton(
+    onPressed: busy ? null : onPressed,
+    style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary,
+      foregroundColor: Colors.white, disabledBackgroundColor: Theme.of(context).colorScheme.primary.withOpacity(.5),
+      elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+    child: busy ? const SizedBox(width: 22,height: 22,child: CircularProgressIndicator(strokeWidth: 2.4,color: Colors.white))
+      : Row(mainAxisAlignment: MainAxisAlignment.center,children:[if(icon!=null)...[Icon(icon,size:18),const SizedBox(width:8)],Text(label)])));
 }
 
-/// Outlined secondary button.
 class GhostBtn extends StatelessWidget {
-  final String label;
-  final VoidCallback? onPressed;
-  final Color color;
-
-  const GhostBtn({super.key, required this.label, this.onPressed, this.color = KColors.navy});
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: color,
-        side: BorderSide(color: color.withOpacity(.4)),
-        minimumSize: const Size.fromHeight(48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
-      ),
-      child: Text(label),
-    );
-  }
+  final String label; final VoidCallback? onPressed; final Color color;
+  const GhostBtn({super.key,required this.label,this.onPressed,this.color=KColors.navy});
+  @override Widget build(BuildContext context)=>OutlinedButton(onPressed:onPressed,
+    style:OutlinedButton.styleFrom(foregroundColor:color,side:BorderSide(color:color.withOpacity(.4)),
+      minimumSize:const Size.fromHeight(48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)),
+      textStyle:const TextStyle(fontWeight:FontWeight.w700)),child:Text(label));
 }
 
-/// Dispatch status → label + colour (same vocabulary as the web app).
-const kStatusLabels = <String, String>{
-  'dispatched': 'Finding your Pro…',
-  'accepted': 'Pro assigned',
-  'scheduled': 'Scheduled',
-  'enroute': 'On the way',
-  'arrived': 'Arrived',
-  'in_progress': 'Service started',
-  'pending_confirm': 'Awaiting your confirmation',
-  'completed': 'Completed',
-  'cancelled': 'Cancelled',
-};
-
+const kStatusLabels = <String,String>{'dispatched':'Finding your Pro…','accepted':'Pro assigned','scheduled':'Scheduled','enroute':'On the way','arrived':'Arrived','in_progress':'Service started','pending_confirm':'Awaiting your confirmation','completed':'Completed','cancelled':'Cancelled'};
 Color kStatusColor(String status) {
-  switch (status) {
-    case 'dispatched':
-      return KColors.blue;
-    case 'accepted':
-    case 'scheduled':
-      return KColors.flame;
-    case 'enroute':
-    case 'arrived':
-      return const Color(0xFF7C3AED);
-    case 'in_progress':
-      return KColors.navy;
-    case 'pending_confirm':
-      return const Color(0xFF0891B2);
-    case 'completed':
-      return KColors.green;
-    default:
-      return KColors.red;
-  }
+  switch(status){case 'dispatched':return KColors.blue;case 'accepted':case 'scheduled':return KColors.flame;case 'enroute':case 'arrived':return const Color(0xFF7C3AED);case 'in_progress':return KColors.navy;case 'pending_confirm':return const Color(0xFF0891B2);case 'completed':return KColors.green;default:return KColors.red;}
 }
-
 class StatusChip extends StatelessWidget {
-  final String status;
-  const StatusChip({super.key, required this.status});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = kStatusColor(status);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: c.withOpacity(.12),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        kStatusLabels[status] ?? status,
-        style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700),
-      ),
-    );
-  }
+  final String status; const StatusChip({super.key,required this.status});
+  @override Widget build(BuildContext context){final c=kStatusColor(status);return Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:c.withOpacity(.12),borderRadius:BorderRadius.circular(999)),child:Text(kStatusLabels[status]??status,style:TextStyle(color:c,fontSize:12,fontWeight:FontWeight.w700)));}
 }
-
 class CardBox extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final VoidCallback? onTap;
-  final Color? borderColor;
-
-  const CardBox({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(16),
-    this.onTap,
-    this.borderColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final card = Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: borderColor ?? const Color(0xFFE9EDF3)),
-        boxShadow: [
-          BoxShadow(
-            color: KColors.navy.withOpacity(.055),
-            blurRadius: 20,
-            offset: const Offset(0, 7),
-          ),
-          BoxShadow(
-            color: Colors.black.withOpacity(.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: child,
-    );
-    if (onTap == null) return card;
-    // InkWell needs a Material ancestor for its splash and tap feedback.
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: card,
-      ),
-    );
-  }
+  final Widget child; final EdgeInsetsGeometry padding; final VoidCallback? onTap; final Color? borderColor;
+  const CardBox({super.key,required this.child,this.padding=const EdgeInsets.all(16),this.onTap,this.borderColor});
+  @override Widget build(BuildContext context){final card=Container(width:double.infinity,padding:padding,decoration:BoxDecoration(color:Theme.of(context).cardColor,borderRadius:BorderRadius.circular(22),border:Border.all(color:borderColor??const Color(0xFFE9EDF3)),boxShadow:[BoxShadow(color:KColors.navy.withOpacity(.055),blurRadius:20,offset:const Offset(0,7)),BoxShadow(color:Colors.black.withOpacity(.04),blurRadius:12,offset:const Offset(0,4))]),child:child);if(onTap==null)return card;return Material(color:Colors.transparent,borderRadius:BorderRadius.circular(16),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(16),child:card));}
 }
-
-String rupees(num v) => '₹${v.toStringAsFixed(0)}';
+String rupees(num v)=>'₹${v.toStringAsFixed(0)}';
