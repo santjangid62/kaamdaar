@@ -212,7 +212,7 @@ class _HomeTab extends StatefulWidget {
   State<_HomeTab> createState() => _HomeTabState();
 }
 
-class _HomeTabState extends State<_HomeTab> {
+class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
   final _search = TextEditingController();
   final ScrollController _categoryScrollController = ScrollController();
   final stt.SpeechToText _speech = stt.SpeechToText();
@@ -239,6 +239,7 @@ class _HomeTabState extends State<_HomeTab> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _searchHintTimer = Timer.periodic(const Duration(milliseconds: 2600), (_) {
       if (mounted && _search.text.isEmpty) {
         setState(() => _searchHintIndex = (_searchHintIndex + 1) % _searchHints.length);
@@ -291,6 +292,7 @@ class _HomeTabState extends State<_HomeTab> {
       if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
         if (mounted) setState(() => _locationLabel = 'Enable location to find nearby services');
+        if (permission == LocationPermission.deniedForever) await Geolocator.openAppSettings();
         await _load();
         return;
       }
@@ -464,7 +466,13 @@ class _HomeTabState extends State<_HomeTab> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_detectLocation());
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchHintTimer?.cancel();
     _providerCountTimer?.cancel();
     _adTimer?.cancel();
