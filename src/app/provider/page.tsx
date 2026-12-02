@@ -6,7 +6,7 @@ import {
   Bell, BriefcaseBusiness, CalendarX, CheckCircle2, IndianRupee, LogOut,
   RefreshCw, Search, ShieldCheck, Star, Wallet, XCircle, Smartphone,
 } from "lucide-react";
-import type { Booking, Provider } from "../../lib/types";
+import type { Booking, GeoPoint, Provider } from "../../lib/types";
 import { sendOtp, verifyProviderOtp, resetOtpFlow } from "../../lib/auth-service";
 import { browserLocation } from "../../lib/geo";
 
@@ -235,7 +235,7 @@ export default function ProviderPortalPage() {
     try {
       let patch: Record<string, unknown>;
       if (accept) {
-        let point: { lat: number; lng: number; accuracy: number };
+        let point: GeoPoint;
         try {
           point = await browserLocation();
         } catch (error) {
