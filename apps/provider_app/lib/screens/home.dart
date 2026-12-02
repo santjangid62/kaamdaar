@@ -454,7 +454,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${KaamdaarLanguage.text('Good Morning', 'Namaste')}, ${_user?.firstName.isNotEmpty == true ? _user!.firstName : me.name.split(' ').first}!',
+                    Text('${kaamdaarGreeting(hindi: KaamdaarLanguage.language.value != 'en')}, ${_user?.firstName.isNotEmpty == true ? _user!.firstName : me.name.split(' ').first}!',
                       style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white)),
                     const SizedBox(height: 5),
                     InkWell(onTap: _detectProviderLocation, child: Row(children: [
