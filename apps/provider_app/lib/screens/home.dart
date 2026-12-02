@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'dart:ui' show ImageFilter;
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -96,10 +97,10 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, color: active ? PColors.ink : Colors.black45, size: 27),
+            Icon(icon, color: active ? Colors.white : PColors.ink.withValues(alpha: .62), size: 29),
             const SizedBox(height: 3),
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: active ? PColors.ink : Colors.black45, fontSize: 10.5, fontWeight: FontWeight.w900)),
+              style: TextStyle(color: active ? Colors.white : PColors.ink.withValues(alpha: .72), fontSize: 10.5, fontWeight: FontWeight.w900)),
           ]),
         ),
       ),
@@ -126,23 +127,28 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .72),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: Colors.white.withValues(alpha: .35)),
-              
-              boxShadow: [BoxShadow(color: PColors.ink.withValues(alpha: .12), blurRadius: 22, offset: const Offset(0, 8))],
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(30),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(.78),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: Colors.white.withOpacity(.72), width: 1.2),
+                  boxShadow: [BoxShadow(color: PColors.ink.withOpacity(.16), blurRadius: 26, offset: const Offset(0, 9))],
+                ),
+                child: Row(children: [
+                  _providerNavItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
+                  _providerNavItem(1, Icons.work_rounded, KaamdaarLanguage.text('Jobs', 'Kaam')),
+                  _providerNavItem(2, Icons.event_busy_rounded, KaamdaarLanguage.text('Cancelled', 'Cancel')),
+                  _providerNavItem(3, Icons.account_balance_wallet_rounded, KaamdaarLanguage.text('Wallet', 'Wallet')),
+                  _providerNavItem(4, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
+                ]),
+              ),
             ),
-            child: Row(children: [
-              _providerNavItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
-              _providerNavItem(1, Icons.work_rounded, KaamdaarLanguage.text('Jobs', 'Kaam')),
-              _providerNavItem(2, Icons.event_busy_rounded, KaamdaarLanguage.text('Cancelled', 'Cancel')),
-              _providerNavItem(3, Icons.account_balance_wallet_rounded, KaamdaarLanguage.text('Wallet', 'Wallet')),
-              _providerNavItem(4, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
-            ]),
           ),
         ),
       ),
