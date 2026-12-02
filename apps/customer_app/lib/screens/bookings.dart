@@ -93,7 +93,9 @@ class _BookingsScreenState extends State<BookingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
+    return Material(
+      color: Colors.white,
+      child: SafeArea(
       child: Column(
         children: [
           Padding(
@@ -237,6 +239,6 @@ class _BookingsScreenState extends State<BookingsScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 }

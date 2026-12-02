@@ -68,7 +68,7 @@ export async function browserLocation(): Promise<GeoPoint> {
       timeout: 15_000,
       maximumAge: 0,
     });
-    if (precise.accuracy <= 1000) {
+    if (precise.accuracy <= 100) {
       return { lat: precise.lat, lng: precise.lng, accuracy: precise.accuracy };
     }
     highAccuracyError = new Error("low-accuracy");
@@ -87,7 +87,7 @@ export async function browserLocation(): Promise<GeoPoint> {
       timeout: 20_000,
       maximumAge: 30_000,
     });
-    if (fallback.accuracy <= 1000) {
+    if (fallback.accuracy <= 100) {
       return { lat: fallback.lat, lng: fallback.lng, accuracy: fallback.accuracy };
     }
     throw new Error("low-accuracy");

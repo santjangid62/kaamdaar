@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:http/http.dart' as http;
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'dart:convert';
 import 'dart:async';
@@ -221,6 +220,9 @@ class _HomeTabState extends State<_HomeTab> {
   int _searchHintIndex = 0;
   Timer? _searchHintTimer;
   Timer? _providerCountTimer;
+  Timer? _adTimer;
+  final PageController _adPageController = PageController();
+  int _adPage = 0;
   bool _refreshingProviderCounts = false;
   Map<String, int> _providerCounts = {};
   List<ServiceItem> _services = [];
@@ -244,6 +246,11 @@ class _HomeTabState extends State<_HomeTab> {
     });
     _providerCountTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _refreshProviderCounts();
+    });
+    _adTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || !_adPageController.hasClients) return;
+      _adPage = (_adPage + 1) % 3;
+      _adPageController.animateToPage(_adPage, duration: const Duration(milliseconds: 450), curve: Curves.easeInOutCubic);
     });
     _detectLocation();
   }
@@ -304,23 +311,18 @@ class _HomeTabState extends State<_HomeTab> {
       var label = locationIsPrecise
           ? 'Current location'
           : 'GPS accuracy low (±${position.accuracy.round()} m) — tap to retry';
-      if (locationIsPrecise) try {
-        final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
-          'format': 'jsonv2', 'lat': '${position.latitude}', 'lon': '${position.longitude}',
-          'zoom': '18', 'addressdetails': '1', 'accept-language': 'en',
-        });
-        final response = await http.get(uri, headers: {'User-Agent': 'Kaamdaar/1.0 (location lookup)'});
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body) as Map<String, dynamic>;
-          final a = (data['address'] as Map?)?.cast<String, dynamic>() ?? {};
-          final street = [a['house_number'], a['road']].where((v) => v != null && '$v'.isNotEmpty).join(' ');
-          final locality = a['suburb'] ?? a['neighbourhood'] ?? a['quarter'] ?? a['village'] ?? a['town'] ?? a['city_district'] ?? a['city'] ?? '';
-          final city = a['city'] ?? a['town'] ?? a['village'] ?? a['state_district'] ?? '';
-          final pin = a['postcode'] ?? '';
-          label = [street, locality, city, pin].where((v) => '$v'.isNotEmpty).toSet().join(', ');
-          if (label.isEmpty) label = (data['display_name'] ?? 'Current location').toString();
+      if (locationIsPrecise) {
+        try {
+          final data = await Api.get('/api/geocode?lat=${position.latitude}&lng=${position.longitude}');
+          final resolved = (data['label'] ?? '').toString().trim();
+          if (resolved.isNotEmpty && resolved != 'Current location') label = resolved;
+          if (label == 'Current location' && resolved.isEmpty) {
+            label = 'GPS ${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)}';
+          }
+        } catch (_) {
+          label = 'GPS ${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)}';
         }
-      } catch (_) {}
+      }
       if (mounted) setState(() {
         _latitude = locationIsPrecise ? position.latitude : null;
         _longitude = locationIsPrecise ? position.longitude : null;
@@ -465,6 +467,8 @@ class _HomeTabState extends State<_HomeTab> {
   void dispose() {
     _searchHintTimer?.cancel();
     _providerCountTimer?.cancel();
+    _adTimer?.cancel();
+    _adPageController.dispose();
     _search.dispose();
     _categoryScrollController.dispose();
     _speech.stop();
@@ -528,6 +532,52 @@ class _HomeTabState extends State<_HomeTab> {
         )),
     );
   }
+
+
+  Widget _demoAdSlide({
+    required String label,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required List<Color> colors,
+  }) => Container(
+    margin: const EdgeInsets.symmetric(horizontal: 1),
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(20),
+      gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+      boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.13), blurRadius: 16, offset: const Offset(0, 7))],
+    ),
+    child: Stack(children: [
+      Positioned(right: -12, bottom: -30, child: Icon(icon, size: 150, color: Colors.white.withOpacity(.10))),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(17, 13, 17, 13),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(color: Colors.white.withOpacity(.18), borderRadius: BorderRadius.circular(7)),
+              child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .6))),
+            const Spacer(),
+            const Text('Kaamdaar Ads', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w700)),
+          ]),
+          const Spacer(),
+          Row(children: [
+            Container(width: 48, height: 48,
+              decoration: BoxDecoration(color: Colors.white.withOpacity(.16), borderRadius: BorderRadius.circular(14)),
+              child: Icon(icon, color: Colors.white, size: 30)),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.15, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 4),
+              Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white70, fontSize: 10.5, height: 1.2)),
+            ])),
+          ]),
+        ]),
+      ),
+    ]),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -659,54 +709,54 @@ class _HomeTabState extends State<_HomeTab> {
               const SizedBox(height: 7),
             ],
             if (!filtering) ...[
-              // Sponsored placement reserved for future ad-network inventory.
-              Container(
-                margin: const EdgeInsets.only(bottom: 16),
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF0B2240), Color(0xFF155B55), Color(0xFFFF7A00)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+              // Demo ad inventory carousel. Replace these sample creatives with
+              // approved advertiser campaigns when the ad server is connected.
+              Column(children: [
+                SizedBox(
+                  height: 166,
+                  child: PageView(
+                    controller: _adPageController,
+                    onPageChanged: (index) => setState(() => _adPage = index),
+                    children: [
+                      _demoAdSlide(
+                        label: 'IMAGE AD · DEMO',
+                        title: 'Book trusted home services',
+                        subtitle: 'Fast • Reliable • Nearby professionals',
+                        icon: Icons.home_repair_service_rounded,
+                        colors: const [Color(0xFF0B2240), Color(0xFF237A72)],
+                      ),
+                      _demoAdSlide(
+                        label: 'VIDEO AD PREVIEW · DEMO',
+                        title: 'A better home, one tap away',
+                        subtitle: 'Sample video placement — advertiser video player slot',
+                        icon: Icons.play_circle_fill_rounded,
+                        colors: const [Color(0xFF45206B), Color(0xFFB33D72)],
+                      ),
+                      _demoAdSlide(
+                        label: 'SPONSORED · DEMO',
+                        title: 'Grow your business with technology',
+                        subtitle: 'Unique IT Solutions • Websites • Apps • Automation',
+                        icon: Icons.campaign_rounded,
+                        colors: const [Color(0xFF154B7A), Color(0xFFEA7B24)],
+                      ),
+                    ],
                   ),
-                  boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.12), blurRadius: 16, offset: const Offset(0, 7))],
                 ),
-                child: Stack(children: [
-                  Positioned(right: -18, top: -24,
-                    child: Icon(Icons.play_circle_fill_rounded, size: 142, color: Colors.white.withOpacity(.10))),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 13, 16, 15),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(color: Colors.white.withOpacity(.18), borderRadius: BorderRadius.circular(7)),
-                          child: const Text('ADVERTISEMENT', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .8))),
-                        const Spacer(),
-                        const Text('Unique IT Solutions', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w700)),
-                      ]),
-                      const SizedBox(height: 12),
-                      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                        Container(width: 62, height: 62,
-                          decoration: BoxDecoration(color: Colors.white.withOpacity(.16), borderRadius: BorderRadius.circular(15),
-                            border: Border.all(color: Colors.white.withOpacity(.24))),
-                          child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 42)),
-                        const SizedBox(width: 13),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(KaamdaarLanguage.text('Grow Your Business with Smart Technology', 'Grow Your Business with Smart Technology', 'स्मार्ट टेक्नोलॉजी से अपना व्यवसाय बढ़ाएँ'),
-                            maxLines: 2, style: TextStyle(color: Colors.white, fontSize: 15, height: 1.2, fontWeight: FontWeight.w900)),
-                          SizedBox(height: 5),
-                          Text('Websites • Apps • Software • Automation',
-                            maxLines: 2, style: TextStyle(color: Colors.white70, fontSize: 10.5, height: 1.3)),
-                        ])),
-                      ]),
-                      const SizedBox(height: 10),
-                      const Text('Sponsored video preview · Unique IT Solutions',
-                        style: TextStyle(color: Colors.white60, fontSize: 9)),
-                    ]),
+                const SizedBox(height: 8),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(3, (index) =>
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: _adPage == index ? 18 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: _adPage == index ? KColors.flame : KColors.navy.withOpacity(.20),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
                   ),
-                ]),
-              ),
+                )),
+                const SizedBox(height: 14),
+              ]),
               if (_loading)
                 const Padding(padding: EdgeInsets.symmetric(vertical: 40),
                   child: Center(child: CircularProgressIndicator(color: KColors.flame)))

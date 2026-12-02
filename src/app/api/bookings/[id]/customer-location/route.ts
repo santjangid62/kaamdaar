@@ -34,6 +34,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       Math.abs(Number(point.lat)) > 90 || Math.abs(Number(point.lng)) > 180) {
     return NextResponse.json({ error: "Location must contain valid latitude and longitude" }, { status: 422 });
   }
+  if (!Number.isFinite(point.accuracy) || Number(point.accuracy) < 0 || Number(point.accuracy) > 100) {
+    return NextResponse.json({ error: "A fresh GPS fix with accuracy of 100 metres or better is required" }, { status: 422 });
+  }
 
   const updated = await patch<Booking>("bookings", id, {
     customerLivePoint: {
