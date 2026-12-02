@@ -12,12 +12,12 @@ KaamdaarDayPart kaamdaarDayPart([DateTime? value]) {
   return KaamdaarDayPart.night;
 }
 
-String kaamdaarGreeting({bool hindi = false, DateTime? now}) {
+String kaamdaarGreeting({bool hindi = false, bool hinglish = false, DateTime? now}) {
   switch (kaamdaarDayPart(now)) {
-    case KaamdaarDayPart.morning: return hindi ? 'शुभ प्रभात' : 'Good Morning';
-    case KaamdaarDayPart.afternoon: return hindi ? 'शुभ दोपहर' : 'Good Afternoon';
-    case KaamdaarDayPart.evening: return hindi ? 'शुभ संध्या' : 'Good Evening';
-    case KaamdaarDayPart.night: return hindi ? 'नमस्कार' : 'Good Evening';
+    case KaamdaarDayPart.morning: return hindi ? 'शुभ प्रभात' : (hinglish ? 'Good Morning' : 'Good Morning');
+    case KaamdaarDayPart.afternoon: return hindi ? 'शुभ दोपहर' : (hinglish ? 'Namaste' : 'Good Afternoon');
+    case KaamdaarDayPart.evening: return hindi ? 'शुभ संध्या' : (hinglish ? 'Namaste' : 'Good Evening');
+    case KaamdaarDayPart.night: return hindi ? 'नमस्कार' : (hinglish ? 'Namaste' : 'Good Evening');
   }
 }
 
