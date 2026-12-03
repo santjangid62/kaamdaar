@@ -23,7 +23,7 @@ function validateRows(input: unknown): PostalRow[] | null {
     if (typeof row.id !== "string" || !row.id || row.id.length > 100 || seen.has(row.id)) return null;
     seen.add(row.id);
     if (typeof row.pinCode !== "string" || !/^\d{6}$/.test(row.pinCode)) return null;
-    if (typeof row.state !== "string" || typeof row.district !== "string" || typeof row.locality !== "string") return null;
+    if ((row.state !== null && row.state !== undefined && typeof row.state !== "string") || (row.district !== null && row.district !== undefined && typeof row.district !== "string") || typeof row.locality !== "string") return null;
     const status = row.coordinateStatus;
     if (status !== "in_bounds" && status !== "missing" && status !== "outside_india" && status !== "swapped" && status !== undefined) return null;
     if (status === "in_bounds") {
