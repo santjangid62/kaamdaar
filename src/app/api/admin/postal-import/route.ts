@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { isAuthed } from "../../../../lib/admin/auth";
 import { count, upsertPostalLocations, usingMongo } from "../../../../server/db";
 
-export const runtime = "nodejs";
 export const maxDuration = 60;
 
 type PostalRow = Record<string, unknown>;
