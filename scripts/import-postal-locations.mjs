@@ -101,11 +101,6 @@ try {
   const db = client.db(databaseName);
   const collection = db.collection(collectionName);
   const before = await collection.countDocuments();
-  if (apply) {
-    await collection.createIndex({ location: "2dsphere" }, { name: "location_2dsphere" });
-    await collection.createIndex({ pinCode: 1 }, { name: "pinCode_1" });
-    await collection.createIndex({ state: 1, district: 1 }, { name: "state_district_1" });
-  }
 
   const input = createInterface({ input: createReadStream(file, { encoding: "utf8" }), crlfDelay: Infinity });
   for await (const line of input) {
@@ -114,10 +109,7 @@ try {
     let doc;
     try { doc = JSON.parse(line); } catch { throw new Error(`Line ${seen}: invalid JSON`); }
     try { validate(doc, seen); valid++; } catch (error) { invalid++; throw error; }
-    pending.push(doc);
-    if (pending.length >= batchSize) await flush();
   }
-  await flush();
 
   if (seen !== expectedCount) {
     throw new Error(`Expected ${expectedCount} records, read ${seen}. No further writes should be attempted until reviewed.`);
@@ -125,6 +117,17 @@ try {
   if (invalid) throw new Error(`Validation failed for ${invalid} records`);
 
   if (apply) {
+    // Validation and expected-count checks complete before the first write.
+    await collection.createIndex({ location: "2dsphere" }, { name: "location_2dsphere" });
+    await collection.createIndex({ pinCode: 1 }, { name: "pinCode_1" });
+    await collection.createIndex({ state: 1, district: 1 }, { name: "state_district_1" });
+    const writeInput = createInterface({ input: createReadStream(file, { encoding: "utf8" }), crlfDelay: Infinity });
+    for await (const line of writeInput) {
+      if (!line.trim()) continue;
+      pending.push(JSON.parse(line));
+      if (pending.length >= batchSize) await flush();
+    }
+    await flush();
     const after = await collection.countDocuments();
     console.log(JSON.stringify({
       mode: "APPLIED",
