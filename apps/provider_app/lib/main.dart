@@ -11,13 +11,37 @@ import 'screens/auth.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Android configuration is supplied by android/app/google-services.json.
-  // iOS Firebase bootstrap is enabled after its plist and APNs key are added.
-  if (defaultTargetPlatform == TargetPlatform.android) {
-    await Firebase.initializeApp();
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
+  // Firebase/FCM is not allowed to prevent the provider UI from starting.
+  // Keep the login screen available even if Firebase configuration or network
+  // initialization fails; notification setup can be retried after startup.
+  var firebaseReady = false;
+  try {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      await Firebase.initializeApp();
+      firebaseReady = true;
+    }
+  } catch (error, stackTrace) {
+    debugPrint('Kaamdaar Provider Firebase startup failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
   }
-  await KaamdaarLanguage.load();
+
+  if (firebaseReady) {
+    try {
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    } catch (error, stackTrace) {
+      debugPrint('Kaamdaar Provider FCM background handler setup failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  try {
+    await KaamdaarLanguage.load();
+  } catch (error, stackTrace) {
+    debugPrint('Kaamdaar Provider language preference load failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
+
   runApp(const KaamdaarProviderApp());
 }
 
