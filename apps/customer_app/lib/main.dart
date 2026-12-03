@@ -8,12 +8,26 @@ import 'screens/auth.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Android configuration is supplied by android/app/google-services.json.
-  // iOS Firebase bootstrap is enabled after its plist is added.
-  if (defaultTargetPlatform == TargetPlatform.android) {
-    await Firebase.initializeApp();
+
+  // Never leave the native splash/black frame visible because an optional
+  // service failed during startup. The app shell must always render; Firebase
+  // errors are logged and surfaced later when the user starts OTP sign-in.
+  try {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      await Firebase.initializeApp();
+    }
+  } catch (error, stackTrace) {
+    debugPrint('Kaamdaar Customer Firebase startup failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
   }
-  await KaamdaarLanguage.load();
+
+  try {
+    await KaamdaarLanguage.load();
+  } catch (error, stackTrace) {
+    debugPrint('Kaamdaar Customer language preference load failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
+
   runApp(const KaamdaarApp());
 }
 
