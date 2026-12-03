@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { nearestPostalLocation, usingMongo } from "../../../../server/db";
+import { nearestPostalLocation, usingMongo } from "../../../server/db";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
