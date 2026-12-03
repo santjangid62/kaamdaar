@@ -47,7 +47,7 @@ export type Collection =
 export const COLLECTIONS: Collection[] = [
   "users", "addresses", "bookings", "providers", "services", "categories", "subcategories",
   "reviews", "complaints", "banners", "faqs", "pages", "campaigns", "notifications",
-  "payouts", "wallets", "walletTxns", "providerPayments", "loginOtps", "deviceSessions", "adminUsers", "auditLogs", "settings", "postalLocations",
+  "payouts", "wallets", "walletTxns", "providerPayments", "loginOtps", "deviceSessions", "adminUsers", "auditLogs", "settings",
 ];
 
 export type Store = Partial<Record<Collection, Record<string, Doc>>> & { seeded?: boolean };
@@ -826,6 +826,7 @@ export async function upsertPostalLocations(rows: Array<Record<string, unknown>>
   if (!MONGODB_URI) throw new Error("Postal import requires the production MongoDB connection");
   if (!rows.length || rows.length > 300) throw new Error("Postal import batches must contain 1–300 rows");
   const collection = (await mongoDb()).collection("postalLocations");
+  await collection.createIndex({ location: "2dsphere" }, { name: "location_2dsphere" });
   const operations = rows.map((row) => {
     const id = String(row.id);
     const { _id: _ignored, ...fields } = row;
