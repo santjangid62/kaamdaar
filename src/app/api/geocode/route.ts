@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   try {
     const postal = await nearestPostalLocation(lat, lng, 2000);
     if (postal) {
-      const locality = postal.locality.replace(/\\s+(B\\.O\\.|S\\.O\\.|H\\.O\\.)$/i, "").trim();
+      const locality = postal.locality.replace(/\s+(B\.O\.|S\.O\.|H\.O\.)$/i, "").trim();
       const label = [locality, postal.district, postal.state, postal.pinCode].filter(Boolean).join(", ");
       return NextResponse.json({
         label, locality, city: postal.district, district: postal.district,
