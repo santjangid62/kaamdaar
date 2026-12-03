@@ -833,7 +833,7 @@ export async function upsertPostalLocations(rows: Array<Record<string, unknown>>
     void _ignored;
     return { updateOne: { filter: { _id: id }, update: { $set: { ...fields, id } }, upsert: true } };
   });
-  const result = await collection.bulkWrite(operations, { ordered: true });
+  const result = await collection.bulkWrite(operations as never, { ordered: true });
   return { upserted: result.upsertedCount, modified: result.modifiedCount };
 }
 
