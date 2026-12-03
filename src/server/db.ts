@@ -41,12 +41,13 @@ export type Collection =
   | "deviceSessions"
   | "adminUsers"
   | "auditLogs"
-  | "settings";
+  | "settings"
+  | "postalLocations";
 
 export const COLLECTIONS: Collection[] = [
   "users", "addresses", "bookings", "providers", "services", "categories", "subcategories",
   "reviews", "complaints", "banners", "faqs", "pages", "campaigns", "notifications",
-  "payouts", "wallets", "walletTxns", "providerPayments", "loginOtps", "deviceSessions", "adminUsers", "auditLogs", "settings",
+  "payouts", "wallets", "walletTxns", "providerPayments", "loginOtps", "deviceSessions", "adminUsers", "auditLogs", "settings", "postalLocations",
 ];
 
 export type Store = Partial<Record<Collection, Record<string, Doc>>> & { seeded?: boolean };
@@ -819,6 +820,21 @@ export async function healthCheck(): Promise<{
   }
 }
 
+
+/** Idempotent production-only batch upsert for the India postal dataset. */
+export async function upsertPostalLocations(rows: Array<Record<string, unknown>>): Promise<{ upserted: number; modified: number }> {
+  if (!MONGODB_URI) throw new Error("Postal import requires the production MongoDB connection");
+  if (!rows.length || rows.length > 300) throw new Error("Postal import batches must contain 1–300 rows");
+  const collection = (await mongoDb()).collection("postalLocations");
+  const operations = rows.map((row) => {
+    const id = String(row.id);
+    const { _id: _ignored, ...fields } = row;
+    void _ignored;
+    return { updateOne: { filter: { _id: id }, update: { $set: { ...fields, id } }, upsert: true } };
+  });
+  const result = await collection.bulkWrite(operations, { ordered: true });
+  return { upserted: result.upsertedCount, modified: result.modifiedCount };
+}
 
 /**
  * Find the nearest verified India Post office record for reverse geocoding.
