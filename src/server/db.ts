@@ -818,3 +818,37 @@ export async function healthCheck(): Promise<{
     return { ok: false, engine: "mongodb", database: MONGODB_DB, latencyMs: Date.now() - started };
   }
 }
+
+
+/**
+ * Find the nearest verified India Post office record for reverse geocoding.
+ * These coordinates identify a postal office/locality, NOT the device's GPS
+ * fix. Callers must preserve the original device coordinates separately.
+ */
+export async function nearestPostalLocation(lat: number, lng: number, maxDistanceMeters = 2000): Promise<{
+  id: string; state: string; district: string; locality: string; pinCode: string;
+  distanceMeters: number; latitude: number; longitude: number;
+} | null> {
+  if (!MONGODB_URI) return null;
+  const rows = await (await mongoDb()).collection("postalLocations").aggregate([
+    {
+      $geoNear: {
+        near: { type: "Point", coordinates: [lng, lat] },
+        key: "location",
+        distanceField: "distanceMeters",
+        maxDistance: maxDistanceMeters,
+        spherical: true,
+        query: { coordinateStatus: "in_bounds" },
+      },
+    },
+    { $limit: 1 },
+    { $project: { _id: 0, id: 1, state: 1, district: 1, locality: 1, pinCode: 1, distanceMeters: 1, latitude: 1, longitude: 1 } },
+  ]).toArray();
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    id: String(row.id), state: String(row.state ?? ""), district: String(row.district ?? ""),
+    locality: String(row.locality ?? ""), pinCode: String(row.pinCode ?? ""),
+    distanceMeters: Number(row.distanceMeters), latitude: Number(row.latitude), longitude: Number(row.longitude),
+  };
+}
