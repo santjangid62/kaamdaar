@@ -25,20 +25,31 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _decide() async {
-    await Future.delayed(const Duration(milliseconds: 1500));
+    await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    // Onboarding is intentionally skipped: first-time users go directly to login.
-    final user = await Api.restoreSession();
-    if (!mounted) return;
-    // Returning customers go straight to booking; an account created but never
-    // completed (empty name) is sent back to the profile step, like the web.
-    final Widget next = user == null
-        ? const LoginScreen()
-        : (user.firstName.trim().isEmpty
+
+    // Render the splash immediately; session restoration is best-effort and
+    // must never hold the app on its launch screen or prevent login.
+    Widget next = const LoginScreen();
+    try {
+      final user = await Api.restoreSession().timeout(
+        const Duration(seconds: 5),
+        onTimeout: () => null,
+      );
+      if (user != null) {
+        next = user.firstName.trim().isEmpty
             ? ProfileSetupScreen(user: user)
-            : const HomeScreen(homeTab: 0));
-    Navigator.of(context)
-        .pushReplacement(MaterialPageRoute(builder: (_) => next));
+            : const HomeScreen(homeTab: 0);
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Customer startup session restore failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => next),
+    );
   }
 
   @override
