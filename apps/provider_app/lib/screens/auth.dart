@@ -49,24 +49,26 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _decide() async {
-    await Future.delayed(const Duration(milliseconds: 1400));
+    await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    Widget next;
+
+    // Keep startup independent from the network/session service. If restoring
+    // a previous session is slow or fails, show login instead of waiting here.
+    Widget next = const LoginScreen();
     try {
-      // Onboarding is intentionally skipped: first-time providers go directly to login.
-      final user = await Api.restoreSession();
-      if (user == null) {
-        next = const LoginScreen();
-      } else {
-        next = const ProviderShell();
-      }
-    } catch (_) {
-      // A local session/storage read failure must not strand startup.
-      next = const LoginScreen();
+      final user = await Api.restoreSession().timeout(
+        const Duration(seconds: 5),
+        onTimeout: () => null,
+      );
+      if (user != null) next = const ProviderShell();
+    } catch (error, stackTrace) {
+      debugPrint('Provider startup session restore failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
     }
+
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => next),
+      MaterialPageRoute<void>(builder: (_) => next),
     );
   }
 
