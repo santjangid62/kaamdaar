@@ -9,12 +9,18 @@ import 'screens/auth.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Never leave the native splash/black frame visible because an optional
-  // service failed during startup. The app shell must always render; Firebase
-  // errors are logged and surfaced later when the user starts OTP sign-in.
+  // Paint the first Flutter frame before touching Firebase or preferences.
+  // Optional plugin initialization must never block app startup.
+  runApp(const KaamdaarApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _initializeStartupServices();
+  });
+}
+
+Future<void> _initializeStartupServices() async {
   try {
     if (defaultTargetPlatform == TargetPlatform.android) {
-      await Firebase.initializeApp();
+      await Firebase.initializeApp().timeout(const Duration(seconds: 8));
     }
   } catch (error, stackTrace) {
     debugPrint('Kaamdaar Customer Firebase startup failed: $error');
@@ -22,13 +28,11 @@ Future<void> main() async {
   }
 
   try {
-    await KaamdaarLanguage.load();
+    await KaamdaarLanguage.load().timeout(const Duration(seconds: 4));
   } catch (error, stackTrace) {
     debugPrint('Kaamdaar Customer language preference load failed: $error');
     debugPrintStack(stackTrace: stackTrace);
   }
-
-  runApp(const KaamdaarApp());
 }
 
 class KaamdaarApp extends StatelessWidget {
