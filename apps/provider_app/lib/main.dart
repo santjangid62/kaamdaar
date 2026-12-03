@@ -12,13 +12,19 @@ import 'screens/auth.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Firebase/FCM is not allowed to prevent the provider UI from starting.
-  // Keep the login screen available even if Firebase configuration or network
-  // initialization fails; notification setup can be retried after startup.
+  // Render the provider app first. Firebase, FCM and preferences are optional
+  // startup services and must not hold the native splash/black frame open.
+  runApp(const KaamdaarProviderApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _initializeStartupServices();
+  });
+}
+
+Future<void> _initializeStartupServices() async {
   var firebaseReady = false;
   try {
     if (defaultTargetPlatform == TargetPlatform.android) {
-      await Firebase.initializeApp();
+      await Firebase.initializeApp().timeout(const Duration(seconds: 8));
       firebaseReady = true;
     }
   } catch (error, stackTrace) {
@@ -36,13 +42,11 @@ Future<void> main() async {
   }
 
   try {
-    await KaamdaarLanguage.load();
+    await KaamdaarLanguage.load().timeout(const Duration(seconds: 4));
   } catch (error, stackTrace) {
     debugPrint('Kaamdaar Provider language preference load failed: $error');
     debugPrintStack(stackTrace: stackTrace);
   }
-
-  runApp(const KaamdaarProviderApp());
 }
 
 class KaamdaarProviderApp extends StatelessWidget {
