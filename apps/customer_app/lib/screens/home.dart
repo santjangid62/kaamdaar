@@ -143,11 +143,11 @@ class _HomeScreenState extends State<HomeScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 280),
         padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: BoxDecoration(color: active ? KColors.flame : Colors.transparent, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: active ? KColors.navy : Colors.transparent, borderRadius: BorderRadius.circular(16)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: active ? Colors.white : KColors.navy.withOpacity(.62), size: 29),
-          const SizedBox(height: 3),
-          Text(label, style: TextStyle(color: active ? Colors.white : KColors.navy.withOpacity(.72), fontSize: 11, fontWeight: FontWeight.w900)),
+          Icon(icon, color: active ? Colors.white : KColors.navy.withOpacity(.55), size: 23),
+          const SizedBox(height: 5),
+          Text(label, style: TextStyle(color: active ? Colors.white : KColors.navy.withOpacity(.65), fontSize: 10.5, fontWeight: FontWeight.w800)),
         ]),
       ),
     ));
@@ -178,18 +178,18 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(30),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(.78),
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: Colors.white.withOpacity(.72), width: 1.2),
-                  boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.16), blurRadius: 26, offset: const Offset(0, 9))],
+                  color: Colors.white.withOpacity(.96),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: const Color(0xFFE8EDF4), width: 1),
+                  boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.10), blurRadius: 24, offset: const Offset(0, 8))],
                 ),
                 child: Row(children: [
               _navItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
@@ -536,25 +536,26 @@ class _HomeTabState extends State<_HomeTab> {
       child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 112),
           children: [
             /* Kaamdaar brand + saved location + profile */
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               Container(
-                width: 43, height: 43, padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(color: KColors.navy, borderRadius: BorderRadius.circular(14)),
+                width: 46, height: 46, padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(color: KColors.navy, borderRadius: BorderRadius.circular(15),
+                  boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.16), blurRadius: 12, offset: const Offset(0, 5))]),
                 child: Image.asset('assets/kaamdaar-logo-white.png', fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => const Icon(Icons.home_repair_service, color: KColors.flame, size: 27)),
               ),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('KAAMDAAR', style: TextStyle(color: KColors.navy, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+                const Text('KAAMDAAR', style: TextStyle(color: KColors.navy, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.35)),
                 const SizedBox(height: 3),
                 InkWell(onTap: _detectLocation, child: Row(children: [
                   const Icon(Icons.location_on, color: KColors.flame, size: 14),
                   const SizedBox(width: 3),
                   Expanded(child: Text(_locationLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700, color: KColors.navy, fontSize: 10.5))),
+                    style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF64748B), fontSize: 11))),
                   const Icon(Icons.keyboard_arrow_down, color: KColors.navy, size: 15),
                 ])),
               ])),
@@ -573,7 +574,7 @@ class _HomeTabState extends State<_HomeTab> {
               ),
             ]),
             const SizedBox(height: 16),
-            Text('Hi ${_user?.name ?? 'there'} 👋', style: const TextStyle(color: KColors.navy, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: -.2)),
+            Text('Hi ${_user?.name ?? 'there'} 👋', style: const TextStyle(color: KColors.navy, fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.55)),
             const SizedBox(height: 8),
 
             /* search bar */
@@ -585,19 +586,21 @@ class _HomeTabState extends State<_HomeTab> {
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
                       hintText: _searchHints[_searchHintIndex],
-                      hintStyle: const TextStyle(color: Colors.black45, fontSize: 13.5),
+                      hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
                       prefixIcon: const Icon(Icons.search_rounded, color: KColors.navy),
                       suffixIcon: _search.text.isEmpty ? null : IconButton(
                         icon: const Icon(Icons.close, color: Colors.black45),
                         onPressed: () { _search.clear(); setState(() {}); },
                       ),
                       isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 15, horizontal: 12),
-                      filled: true, fillColor: const Color(0xFFF7F8FA),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: Color(0xFFE7EAF0))),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: Color(0xFFE7EAF0))),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+                      filled: true, fillColor: Colors.white,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(17),
+                        borderSide: const BorderSide(color: Color(0xFFE6EBF2))),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(17),
+                        borderSide: const BorderSide(color: Color(0xFFE6EBF2))),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(17),
+                        borderSide: const BorderSide(color: KColors.flame, width: 1.5)),
                     ),
                   ),
                 ),
@@ -607,8 +610,8 @@ class _HomeTabState extends State<_HomeTab> {
                   onTap: _toggleVoiceSearch,
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
-                    height: 50,
-                    width: 50,
+                    height: 54,
+                    width: 54,
                     decoration: BoxDecoration(
                       color: _listening ? KColors.navy : KColors.flame,
                       borderRadius: BorderRadius.circular(17),
