@@ -22,7 +22,7 @@ ThemeData kamTheme() {
       secondary: KColors.navy,
       surface: Colors.white,
     ),
-    scaffoldBackgroundColor: const Color(0xFFF7F8FA),
+    scaffoldBackgroundColor: const Color(0xFFF5F7FB),
   );
   return base.copyWith(
     appBarTheme: const AppBarTheme(
@@ -41,16 +41,16 @@ ThemeData kamTheme() {
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFFE5EAF1)),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFFE5EAF1)),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: KColors.flame, width: 1.6),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: KColors.flame, width: 1.8),
       ),
     ),
   );
@@ -74,16 +74,17 @@ class PrimaryBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 56,
+      height: 54,
       child: ElevatedButton(
         onPressed: busy ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: KColors.flame,
-          foregroundColor: KColors.navy,
-          disabledBackgroundColor: KColors.flame.withOpacity(.5),
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: KColors.flame.withOpacity(.48),
+          elevation: 2,
+          shadowColor: KColors.flame.withOpacity(.24),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: .1),
         ),
         child: busy
             ? const SizedBox(
@@ -200,18 +201,13 @@ class CardBox extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: borderColor ?? const Color(0xFFE9EDF3)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: borderColor ?? const Color(0xFFE8EDF4)),
         boxShadow: [
           BoxShadow(
-            color: KColors.navy.withOpacity(.055),
-            blurRadius: 20,
-            offset: const Offset(0, 7),
-          ),
-          BoxShadow(
-            color: Colors.black.withOpacity(.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: KColors.navy.withOpacity(.045),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
