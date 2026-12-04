@@ -4,7 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 class PColors {
-  static const green = Color(0xFF0E9F6E);
+  static const green = Color(0xFFFF7A00);
   static const greenDark = Color(0xFF0B2240);
   static const ink = Color(0xFF0B2240);
   static const amber = Color(0xFFFBBF24);
@@ -23,7 +23,7 @@ ThemeData providerTheme() {
       secondary: PColors.ink,
       surface: Colors.white,
     ),
-    scaffoldBackgroundColor: const Color(0xFFF7F8FA),
+    scaffoldBackgroundColor: const Color(0xFFF5F7FB),
   );
   return base.copyWith(
     appBarTheme: const AppBarTheme(
@@ -39,16 +39,16 @@ ThemeData providerTheme() {
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFFE8EDF4)),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFFE8EDF4)),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: PColors.green, width: 1.6),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: PColors.flame, width: 1.8),
       ),
     ),
   );
@@ -147,18 +147,13 @@ class CardBox extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: borderColor ?? const Color(0xFFE9EDF3)),
         boxShadow: [
           BoxShadow(
-            color: PColors.ink.withValues(alpha: .055),
-            blurRadius: 20,
-            offset: const Offset(0, 7),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: .04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: PColors.ink.withValues(alpha: .045),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
