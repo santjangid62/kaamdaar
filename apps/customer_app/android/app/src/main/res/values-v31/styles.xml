@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ system splash. Keep this theme compatible with FlutterActivity. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">#0B2240</item>
+        <item name="android:windowSplashScreenBackground">#0B2240</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_mark</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#FFFF7A00</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">#0B2240</item>
+        <item name="android:colorAccent">#FFFF7A00</item>
+    </style>
+</resources>
