@@ -83,25 +83,29 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
   Widget _providerNavItem(int index, IconData icon, String label) {
     final active = _tab == index;
     return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => setState(() {
-          _tab = index;
-          _visitedTabs.add(index);
-        }),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 280),
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 2),
-          decoration: BoxDecoration(
-            color: active ? PColors.flame : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(40),
+          onTap: () => setState(() {
+            _tab = index;
+            _visitedTabs.add(index);
+          }),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            height: 56,
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            decoration: BoxDecoration(
+              color: active ? const Color(0xFF26364D) : Colors.transparent,
+              shape: BoxShape.circle,
+              boxShadow: active ? [
+                BoxShadow(color: PColors.flame.withValues(alpha: .30), blurRadius: 17, spreadRadius: 1),
+              ] : const [],
+              border: active ? Border.all(color: PColors.flame.withValues(alpha: .78), width: 1.2) : null,
+            ),
+            child: Icon(icon, color: active ? PColors.flame : Colors.white.withValues(alpha: .84), size: 23),
           ),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, color: active ? Colors.white : PColors.ink.withValues(alpha: .62), size: 29),
-            const SizedBox(height: 3),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: active ? Colors.white : PColors.ink.withValues(alpha: .72), fontSize: 10.5, fontWeight: FontWeight.w900)),
-          ]),
         ),
       ),
     );
@@ -127,18 +131,18 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+          padding: const EdgeInsets.fromLTRB(12, 5, 12, 12),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(42),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(.78),
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: Colors.white.withOpacity(.72), width: 1.2),
-                  boxShadow: [BoxShadow(color: PColors.ink.withOpacity(.16), blurRadius: 26, offset: const Offset(0, 9))],
+                  color: const Color(0xFF111820).withOpacity(.97),
+                  borderRadius: BorderRadius.circular(42),
+                  border: Border.all(color: Colors.white.withOpacity(.15), width: 1.2),
+                  boxShadow: [BoxShadow(color: PColors.ink.withOpacity(.24), blurRadius: 28, offset: const Offset(0, 10))],
                 ),
                 child: Row(children: [
                   _providerNavItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
