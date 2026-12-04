@@ -133,24 +133,34 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _navItem(int index, IconData icon, String label) {
     final active = _tab == index;
-    return Expanded(child: InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: () => setState(() {
-        _tab = index;
-        _visitedTabs.add(index);
-        _saveHomeTab(index);
-      }),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 280),
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: BoxDecoration(color: active ? KColors.navy : Colors.transparent, borderRadius: BorderRadius.circular(16)),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: active ? Colors.white : KColors.navy.withOpacity(.55), size: 23),
-          const SizedBox(height: 5),
-          Text(label, style: TextStyle(color: active ? Colors.white : KColors.navy.withOpacity(.65), fontSize: 10.5, fontWeight: FontWeight.w800)),
-        ]),
+    return Expanded(
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(40),
+          onTap: () => setState(() {
+            _tab = index;
+            _visitedTabs.add(index);
+            _saveHomeTab(index);
+          }),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            height: 58,
+            margin: const EdgeInsets.symmetric(horizontal: 5),
+            decoration: BoxDecoration(
+              color: active ? const Color(0xFF26364D) : Colors.transparent,
+              shape: BoxShape.circle,
+              boxShadow: active ? [
+                BoxShadow(color: KColors.flame.withOpacity(.28), blurRadius: 18, spreadRadius: 1),
+              ] : const [],
+              border: active ? Border.all(color: KColors.flame.withOpacity(.72), width: 1.2) : null,
+            ),
+            child: Icon(icon, color: active ? KColors.flame : Colors.white.withOpacity(.82), size: 25),
+          ),
+        ),
       ),
-    ));
+    );
   }
 
   @override
@@ -178,23 +188,23 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          padding: const EdgeInsets.fromLTRB(18, 5, 18, 12),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(42),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(.96),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: const Color(0xFFE8EDF4), width: 1),
-                  boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.10), blurRadius: 24, offset: const Offset(0, 8))],
+                  color: const Color(0xFF111820).withOpacity(.97),
+                  borderRadius: BorderRadius.circular(42),
+                  border: Border.all(color: Colors.white.withOpacity(.15), width: 1.2),
+                  boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.24), blurRadius: 28, offset: const Offset(0, 10))],
                 ),
                 child: Row(children: [
-              _navItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
-              _navItem(1, Icons.receipt_long_rounded, KaamdaarLanguage.text('Bookings', 'Bookings')),
-              _navItem(2, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
+                  _navItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
+                  _navItem(1, Icons.receipt_long_rounded, KaamdaarLanguage.text('Bookings', 'Bookings')),
+                  _navItem(2, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
                 ]),
               ),
             ),
