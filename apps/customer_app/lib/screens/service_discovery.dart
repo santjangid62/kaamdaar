@@ -7,18 +7,7 @@ import '../core/api.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 
-Color _catalogAccent(String category) {
-  switch (category.toLowerCase()) {
-    case 'kitchen': return const Color(0xFFE58A24);
-    case 'cleaning': return const Color(0xFF2687D8);
-    case 'laundry': return const Color(0xFF7B61C9);
-    case 'appliances': return const Color(0xFF0D9488);
-    case 'special': return const Color(0xFFDB4C72);
-    case 'beauty': return const Color(0xFFCE5AA5);
-    case 'home services': return const Color(0xFF3C78C5);
-    default: return const Color(0xFF278B72);
-  }
-}
+Color _catalogAccent(String category) => KColors.flame;
 
 IconData _catalogIconFor(String key) {
   final value = key.toLowerCase();
@@ -146,13 +135,13 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
     final visibleCategories = selectedCategory == null ? categories : [selectedCategory];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(
-        height: 78,
+        height: 86,
         child: ListView.separated(
           controller: _categoryScrollController,
           physics: const BouncingScrollPhysics(),
           scrollDirection: Axis.horizontal,
           itemCount: categories.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 17),
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
           itemBuilder: (context, index) {
             final category = categories[index];
             final active = category == selectedCategory;
@@ -162,7 +151,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
               borderRadius: BorderRadius.circular(16),
               onTap: () => active ? setState(() => _selectedCategory = null) : _selectCategory(category),
               child: SizedBox(
-                width: 66,
+                width: 72,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 240),
                   curve: Curves.easeInOutCubic,
@@ -174,11 +163,11 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 240),
-                      width: 43, height: 43,
+                      width: 48, height: 48,
                       decoration: BoxDecoration(
-                        color: active ? KColors.navy : _catalogAccent(category).withOpacity(.10),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: active ? KColors.navy : _catalogAccent(category).withOpacity(.18)),
+                        color: active ? KColors.navy : const Color(0xFFFFF3E8),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: active ? KColors.navy : const Color(0xFFFFE2C7)),
                       ),
                       child: Icon(_catalogIconFor(category), size: 22,
                         color: active ? Colors.white : _catalogAccent(category)),
@@ -238,7 +227,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
               itemCount: bundles.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10,
-                childAspectRatio: .78,
+                childAspectRatio: .76,
               ),
               itemBuilder: (context, index) {
                 final bundle = bundles[index];
@@ -254,14 +243,19 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                     ),
                   )),
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(6, 9, 6, 8),
+                    padding: const EdgeInsets.fromLTRB(7, 11, 7, 9),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8F9FB), borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE9EDF2)),
+                      color: Colors.white, borderRadius: BorderRadius.circular(17),
+                      border: Border.all(color: const Color(0xFFE8EDF4)),
+                      boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.045), blurRadius: 14, offset: const Offset(0, 5))],
                     ),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(_catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
-                        size: 29, color: _catalogAccent(category)),
+                      Container(
+                        width: 48, height: 48,
+                        decoration: BoxDecoration(color: const Color(0xFFFFF3E8), borderRadius: BorderRadius.circular(15)),
+                        child: Icon(_catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
+                          size: 25, color: KColors.flame),
+                      ),
                       const SizedBox(height: 7),
                       Text(bundle.name, maxLines: 2, textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
