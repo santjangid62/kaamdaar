@@ -312,7 +312,9 @@ class BookingItem {
   final int etaMinutes;
   final ProviderProfile? providerProfile;
   final String? startOtp;
+  final int? startOtpExpiresAt;
   final String? completeOtp;
+  final int? completeOtpExpiresAt;
   final Map<String, dynamic>? additionalWorkProposal;
   final String? additionalWorkOtp;
   final List<Map<String, dynamic>> serviceItems;
@@ -364,7 +366,9 @@ class BookingItem {
             ? ProviderProfile.fromJson(j["providerProfile"] as Map<String, dynamic>)
             : null,
         startOtp: j["startOtp"]?.toString(),
+        startOtpExpiresAt: _optInt(j["startOtpExpiresAt"]),
         completeOtp: j["completeOtp"]?.toString(),
+        completeOtpExpiresAt: _optInt(j["completeOtpExpiresAt"]),
         additionalWorkProposal: j["additionalWorkProposal"] is Map<String, dynamic> ? Map<String, dynamic>.from(j["additionalWorkProposal"] as Map<String, dynamic>) : null,
         additionalWorkOtp: j["additionalWorkOtp"]?.toString(),
         serviceItems: (j["serviceItems"] as List? ?? []).whereType<Map<String, dynamic>>().map((row) => Map<String, dynamic>.from(row)).toList(),
@@ -415,7 +419,9 @@ class BookingItem {
     this.etaMinutes = 0,
     this.providerProfile,
     this.startOtp,
+    this.startOtpExpiresAt,
     this.completeOtp,
+    this.completeOtpExpiresAt,
     this.additionalWorkProposal,
     this.additionalWorkOtp,
     this.serviceItems = const [],
