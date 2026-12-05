@@ -87,7 +87,7 @@ function TrackView() {
 
   /* elapsed clock while the work runs */
   useEffect(() => {
-    if (booking?.status !== "in_progress" && booking?.status !== "dispatched") return;
+    if (!booking || !["in_progress", "dispatched", "arrived", "pending_confirm"].includes(booking.status)) return;
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [booking?.status]);
@@ -201,6 +201,9 @@ function TrackView() {
 
   const status = booking.status;
   const pro = booking.providerProfile;
+  const otpValue = status === "arrived" ? booking.startOtp : status === "pending_confirm" ? booking.completeOtp : undefined;
+  const otpExpiresAt = status === "arrived" ? booking.startOtpExpiresAt : status === "pending_confirm" ? booking.completeOtpExpiresAt : undefined;
+  const otpRemaining = otpExpiresAt ? Math.max(0, otpExpiresAt - now) : 0;
   const dispatchSecondsLeft = Math.max(0, Math.ceil(((booking.dispatchDeadlineAt ?? (booking.createdAt + 5 * 60_000)) - now) / 1000));
   const etaLeft = Math.max(1, booking.etaMinutes ?? 8);
   const stepIdx =
@@ -218,6 +221,18 @@ function TrackView() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+      {otpValue && otpExpiresAt && otpRemaining > 0 && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="service-otp-title">
+          <section className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl">
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-orange-50 text-orange-600"><ShieldCheck className="h-6 w-6" /></div>
+            <h2 id="service-otp-title" className="mt-3 text-lg font-extrabold text-slate-900">{status === "arrived" ? "Service start OTP" : "Work completion OTP"}</h2>
+            <p className="mt-1 text-sm text-slate-500">{status === "arrived" ? "Provider ke pahunchne par ye code share karein." : "Kaam verify karne ke liye ye code provider ko batayein."}</p>
+            <p className="mt-5 rounded-2xl bg-slate-50 py-4 font-mono text-4xl font-black tracking-[0.35em] text-slate-900">{otpValue}</p>
+            <p className="mt-3 text-xs font-semibold text-orange-700">OTP expires in {mmss(otpRemaining)}</p>
+            <p className="mt-1 text-[11px] text-slate-400">Expired hone par naya OTP automatically generate hoga.</p>
+          </section>
+        </div>
+      )}
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -502,35 +517,6 @@ function TrackView() {
                   </div>
                 </div>
               )}
-            </div>
-          )}
-
-          {/* arrived → start OTP */}
-          {status === "arrived" && booking.startOtp && (
-            <div className="rounded-2xl border-2 border-dashed border-flame-300 bg-flame-50 p-6 text-center">
-              <p className="text-sm font-extrabold uppercase tracking-wide text-flame-700">
-                {d.otpLabel}
-              </p>
-              <p className="mt-2 font-mono text-4xl font-extrabold tracking-[0.35em] text-navy">
-                {booking.startOtp}
-              </p>
-              <p className="mt-2 text-xs text-slate-500">{d.arrivedSub}</p>
-            </div>
-          )}
-
-          {/* provider marked completed → customer shares OTP with provider */}
-          {status === "pending_confirm" && (
-            <div className="card border-green-200 p-5">
-              <h2 className="flex items-center gap-2 font-extrabold text-slate-900">
-                <CheckCircle2 className="h-5 w-5 text-green-600" /> Work completion verification
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Kaam poora hone par ye OTP provider ko batayein. Provider app mein OTP verify karega.
-              </p>
-              <div className="mt-3 rounded-xl bg-slate-50 p-4 text-center ring-1 ring-slate-200">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Your completion OTP</p>
-                <p className="font-mono text-3xl font-extrabold tracking-[0.3em] text-navy">{booking.completeOtp}</p>
-              </div>
             </div>
           )}
 
