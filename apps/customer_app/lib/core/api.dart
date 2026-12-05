@@ -361,8 +361,21 @@ class Api {
         .toList();
   }
 
+  static final Map<String, String> categoryIconKeys = <String, String>{};
+  static final Map<String, String> subcategoryIconKeys = <String, String>{};
+
   static Future<List<String>> categories() async {
     final data = await get('/api/catalog');
+    categoryIconKeys
+      ..clear()
+      ..addEntries(((data['categoryRecords'] as List?) ?? []).whereType<Map>()
+        .where((row) => (row['icon'] ?? '').toString().trim().isNotEmpty)
+        .map((row) => MapEntry((row['name'] ?? '').toString(), (row['icon'] ?? '').toString())));
+    subcategoryIconKeys
+      ..clear()
+      ..addEntries(((data['subcategories'] as List?) ?? []).whereType<Map>()
+        .where((row) => (row['icon'] ?? '').toString().trim().isNotEmpty)
+        .map((row) => MapEntry((row['id'] ?? '').toString(), (row['icon'] ?? '').toString())));
     return ((data['categories'] as List?) ?? []).map((e) => '$e').toList();
   }
 
