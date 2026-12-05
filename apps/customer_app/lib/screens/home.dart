@@ -112,10 +112,12 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getInt('kaamdaar_customer_home_tab');
-      if (!mounted || saved == null || saved < 0 || saved > 2) return;
+      if (!mounted || saved == null || saved < 0 || saved > 4) return;
+      // Migrate the old three-tab profile index (2) to the new Profile index (4).
+      final restored = saved == 2 ? 4 : saved;
       setState(() {
-        _tab = saved;
-        _visitedTabs.add(saved);
+        _tab = restored;
+        _visitedTabs.add(restored);
       });
     } catch (_) {
       // Keep the default Home tab if local preference storage is unavailable.
@@ -163,15 +165,38 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _aiBotNavButton(BuildContext context) => InkWell(
+    customBorder: const CircleBorder(),
+    onTap: () => showKaamdaarBotSheet(context),
+    child: Container(
+      width: 58, height: 58,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [Color(0xFFFFA12B), KColors.flame, Color(0xFFE85B00)],
+        ),
+        border: Border.all(color: Colors.white.withOpacity(.78), width: 2),
+        boxShadow: [
+          BoxShadow(color: KColors.flame.withOpacity(.48), blurRadius: 20, spreadRadius: 2),
+          BoxShadow(color: Colors.black.withOpacity(.24), blurRadius: 9, offset: const Offset(0, 5)),
+        ],
+      ),
+      child: const Icon(Icons.smart_toy_rounded, color: KColors.navy, size: 31),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final pages = [
       _HomeTab(onOpenProfile: () => setState(() {
-        _tab = 2;
-        _visitedTabs.add(2);
-        _saveHomeTab(2);
+        _tab = 4;
+        _visitedTabs.add(4);
+        _saveHomeTab(4);
       })),
       const BookingsScreen(),
+      const SizedBox.shrink(),
+      const CustomerReviewsScreen(),
       const ProfileScreen(),
     ];
     return Scaffold(
@@ -183,28 +208,29 @@ class _HomeScreenState extends State<HomeScreen> {
               if (_visitedTabs.contains(i)) pages[i] else const SizedBox.shrink(),
           ],
         ),
-        const KaamdaarBotLauncher(),
       ]),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 5, 18, 12),
+          padding: const EdgeInsets.fromLTRB(22, 2, 22, 8),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(42),
+            borderRadius: BorderRadius.circular(34),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF111820).withOpacity(.97),
+                  color: const Color(0xD9111820),
                   borderRadius: BorderRadius.circular(42),
                   border: Border.all(color: Colors.white.withOpacity(.15), width: 1.2),
-                  boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.24), blurRadius: 28, offset: const Offset(0, 10))],
+                  boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.24), blurRadius: 22, offset: const Offset(0, 7))],
                 ),
                 child: Row(children: [
                   _navItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
                   _navItem(1, Icons.receipt_long_rounded, KaamdaarLanguage.text('Bookings', 'Bookings')),
-                  _navItem(2, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
+                  Expanded(child: Center(child: _aiBotNavButton(context))),
+                  _navItem(3, Icons.star_rounded, KaamdaarLanguage.text('Reviews', 'Reviews')),
+                  _navItem(4, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
                 ]),
               ),
             ),
@@ -769,3 +795,92 @@ class _HomeTabState extends State<_HomeTab> {
   }
 }
 
+
+
+class CustomerReviewsScreen extends StatefulWidget {
+  const CustomerReviewsScreen({super.key});
+
+  @override
+  State<CustomerReviewsScreen> createState() => _CustomerReviewsScreenState();
+}
+
+class _CustomerReviewsScreenState extends State<CustomerReviewsScreen> {
+  late Future<List<BookingItem>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<List<BookingItem>> _load() async {
+    final user = await Api.restoreSession();
+    if (user == null) return [];
+    final bookings = await Api.userBookings(user.id);
+    return bookings.where((b) => b.status == 'completed').toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFFF5F7FB),
+    appBar: AppBar(title: const Text('Your Reviews')),
+    body: FutureBuilder<List<BookingItem>>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator(color: KColors.flame));
+        }
+        if (snapshot.hasError) {
+          return Center(child: Text('Could not load reviews. Pull down to retry.'));
+        }
+        final rows = snapshot.data ?? [];
+        if (rows.isEmpty) {
+          return const Center(child: Padding(
+            padding: EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.rate_review_outlined, size: 54, color: KColors.flame),
+              SizedBox(height: 14),
+              Text('Your reviews will appear here', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: KColors.navy)),
+              SizedBox(height: 7),
+              Text('After a service is completed, you can rate your professional and share feedback from the booking details.',
+                textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, height: 1.45)),
+            ]),
+          ));
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: rows.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            final booking = rows[index];
+            return FutureBuilder<Map<String, dynamic>?>(
+              future: Api.getReview(booking.id),
+              builder: (context, reviewSnapshot) {
+                final review = reviewSnapshot.data;
+                return CardBox(
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => TrackScreen(bookingId: booking.id),
+                  )),
+                  child: Row(children: [
+                    Container(width: 46, height: 46,
+                      decoration: BoxDecoration(color: KColors.flame.withOpacity(.10), borderRadius: BorderRadius.circular(14)),
+                      child: const Icon(Icons.star_rounded, color: KColors.flame, size: 27)),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(booking.serviceName, style: const TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
+                      const SizedBox(height: 3),
+                      Text(review == null ? 'Tap to rate your experience' : 'Your rating: ${review['providerRating'] ?? review['rating'] ?? '-'} / 5',
+                        style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                    ])),
+                    const Icon(Icons.chevron_right_rounded, color: Colors.black45),
+                  ]),
+                );
+              },
+            );
+          },
+        );
+      },
+    ),
+  );
+}
