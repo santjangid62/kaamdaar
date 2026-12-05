@@ -190,7 +190,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: active ? KColors.navy : const Color(0xFFFFE2C7)),
                       ),
-                      child: Icon(category == 'All' ? Icons.grid_view_rounded : _catalogIconFor(category), size: 22,
+                      child: Icon(category == 'All' ? Icons.grid_view_rounded : _catalogIconFor(Api.categoryIconKeys[category]?.isNotEmpty == true ? Api.categoryIconKeys[category]! : category), size: 22,
                         color: active ? Colors.white : _catalogAccent(category)),
                     ),
                     const SizedBox(height: 5),
