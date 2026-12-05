@@ -494,6 +494,8 @@ export async function claimReviewEdit(
 /** Atomically claim one due scheduled booking so overlapping cron invocations cannot dispatch it twice. */
 export async function claimScheduledBooking(
   id: string,
+  expectedAssignmentAt: number,
+  expectedScheduledAt: number,
   changes: Record<string, unknown>,
 ): Promise<boolean> {
   if (MONGODB_URI) {
@@ -506,6 +508,11 @@ export async function claimScheduledBooking(
           { scheduledAssignmentStatus: "waiting" },
           { scheduledAssignmentStatus: { $exists: false } },
         ] },
+        { $or: [
+          { scheduledAssignmentAt: expectedAssignmentAt },
+          { scheduledAssignmentAt: { $exists: false }, scheduledAt: expectedScheduledAt },
+        ] },
+        { scheduledAt: expectedScheduledAt },
         { $or: [{ _id: id }, { id }] },
       ],
     } as Document;
@@ -522,7 +529,11 @@ export async function claimScheduledBooking(
     const current = store.bookings?.[id] as (Doc & {
       status?: string; providerId?: string; scheduledAssignmentStatus?: string;
     }) | undefined;
+    const currentAssignmentAt = Number(current?.scheduledAssignmentAt ??
+      (Number(current?.scheduledAt ?? 0) - 5 * 60 * 60_000));
     if (!current || current.status !== "scheduled" || (current.providerId ?? "") !== "" ||
+        Number(current.scheduledAt ?? 0) !== expectedScheduledAt ||
+        currentAssignmentAt !== expectedAssignmentAt ||
         !["waiting", undefined].includes(current.scheduledAssignmentStatus)) return;
     store.bookings ??= {};
     store.bookings[id] = {
