@@ -6,6 +6,22 @@ import { isInsideJaipur } from "../../../../lib/areas";
 import { advanceProviderDispatch } from "../../../../server/dispatch";
 import { newEvent, appendEvents } from "../../../../server/events";
 
+function slotStartMinutes(value: string): number | null {
+  const match = value.match(/(\\d{1,2})(?::(\\d{2}))?\\s*(AM|PM)?/i);
+  if (!match) return null;
+  let hour = Number(match[1]);
+  const minute = Number(match[2] ?? 0);
+  const meridiem = match[3]?.toUpperCase();
+  if (minute > 59 || hour > 23 || (meridiem && (hour < 1 || hour > 12))) return null;
+  if (meridiem === "AM" && hour === 12) hour = 0;
+  if (meridiem === "PM" && hour !== 12) hour += 12;
+  return hour * 60 + minute;
+}
+
+function overlaps(start: number, end: number, otherStart: number, otherEnd: number): boolean {
+  return start < otherEnd && otherStart < end;
+}
+
 /** Vercel Cron: starts sequential provider search five hours before each scheduled slot. */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
@@ -31,9 +47,30 @@ export async function GET(req: Request) {
   const results: Array<{ bookingId: string; notified: number; queued: number }> = [];
   for (const booking of due) {
     if (!booking.originPoint || !isInsideJaipur(booking.originPoint)) continue;
-    const providers = await all<Provider>("providers");
+    const [providers, services] = await Promise.all([
+      all<Provider>("providers"),
+      all<{ id: string; durationMinutes?: number; duration?: string }>("services"),
+    ]);
+    const service = services.find((row) => row.id === booking.serviceId);
+    const duration = Math.max(30, Number(booking.durationMinutes) ||
+      Number(service?.durationMinutes) ||
+      Number(String(service?.duration ?? "").match(/\\d+/)?.[0] ?? 60));
+    const requestedStart = slotStartMinutes(booking.slot);
+    const eligibleProviders = providers.filter((provider) => {
+      if (!isInsideJaipur(provider) || provider.verified !== true || provider.availabilityStatus !== "available") return false;
+      if (provider.activeBookingId || requestedStart == null) return false;
+      return !bookings.some((existing) => {
+        if (existing.id === booking.id || existing.providerId !== provider.id ||
+            existing.date !== booking.date ||
+            ["cancelled", "completed", "pending_confirm"].includes(existing.status)) return false;
+        const existingStart = slotStartMinutes(existing.slot);
+        if (existingStart == null) return false;
+        const existingDuration = Math.max(30, Number(existing.durationMinutes) || 60);
+        return overlaps(requestedStart, requestedStart + duration, existingStart, existingStart + existingDuration);
+      });
+    });
     const candidates = matchProvidersInRings(
-      providers.filter((provider) => isInsideJaipur(provider) && provider.verified === true),
+      eligibleProviders,
       booking.serviceId,
       booking.originPoint,
     );
