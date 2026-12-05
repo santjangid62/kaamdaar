@@ -74,6 +74,7 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
           status: "cancelled" as const,
           cancelledAt: now,
           cancelledBy: "system",
+          scheduledAssignmentStatus: "cancelled",
         } : {}),
         notifiedIds: [],
         missedProviderIds: [...nextMissed],
