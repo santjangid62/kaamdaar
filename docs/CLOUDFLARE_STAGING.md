@@ -5,7 +5,9 @@ This is a separate staging target. It does not replace Vercel, change the produc
 ## Safety boundaries
 
 - Worker name: `kaamdaar-staging`
-- Use a dedicated staging MongoDB database (for example `kaamdaar_staging`), never the Production `kaamdaar` database.
+- A dedicated staging MongoDB database (for example `kaamdaar_staging`) is mandatory; never point the Worker at the Production `kaamdaar` database.
+- The JSON file store is not a persistent Worker database. Do not deploy staging without `MONGODB_URI` and `MONGODB_DB` set to the isolated staging database.
+- Cloudflare supports the MongoDB Node driver with Node.js compatibility, but direct connections incur connection setup overhead; Cloudflare recommends a Durable Object for persistent MongoDB connections when traffic justifies it. Hyperdrive does not support MongoDB.
 - Configure Cloudflare secrets and variables separately from Vercel.
 - Do not copy production payment credentials or production database URI into staging.
 - Do not change DNS or Vercel project settings as part of staging setup.
