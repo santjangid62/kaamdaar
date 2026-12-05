@@ -47,7 +47,7 @@ class BlinkitStyleServiceCatalog extends StatefulWidget {
 }
 
 class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog> {
-  String? _selectedCategory;
+  String _selectedCategory = 'All';
   final ScrollController _categoryScrollController = ScrollController();
   final Map<String, GlobalKey> _categoryKeys = {};
   late Map<String, int> _counts = Map<String, int>.from(widget.providerCounts);
@@ -108,9 +108,9 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
   }
 
   void _swipeCategory(DragEndDetails details) {
-    final categories = widget.categories;
-    if (categories.isEmpty || details.primaryVelocity == null || details.primaryVelocity == 0) return;
-    final current = categories.contains(_selectedCategory) ? categories.indexOf(_selectedCategory!) : 0;
+    final categories = ['All', ...widget.categories];
+    if (details.primaryVelocity == null || details.primaryVelocity == 0) return;
+    final current = categories.indexOf(_selectedCategory);
     final next = details.primaryVelocity! < 0
         ? (current + 1 < categories.length ? current + 1 : current)
         : (current > 0 ? current - 1 : current);
@@ -130,7 +130,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
   @override
   Widget build(BuildContext context) {
     final categories = widget.categories;
-    final selectedCategory = categories.contains(_selectedCategory) ? _selectedCategory : null;
+    final selectedCategory = _selectedCategory == 'All' ? null : _selectedCategory;
     final roots = widget.services.where((s) => s.parent.isEmpty).toList();
     final visibleCategories = selectedCategory == null ? categories : [selectedCategory];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -140,16 +140,16 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
           controller: _categoryScrollController,
           physics: const BouncingScrollPhysics(),
           scrollDirection: Axis.horizontal,
-          itemCount: categories.length,
+          itemCount: categories.length + 1,
           separatorBuilder: (_, __) => const SizedBox(width: 12),
           itemBuilder: (context, index) {
-            final category = categories[index];
-            final active = category == selectedCategory;
+            final category = index == 0 ? 'All' : categories[index - 1];
+            final active = category == _selectedCategory;
             final key = _categoryKeys.putIfAbsent(category, () => GlobalKey());
             return InkWell(
               key: key,
               borderRadius: BorderRadius.circular(16),
-              onTap: () => active ? setState(() => _selectedCategory = null) : _selectCategory(category),
+              onTap: () => _selectCategory(category),
               child: SizedBox(
                 width: 72,
                 child: AnimatedContainer(
@@ -169,7 +169,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: active ? KColors.navy : const Color(0xFFFFE2C7)),
                       ),
-                      child: Icon(_catalogIconFor(category), size: 22,
+                      child: Icon(category == 'All' ? Icons.grid_view_rounded : _catalogIconFor(category), size: 22,
                         color: active ? Colors.white : _catalogAccent(category)),
                     ),
                     const SizedBox(height: 5),
@@ -199,7 +199,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
             ),
           ),
           child: Column(
-            key: ValueKey<String>(selectedCategory ?? '__all_categories__'),
+            key: ValueKey<String>(_selectedCategory),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: visibleCategories.map((category) {
         final categoryRoots = roots.where((root) => root.category.trim() == category).toList();
@@ -227,7 +227,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
               itemCount: bundles.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10,
-                childAspectRatio: .76,
+                childAspectRatio: .58,
               ),
               itemBuilder: (context, index) {
                 final bundle = bundles[index];
@@ -314,6 +314,7 @@ class _CategoryBrowseScreen extends StatefulWidget {
 
 class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
   String? _selectedId;
+
   final ScrollController _leftNavController = ScrollController();
   final Map<String, GlobalKey> _leftNavKeys = {};
   late Map<String, int> _counts = Map<String, int>.from(widget.providerCounts);
@@ -323,6 +324,7 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedId = widget.bundle.id;
     if (widget.latitude != null && widget.longitude != null) {
       _countTimer = Timer.periodic(const Duration(seconds: 30), (_) => _refreshCounts());
     }
@@ -378,9 +380,10 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final direct = _children(widget.bundle.id);
-    final groups = direct.where((item) => _children(item.id).isNotEmpty).toList();
-    final leftItems = groups.isNotEmpty ? groups : (direct.isNotEmpty ? direct : [widget.bundle]);
+    // Show every sibling subcategory in the same parent group. The tapped
+    // subcategory remains selected on entry, so users can switch without Back.
+    final siblings = _children(widget.bundle.parent);
+    final leftItems = siblings.isNotEmpty ? siblings : [widget.bundle];
     ServiceItem selected = leftItems.first;
     for (final item in leftItems) {
       if (item.id == _selectedId) { selected = item; break; }
