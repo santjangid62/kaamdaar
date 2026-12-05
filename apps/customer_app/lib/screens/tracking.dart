@@ -369,7 +369,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
             canChange
               ? 'Reschedule or cancel before ${cutoff.toString().substring(0, 16)}'
               : 'The 2-hour change window has closed. Please contact Admin.',
-            style: TextStyle(fontSize: 12, color: canChange ? KColors.muted : KColors.red),
+            style: TextStyle(fontSize: 12, color: canChange ? Colors.black54 : KColors.red),
           ),
           if (canChange) ...[
             const SizedBox(height: 12),
