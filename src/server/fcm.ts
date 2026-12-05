@@ -177,3 +177,44 @@ export async function sendProviderBookingCancelled(
     }
   }));
 }
+
+
+/** Notify the assigned Pro when a customer changes a scheduled slot. */
+export async function sendProviderBookingRescheduled(
+  tokens: string[],
+  booking: { id: string; serviceName?: string; date: string; slot: string },
+): Promise<void> {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw || tokens.length === 0) return;
+  const account = JSON.parse(raw) as ServiceAccount;
+  const projectId = process.env.FIREBASE_PROJECT_ID || account.project_id;
+  if (!account.client_email || !account.private_key || !projectId) {
+    throw new Error("Firebase service account is missing required fields");
+  }
+  const bearer = await accessToken(account);
+  await Promise.all([...new Set(tokens)].map(async (token) => {
+    const response = await fetch(
+      `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
+      {
+        method: "POST",
+        headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
+        body: JSON.stringify({
+          message: {
+            token,
+            data: {
+              type: "scheduled_booking_rescheduled",
+              bookingId: booking.id,
+              title: "Scheduled booking rescheduled",
+              body: `${booking.serviceName || "Service"} · ${booking.date} · ${booking.slot}`,
+            },
+            android: { priority: "HIGH", ttl: "300s", collapseKey: `kaamdaar_booking_${booking.id}` },
+          },
+        }),
+      },
+    );
+    if (!response.ok) {
+      const detail = await response.text();
+      console.error("[fcm] scheduled reschedule push failed", response.status, detail.slice(0, 500));
+    }
+  }));
+}
