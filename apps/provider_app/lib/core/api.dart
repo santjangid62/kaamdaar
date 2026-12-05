@@ -138,7 +138,7 @@ class Api {
           continue;
         }
         if (r.statusCode >= 400) {
-          throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
+          throw ApiException(_errorMessage(r, data), r.statusCode);
         }
         return data;
       } on ApiException catch (error) {
