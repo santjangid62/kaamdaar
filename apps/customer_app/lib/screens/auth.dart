@@ -274,7 +274,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF071A31),
       body: Stack(children: [
-        Positioned(top: -105, right: -95, child: _CustomerGlow(color: const Color(0xFF0E9F6E).withOpacity(.28))),
+        Positioned(top: -105, right: -95, child: _CustomerGlow(color: const Color(0xFFFF7A00).withOpacity(.25))),
         Positioned(bottom: 15, left: -105, child: _CustomerGlow(color: const Color(0xFFFF7A00).withOpacity(.20))),
         SafeArea(
           child: SingleChildScrollView(
@@ -301,9 +301,9 @@ class _LoginScreenState extends State<LoginScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0E9F6E).withOpacity(.15),
+                  color: const Color(0xFFFF7A00).withOpacity(.13),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFF69D5B0).withOpacity(.24)),
+                  border: Border.all(color: const Color(0xFFFFB36B).withOpacity(.28)),
                 ),
                 child: const Row(children: [
                   Icon(Icons.home_repair_service_rounded, color: Color(0xFFFFC857), size: 27),
@@ -438,7 +438,7 @@ class _OtpScreenState extends State<OtpScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFF071A31),
     body: Stack(children: [
-      Positioned(top: -100, right: -90, child: _CustomerGlow(color: const Color(0xFF0E9F6E).withOpacity(.30))),
+      Positioned(top: -100, right: -90, child: _CustomerGlow(color: const Color(0xFFFF7A00).withOpacity(.25))),
       Positioned(bottom: 30, left: -100, child: _CustomerGlow(color: const Color(0xFFFF7A00).withOpacity(.20))),
       SafeArea(child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(22, 25, 22, 24),
@@ -457,7 +457,7 @@ class _OtpScreenState extends State<OtpScreen> {
           ]),
           const SizedBox(height: 42),
           Container(padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: const Color(0xFF0E9F6E).withOpacity(.15), borderRadius: BorderRadius.circular(18),
+            decoration: BoxDecoration(color: const Color(0xFFFF7A00).withOpacity(.13), borderRadius: BorderRadius.circular(18),
               border: Border.all(color: const Color(0xFF69D5B0).withOpacity(.24))),
             child: const Row(children: [
               Icon(Icons.verified_user_outlined, color: Color(0xFFFFC857), size: 27), SizedBox(width: 11),
