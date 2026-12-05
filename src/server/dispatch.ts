@@ -74,9 +74,11 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
         missedProviderIds: [...nextMissed],
         providerOfferHistory: previousHistory,
         dispatchFailedAt: now,
-        dispatchFailedMessage: Number(booking.dispatchNotifiedTotal ?? 0) === 0
-          ? "No Nearby Provider Found"
-          : "Nearby providers were notified, but no one accepted the request. Please try again.",
+        dispatchFailedMessage: booking.mode === "scheduled"
+          ? "Your Scheduled booking is Cancelled due to Unavailability of Providers."
+          : Number(booking.dispatchNotifiedTotal ?? 0) === 0
+            ? "No Nearby Provider Found"
+            : "Nearby providers were notified, but no one accepted the request. Please try again.",
         events: appendEvents(booking.events, [
           ...(outstanding.length && expiredNow
             ? [newEvent("system", "offer_missed", `${outstanding.length} provider offer(s) expired in the final search ring`)]
@@ -90,10 +92,14 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
         await insert("notifications", {
           id: uid("ntf"),
           type: "booking_provider_unavailable",
-          title: Number(booking.dispatchNotifiedTotal ?? 0) === 0 ? "No Nearby Provider Found" : "No provider accepted your request",
-          message: Number(booking.dispatchNotifiedTotal ?? 0) === 0
-            ? "5 km ke andar abhi koi eligible provider nahi mila."
-            : "Nearby providers ko request bheji gayi thi, lekin kisi ne accept nahi kiya. Please try again.",
+          title: booking.mode === "scheduled"
+            ? "Scheduled booking cancelled — no provider available"
+            : Number(booking.dispatchNotifiedTotal ?? 0) === 0 ? "No Nearby Provider Found" : "No provider accepted your request",
+          message: booking.mode === "scheduled"
+            ? "Your Scheduled booking is Cancelled due to Unavailability of Providers."
+            : Number(booking.dispatchNotifiedTotal ?? 0) === 0
+              ? "5 km ke andar abhi koi eligible provider nahi mila."
+              : "Nearby providers ko request bheji gayi thi, lekin kisi ne accept nahi kiya. Please try again.",
           userId: booking.userId,
           userName: customer?.phone ?? booking.phone ?? "Customer",
           phone: customer?.phone ?? booking.phone ?? "",
