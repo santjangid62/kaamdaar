@@ -69,7 +69,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [tab, setTab] = useState<CustomerBookingTab>(initialTab ?? "current");
   const [notice, setNotice] = useState<string | null>(null);
-  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">("default");
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">(() => typeof window !== "undefined" && !("Notification" in window) ? "unsupported" : "default");
   const [rescheduleId, setRescheduleId] = useState<string | null>(null);
   const [rescheduleDate, setRescheduleDate] = useState("");
   const [rescheduleSlots, setRescheduleSlots] = useState<Array<{ start: string; end: string; availableProviderCount: number }>>([]);
@@ -80,17 +80,8 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !("Notification" in window)) {
-      setNotificationPermission("unsupported");
-      return;
-    }
-    setNotificationPermission(window.Notification.permission);
-  }, []);
-
-  useEffect(() => {
     if (!user) {
       previousBookings.current = null;
-      setBookings([]);
       return;
     }
     let active = true;
