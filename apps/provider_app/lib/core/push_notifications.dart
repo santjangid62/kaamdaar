@@ -126,6 +126,32 @@ Future<void> providerNotificationActionBackground(NotificationResponse response)
   }
 }
 
+Future<void> _showScheduledReschedule(RemoteMessage message) async {
+  final bookingId = message.data['bookingId']?.toString() ?? '';
+  if (bookingId.isEmpty) return;
+  await _prepareLocalNotifications();
+  await _localNotifications.show(
+    _notificationId(bookingId) + 2,
+    message.data['title']?.toString() ?? 'Scheduled booking updated',
+    message.data['body']?.toString() ?? 'Customer changed the scheduled booking slot.',
+    const NotificationDetails(
+      android: AndroidNotificationDetails(
+        _jobChannelId,
+        _jobChannelName,
+        channelDescription: 'Kaamdaar scheduled booking updates',
+        importance: Importance.max,
+        priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+        category: AndroidNotificationCategory.message,
+        visibility: NotificationVisibility.public,
+        autoCancel: true,
+      ),
+    ),
+    payload: bookingId,
+  );
+}
+
 Future<void> _showBackgroundOffer(RemoteMessage message) async {
   final bookingId = message.data['bookingId']?.toString() ?? '';
   if (bookingId.isEmpty) return;
@@ -184,6 +210,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   if (message.data['type'] == 'booking_cancelled_by_customer') {
     await _localNotifications.cancel(_notificationId(bookingId));
     await _showCustomerCancellation(message);
+    return;
+  }
+  if (message.data['type'] == 'scheduled_booking_rescheduled') {
+    await _showScheduledReschedule(message);
     return;
   }
   if (message.data['type'] == 'job_offer') {
@@ -249,6 +279,8 @@ class ProviderPushNotifications {
           await _showCustomerCancellation(message);
           await JobAlertCenter.instance.cancelOffer(bookingId);
         }
+      } else if (message.data['type'] == 'scheduled_booking_rescheduled') {
+        await _showScheduledReschedule(message);
       } else if (message.data['type'] == 'job_offer') {
         // Show an audible OS notification even while the Provider app is open;
         // the in-app offer screen separately starts the repeating siren.
