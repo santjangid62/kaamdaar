@@ -271,117 +271,93 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    const ink = Color(0xFF14283F);
+    const muted = Color(0xFF718096);
+    const orange = Color(0xFFFF7A00);
     return Scaffold(
-      backgroundColor: const Color(0xFF071A31),
-      body: Stack(children: [
-        Positioned(top: -105, right: -95, child: _CustomerGlow(color: const Color(0xFFFF7A00).withOpacity(.25))),
-        Positioned(bottom: 15, left: -105, child: _CustomerGlow(color: const Color(0xFFFF7A00).withOpacity(.20))),
-        SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 25, 22, 24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Container(
-                  width: 54, height: 54, padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(.10),
-                    borderRadius: BorderRadius.circular(17),
-                    border: Border.all(color: Colors.white.withOpacity(.18)),
+      backgroundColor: const Color(0xFFF4F7FB),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 28),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Container(width: 52, height: 52, padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(16)),
+                child: Image.asset('assets/kaamdaar-logo-white.png', fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(Icons.home_repair_service, color: Colors.white))),
+              const SizedBox(width: 12),
+              const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('KAAMDAAR', style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                Text('CUSTOMER APP', style: TextStyle(color: orange, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 2)),
+              ]),
+              const Spacer(),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                decoration: BoxDecoration(color: const Color(0xFFE9F5F1), borderRadius: BorderRadius.circular(30)),
+                child: const Row(children: [Icon(Icons.verified_user, color: Color(0xFF14856A), size: 14), SizedBox(width: 5), Text('SAFE', style: TextStyle(color: Color(0xFF14856A), fontSize: 10, fontWeight: FontWeight.w900))])),
+            ]),
+            const SizedBox(height: 30),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [Color(0xFF102A43), Color(0xFF176B65)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: Colors.white.withOpacity(.12), borderRadius: BorderRadius.circular(14)),
+                  child: const Icon(Icons.home_repair_service_rounded, color: Colors.white, size: 27)),
+                const SizedBox(height: 18),
+                const Text('Your home,\nyour comfort.', style: TextStyle(color: Colors.white, fontSize: 27, height: 1.12, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 8),
+                Text('Trusted local professionals, whenever you need them.', style: TextStyle(color: Colors.white.withOpacity(.78), fontSize: 13, height: 1.45)),
+              ]),
+            ),
+            const SizedBox(height: 28),
+            const Text('Welcome to Kaamdaar', style: TextStyle(color: ink, fontSize: 23, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 6),
+            const Text('Enter your mobile number to continue securely.', style: TextStyle(color: muted, fontSize: 13)),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFE5EAF0)), boxShadow: const [BoxShadow(color: Color(0x0D14283F), blurRadius: 24, offset: Offset(0, 10))]),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Text('MOBILE NUMBER', style: TextStyle(color: ink, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _phone, keyboardType: TextInputType.phone,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+                  onChanged: (_) => setState(() => _error = null),
+                  style: const TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 1),
+                  decoration: InputDecoration(
+                    prefixText: '+91  ', hintText: '98765 43210',
+                    prefixStyle: const TextStyle(color: muted, fontWeight: FontWeight.w800),
+                    filled: true, fillColor: const Color(0xFFF5F7FA),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 17),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE6EBF1))),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: orange, width: 1.5)),
                   ),
-                  child: Image.asset('assets/kaamdaar-logo-white.png', fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Icon(Icons.home_repair_service, color: Color(0xFFFF7A00), size: 32)),
                 ),
-                const SizedBox(width: 12),
-                const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('KAAMDAAR', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1.8)),
-                  Text('CUSTOMER APP', style: TextStyle(color: Color(0xFFFFC857), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.8)),
+                if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: const TextStyle(color: Color(0xFFCB3D48), fontSize: 12))),
+                const SizedBox(height: 18),
+                SizedBox(height: 54, child: ElevatedButton(
+                  onPressed: _busy ? null : _sendOtp,
+                  style: ElevatedButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white, disabledBackgroundColor: const Color(0xFFFFC28F), elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+                  child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Continue with OTP', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+                )),
+                const SizedBox(height: 14),
+                const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.lock_outline, color: Color(0xFF8794A5), size: 14), SizedBox(width: 6),
+                  Text('Your number is protected with secure OTP verification.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 10.5)),
                 ]),
               ]),
-              const SizedBox(height: 42),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF7A00).withOpacity(.13),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFFFB36B).withOpacity(.28)),
-                ),
-                child: const Row(children: [
-                  Icon(Icons.home_repair_service_rounded, color: Color(0xFFFFC857), size: 27),
-                  SizedBox(width: 11),
-                  Expanded(child: Text('Har Kaam Turant.\nTrusted help at your doorstep.',
-                    style: TextStyle(color: Colors.white, fontSize: 21, height: 1.2, fontWeight: FontWeight.w900))),
-                ]),
-              ),
-              const SizedBox(height: 12),
-              Text('Book trusted professionals for cleaning, repairs and everyday home services.',
-                style: TextStyle(color: Colors.white.withOpacity(.65), fontSize: 13, height: 1.5)),
-              const SizedBox(height: 25),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(26),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(.10),
-                      borderRadius: BorderRadius.circular(26),
-                      border: Border.all(color: Colors.white.withOpacity(.20)),
-                    ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text(KaamdaarLanguage.text('Customer login', 'Customer login karein'), style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
-                      const SizedBox(height: 6),
-                      Text('Login or create your account using your mobile number.',
-                        style: TextStyle(color: Colors.white.withOpacity(.65), fontSize: 12.5)),
-                      const SizedBox(height: 20),
-                      Text(KaamdaarLanguage.text('MOBILE NUMBER', 'MOBILE NUMBER'), style: TextStyle(color: Color(0xFFFFC857), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-                      const SizedBox(height: 9),
-                      Container(
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
-                        child: TextField(
-                          controller: _phone,
-                          keyboardType: TextInputType.phone,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-                          onChanged: (_) => setState(() => _error = null),
-                          style: const TextStyle(color: Color(0xFF0B2240), fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: 1.1),
-                          decoration: const InputDecoration(
-                            prefixText: '+91  ', hintText: '98765 43210',
-                            border: InputBorder.none, filled: false,
-                            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 17),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(KaamdaarLanguage.text('Enter your 10-digit Indian mobile number.', 'Enter your 10-digit Indian mobile number.', 'अपना 10 अंकों का भारतीय मोबाइल नंबर दर्ज करें।'),
-                        style: TextStyle(color: Colors.white.withOpacity(.48), fontSize: 10.5)),
-                      if (_error != null) ...[
-                        const SizedBox(height: 12),
-                        Text(_error!, textAlign: TextAlign.center,
-                          style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 12)),
-                      ],
-                      const SizedBox(height: 18),
-                      PrimaryBtn(label: KaamdaarLanguage.text('Continue with OTP', 'OTP ke saath continue karein'), busy: _busy,
-                        onPressed: _busy ? null : _sendOtp),
-                      const SizedBox(height: 14),
-                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(Icons.shield_outlined, color: Colors.white.withOpacity(.48), size: 14),
-                        const SizedBox(width: 6),
-                        Text(KaamdaarLanguage.text('Secure OTP authentication', 'Secure OTP authentication', 'सुरक्षित OTP सत्यापन'),
-                          style: TextStyle(color: Colors.white.withOpacity(.48), fontSize: 10.5)),
-                      ]),
-                    ]),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(KaamdaarLanguage.text('By continuing you agree to our Terms & Privacy Policy.', 'By continuing you agree to our Terms & Privacy Policy.', 'आगे बढ़ने पर आप हमारी शर्तों और गोपनीयता नीति से सहमत होते हैं।'),
-                textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.45), fontSize: 11)),
-              const SizedBox(height: 8),
-              Text('© Unique IT Solutions • Kaamdaar',
-                textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.32), fontSize: 10)),
-            ]),
-          ),
+            ),
+            const SizedBox(height: 24),
+            const Text('By continuing, you agree to our Terms & Privacy Policy.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 11)),
+            const SizedBox(height: 8),
+            const Text('© Unique IT Solutions  •  Kaamdaar', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF9AA5B2), fontSize: 10)),
+          ]),
         ),
-      ]),
+      ),
     );
   }
 }
@@ -435,85 +411,64 @@ class _OtpScreenState extends State<OtpScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFF071A31),
-    body: Stack(children: [
-      Positioned(top: -100, right: -90, child: _CustomerGlow(color: const Color(0xFFFF7A00).withOpacity(.25))),
-      Positioned(bottom: 30, left: -100, child: _CustomerGlow(color: const Color(0xFFFF7A00).withOpacity(.20))),
-      SafeArea(child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(22, 25, 22, 24),
+  Widget build(BuildContext context) {
+    const ink = Color(0xFF14283F);
+    const muted = Color(0xFF718096);
+    const orange = Color(0xFFFF7A00);
+    return Scaffold(
+      backgroundColor: const Color(0xFFF4F7FB),
+      body: SafeArea(child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Container(width: 54, height: 54, padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(17),
-                border: Border.all(color: Colors.white.withOpacity(.18))),
-              child: Image.asset('assets/kaamdaar-logo-white.png', fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Icon(Icons.home_repair_service, color: Color(0xFFFF7A00), size: 32))),
-            const SizedBox(width: 12),
-            const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('KAAMDAAR', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1.8)),
-              Text('CUSTOMER APP', style: TextStyle(color: Color(0xFFFFC857), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.8)),
-            ]),
+            IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back, color: ink)),
+            const SizedBox(width: 4),
+            const Text('Verify mobile number', style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w900)),
           ]),
-          const SizedBox(height: 42),
-          Container(padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: const Color(0xFFFF7A00).withOpacity(.13), borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFF69D5B0).withOpacity(.24))),
-            child: const Row(children: [
-              Icon(Icons.verified_user_outlined, color: Color(0xFFFFC857), size: 27), SizedBox(width: 11),
-              Expanded(child: Text('One more step.\nVerify your mobile securely.',
-                style: TextStyle(color: Colors.white, fontSize: 21, height: 1.2, fontWeight: FontWeight.w900))),
-            ])),
-          const SizedBox(height: 12),
-          Text('Enter the 6-digit code sent to +91 ${widget.phone.replaceAll('+91', '')}.',
-            style: TextStyle(color: Colors.white.withOpacity(.65), fontSize: 13, height: 1.5)),
-          const SizedBox(height: 25),
-          ClipRRect(borderRadius: BorderRadius.circular(26),
-            child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-                decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: Colors.white.withOpacity(.20))),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(KaamdaarLanguage.text('Verify your number', 'Mobile number verify karein'), style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 6),
-                  Text('Your OTP is valid for this sign-in session.', style: TextStyle(color: Colors.white.withOpacity(.65), fontSize: 12.5)),
-                  const SizedBox(height: 20),
-                  const Text('6-DIGIT OTP', style: TextStyle(color: Color(0xFFFFC857), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-                  const SizedBox(height: 9),
-                  TextField(controller: _otp, focusNode: _otpFocus, keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center, maxLength: 6, autofocus: true,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-                    onChanged: (value) { setState(() => _error = null); if (value.length == 6 && !_busy) _verify(); },
-                    style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 12),
-                    decoration: InputDecoration(counterText: '', hintText: '••••••',
-                      hintStyle: TextStyle(color: Colors.white.withOpacity(.25)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: Colors.white.withOpacity(.25))),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF69D5B0), width: 1.5)),
-                      filled: false)),
-                  if (widget.devCode.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12),
-                    child: Text('Demo OTP: ${widget.devCode}', textAlign: TextAlign.center,
-                      style: const TextStyle(color: Color(0xFFFFD38A), fontSize: 12, fontWeight: FontWeight.w700))),
-                  if (_error != null) Padding(padding: const EdgeInsets.only(top: 12),
-                    child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 12))),
-                  const SizedBox(height: 16),
-                  PrimaryBtn(label: KaamdaarLanguage.text('Verify & Continue', 'Verify karke aage badhein'), busy: _busy, onPressed: _verify),
-                  TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                    child: const Text('Change mobile number', style: TextStyle(color: Color(0xFFFFD38A)))),
-                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(Icons.shield_outlined, color: Colors.white.withOpacity(.48), size: 14), const SizedBox(width: 6),
-                    Text(KaamdaarLanguage.text('Secure OTP authentication', 'Secure OTP authentication', 'सुरक्षित OTP सत्यापन'), style: TextStyle(color: Colors.white.withOpacity(.48), fontSize: 10.5)),
-                  ]),
-                ]),
-              ),
-            ),
+          const SizedBox(height: 28),
+          Container(padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF102A43), Color(0xFF176B65)]), borderRadius: BorderRadius.circular(24)),
+            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.mark_email_read_outlined, color: Color(0xFFFFC857), size: 34),
+              SizedBox(height: 18),
+              Text('Almost there!', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900)),
+              SizedBox(height: 6),
+              Text('A one-time password has been sent to your phone. Enter it below to access your account.', style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.5)),
+            ]),
           ),
-          const SizedBox(height: 24),
-          Text(KaamdaarLanguage.text('By continuing you agree to our Terms & Privacy Policy.', 'By continuing you agree to our Terms & Privacy Policy.', 'आगे बढ़ने पर आप हमारी शर्तों और गोपनीयता नीति से सहमत होते हैं।'), textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white.withOpacity(.45), fontSize: 11)),
+          const SizedBox(height: 26),
+          Text('Code sent to +91 ${widget.phone.replaceAll('+91', '')}', style: const TextStyle(color: muted, fontSize: 13)),
+          const SizedBox(height: 18),
+          Container(padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFE5EAF0)), boxShadow: const [BoxShadow(color: Color(0x0D14283F), blurRadius: 24, offset: Offset(0, 10))]),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('ENTER 6-DIGIT OTP', style: TextStyle(color: ink, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 12),
+              TextField(controller: _otp, focusNode: _otpFocus, keyboardType: TextInputType.number, textAlign: TextAlign.center, maxLength: 6, autofocus: true,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                onChanged: (value) { setState(() => _error = null); if (value.length == 6 && !_busy) _verify(); },
+                style: const TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.w900, letterSpacing: 13),
+                decoration: InputDecoration(counterText: '', hintText: '• • • • • •', hintStyle: const TextStyle(color: Color(0xFFB5BFCA), letterSpacing: 7),
+                  filled: true, fillColor: const Color(0xFFF5F7FA), contentPadding: const EdgeInsets.symmetric(vertical: 21),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFE6EBF1))),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: orange, width: 1.5)))),
+              if (widget.devCode.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Demo OTP: ${widget.devCode}', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF176B65), fontSize: 12, fontWeight: FontWeight.w800))),
+              if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFCB3D48), fontSize: 12))),
+              const SizedBox(height: 18),
+              SizedBox(height: 54, child: ElevatedButton(onPressed: _busy ? null : _verify,
+                style: ElevatedButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+                child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Verify & Continue', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)))),
+              TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Change mobile number', style: TextStyle(color: Color(0xFF176B65), fontWeight: FontWeight.w800))),
+              const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.shield_outlined, color: muted, size: 14), SizedBox(width: 6), Text('Secure OTP authentication', style: TextStyle(color: muted, fontSize: 10.5))]),
+            ]),
+          ),
+          const SizedBox(height: 22),
+          const Text('© Unique IT Solutions  •  Kaamdaar', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF9AA5B2), fontSize: 10)),
         ]),
       )),
-    ]),
-  );
+    );
+  }
 }
 /// Entry point after location permission: restore the secure session without
 /// showing the legacy splash/onboarding flow.
