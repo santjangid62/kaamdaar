@@ -18,6 +18,20 @@ function bucket(booking: Booking): CustomerBookingTab {
   return "current";
 }
 
+function scheduledChangeAllowed(booking: Booking): boolean {
+  if (booking.mode !== "scheduled" || !["scheduled", "accepted", "dispatched"].includes(booking.status)) return false;
+  const match = String(booking.slot ?? "").match(/(\\d{1,2})(?::(\\d{2}))?\\s*(AM|PM)?/i);
+  if (!match || !/^\\d{4}-\\d{2}-\\d{2}$/.test(booking.date ?? "")) return false;
+  let hour = Number(match[1]);
+  const minute = Number(match[2] ?? 0);
+  const meridiem = match[3]?.toUpperCase();
+  if (minute > 59 || hour > 23 || (meridiem && (hour < 1 || hour > 12))) return false;
+  if (meridiem === "AM" && hour === 12) hour = 0;
+  if (meridiem === "PM" && hour !== 12) hour += 12;
+  const start = new Date(`${booking.date}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00+05:30`).getTime();
+  return Number.isFinite(start) && Date.now() < start - 2 * 60 * 60_000;
+}
+
 function tabLabels(s: (typeof import("../lib/strings").en)["bookings"]): Record<CustomerBookingTab, string> {
   return {
     current: s.tabs[0],
@@ -175,6 +189,28 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
     }
   }
 
+  async function cancelScheduledBooking(booking: Booking) {
+    if (!user || !window.confirm("Cancel this scheduled booking? You can cancel only until 2 hours before the selected slot.")) return;
+    setRescheduleBusy(true);
+    setRescheduleError("");
+    try {
+      const updated = await updateBooking(user.id, booking.id, {
+        status: "cancelled",
+        cancellationReason: "Cancelled by customer",
+      });
+      if (!updated) throw new Error("Cancellation failed. Refresh the page and try again.");
+      setBookings((current) => current.map((row) => row.id === updated.id ? updated : row));
+      setRescheduleId(null);
+      setNotice("Your scheduled booking has been cancelled.");
+      if (noticeTimer.current) clearTimeout(noticeTimer.current);
+      noticeTimer.current = setTimeout(() => setNotice(null), 7000);
+    } catch (error) {
+      setRescheduleError(error instanceof Error ? error.message : "Cancellation failed.");
+    } finally {
+      setRescheduleBusy(false);
+    }
+  }
+
   async function confirmReschedule(booking: Booking) {
     if (!user || !rescheduleDate || !rescheduleSlot) return;
     setRescheduleBusy(true);
@@ -314,19 +350,25 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                 <MapPin className="h-3.5 w-3.5 shrink-0" /> {b.address.label}, {b.address.city}
               </span>
             </div>
-            {b.mode === "scheduled" && ["scheduled", "accepted", "dispatched"].includes(b.status) && (
+            {scheduledChangeAllowed(b) && (
               <div className="mt-3 border-t border-slate-100 pt-3">
                 {rescheduleId !== b.id ? (
-                  <button type="button" onClick={() => {
-                    setRescheduleId(b.id);
-                    setRescheduleDate(new Date().toLocaleDateString("en-CA"));
-                    setRescheduleSlots([]);
-                    setRescheduleSlot("");
-                    setRescheduleError("");
-                    void loadRescheduleSlots(b, new Date().toLocaleDateString("en-CA"));
-                  }} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">
-                    Reschedule booking
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => {
+                      setRescheduleId(b.id);
+                      setRescheduleDate(new Date().toLocaleDateString("en-CA"));
+                      setRescheduleSlots([]);
+                      setRescheduleSlot("");
+                      setRescheduleError("");
+                      void loadRescheduleSlots(b, new Date().toLocaleDateString("en-CA"));
+                    }} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+                      Reschedule booking
+                    </button>
+                    <button type="button" disabled={rescheduleBusy} onClick={() => void cancelScheduledBooking(b)}
+                      className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50">
+                      Cancel booking
+                    </button>
+                  </div>
                 ) : (
                   <div className="space-y-2 rounded-xl bg-slate-50 p-3">
                     <label className="block text-xs font-semibold text-slate-700">Choose a new date (at least 2 hours before the current slot)</label>
