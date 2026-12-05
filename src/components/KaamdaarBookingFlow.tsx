@@ -76,7 +76,7 @@ export default function KaamdaarBookingFlow({ user, services, location, lang }: 
     finally { setBusy(false); }
   }
 
-  if (step === "done") return <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{hi ? "आपकी booking request भेज दी गई है।" : "Your booking request has been sent."} {bookingId && <strong className="block">Booking ID: {bookingId}</strong>} <span className="block text-xs">{hi ? "Provider confirmation का इंतज़ार करें।" : "Please wait for a provider to respond."}</span></div>;
+  if (step === "done") return <div role="status" aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{mode === "scheduled" ? (hi ? "आपकी scheduled booking confirm हो गई है।" : "Your scheduled booking is confirmed.") : (hi ? "आपकी booking request भेज दी गई है।" : "Your booking request has been sent.")} {bookingId && <strong className="block">Booking ID: {bookingId}</strong>} {mode === "scheduled" ? <span className="block text-xs">{hi ? "तारीख: " : "Date: "}{date} · {hi ? "समय: " : "Time: "}{slot}. {hi ? "आपके slot से 5 घंटे पहले provider assign किया जाएगा।" : "A provider will be assigned 5 hours before your selected slot."}</span> : <span className="block text-xs">{hi ? "Provider confirmation का इंतज़ार करें।" : "Please wait for a provider to respond."}</span>}</div>;
 
   return <section className="mx-3 mb-3 rounded-2xl border border-blue-200 bg-white p-3 text-sm">
     <div className="mb-2 flex items-center justify-between"><strong>{hi ? "Kaamdaar Bot · Booking" : "Kaamdaar Bot · Booking"}</strong><button type="button" className="text-xs text-slate-500" onClick={() => { setStep("service"); setError(""); }}>{hi ? "रीसेट" : "Reset"}</button></div>
