@@ -14,6 +14,10 @@
 - In Firebase Console → Authentication → Sign-in method → Phone numbers for testing, add the two authorized QA phone numbers and assign the same fixed 6-digit test code `123456` to each. Firebase does not send SMS for configured test numbers. Use the configured code on both web and the two QA APKs.
 - Do not add real customer numbers as test numbers outside a controlled QA environment. Remove the test-number entries before public launch if they are no longer needed.
 
+## Full local development and Android builds
+
+For the complete macOS/Windows setup, environment configuration, emulator/physical-device API URLs, Customer/Provider run commands, APK build commands, installation and troubleshooting, see [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md).
+
 ## Local setup
 
 1. Copy `.env.example` to `.env.local`.
