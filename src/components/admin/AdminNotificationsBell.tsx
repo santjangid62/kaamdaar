@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bell, UserRoundPlus, CreditCard, ChevronRight } from "lucide-react";
 
 type Notice = {
@@ -23,13 +23,63 @@ export default function AdminNotificationsBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Notice[]>([]);
   const [unread, setUnread] = useState(0);
+  const [alertsEnabled, setAlertsEnabled] = useState(false);
+  const seenIds = useRef<Set<string> | null>(null);
+  const audioContext = useRef<AudioContext | null>(null);
+
+  function playAlert() {
+    const AudioContextClass = window.AudioContext;
+    if (!AudioContextClass) return;
+    const context = audioContext.current ?? new AudioContextClass();
+    audioContext.current = context;
+    if (context.state === "suspended") void context.resume();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(880, context.currentTime);
+    oscillator.frequency.setValueAtTime(660, context.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.0001, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.16, context.currentTime + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.42);
+    oscillator.connect(gain); gain.connect(context.destination);
+    oscillator.start(); oscillator.stop(context.currentTime + 0.44);
+  }
+
+  async function enableAlerts() {
+    if ("Notification" in window && Notification.permission === "default") {
+      await Notification.requestPermission();
+    }
+    const AudioContextClass = window.AudioContext;
+    if (AudioContextClass) {
+      audioContext.current = audioContext.current ?? new AudioContextClass();
+      if (audioContext.current.state === "suspended") await audioContext.current.resume();
+    }
+    setAlertsEnabled(true);
+    playAlert();
+  }
 
   async function refresh() {
     try {
       const res = await fetch("/api/admin/notifications", { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json() as { notifications: Notice[]; unreadCount: number };
-      setItems(data.notifications);
+      const nextItems = data.notifications ?? [];
+      const previous = seenIds.current;
+      if (previous) {
+        const fresh = nextItems.filter((item) => !previous.has(item.id));
+        if (fresh.length && alertsEnabled) {
+          playAlert();
+          if ("Notification" in window && Notification.permission === "granted") {
+            const newest = fresh[0];
+            new Notification(newest.title || "Kaamdaar Admin", {
+              body: newest.message || `${newest.userName || "New activity"} · ${newest.phone || "Admin notification"}`,
+              icon: "/kaamdaar-icon.png", tag: newest.id,
+            });
+          }
+        }
+      }
+      seenIds.current = new Set(nextItems.map((item) => item.id));
+      setItems(nextItems);
       setUnread(data.unreadCount);
     } catch { /* keep last known state while offline */ }
   }
@@ -62,7 +112,7 @@ export default function AdminNotificationsBell() {
         <section className="absolute right-0 z-40 mt-3 w-[min(calc(100vw-2rem),24rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_70px_-24px_rgba(15,23,42,.35)]">
           <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5">
             <div><h3 className="text-sm font-extrabold text-navy">Notifications</h3><p className="mt-0.5 text-[11px] text-slate-400">{unread} unread alerts</p></div>
-            <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[10px] font-bold text-orange-600">Live updates</span>
+            <button type="button" onClick={() => void enableAlerts()} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${alertsEnabled ? "bg-emerald-50 text-emerald-700" : "bg-orange-50 text-orange-700"}`}>{alertsEnabled ? "Sound & alerts on" : "Enable sound & alerts"}</button>
           </header>
           <div className="max-h-[min(65vh,26rem)] overflow-y-auto">
             {items.length ? items.slice(0, 8).map((item) => (
