@@ -491,6 +491,51 @@ export async function claimReviewEdit(
   return result;
 }
 
+/** Atomically claim one due scheduled booking so overlapping cron invocations cannot dispatch it twice. */
+export async function claimScheduledBooking(
+  id: string,
+  changes: Record<string, unknown>,
+): Promise<boolean> {
+  if (MONGODB_URI) {
+    const collection = (await mongoDb()).collection<Document>("bookings");
+    const filter = {
+      status: "scheduled",
+      providerId: "",
+      $or: [
+        { scheduledAssignmentStatus: "waiting" },
+        { scheduledAssignmentStatus: { $exists: false } },
+      ],
+    } as Document;
+    const claimed = await collection.findOneAndUpdate(
+      { ...filter, $or: [{ _id: id }, { id }] } as never,
+      { $set: { ...changes, scheduledAssignmentStatus: "searching", updatedAt: Date.now() } },
+      { returnDocument: "after", includeResultMetadata: false },
+    );
+    return Boolean(claimed);
+  }
+  let claimed = false;
+  const run = async () => {
+    const store = await readStore();
+    const current = store.bookings?.[id] as (Doc & {
+      status?: string; providerId?: string; scheduledAssignmentStatus?: string;
+    }) | undefined;
+    if (!current || current.status !== "scheduled" || (current.providerId ?? "") !== "" ||
+        !["waiting", undefined].includes(current.scheduledAssignmentStatus)) return;
+    store.bookings ??= {};
+    store.bookings[id] = {
+      ...current, ...changes, scheduledAssignmentStatus: "searching", updatedAt: Date.now(),
+    };
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const tmp = `${DB_FILE}.${process.pid}.scheduled-claim.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");
+    await replaceFile(tmp, DB_FILE);
+    claimed = true;
+  };
+  queue = queue.then(run, run);
+  await queue;
+  return claimed;
+}
+
 /** Atomically advance one provider offer only if the observed offer window is still current. */
 export async function claimDispatchAdvance(
   id: string,
