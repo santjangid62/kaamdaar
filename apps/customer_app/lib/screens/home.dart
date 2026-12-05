@@ -43,7 +43,22 @@ ImageProvider? _homeProfileImage(String source) {
 /// Category / service icon lookup (admin chooses lucide names on the web;
 /// the app maps by keyword so any admin-added service still gets a glyph).
 IconData iconFor(String key) {
-  final k = key.toLowerCase();
+  final k = key.toLowerCase().trim().replaceAll('_', '-');
+  const named = <String, IconData>{
+    'ac-unit': Icons.ac_unit, 'air-conditioner': Icons.ac_unit,
+    'plumbing': Icons.plumbing, 'wrench': Icons.build_rounded,
+    'bolt': Icons.bolt, 'zap': Icons.bolt,
+    'cleaning': Icons.cleaning_services_rounded, 'broom': Icons.cleaning_services_rounded,
+    'paint': Icons.format_paint_rounded, 'paint-roller': Icons.format_paint_rounded,
+    'carpentry': Icons.chair_rounded, 'chair': Icons.chair_rounded,
+    'washer': Icons.local_laundry_service_rounded, 'washing-machine': Icons.local_laundry_service_rounded,
+    'pest': Icons.pest_control_rounded, 'salon': Icons.content_cut_rounded,
+    'garden': Icons.grass_rounded, 'water': Icons.water_drop_rounded,
+    'fan': Icons.toys_rounded, 'lightbulb': Icons.lightbulb_rounded,
+    'switch': Icons.toggle_on_rounded, 'socket': Icons.power_rounded,
+    'toolbox': Icons.home_repair_service_rounded,
+  };
+  if (named.containsKey(k)) return named[k]!;
   if (k.contains('ac') || k.contains('air')) return Icons.ac_unit;
   if (k.contains('plumb') || k.contains('pipe') || k.contains('tap')) {
     return Icons.plumbing;
@@ -169,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
     customBorder: const CircleBorder(),
     onTap: () => showKaamdaarBotSheet(context),
     child: Container(
-      width: 58, height: 58,
+      width: 66, height: 66,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: const LinearGradient(
