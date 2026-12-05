@@ -21,10 +21,10 @@ For the complete macOS/Windows setup, environment configuration, emulator/physic
 ## Local setup
 
 1. Copy `.env.example` to `.env.local`.
-2. Fill the Firebase Web App values and MongoDB Atlas connection string.
-3. Set the three Admin credentials. Keep `.env.local` out of Git.
+2. Leave `MONGODB_URI` blank for the local `.data/db.json` store, or configure a dedicated non-production MongoDB database. Never use production credentials locally.
+3. Configure Firebase Web values for Phone OTP login; the API does not accept a made-up local OTP. Set local-only Admin credentials if you need the admin panel. Keep `.env.local` out of Git.
 4. Install dependencies with `npm ci`, then run `npm run dev`.
-5. Check `GET /api/health` for a non-secret readiness report.
+5. Check `GET /api/health` for a non-secret readiness report. A `not_ready` status can be expected until database, Firebase Auth, FCM and Admin settings are all configured.
 
 ## Production readiness
 
