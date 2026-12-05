@@ -105,7 +105,7 @@ class Api {
         .post(Uri.parse('$baseUrl$path'), headers: await _headers(), body: jsonEncode(body));
     final data = _decode(r);
     if (r.statusCode >= 400) {
-      throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
+      throw ApiException(_errorMessage(r, data), r.statusCode);
     }
     return data;
   }
