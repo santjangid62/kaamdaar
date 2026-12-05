@@ -142,7 +142,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const users = await all<{ id: string; phone?: string; status?: string }>("users");
+  const users = await all<{ id: string; phone?: string; status?: string; firstName?: string; lastName?: string }>("users");
   const user = users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
   if (!user || user.status === "blocked" || user.status === "deleted") {
     return NextResponse.json({ error: "Customer account not available" }, { status: 403 });
