@@ -239,6 +239,162 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     }
   }
 
+  DateTime? _scheduledStart(BookingItem booking) {
+    final dateParts = booking.date.split('-').map(int.tryParse).toList();
+    if (dateParts.length != 3 || dateParts.any((part) => part == null)) return null;
+    final match = RegExp(r'(\\d{1,2})(?::(\\d{2}))?\\s*(AM|PM)?', caseSensitive: false).firstMatch(booking.slot);
+    if (match == null) return null;
+    var hour = int.tryParse(match.group(1) ?? '') ?? -1;
+    final minute = int.tryParse(match.group(2) ?? '0') ?? 0;
+    final suffix = (match.group(3) ?? '').toUpperCase();
+    if (hour < 0 || hour > 23 || minute > 59) return null;
+    if (suffix == 'AM' && hour == 12) hour = 0;
+    if (suffix == 'PM' && hour != 12) hour += 12;
+    if (suffix.isNotEmpty && (hour < 0 || hour > 23)) return null;
+    return DateTime(dateParts[0]!, dateParts[1]!, dateParts[2]!, hour, minute);
+  }
+
+  bool _canChangeScheduled(BookingItem booking) {
+    if (booking.mode != 'scheduled' ||
+        !['scheduled', 'accepted', 'dispatched'].contains(booking.status)) return false;
+    final start = _scheduledStart(booking);
+    return start != null && DateTime.now().isBefore(start.subtract(const Duration(hours: 2)));
+  }
+
+  Future<void> _rescheduleScheduledBooking(BookingItem booking) async {
+    final address = booking.address;
+    if (address.lat == null || address.lng == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Booking address location is missing. Please contact Admin.')),
+      );
+      return;
+    }
+    final now = DateTime.now();
+    final selectedDate = await showDatePicker(
+      context: context,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 1, 12, 31),
+      initialDate: DateTime(now.year, now.month, now.day + 1),
+      helpText: 'Choose new service date',
+    );
+    if (!mounted || selectedDate == null) return;
+    final date = '${selectedDate.year.toString().padLeft(4, '0')}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
+    setState(() => _busy = true);
+    try {
+      final params = Uri(queryParameters: {
+        'serviceId': booking.serviceId,
+        'date': date,
+        'lat': address.lat.toString(),
+        'lng': address.lng.toString(),
+      });
+      final data = await Api.get('/api/booking-slots${params.toString()}');
+      final slots = (data['slots'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      if (!mounted) return;
+      if (slots.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No available provider slots for this date. Please choose another date.')),
+        );
+        return;
+      }
+      final chosen = await showModalBottomSheet<Map<String, dynamic>>(
+        context: context,
+        isScrollControlled: true,
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Available time slots', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: KColors.navy)),
+                const SizedBox(height: 12),
+                ...slots.map((slot) => ListTile(
+                  leading: const Icon(Icons.schedule, color: KColors.flame),
+                  title: Text('${slot['start']} – ${slot['end']}'),
+                  subtitle: Text('${slot['availableProviderCount'] ?? 0} providers available'),
+                  onTap: () => Navigator.pop(ctx, slot),
+                )),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (!mounted || chosen == null) return;
+      final updated = await Api.updateBooking(_user!.id, booking.id, {
+        'date': date,
+        'slot': chosen['start'].toString(),
+      });
+      if (!mounted) return;
+      setState(() => _booking = updated);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Booking rescheduled. Provider assignment will restart 5 hours before the new slot.')),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cancelScheduledBooking(BookingItem booking) async {
+    final confirmed = await _confirm(
+      'Cancel scheduled booking?',
+      'You can cancel only until 2 hours before the selected slot. This action cannot be undone.',
+    );
+    if (!confirmed || !mounted || _user == null) return;
+    await _patch({'status': 'cancelled', 'cancellationReason': 'Cancelled by customer'});
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Your scheduled booking has been cancelled.')),
+      );
+    }
+  }
+
+  Widget _scheduledControlsCard(BookingItem booking) {
+    final start = _scheduledStart(booking);
+    final cutoff = start?.subtract(const Duration(hours: 2));
+    final canChange = _canChangeScheduled(booking);
+    return CardBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Scheduled booking', style: TextStyle(fontWeight: FontWeight.w900, color: KColors.navy)),
+          const SizedBox(height: 6),
+          Text('Selected slot: ${booking.date} · ${booking.slot}'),
+          if (cutoff != null) Text(
+            canChange
+              ? 'Reschedule or cancel before ${cutoff.toString().substring(0, 16)}'
+              : 'The 2-hour change window has closed. Please contact Admin.',
+            style: TextStyle(fontSize: 12, color: canChange ? KColors.muted : KColors.red),
+          ),
+          if (canChange) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _rescheduleScheduledBooking(booking),
+                  icon: const Icon(Icons.event_repeat),
+                  label: const Text('Reschedule'),
+                )),
+                const SizedBox(width: 10),
+                Expanded(child: FilledButton.tonalIcon(
+                  onPressed: _busy ? null : () => _cancelScheduledBooking(booking),
+                  icon: const Icon(Icons.cancel_outlined),
+                  label: const Text('Cancel booking'),
+                )),
+              ],
+            ),
+          ],
+          if (_busy) const LinearProgressIndicator(),
+        ],
+      ),
+    );
+  }
+
   Future<bool> _confirm(String title, String body) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -302,6 +458,10 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                         padding: const EdgeInsets.all(16),
                         children: [
                           _statusCard(b),
+                          if (b.mode == 'scheduled' && ['scheduled', 'accepted', 'dispatched'].contains(b.status)) ...[
+                            const SizedBox(height: 14),
+                            _scheduledControlsCard(b),
+                          ],
                           const SizedBox(height: 14),
                           _providerCard(b),
                           if (['accepted', 'scheduled', 'enroute', 'arrived'].contains(b.status)) ...[
