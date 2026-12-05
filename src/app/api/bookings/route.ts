@@ -13,6 +13,7 @@ import { isInsideJaipur } from "../../../lib/areas";
 import { newEvent } from "../../../server/events";
 import { advanceProviderDispatch } from "../../../server/dispatch";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../server/firebase-auth";
+import { generateOtp } from "../../../lib/dispatch";
 
 /** Booking location: the live point the customer is at, else the address pin. */
 function resolveOrigin(body: Partial<Booking>): GeoPoint | null {
@@ -63,6 +64,31 @@ export async function GET(req: Request) {
   // and the inbox response derive from this same snapshot; the previous code
   // performed two full collection scans on every 5-second mobile poll.
   const bookingSnapshot = await all<Booking>("bookings");
+
+  // Customer polling is also the OTP renewal trigger. Rotate only while the
+  // matching verification stage is active; provider responses never expose codes.
+  if (!providerId) {
+    const now = Date.now();
+    for (const booking of bookingSnapshot) {
+      if (booking.userId !== userId) continue;
+      if (booking.status === "arrived" &&
+          (!booking.startOtpExpiresAt || booking.startOtpExpiresAt <= now)) {
+        const startOtp = generateOtp();
+        const startOtpExpiresAt = now + 5 * 60_000;
+        await patch("bookings", booking.id, { startOtp, startOtpExpiresAt });
+        booking.startOtp = startOtp;
+        booking.startOtpExpiresAt = startOtpExpiresAt;
+      } else if (booking.status === "pending_confirm" &&
+          (!booking.completeOtpExpiresAt || booking.completeOtpExpiresAt <= now)) {
+        const completeOtp = generateOtp();
+        const completeOtpExpiresAt = now + 5 * 60_000;
+        await patch("bookings", booking.id, { completeOtp, completeOtpExpiresAt });
+        booking.completeOtp = completeOtp;
+        booking.completeOtpExpiresAt = completeOtpExpiresAt;
+      }
+    }
+  }
+
   const relevantDispatches = bookingSnapshot.filter((b) =>
     b.status === "dispatched" && !b.dispatchFailedAt &&
     (providerId
