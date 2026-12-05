@@ -10,15 +10,36 @@ import '../core/theme.dart';
 Color _catalogAccent(String category) => KColors.flame;
 
 IconData _catalogIconFor(String key) {
-  final value = key.toLowerCase();
+  final value = key.toLowerCase().trim().replaceAll('_', '-');
+  // Accept the icon keys stored by the catalogue/admin as well as legacy
+  // descriptive keywords, so the same service icon renders consistently.
+  const named = <String, IconData>{
+    'home': Icons.home_rounded, 'grid': Icons.grid_view_rounded,
+    'ac-unit': Icons.ac_unit, 'air-conditioner': Icons.ac_unit,
+    'plumbing': Icons.plumbing, 'wrench': Icons.build_rounded,
+    'bolt': Icons.bolt, 'zap': Icons.bolt,
+    'cleaning': Icons.cleaning_services_rounded, 'broom': Icons.cleaning_services_rounded,
+    'paint': Icons.format_paint_rounded, 'paint-roller': Icons.format_paint_rounded,
+    'carpentry': Icons.chair_rounded, 'chair': Icons.chair_rounded,
+    'washer': Icons.local_laundry_service_rounded, 'washing-machine': Icons.local_laundry_service_rounded,
+    'pest': Icons.pest_control_rounded, 'bug': Icons.pest_control_rounded,
+    'salon': Icons.content_cut_rounded, 'scissors': Icons.content_cut_rounded,
+    'wall': Icons.foundation_rounded, 'garden': Icons.grass_rounded,
+    'water': Icons.water_drop_rounded, 'install': Icons.handyman_rounded,
+    'toolbox': Icons.home_repair_service_rounded, 'briefcase-business': Icons.home_repair_service_rounded,
+    'fan': Icons.toys_rounded, 'lightbulb': Icons.lightbulb_rounded,
+    'switch': Icons.toggle_on_rounded, 'socket': Icons.power_rounded,
+    'camera': Icons.camera_alt_rounded, 'shield-check': Icons.verified_user_rounded,
+  };
+  if (named.containsKey(value)) return named[value]!;
   if (value.contains('ac') || value.contains('air')) return Icons.ac_unit;
   if (value.contains('plumb') || value.contains('pipe') || value.contains('tap')) return Icons.plumbing;
-  if (value.contains('electric') || value.contains('wiring')) return Icons.bolt;
+  if (value.contains('electric') || value.contains('wiring') || value.contains('light')) return Icons.bolt;
   if (value.contains('clean') || value.contains('sweep')) return Icons.cleaning_services;
   if (value.contains('paint')) return Icons.format_paint;
   if (value.contains('carp') || value.contains('wood')) return Icons.chair;
   if (value.contains('appliance') || value.contains('washer')) return Icons.local_laundry_service;
-  if (value.contains('pest')) return Icons.bug_report;
+  if (value.contains('pest')) return Icons.pest_control;
   if (value.contains('beaut') || value.contains('salon')) return Icons.content_cut;
   if (value.contains('mason') || value.contains('wall')) return Icons.foundation;
   if (value.contains('garden') || value.contains('lawn')) return Icons.grass;
@@ -391,7 +412,7 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
     final children = _children(selected.id);
     final shownServices = children.isEmpty ? [selected] : children;
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FA),
+      backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
         backgroundColor: Colors.white, elevation: 0,
         leading: IconButton(
@@ -402,7 +423,7 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
       ),
       body: Row(children: [
         SizedBox(
-          width: 116,
+          width: 112,
           child: ListView.builder(
             controller: _leftNavController,
             physics: const BouncingScrollPhysics(),
@@ -419,7 +440,7 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
                   curve: Curves.easeInOutCubic,
                   padding: const EdgeInsets.fromLTRB(8, 16, 8, 16),
                   decoration: BoxDecoration(
-                    color: active ? Colors.white : const Color(0xFFF1F3F6),
+                    color: active ? Colors.white : const Color(0xFFF5F7FB),
                     border: Border(left: BorderSide(color: active ? KColors.flame : Colors.transparent, width: 4)),
                   ),
                   child: Column(children: [
@@ -440,19 +461,19 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
           child: Container(
             color: Colors.white,
             child: ListView.separated(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(10, 12, 12, 24),
               itemCount: shownServices.length,
-              separatorBuilder: (_, __) => const Divider(height: 18),
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
                 final service = shownServices[index];
                 return Card(
-                  margin: EdgeInsets.zero, elevation: 1, color: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15),
-                    side: const BorderSide(color: Color(0xFFE9EDF2))),
+                  margin: EdgeInsets.zero, elevation: 0, color: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18),
+                    side: const BorderSide(color: Color(0xFFE8EDF4))),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(18),
                     onTap: () => widget.onServiceTap(service),
-                    child: Padding(padding: const EdgeInsets.all(11),
+                    child: Padding(padding: const EdgeInsets.all(13),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       ClipRRect(
