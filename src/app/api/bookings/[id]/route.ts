@@ -253,9 +253,6 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
           ...(booking.providerOfferHistory ?? []),
           { providerId: authenticatedProviderId, outcome: "rejected" as const, at: now },
         ];
-        changes.events = appendEvents(booking.events, [
-          newEvent("provider", "scheduled_provider_withdrew", `Assigned provider withdrew from scheduled booking: ${reason}`, { status: "dispatched" }),
-        ]);
         delete changes.cancelledAt;
         delete changes.cancelledBy;
         delete changes.cancellationReason;
@@ -580,6 +577,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (typeof withdraw === "string" && withdraw) {
     added.push(newEvent("provider", "declined", `Offer declined by Pro ${withdraw}`));
   }
+  if (actorRole === "provider" && booking.mode === "scheduled" && changes.status === "dispatched") {
+    added.push(newEvent("provider", "scheduled_provider_withdrew", `Assigned provider withdrew from scheduled booking: ${String((body.patch as Record<string, unknown>)?.cancellationReason ?? "Provider unavailable")}`, { status: "dispatched" }));
+  }
   if (changes.navigationStartedAt) {
     added.push(newEvent("provider", "navigation", "Pro started navigation to the customer"));
   }
@@ -618,6 +618,21 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       userName: booking.phone || "Customer",
       phone: booking.phone || "",
       platform: "Booking cancellation",
+      bookingId: booking.id,
+      readAt: null,
+      createdAt: Date.now(),
+    });
+  }
+  if (actorRole === "provider" && booking.mode === "scheduled" && changes.status === "dispatched") {
+    await insert("notifications", {
+      id: uid("ntf"),
+      type: "scheduled_provider_unavailable",
+      title: "Your scheduled provider is unavailable",
+      message: "Your scheduled provider is unavailable. Kaamdaar is finding the next available provider.",
+      userId: booking.userId,
+      userName: booking.phone || "Customer",
+      phone: booking.phone || "",
+      platform: "Scheduled booking update",
       bookingId: booking.id,
       readAt: null,
       createdAt: Date.now(),
