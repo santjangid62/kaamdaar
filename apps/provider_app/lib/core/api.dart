@@ -100,6 +100,16 @@ class Api {
     }
   }
 
+  static String _errorMessage(http.Response response, Map<String, dynamic> data, {String fallback = 'Request failed'}) {
+    final apiError = (data['error'] ?? '').toString().trim();
+    if (apiError.isNotEmpty) return apiError;
+    if (response.statusCode == 402) return 'Kaamdaar server is temporarily unavailable (HTTP 402). Please contact support or try again later.';
+    if (response.statusCode == 503) return 'Kaamdaar service is temporarily unavailable. Please try again shortly.';
+    if (response.statusCode == 502 || response.statusCode == 504) return 'Kaamdaar server could not be reached. Please try again shortly.';
+    if (response.body.toLowerCase().contains('payment required')) return 'Kaamdaar server access is currently restricted (HTTP 402). Please contact support.';
+    return fallback;
+  }
+
   static Future<Map<String, dynamic>> post(String path, Map body) async {
     final r = await http
         .post(Uri.parse('$baseUrl$path'), headers: await _headers(), body: jsonEncode(body));
