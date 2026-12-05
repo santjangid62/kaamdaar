@@ -4,6 +4,13 @@ import '../core/api.dart';
 import '../core/theme.dart';
 import 'kaamdaar_mobile_booking_flow.dart';
 
+Future<void> showKaamdaarBotSheet(BuildContext context) async {
+  await showModalBottomSheet<void>(
+    context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
+    builder: (_) => const _KaamdaarBotSheet(),
+  );
+}
+
 class KaamdaarBotLauncher extends StatefulWidget {
   const KaamdaarBotLauncher({super.key});
   @override
