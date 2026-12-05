@@ -169,7 +169,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         changes.rescheduleCount = Number((booking as Booking & { rescheduleCount?: number }).rescheduleCount ?? 0) + 1;
       }
     }
-    if (changes.status === "cancelled") {
+    if (body.patch?.status === "cancelled") {
       if (["completed", "cancelled", "in_progress", "pending_confirm"].includes(booking.status)) {
         return NextResponse.json({ error: "This booking can no longer be cancelled at this stage. Contact support." }, { status: 409 });
       }
@@ -177,7 +177,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       changes.cancelledBy = "customer";
       changes.cancellationReason = String((body.patch as Record<string, unknown>)?.cancellationReason ?? "Cancelled by customer").slice(0, 300);
       changes.notifiedIds = [];
-    } else if (changes.status !== undefined) {
+    } else if (body.patch?.status !== undefined) {
       return NextResponse.json({ error: "Customers can only cancel an active booking" }, { status: 403 });
     }
     if (body.patch?.paymentMethod !== undefined) {
