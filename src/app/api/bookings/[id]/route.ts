@@ -221,19 +221,58 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       if (!["accepted", "scheduled", "enroute", "arrived", "in_progress"].includes(booking.status)) {
         return NextResponse.json({ error: "Provider cancellation request is not allowed at this booking stage." }, { status: 409 });
       }
-      // Provider cannot cancel directly. Preserve the live booking until Admin
-      // reviews the reason and manually approves cancellation.
-      changes.cancellationRequest = {
-        requestedAt: Date.now(),
-        requestedBy: authenticatedProviderId,
-        providerName: booking.providerName,
-        reason,
-        status: "pending",
-      };
-      delete changes.status;
-      delete changes.cancelledAt;
-      delete changes.cancelledBy;
-      delete changes.cancellationReason;
+      if (booking.mode === "scheduled" && booking.providerId === authenticatedProviderId) {
+        // A scheduled Pro who withdraws after accepting is skipped; the same
+        // scheduled booking immediately continues to the next eligible Pro.
+        const now = Date.now();
+        changes.status = "dispatched";
+        changes.providerId = "";
+        changes.providerName = "";
+        changes.providerProfile = undefined;
+        changes.providerPoint = undefined;
+        changes.livePoint = undefined;
+        changes.pingAt = undefined;
+        changes.acceptedAt = undefined;
+        changes.enrouteAt = undefined;
+        changes.arrivedAt = undefined;
+        changes.startOtp = undefined;
+        changes.startOtpExpiresAt = undefined;
+        changes.notifiedIds = [];
+        changes.dispatchRingIds = [];
+        changes.dispatchRingKm = 0;
+        changes.dispatchRadiusKm = 0;
+        changes.dispatchCursor = 0;
+        changes.dispatchStartedAt = now;
+        changes.dispatchDeadlineAt = now + 5 * 60_000;
+        changes.offerExpiresAt = now;
+        changes.dispatchFailedAt = undefined;
+        changes.dispatchFailedMessage = undefined;
+        changes.scheduledAssignmentStatus = "searching";
+        changes.rejectedProviderIds = [...new Set([...(booking.rejectedProviderIds ?? []), authenticatedProviderId])];
+        changes.providerOfferHistory = [
+          ...(booking.providerOfferHistory ?? []),
+          { providerId: authenticatedProviderId, outcome: "rejected" as const, at: now },
+        ];
+        changes.events = appendEvents(booking.events, [
+          newEvent("provider", "scheduled_provider_withdrew", `Assigned provider withdrew from scheduled booking: ${reason}`, { status: "dispatched" }),
+        ]);
+        delete changes.cancelledAt;
+        delete changes.cancelledBy;
+        delete changes.cancellationReason;
+      } else {
+        // For instant bookings, preserve the existing Admin review process.
+        changes.cancellationRequest = {
+          requestedAt: Date.now(),
+          requestedBy: authenticatedProviderId,
+          providerName: booking.providerName,
+          reason,
+          status: "pending",
+        };
+        delete changes.status;
+        delete changes.cancelledAt;
+        delete changes.cancelledBy;
+        delete changes.cancellationReason;
+      }
     }
     if (changes.status === "enroute") {
       if (!["accepted", "scheduled"].includes(booking.status)) {
@@ -557,13 +596,14 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     }
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
-  if (typeof withdraw === "string" && withdraw && updated.status === "dispatched") {
+  if ((typeof withdraw === "string" && withdraw && updated.status === "dispatched") ||
+      (actorRole === "provider" && booking.mode === "scheduled" && changes.status === "dispatched")) {
     await advanceProviderDispatch(id);
   }
   // The Pro becomes available immediately after tapping Work Completed
   // (pending_confirm), not after the customer enters the completion OTP.
   if (booking.providerId && (
-    ["pending_confirm", "completed", "cancelled"].includes(String(changes.status ?? "")) ||
+    ["pending_confirm", "completed", "cancelled", "dispatched"].includes(String(changes.status ?? "")) ||
     (actorRole === "customer" && (changes.date !== undefined || changes.slot !== undefined))
   )) {
     await releaseProviderBooking(booking.providerId, id);
@@ -645,11 +685,11 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const customerCancellationCount = customerBookings.filter((row) =>
       row.userId === booking.userId && row.status === "cancelled" && row.cancelledBy === "customer"
     ).length;
-    if (customerCancellationCount > 5) {
+    if (customerCancellationCount > 3) {
       const customers = await all<{ id: string; status?: string }>("users");
       const account = customers.find((row) => row.id === booking.userId);
       if (account && account.status !== "blocked") {
-        await patch("users", account.id, { status: "blocked", blockedAt: Date.now(), blockedReason: "More than five customer-initiated booking cancellations" });
+        await patch("users", account.id, { status: "blocked", blockedAt: Date.now(), blockedReason: "More than three customer-initiated booking cancellations" });
         await insert("notifications", {
           id: uid("ntf"), type: "customer_account_blocked",
           title: "Kaamdaar account temporarily blocked",
