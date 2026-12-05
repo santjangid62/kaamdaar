@@ -323,6 +323,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                     setRescheduleSlots([]);
                     setRescheduleSlot("");
                     setRescheduleError("");
+                    void loadRescheduleSlots(b, new Date().toLocaleDateString("en-CA"));
                   }} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">
                     Reschedule booking
                   </button>
@@ -348,7 +349,8 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                       </div>
                     )}
                     {rescheduleError && <p role="alert" className="text-xs text-amber-700">{rescheduleError}</p>}
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      {canTrack && <Link href={`/track/${b.id}`} className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-semibold text-blue-700">Track booking</Link>}
                       <button type="button" disabled={!rescheduleSlot || rescheduleBusy} onClick={() => void confirmReschedule(b)}
                         className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Confirm new slot</button>
                       <button type="button" disabled={rescheduleBusy} onClick={() => setRescheduleId(null)}
@@ -369,7 +371,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
             </div>
           );
 
-          return canTrack ? (
+          return canTrack && b.mode !== "scheduled" ? (
             <Link key={b.id} href={`/track/${b.id}`} className="group block rounded-xl focus-visible:outline-blue-600" aria-label={`${b.serviceName}: ${d.liveTrack}`}>
               {card}
             </Link>
