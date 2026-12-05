@@ -75,7 +75,10 @@ export async function GET(req: Request) {
       booking.originPoint,
     );
     const startedAt = Date.now();
-    const claimed = await claimScheduledBooking(booking.id, {
+    const expectedAssignmentAt = booking.scheduledAssignmentAt ??
+      ((booking.scheduledAt ?? 0) - 5 * 60 * 60_000);
+    const expectedScheduledAt = booking.scheduledAt ?? 0;
+    const claimed = await claimScheduledBooking(booking.id, expectedAssignmentAt, expectedScheduledAt, {
       status: "dispatched",
       scheduledAssignmentStartedAt: startedAt,
       dispatchStartedAt: startedAt,
