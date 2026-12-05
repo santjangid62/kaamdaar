@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { all, patch, ready } from "../../../../server/db";
+import { all, claimScheduledBooking, ready } from "../../../../server/db";
 import type { Booking, Provider } from "../../../../lib/types";
 import { matchProvidersInRings } from "../../../../lib/match";
 import { isInsideJaipur } from "../../../../lib/areas";
@@ -38,9 +38,8 @@ export async function GET(req: Request) {
       booking.originPoint,
     );
     const startedAt = Date.now();
-    const updated = await patch<Booking>("bookings", booking.id, {
+    const claimed = await claimScheduledBooking(booking.id, {
       status: "dispatched",
-      scheduledAssignmentStatus: "searching",
       scheduledAssignmentStartedAt: startedAt,
       dispatchStartedAt: startedAt,
       dispatchDeadlineAt: startedAt + 5 * 60_000,
@@ -58,7 +57,7 @@ export async function GET(req: Request) {
         newEvent("system", "scheduled_assignment_started", `Automatic provider assignment started five hours before the scheduled slot; ${candidates.length} matching provider(s) queued`, { status: "dispatched" }),
       ]),
     });
-    if (!updated) continue;
+    if (!claimed) continue;
     await advanceProviderDispatch(booking.id);
     const latest = await all<Booking>("bookings").then((rows) => rows.find((row) => row.id === booking.id));
     results.push({
