@@ -113,15 +113,39 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // Customers may cancel their own active booking; provider lifecycle changes are server-verified.
   if (actorRole === "customer") {
     const keys = Object.keys(body.patch ?? {});
-    const customerFields = new Set(["status", "cancellationReason", "paymentMethod"]);
+    const customerFields = new Set(["status", "cancellationReason", "paymentMethod", "date", "slot"]);
     if (keys.some((key) => !customerFields.has(key))) {
       return NextResponse.json({ error: "Customers cannot edit provider or dispatch fields" }, { status: 403 });
+    }
+    const now = Date.now();
+    const scheduledAt = booking.mode === "scheduled" ? scheduledStartAt(booking) : null;
+    const scheduledCutoff = scheduledAt == null ? null : scheduledAt - 2 * 60 * 60_000;
+    const isScheduledChange = booking.mode === "scheduled" && (changes.date !== undefined || changes.slot !== undefined);
+    if (isScheduledChange || (booking.mode === "scheduled" && changes.status === "cancelled")) {
+      if (scheduledCutoff == null || now > scheduledCutoff) {
+        return NextResponse.json({ error: "Scheduled booking can only be rescheduled or cancelled at least 2 hours before its slot. Please contact Admin." }, { status: 409 });
+      }
+      if (!["scheduled", "accepted", "dispatched"].includes(booking.status)) {
+        return NextResponse.json({ error: "This scheduled booking can no longer be changed." }, { status: 409 });
+      }
+      if (isScheduledChange) {
+        const nextDate = String(changes.date ?? booking.date);
+        const nextSlot = String(changes.slot ?? booking.slot);
+        const candidate = scheduledStartAt({ ...booking, date: nextDate, slot: nextSlot });
+        if (!candidate || candidate <= now + 2 * 60 * 60_000) {
+          return NextResponse.json({ error: "Choose a valid slot at least 2 hours in the future." }, { status: 422 });
+        }
+        changes.date = nextDate;
+        changes.slot = nextSlot;
+        changes.rescheduledAt = now;
+        changes.rescheduleCount = Number((booking as Booking & { rescheduleCount?: number }).rescheduleCount ?? 0) + 1;
+      }
     }
     if (changes.status === "cancelled") {
       if (["completed", "cancelled", "in_progress", "pending_confirm"].includes(booking.status)) {
         return NextResponse.json({ error: "This booking can no longer be cancelled at this stage. Contact support." }, { status: 409 });
       }
-      changes.cancelledAt = Date.now();
+      changes.cancelledAt = now;
       changes.cancelledBy = "customer";
       changes.cancellationReason = String((body.patch as Record<string, unknown>)?.cancellationReason ?? "Cancelled by customer").slice(0, 300);
       changes.notifiedIds = [];
@@ -527,6 +551,36 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       createdAt: Date.now(),
     });
   }
+  if ((changes.date !== undefined || changes.slot !== undefined) && actorRole === "customer") {
+    const providerRows = await all<Provider & { fcmTokens?: string[] }>("providers");
+    const provider = providerRows.find((row) => row.id === booking.providerId);
+    await insert("notifications", {
+      id: uid("ntf"),
+      type: "scheduled_booking_rescheduled",
+      title: "Scheduled booking rescheduled by customer",
+      message: `Customer rescheduled ${booking.serviceName} to ${String(changes.date ?? booking.date)} · ${String(changes.slot ?? booking.slot)}.`,
+      userId: provider?.id ?? booking.userId,
+      userName: provider?.name ?? "Provider",
+      phone: provider?.phone ?? "",
+      providerId: booking.providerId,
+      bookingId: booking.id,
+      platform: "Scheduled booking update",
+      readAt: null,
+      createdAt: Date.now(),
+    });
+    if (provider?.fcmTokens?.length) {
+      try {
+        const { sendProviderBookingRescheduled } = await import("../../../../server/fcm");
+        await sendProviderBookingRescheduled(provider.fcmTokens, {
+          id: booking.id, serviceName: booking.serviceName,
+          date: String(changes.date ?? booking.date), slot: String(changes.slot ?? booking.slot),
+        });
+      } catch (error) {
+        console.error("[fcm] scheduled reschedule notification failed", error);
+      }
+    }
+  }
+
   if (changes.status === "cancelled" && actorRole === "customer") {
     // Send a high-priority event to the assigned Pro and every Pro whose offer
     // was still active when the customer cancelled. This avoids app polling delay.
@@ -555,11 +609,11 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const customerCancellationCount = customerBookings.filter((row) =>
       row.userId === booking.userId && row.status === "cancelled" && row.cancelledBy === "customer"
     ).length;
-    if (customerCancellationCount > 5) {
+    if (customerCancellationCount > 3) {
       const customers = await all<{ id: string; status?: string }>("users");
       const account = customers.find((row) => row.id === booking.userId);
       if (account && account.status !== "blocked") {
-        await patch("users", account.id, { status: "blocked", blockedAt: Date.now(), blockedReason: "More than five customer-initiated booking cancellations" });
+        await patch("users", account.id, { status: "blocked", blockedAt: Date.now(), blockedReason: "More than three customer-initiated booking cancellations" });
         await insert("notifications", {
           id: uid("ntf"), type: "customer_account_blocked",
           title: "Kaamdaar account temporarily blocked",
