@@ -708,7 +708,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         await insert("notifications", {
           id: uid("ntf"), type: "customer_account_blocked",
           title: "Kaamdaar account temporarily blocked",
-          message: "Your account has been blocked after more than five booking cancellations. Contact admin@kaamdaar.com to request an account review.",
+          message: "Your account has been blocked after more than three booking cancellations. Contact admin@kaamdaar.com to request an account review.",
           userId: booking.userId, userName: booking.phone || "Customer", phone: booking.phone || "",
           platform: "Account policy", readAt: null, createdAt: Date.now(),
         });
