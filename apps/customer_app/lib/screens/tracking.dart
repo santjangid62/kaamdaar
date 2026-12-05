@@ -42,6 +42,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   bool _complaintBusy = false;
   bool _complaintSubmitted = false;
   bool _thanksPopupShown = false;
+  String? _lastOtpDialogKey;
 
   @override
   void initState() {
@@ -143,6 +144,35 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
           _startedAt = DateTime.fromMillisecondsSinceEpoch(b!.startedAt!);
         }
       });
+      if (mounted && b != null) {
+        final otp = b.status == 'arrived' ? b.startOtp : b.status == 'pending_confirm' ? b.completeOtp : null;
+        final otpKey = otp == null ? null : b.id + ':' + b.status + ':' + otp;
+        if (otpKey != null && otpKey != _lastOtpDialogKey) {
+          _lastOtpDialogKey = otpKey;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            showDialog<void>(
+              context: context,
+              barrierDismissible: true,
+              builder: (ctx) => AlertDialog(
+                icon: const Icon(Icons.verified_user_outlined, color: KColors.flame, size: 34),
+                title: Text(b.status == 'arrived' ? 'Service start OTP' : 'Work completion OTP'),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(b.status == 'arrived' ? 'Provider ko service start karne se pehle ye OTP batayein.' : 'Kaam verify karne ke liye provider ko ye OTP batayein.'),
+                    const SizedBox(height: 18),
+                    SelectableText(otp, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 7, color: KColors.navy)),
+                    const SizedBox(height: 12),
+                    const Text('Ye OTP 5 minute tak valid hai. Expire hone par naya OTP automatically generate hoga.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
+                  ],
+                ),
+                actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+              ),
+            );
+          });
+        }
+      }
       if (mounted && ((previousStatus != null && previousStatus != b?.status) ||
           (!previouslyFailed && b?.dispatchFailedAt != null))) {
         final message = b?.dispatchFailedAt != null
@@ -288,14 +318,6 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                           _addressCard(b),
                           const SizedBox(height: 14),
                           _complaintCard(b),
-                          if (b.status == 'arrived') ...[
-                            const SizedBox(height: 14),
-                            _startOtpCard(b),
-                          ],
-                          if (b.status == 'pending_confirm') ...[
-                            const SizedBox(height: 14),
-                            _otpCard(b),
-                          ],
                           if (b.status == 'in_progress' && b.additionalWorkProposal?['status'] == 'pending' && ((b.additionalWorkProposal?['expiresAt'] as num?)?.toInt() ?? 0) > DateTime.now().millisecondsSinceEpoch) ...[
                             const SizedBox(height: 14),
                             _additionalWorkCard(b),
