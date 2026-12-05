@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Bell, CalendarDays, Clock, IndianRupee, MapPin, Repeat, Zap, X } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { fill, useLang } from "../lib/i18n";
-import { refreshBookings } from "../lib/store";
+import { refreshBookings, updateBooking } from "../lib/store";
 import BookingReviewPanel from "./BookingReviewPanel";
 import type { Booking, BookingTab } from "../lib/types";
 
@@ -56,6 +56,12 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
   const [tab, setTab] = useState<CustomerBookingTab>(initialTab ?? "current");
   const [notice, setNotice] = useState<string | null>(null);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">("default");
+  const [rescheduleId, setRescheduleId] = useState<string | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [rescheduleSlots, setRescheduleSlots] = useState<Array<{ start: string; end: string; availableProviderCount: number }>>([]);
+  const [rescheduleSlot, setRescheduleSlot] = useState("");
+  const [rescheduleBusy, setRescheduleBusy] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState("");
   const previousBookings = useRef<Map<string, { status: Booking["status"]; dispatchFailedAt?: number; startOtp?: string; completeOtp?: string }> | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -137,6 +143,56 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
       setNotice("Browser notifications enabled. Booking updates will appear here and as browser alerts.");
       if (noticeTimer.current) clearTimeout(noticeTimer.current);
       noticeTimer.current = setTimeout(() => setNotice(null), 7000);
+    }
+  }
+
+  async function loadRescheduleSlots(booking: Booking, date: string) {
+    if (!user || !booking.originPoint || !date) {
+      setRescheduleError("Booking location is missing. Please contact support.");
+      return;
+    }
+    setRescheduleBusy(true);
+    setRescheduleError("");
+    setRescheduleSlots([]);
+    setRescheduleSlot("");
+    try {
+      const params = new URLSearchParams({
+        serviceId: booking.serviceId,
+        date,
+        lat: String(booking.originPoint.lat),
+        lng: String(booking.originPoint.lng),
+      });
+      const response = await fetch(`/api/booking-slots?${params.toString()}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load available slots");
+      const slots = (data.slots ?? []) as Array<{ start: string; end: string; availableProviderCount: number }>;
+      setRescheduleSlots(slots);
+      if (!slots.length) setRescheduleError("No available provider slots for this date. Please choose another date.");
+    } catch (error) {
+      setRescheduleError(error instanceof Error ? error.message : "Could not load slots.");
+    } finally {
+      setRescheduleBusy(false);
+    }
+  }
+
+  async function confirmReschedule(booking: Booking) {
+    if (!user || !rescheduleDate || !rescheduleSlot) return;
+    setRescheduleBusy(true);
+    setRescheduleError("");
+    try {
+      const updated = await updateBooking(user.id, booking.id, { date: rescheduleDate, slot: rescheduleSlot });
+      if (!updated) throw new Error("Reschedule failed. Refresh the page and try again.");
+      setBookings((current) => current.map((row) => row.id === updated.id ? updated : row));
+      setRescheduleId(null);
+      setRescheduleSlots([]);
+      setRescheduleSlot("");
+      setNotice("Your scheduled booking has been rescheduled. Provider assignment will restart 5 hours before the new slot.");
+      if (noticeTimer.current) clearTimeout(noticeTimer.current);
+      noticeTimer.current = setTimeout(() => setNotice(null), 7000);
+    } catch (error) {
+      setRescheduleError(error instanceof Error ? error.message : "Reschedule failed.");
+    } finally {
+      setRescheduleBusy(false);
     }
   }
 
@@ -258,6 +314,50 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                 <MapPin className="h-3.5 w-3.5 shrink-0" /> {b.address.label}, {b.address.city}
               </span>
             </div>
+            {b.mode === "scheduled" && ["scheduled", "accepted", "dispatched"].includes(b.status) && (
+              <div className="mt-3 border-t border-slate-100 pt-3">
+                {rescheduleId !== b.id ? (
+                  <button type="button" onClick={() => {
+                    setRescheduleId(b.id);
+                    setRescheduleDate(new Date().toLocaleDateString("en-CA"));
+                    setRescheduleSlots([]);
+                    setRescheduleSlot("");
+                    setRescheduleError("");
+                  }} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+                    Reschedule booking
+                  </button>
+                ) : (
+                  <div className="space-y-2 rounded-xl bg-slate-50 p-3">
+                    <label className="block text-xs font-semibold text-slate-700">Choose a new date (at least 2 hours before the current slot)</label>
+                    <input type="date" min={new Date().toLocaleDateString("en-CA")} value={rescheduleDate}
+                      onChange={(event) => {
+                        const next = event.target.value;
+                        setRescheduleDate(next);
+                        void loadRescheduleSlots(b, next);
+                      }} className="w-full rounded-lg border border-slate-200 bg-white p-2 text-sm" />
+                    {rescheduleBusy && <p className="text-xs text-slate-500">Loading available slots…</p>}
+                    {rescheduleSlots.length > 0 && (
+                      <div className="grid grid-cols-2 gap-2">
+                        {rescheduleSlots.map((available) => (
+                          <button key={available.start} type="button" onClick={() => setRescheduleSlot(available.start)}
+                            className={`rounded-lg border p-2 text-left text-xs ${rescheduleSlot === available.start ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-200 bg-white"}`}>
+                            <span className="block font-semibold">{available.start} – {available.end}</span>
+                            <span className="text-slate-500">{available.availableProviderCount} providers</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {rescheduleError && <p role="alert" className="text-xs text-amber-700">{rescheduleError}</p>}
+                    <div className="flex gap-2">
+                      <button type="button" disabled={!rescheduleSlot || rescheduleBusy} onClick={() => void confirmReschedule(b)}
+                        className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Confirm new slot</button>
+                      <button type="button" disabled={rescheduleBusy} onClick={() => setRescheduleId(null)}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">Cancel</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
             {canTrack && (
               <p className="mt-3 flex items-center justify-end gap-1.5 text-xs font-semibold text-blue-700">
                 <MapPin className="h-3.5 w-3.5" /> {d.liveTrack}
