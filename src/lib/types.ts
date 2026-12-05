@@ -163,6 +163,14 @@ export interface Booking {
   durationMinutes?: number;
   status: BookingStatus;
   createdAt: number;
+  /** Absolute Jaipur-time start of a scheduled booking. */
+  scheduledAt?: number;
+  /** Provider search begins five hours before the selected slot. */
+  scheduledAssignmentAt?: number;
+  scheduledAssignmentStartedAt?: number;
+  scheduledAssignmentStatus?: "waiting" | "searching" | "assigned" | "cancelled";
+  rescheduledAt?: number;
+  rescheduleCount?: number;
 
   /* ---- dispatch flow ---- */
   /** Nearby Pros currently notified; cleared for everyone else on first accept. */
