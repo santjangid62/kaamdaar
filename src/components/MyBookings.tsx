@@ -103,7 +103,9 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                 : completionOtpChanged
                   ? "Work completion OTP for " + booking.serviceName + ": " + booking.completeOtp + ". Valid for 5 minutes."
                   : newlyFailed
-                    ? "No provider is accepting your request right now. Please try again after some time."
+                    ? booking.mode === "scheduled"
+                      ? "Your Scheduled booking is Cancelled due to Unavailability of Providers."
+                      : "No provider is accepting your request right now. Please try again after some time."
                     : `${booking.serviceName}: ${s.bookings.status[booking.status]}`;
               setNotice(message);
               if (noticeTimer.current) clearTimeout(noticeTimer.current);
@@ -321,7 +323,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                     {s.bookings.pro} {b.providerName}
                   </p>
                 ) : (
-                  <p className="mt-1 text-sm text-slate-500">{b.dispatchFailedAt ? "No provider is accepting your request right now. Please try again after some time." : d.searching}</p>
+                  <p className="mt-1 text-sm text-slate-500">{b.dispatchFailedAt ? (b.mode === "scheduled" ? "Your Scheduled booking is Cancelled due to Unavailability of Providers." : "No provider is accepting your request right now. Please try again after some time.") : d.searching}</p>
                 )}
                 </div>
               </div>
