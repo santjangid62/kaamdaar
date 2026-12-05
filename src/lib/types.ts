@@ -247,8 +247,12 @@ export interface Booking {
   providerProfile?: ProviderProfile;
   /** 6-digit OTP the Pro must enter to start the work (user only sees it). */
   startOtp?: string;
+  /** Server timestamp when the current start OTP expires (5 minutes after issue). */
+  startOtpExpiresAt?: number;
   /** 6-digit OTP sent to the user after the Pro marks the work completed. */
   completeOtp?: string;
+  /** Server timestamp when the current completion OTP expires (5 minutes after issue). */
+  completeOtpExpiresAt?: number;
   /** Where the service happens — current location or a saved address. */
   originPoint?: GeoPoint;
   /** Pro's position when it accepted — the map animation starts here. */
