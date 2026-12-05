@@ -162,7 +162,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                   children: [
                     Text(b.status == 'arrived' ? 'Provider ko service start karne se pehle ye OTP batayein.' : 'Kaam verify karne ke liye provider ko ye OTP batayein.'),
                     const SizedBox(height: 18),
-                    SelectableText(otp, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 7, color: KColors.navy)),
+                    SelectableText(otp!, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 7, color: KColors.navy)),
                     const SizedBox(height: 12),
                     const Text('Ye OTP 5 minute tak valid hai. Expire hone par naya OTP automatically generate hoga.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
                   ],
