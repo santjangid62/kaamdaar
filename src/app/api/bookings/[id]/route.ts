@@ -137,6 +137,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         }
         changes.date = nextDate;
         changes.slot = nextSlot;
+        changes.scheduledAt = candidate;
+        changes.scheduledAssignmentAt = candidate - 5 * 60 * 60_000;
         changes.rescheduledAt = now;
         changes.rescheduleCount = Number((booking as Booking & { rescheduleCount?: number }).rescheduleCount ?? 0) + 1;
       }
