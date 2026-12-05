@@ -205,6 +205,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         return NextResponse.json({ error: "This provider offer is no longer active or has expired" }, { status: 409 });
       }
       changes.providerId = authenticatedProviderId;
+      if (booking.mode === "scheduled") changes.scheduledAssignmentStatus = "assigned";
     } else if (booking.providerId !== authenticatedProviderId && !body.patch?.withdrawNotify) {
       return NextResponse.json({ error: "Only the assigned provider can update this job" }, { status: 403 });
     }
