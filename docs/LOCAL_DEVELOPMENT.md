@@ -7,7 +7,8 @@ This guide is for local development without buying or upgrading a Vercel plan. I
 - Web + API (Next.js): repository root
 - Customer Android app (Flutter): `apps/customer_app`
 - Provider Android app (Flutter): `apps/provider_app`
-- MongoDB: configure a dedicated local-development database, never point local experiments at production.
+- Local storage: by default the Web/API uses the ignored `.data/db.json` file.
+- Optional MongoDB: use a dedicated local-development database only; never point local experiments at production.
 
 ## 2. Required tools
 
@@ -67,11 +68,11 @@ Windows PowerShell:
 Copy-Item .env.example .env.local
 ```
 
-Edit `.env.local`. For a fully local UI/API smoke test, Firebase web values can remain empty, but phone authentication requires valid Firebase configuration and a valid Firebase ID token. The current API auth route does not accept a made-up OTP as a substitute for Firebase verification.
+Edit `.env.local`. For a UI/API smoke test, Firebase web values can remain empty, but phone login will not work until valid Firebase configuration and a valid Firebase ID token are available. The current API auth route does not accept a made-up local OTP as a substitute for Firebase verification.
 
 For database-backed local testing, set:
-- `MONGODB_URI` to a dedicated development/QA MongoDB database.
-- `MONGODB_DB` to a separate database name such as `kaamdaar_local`.
+- Leave `MONGODB_URI` blank to use the local JSON file store (`.data/db.json`). This is the simplest and safest first run.
+- If you specifically want MongoDB locally, set `MONGODB_URI` to a dedicated development database and `MONGODB_DB=kaamdaar_local`. Never use the production URI.
 - `DEVICE_SESSION_SECRET` to a random secret of at least 32 characters.
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` to local-only credentials.
 
