@@ -70,6 +70,11 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
     const nextRing = Math.max(1, Number(booking.dispatchRingKm ?? 0) + 1);
     if (nextRing > MAX_RADIUS_KM || now >= deadline) {
       const failed = await claimDispatchAdvance(booking.id, expiresAt, {
+        ...(booking.mode === "scheduled" ? {
+          status: "cancelled" as const,
+          cancelledAt: now,
+          cancelledBy: "system",
+        } : {}),
         notifiedIds: [],
         missedProviderIds: [...nextMissed],
         providerOfferHistory: previousHistory,
