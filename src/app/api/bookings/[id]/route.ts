@@ -644,11 +644,11 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const customerCancellationCount = customerBookings.filter((row) =>
       row.userId === booking.userId && row.status === "cancelled" && row.cancelledBy === "customer"
     ).length;
-    if (customerCancellationCount > 3) {
+    if (customerCancellationCount > 5) {
       const customers = await all<{ id: string; status?: string }>("users");
       const account = customers.find((row) => row.id === booking.userId);
       if (account && account.status !== "blocked") {
-        await patch("users", account.id, { status: "blocked", blockedAt: Date.now(), blockedReason: "More than three customer-initiated booking cancellations" });
+        await patch("users", account.id, { status: "blocked", blockedAt: Date.now(), blockedReason: "More than five customer-initiated booking cancellations" });
         await insert("notifications", {
           id: uid("ntf"), type: "customer_account_blocked",
           title: "Kaamdaar account temporarily blocked",
