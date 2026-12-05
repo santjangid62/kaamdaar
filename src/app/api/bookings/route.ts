@@ -190,6 +190,75 @@ export async function POST(req: Request) {
     );
   }
 
+  if (body.mode === "scheduled") {
+    const date = String(body.date ?? "");
+    const slot = String(body.slot ?? "");
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !slot || slot === "ASAP") {
+      return NextResponse.json({ error: "A valid date and scheduled time slot are required" }, { status: 422 });
+    }
+    const slotMatch = slot.match(/(\\d{1,2})(?::(\\d{2}))?\\s*(AM|PM)?/i);
+    if (!slotMatch) return NextResponse.json({ error: "Invalid scheduled time slot" }, { status: 422 });
+    let hour = Number(slotMatch[1]);
+    const minute = Number(slotMatch[2] ?? 0);
+    const meridiem = slotMatch[3]?.toUpperCase();
+    if (minute > 59 || hour > 23 || (meridiem && (hour < 1 || hour > 12))) {
+      return NextResponse.json({ error: "Invalid scheduled time slot" }, { status: 422 });
+    }
+    if (meridiem === "AM" && hour === 12) hour = 0;
+    if (meridiem === "PM" && hour !== 12) hour += 12;
+    const scheduledAt = new Date(`${date}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00+05:30`).getTime();
+    if (!Number.isFinite(scheduledAt) || scheduledAt <= Date.now() + 2 * 60 * 60_000) {
+      return NextResponse.json({ error: "Scheduled bookings must be at least 2 hours in the future" }, { status: 422 });
+    }
+    const rate = await commissionRate();
+    const booking = await insert("bookings", {
+      ...body,
+      id: undefined,
+      userId,
+      providerId: "",
+      providerName: "",
+      providerProfile: undefined,
+      providerPoint: undefined,
+      phone: (user as { phone?: string }).phone ?? body.phone ?? "",
+      serviceName: combinedServiceName,
+      selectedSubServiceIds: requestedIds,
+      serviceItems,
+      durationMinutes,
+      duration: durationMinutes ? `${durationMinutes} min` : body.duration,
+      amount: Math.round(amount),
+      paymentStatus: "unpaid",
+      commission: Math.round((amount * rate) / 100),
+      mode: "scheduled",
+      status: "scheduled",
+      createdAt: Date.now(),
+      scheduledAt,
+      scheduledAssignmentAt: scheduledAt - 5 * 60 * 60_000,
+      scheduledAssignmentStatus: "waiting",
+      notifiedIds: [],
+      dispatchQueueIds: [],
+      dispatchCursor: 0,
+      missedProviderIds: [],
+      rejectedProviderIds: [],
+      providerOfferHistory: [],
+      originPoint: origin,
+      events: [newEvent("customer", "created", `Scheduled booking confirmed for ${date} · ${slot}; provider assignment will begin 5 hours before the slot`, { status: "scheduled" })],
+    } as unknown as Record<string, unknown>);
+    await insert("notifications", {
+      id: `ntf_${booking.id}_scheduled`,
+      type: "scheduled_booking_confirmed",
+      title: "Your scheduled booking is confirmed",
+      message: `Your ${combinedServiceName} booking is confirmed for ${date} · ${slot}. We will assign a provider 5 hours before your slot.`,
+      userId,
+      userName: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.phone || "Customer",
+      phone: user.phone ?? "",
+      platform: "Scheduled booking",
+      bookingId: booking.id,
+      readAt: null,
+      createdAt: Date.now(),
+    });
+    return NextResponse.json({ booking, scheduled: true, providerAssignmentAt: scheduledAt - 5 * 60 * 60_000 });
+  }
+
   const providers = await all<Provider & { activeBookingId?: string; fcmTokens?: string[] }>("providers");
   // Build the service-specific 5 km candidate queue. Availability, GPS freshness,
   // wallet and FCM tokens are rechecked when each one-kilometre ring opens.
