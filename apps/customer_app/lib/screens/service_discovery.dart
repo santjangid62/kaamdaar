@@ -403,8 +403,13 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
   Widget build(BuildContext context) {
     // Show every sibling subcategory in the same parent group. The tapped
     // subcategory remains selected on entry, so users can switch without Back.
-    final siblings = _children(widget.bundle.parent);
-    final leftItems = siblings.isNotEmpty ? siblings : [widget.bundle];
+    final categoryRoots = widget.services.where((item) =>
+      item.parent.isEmpty && item.category.trim() == widget.bundle.category.trim()).toList();
+    final allSubcategories = categoryRoots.expand((root) {
+      final children = _children(root.id);
+      return children.isEmpty ? [root] : children;
+    }).toList();
+    final leftItems = allSubcategories.isNotEmpty ? allSubcategories : [widget.bundle];
     ServiceItem selected = leftItems.first;
     for (final item in leftItems) {
       if (item.id == _selectedId) { selected = item; break; }
