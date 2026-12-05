@@ -40,6 +40,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
   final _otp = TextEditingController();
   final _completionOtp = TextEditingController();
   String? _otpError;
+  String? _lastOtpDialogKey;
   int _customerRating = 0;
   bool _customerReviewSubmitted = false;
   bool _paymentSuccessPopupShown = false;
@@ -134,6 +135,17 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
         _booking = latest;
         _error = found.isEmpty ? 'This job is no longer assigned to you.' : null;
       });
+      if (latest != null) {
+        final otpStage = latest.status == 'arrived' ? 'start' : latest.status == 'pending_confirm' ? 'complete' : null;
+        final otpExpiry = otpStage == 'start' ? latest.startOtpExpiresAt : otpStage == 'complete' ? latest.completeOtpExpiresAt : null;
+        final otpKey = otpStage == null ? null : latest.id + ':' + otpStage + ':' + (otpExpiry?.toString() ?? '');
+        if (otpKey != null && otpKey != _lastOtpDialogKey) {
+          _lastOtpDialogKey = otpKey;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) unawaited(_showOtpEntryDialog(completion: otpStage == 'complete'));
+          });
+        }
+      }
       if (!_paymentSuccessPopupShown && previousPaidAt == null && latest?.paidAt != null && mounted) {
         _paymentSuccessPopupShown = true;
         final prefs = await SharedPreferences.getInstance();
@@ -362,6 +374,69 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _showOtpEntryDialog({required bool completion}) async {
+    if (completion) {
+      _completionOtp.clear();
+    } else {
+      _otp.clear();
+    }
+    _otpError = null;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          icon: const Icon(Icons.verified_user_outlined, color: PColors.green, size: 34),
+          title: Text(completion ? 'Work completion OTP' : 'Service start OTP'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(completion
+                ? 'Customer se completion OTP lein aur job verify karein.'
+                : 'Customer se service start OTP lein. OTP 5 minute tak valid hai.'),
+              const SizedBox(height: 14),
+              TextField(
+                controller: completion ? _completionOtp : _otp,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                autofocus: true,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 8),
+                decoration: InputDecoration(counterText: '', errorText: _otpError, hintText: '••••••'),
+                onChanged: (_) => setDialogState(() {}),
+              ),
+              if (_otpError != null) Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_otpError!, style: const TextStyle(color: PColors.red, fontSize: 12)),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+            FilledButton(
+              onPressed: _busy || (completion ? _completionOtp.text.trim().length : _otp.text.trim().length) != 6
+                ? null
+                : () async {
+                    if (completion) {
+                      await _verifyCompletionOtp();
+                    } else {
+                      await _startOtp();
+                    }
+                    if (!mounted) return;
+                    if (_booking?.status == (completion ? 'completed' : 'in_progress')) {
+                      Navigator.pop(ctx);
+                    } else {
+                      setDialogState(() {});
+                    }
+                  },
+              child: Text(completion ? 'Verify & Close Job' : 'Start Service'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _startOtp() async {
@@ -741,14 +816,6 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
                       if (b.status == 'enroute') ...[
                         const SizedBox(height: 14),
                         KeyedSubtree(key: _navigationSectionKey, child: _navigationCard(b)),
-                      ],
-                      if (b.status == 'arrived') ...[
-                        const SizedBox(height: 14),
-                        _otpCard(),
-                      ],
-                      if (b.status == 'pending_confirm') ...[
-                        const SizedBox(height: 14),
-                        _waitingCard(b),
                       ],
                       if (b.status == 'completed') ...[
                         const SizedBox(height: 14),
