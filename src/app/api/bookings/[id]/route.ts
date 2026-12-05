@@ -139,6 +139,32 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         changes.slot = nextSlot;
         changes.scheduledAt = candidate;
         changes.scheduledAssignmentAt = candidate - 5 * 60 * 60_000;
+        changes.scheduledAssignmentStatus = "waiting";
+        changes.status = "scheduled";
+        changes.providerId = "";
+        changes.providerName = "";
+        changes.providerProfile = undefined;
+        changes.providerPoint = undefined;
+        changes.livePoint = undefined;
+        changes.pingAt = undefined;
+        changes.acceptedAt = undefined;
+        changes.enrouteAt = undefined;
+        changes.arrivedAt = undefined;
+        changes.notifiedIds = [];
+        changes.dispatchQueueIds = [];
+        changes.dispatchRingIds = [];
+        changes.dispatchCursor = 0;
+        changes.dispatchRingKm = 0;
+        changes.dispatchRadiusKm = 0;
+        changes.dispatchStartedAt = undefined;
+        changes.dispatchDeadlineAt = undefined;
+        changes.offerExpiresAt = undefined;
+        changes.dispatchNotifiedTotal = 0;
+        changes.dispatchFailedAt = undefined;
+        changes.dispatchFailedMessage = undefined;
+        changes.missedProviderIds = [];
+        changes.rejectedProviderIds = [];
+        changes.providerOfferHistory = [];
         changes.rescheduledAt = now;
         changes.rescheduleCount = Number((booking as Booking & { rescheduleCount?: number }).rescheduleCount ?? 0) + 1;
       }
@@ -535,7 +561,10 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
   // The Pro becomes available immediately after tapping Work Completed
   // (pending_confirm), not after the customer enters the completion OTP.
-  if (booking.providerId && ["pending_confirm", "completed", "cancelled"].includes(String(changes.status ?? ""))) {
+  if (booking.providerId && (
+    ["pending_confirm", "completed", "cancelled"].includes(String(changes.status ?? "")) ||
+    (actorRole === "customer" && (changes.date !== undefined || changes.slot !== undefined))
+  )) {
     await releaseProviderBooking(booking.providerId, id);
   }
   if (changes.status === "cancelled" && actorRole === "customer") {
@@ -555,6 +584,10 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
   if ((changes.date !== undefined || changes.slot !== undefined) && actorRole === "customer") {
     const providerRows = await all<Provider & { fcmTokens?: string[] }>("providers");
+    const oldRecipientIds = [...new Set([...(booking.providerId ? [booking.providerId] : []), ...(booking.notifiedIds ?? [])])];
+    const oldTokens = providerRows.filter((provider) => oldRecipientIds.includes(provider.id)).flatMap((provider) => provider.fcmTokens ?? []);
+    try { await cancelProviderJobOffer(oldTokens, booking.id); }
+    catch (error) { console.error("[fcm] rescheduled offer cancellation failed", error); }
     const provider = providerRows.find((row) => row.id === booking.providerId);
     await insert("notifications", {
       id: uid("ntf"),
