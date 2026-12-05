@@ -202,10 +202,15 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         return NextResponse.json({ error: "Arrival can be confirmed only within 150 metres with a fresh GPS fix" }, { status: 409 });
       }
       changes.arrivedAt = Date.now();
+      changes.startOtp = generateOtp();
+      changes.startOtpExpiresAt = Date.now() + 5 * 60_000;
     }
     if (changes.status === "in_progress") {
       if (booking.status !== "arrived" || !booking.startOtp ||
-          body.patch?.startOtp !== booking.startOtp) {
+          !booking.startOtpExpiresAt || Date.now() >= booking.startOtpExpiresAt) {
+        return NextResponse.json({ error: "Start OTP expired. Ask the customer for the newly generated OTP." }, { status: 409 });
+      }
+      if (body.patch?.startOtp !== booking.startOtp) {
         return NextResponse.json({ error: "A valid customer start OTP is required" }, { status: 403 });
       }
       changes.startedAt = Date.now();
@@ -221,6 +226,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       }
       changes.workMarkedCompleteAt = Date.now();
       changes.completeOtp = generateOtp();
+      changes.completeOtpExpiresAt = Date.now() + 5 * 60_000;
       const segments = [...(booking.workSegments ?? [])];
       const last = segments[segments.length - 1];
       if (last && !last.endedAt) segments[segments.length - 1] = { ...last, endedAt: Date.now() };
@@ -228,7 +234,10 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     }
     if (changes.status === "completed") {
       if (booking.status !== "pending_confirm" || !booking.completeOtp ||
-          body.completionOtp !== booking.completeOtp) {
+          !booking.completeOtpExpiresAt || Date.now() >= booking.completeOtpExpiresAt) {
+        return NextResponse.json({ error: "Completion OTP expired. Ask the customer for the newly generated OTP." }, { status: 409 });
+      }
+      if (body.completionOtp !== booking.completeOtp) {
         return NextResponse.json({ error: "Customer completion OTP is invalid" }, { status: 403 });
       }
       changes.completedAt = Date.now();
@@ -408,9 +417,6 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       changes.livePoint = { lat: acceptPoint.lat, lng: acceptPoint.lng, accuracy: acceptPoint.accuracy };
       changes.pingAt = Date.now();
       changes.etaMinutes = etaMinutes(distanceKm);
-    }
-    if (!booking.startOtp && typeof changes.startOtp !== "string") {
-      changes.startOtp = generateOtp();
     }
     changes.notifiedIds = []; // withdrawn from every other Pro
     changes.acceptedAt =
