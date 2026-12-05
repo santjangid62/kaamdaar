@@ -516,6 +516,24 @@ class _BookingScreenState extends State<BookingScreen> {
         'notes': _notes.text.trim(),
       });
       if (!mounted) return;
+      if (_scheduleSelected) {
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            icon: const Icon(Icons.event_available_rounded, color: KColors.green, size: 38),
+            title: const Text('Scheduled booking confirmed'),
+            content: Text('Your ${widget.service.name} booking is confirmed for ${_dateIso(_scheduledDate)} at $_slot. We will search and assign an available provider 5 hours before your selected slot.'),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('View booking'),
+              ),
+            ],
+          ),
+        );
+      }
+      if (!mounted) return;
       Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => TrackScreen(bookingId: booking.id)));
     } catch (e) {
