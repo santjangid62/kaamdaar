@@ -210,7 +210,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       if (!["accepted", "scheduled"].includes(booking.status)) {
         return NextResponse.json({ error: "Navigation can start only for an accepted or scheduled job" }, { status: 409 });
       }
-      if (booking.status === "scheduled") {
+      if (booking.mode === "scheduled") {
         const scheduledAt = scheduledStartAt(booking);
         if (!scheduledAt || Date.now() < scheduledAt - 30 * 60_000) {
           return NextResponse.json({ error: "This scheduled job can be started 30 minutes before its selected time" }, { status: 409 });
