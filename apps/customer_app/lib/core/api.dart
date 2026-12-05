@@ -92,9 +92,25 @@ class Api {
   }
 
   static Future<Map<String, dynamic>> _decode(http.Response r) async {
-    final data = jsonDecode(r.body.isEmpty ? '{}' : r.body);
-    if (data is! Map<String, dynamic>) return <String, dynamic>{};
-    return data;
+    final raw = r.body.trim();
+    if (raw.isEmpty) return <String, dynamic>{};
+    try {
+      final data = jsonDecode(raw);
+      return data is Map<String, dynamic> ? data : <String, dynamic>{};
+    } catch (_) {
+      return <String, dynamic>{};
+    }
+  }
+
+  static String _errorMessage(http.Response response, Map<String, dynamic> data, {String fallback = 'Request failed'}) {
+    final apiError = (data['error'] ?? '').toString().trim();
+    if (apiError.isNotEmpty) return apiError;
+    if (response.statusCode == 402) return 'Kaamdaar server is temporarily unavailable (HTTP 402). Please contact support or try again later.';
+    if (response.statusCode == 503) return 'Kaamdaar service is temporarily unavailable. Please try again shortly.';
+    if (response.statusCode == 502 || response.statusCode == 504) return 'Kaamdaar server could not be reached. Please try again shortly.';
+    final body = response.body.trim();
+    if (body.toLowerCase().contains('payment required')) return 'Kaamdaar server access is currently restricted (HTTP 402). Please contact support.';
+    return fallback;
   }
 
   static Future<Map<String, dynamic>> post(String path, Map body) async {
@@ -102,7 +118,7 @@ class Api {
         headers: await _headers(), body: jsonEncode(body));
     final data = await _decode(r);
     if (r.statusCode >= 400) {
-      throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
+      throw ApiException(_errorMessage(r, data), r.statusCode);
     }
     return data;
   }
@@ -152,7 +168,7 @@ class Api {
     ).timeout(const Duration(seconds: 30));
     if (r.statusCode >= 400) {
       final data = await _decode(r);
-      throw ApiException((data['error'] ?? 'Invoice download failed').toString(), r.statusCode);
+      throw ApiException(_errorMessage(r, data, fallback: 'Invoice download failed'), r.statusCode);
     }
     return r.bodyBytes;
   }
