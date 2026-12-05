@@ -11,10 +11,10 @@ import type { Booking, BookingTab } from "../lib/types";
 
 type CustomerBookingTab = BookingTab | "cancelled";
 
-function bucket(status: Booking["status"]): CustomerBookingTab {
-  if (status === "cancelled") return "cancelled";
-  if (status === "completed") return "previous";
-  if (status === "scheduled") return "upcoming";
+function bucket(booking: Booking): CustomerBookingTab {
+  if (booking.status === "cancelled") return "cancelled";
+  if (booking.status === "completed") return "previous";
+  if (booking.mode === "scheduled" || booking.status === "scheduled") return "upcoming";
   return "current";
 }
 
@@ -142,7 +142,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
 
   const grouped = useMemo(() => {
     const g: Record<CustomerBookingTab, Booking[]> = { current: [], upcoming: [], previous: [], cancelled: [] };
-    bookings.forEach((b) => g[bucket(b.status)].push(b));
+    bookings.forEach((b) => g[bucket(b)].push(b));
     g.current.sort((a, b) => {
       const aIsLive = Boolean(a.providerId) && LIVE_STATUSES.has(a.status);
       const bIsLive = Boolean(b.providerId) && LIVE_STATUSES.has(b.status);
@@ -214,7 +214,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
         )}
 
         {grouped[active].map((b) => {
-          const canTrack = active === "current" && ((Boolean(b.providerId) && LIVE_STATUSES.has(b.status)) || (b.status === "dispatched" && !b.dispatchFailedAt));
+          const canTrack = (active === "current" || (active === "upcoming" && b.mode === "scheduled")) && ((Boolean(b.providerId) && LIVE_STATUSES.has(b.status)) || (b.status === "dispatched" && !b.dispatchFailedAt));
           const card = (
             <div className={`rounded-xl border border-slate-200 p-4 transition ${canTrack ? "hover:border-blue-400 hover:bg-blue-50/40" : "hover:border-blue-300"}`}>
             <div className="flex items-start justify-between gap-3">
