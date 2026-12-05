@@ -56,7 +56,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
   const [tab, setTab] = useState<CustomerBookingTab>(initialTab ?? "current");
   const [notice, setNotice] = useState<string | null>(null);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">("default");
-  const previousBookings = useRef<Map<string, { status: Booking["status"]; dispatchFailedAt?: number }> | null>(null);
+  const previousBookings = useRef<Map<string, { status: Booking["status"]; dispatchFailedAt?: number; startOtp?: string; completeOtp?: string }> | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -84,10 +84,16 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
             const old = previous.get(booking.id);
             const newlyFailed = Boolean(old && !old.dispatchFailedAt && booking.dispatchFailedAt);
             const statusChanged = Boolean(old && old.status !== booking.status);
-            if (newlyFailed || statusChanged) {
-              const message = newlyFailed
-                ? "No provider is accepting your request right now. Please try again after some time."
-                : `${booking.serviceName}: ${s.bookings.status[booking.status]}`;
+            const startOtpChanged = Boolean(old && booking.status === "arrived" && booking.startOtp && old.startOtp !== booking.startOtp);
+            const completionOtpChanged = Boolean(old && booking.status === "pending_confirm" && booking.completeOtp && old.completeOtp !== booking.completeOtp);
+            if (newlyFailed || statusChanged || startOtpChanged || completionOtpChanged) {
+              const message = startOtpChanged
+                ? "Service start OTP for " + booking.serviceName + ": " + booking.startOtp + ". Valid for 5 minutes."
+                : completionOtpChanged
+                  ? "Work completion OTP for " + booking.serviceName + ": " + booking.completeOtp + ". Valid for 5 minutes."
+                  : newlyFailed
+                    ? "No provider is accepting your request right now. Please try again after some time."
+                    : `${booking.serviceName}: ${s.bookings.status[booking.status]}`;
               setNotice(message);
               if (noticeTimer.current) clearTimeout(noticeTimer.current);
               noticeTimer.current = setTimeout(() => setNotice(null), 7000);
@@ -102,7 +108,10 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
             }
           }
         }
-        previousBookings.current = new Map(latest.map((booking) => [booking.id, { status: booking.status, dispatchFailedAt: booking.dispatchFailedAt }]));
+        previousBookings.current = new Map(latest.map((booking) => [booking.id, {
+          status: booking.status, dispatchFailedAt: booking.dispatchFailedAt,
+          startOtp: booking.startOtp, completeOtp: booking.completeOtp,
+        }]));
         setBookings(latest);
       } catch {
         // Keep the last good booking list during network/auth restoration.
