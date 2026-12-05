@@ -501,13 +501,16 @@ export async function claimScheduledBooking(
     const filter = {
       status: "scheduled",
       providerId: "",
-      $or: [
-        { scheduledAssignmentStatus: "waiting" },
-        { scheduledAssignmentStatus: { $exists: false } },
+      $and: [
+        { $or: [
+          { scheduledAssignmentStatus: "waiting" },
+          { scheduledAssignmentStatus: { $exists: false } },
+        ] },
+        { $or: [{ _id: id }, { id }] },
       ],
     } as Document;
     const claimed = await collection.findOneAndUpdate(
-      { ...filter, $or: [{ _id: id }, { id }] } as never,
+      filter as never,
       { $set: { ...changes, scheduledAssignmentStatus: "searching", updatedAt: Date.now() } },
       { returnDocument: "after", includeResultMetadata: false },
     );
