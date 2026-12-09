@@ -57,14 +57,14 @@ jobs:
 
       - name: Build Android APK against Production API
         working-directory: ${{ matrix.directory }}
-        run: flutter build apk --debug --dart-define=API_BASE=https://kaamdaar-seven.vercel.app
+        run: flutter build apk --debug --dart-define=API_BASE=https://site-a6ff1ed7b2484ee991941f4355cce314.freebuff.page
 
       - name: Verify APK target and checksum
         working-directory: ${{ matrix.directory }}
         run: |
           APK_PATH="build/app/outputs/flutter-apk/app-debug.apk"
           test -s "$APK_PATH"
-          echo "API_BASE=https://kaamdaar-seven.vercel.app"
+          echo "API_BASE=https://site-a6ff1ed7b2484ee991941f4355cce314.freebuff.page"
           sha256sum "$APK_PATH"
           cp "$APK_PATH" "../../${{ matrix.apk }}"
 

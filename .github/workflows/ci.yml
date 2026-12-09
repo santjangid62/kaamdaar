@@ -121,7 +121,7 @@ jobs:
         working-directory: apps/${{ matrix.app }}
         run: >-
           flutter build apk --debug
-          --dart-define=API_BASE=https://kaamdaar-seven.vercel.app
+          --dart-define=API_BASE=https://site-a6ff1ed7b2484ee991941f4355cce314.freebuff.page
       - name: Export QA APK signing fingerprints
         working-directory: apps/${{ matrix.app }}/android
         shell: bash
