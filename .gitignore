@@ -82,3 +82,6 @@ next-env.d.ts
 
 # MongoDB Atlas connection string (local-only secret, never committed)
 /atlas-uri.txt
+
+# local secret files
+secret_*.txt
