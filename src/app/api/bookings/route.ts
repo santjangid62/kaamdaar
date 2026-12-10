@@ -13,7 +13,8 @@ import { isInsideJaipur } from "../../../lib/areas";
 import { newEvent } from "../../../server/events";
 import { advanceProviderDispatch } from "../../../server/dispatch";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../server/firebase-auth";
-import { generateOtp } from "../../../lib/dispatch";
+import { etaMinutes, generateOtp } from "../../../lib/dispatch";
+import { dispatchCandidateScore, getOsrmTableEtasMinutes } from "../../../server/routing";
 import { isInsideConfiguredServiceArea, serviceAreaPolygonEnforcementEnabled } from "../../../server/service-areas";
 
 /** Booking location: the live point the customer is at, else the address pin. */
@@ -281,6 +282,26 @@ export async function POST(req: Request) {
       { status: 409 },
     );
   }
+  const routeEtas = await getOsrmTableEtasMinutes(
+    origin,
+    eligibleCandidates.map((match) => ({ lat: match.provider.lat, lng: match.provider.lng })),
+  );
+  const scoredCandidates = eligibleCandidates.map((match, index) => {
+    const roadEtaMinutes = routeEtas?.[index] ?? etaMinutes(match.distanceKm);
+    const locationFresh = Number.isFinite(match.provider.locationUpdatedAt) &&
+      Date.now() - Number(match.provider.locationUpdatedAt) <= 2 * 60_000;
+    return {
+      ...match,
+      etaMinutes: roadEtaMinutes,
+      score: dispatchCandidateScore({
+        etaMinutes: roadEtaMinutes,
+        distanceKm: match.distanceKm,
+        rating: match.provider.rating ?? 0,
+        reviewCount: match.provider.reviewCount ?? match.provider.jobs ?? 0,
+        locationFresh,
+      }),
+    };
+  }).sort((a, b) => b.score - a.score || a.distanceKm - b.distanceKm);
   const rate = await commissionRate();
   const now = Date.now();
   const dispatchDeadlineAt = now + 5 * 60_000;
@@ -311,7 +332,8 @@ export async function POST(req: Request) {
     offerExpiresAt: now,
     notifiedIds: [],
     dispatchRingIds: [],
-    dispatchQueueIds: eligibleCandidates.map((match) => match.provider.id),
+    dispatchQueueIds: scoredCandidates.map((match) => match.provider.id),
+    dispatchRanking: scoredCandidates.map((match) => ({ providerId: match.provider.id, score: match.score, etaMinutes: match.etaMinutes, distanceKm: Number(match.distanceKm.toFixed(3)) })),
     dispatchCursor: 0,
     dispatchStartedAt: now,
     dispatchDeadlineAt,
@@ -351,7 +373,7 @@ export async function POST(req: Request) {
     dispatch: {
       notified: Array.isArray(currentBooking.notifiedIds) ? currentBooking.notifiedIds.length : 0,
       notifiedTotal: currentBooking.dispatchNotifiedTotal ?? 0,
-      queued: eligibleCandidates.length,
+      queued: scoredCandidates.length,
       dispatchWindowSeconds: 40,
       searchWindowSeconds: 300,
       radiusKm: currentBooking.dispatchRingKm ?? 1,
