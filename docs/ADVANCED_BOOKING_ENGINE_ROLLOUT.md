@@ -13,7 +13,7 @@ This plan follows the Kaamdaar Advanced Booking Engine Technical Handbook (Decem
 - Scheduled bookings have a separate assignment worker.
 - Booking events are persisted for operational audit.
 
-## Phase 1 change in this branch
+## Changes implemented in this branch
 
 - Align every non-empty progressive ring, including the final 5 km ring, to the server-authoritative 40-second provider response policy.
 - Keep the five-minute overall search deadline as the hard cap for the full search.
@@ -26,8 +26,6 @@ This plan follows the Kaamdaar Advanced Booking Engine Technical Handbook (Decem
 1. **H3 database indexing:** H3 cell generation and adaptive K-ring candidate discovery are now in this branch. Persisted H3 cells are not yet backed by a MongoDB index or a resumable backfill; benchmark and add the index/backfill before large-scale rollout. K is a grid step, not kilometres.
 2. **Service-area polygons:** add an additive GeoJSON service-area collection and 2dsphere index. Start with read-only validation/reporting; activate polygon enforcement only after real Jaipur coverage polygons are approved. Do not invent a rectangular service boundary.
 3. **Routing and ETA:** add a routing adapter (OSRM Table baseline; optional Google Routes traffic-aware fallback), bounded timeouts, cache and graceful failure. Never treat straight-line distance as road ETA.
-3. **Service-area polygons:** add an additive GeoJSON service-area collection and 2dsphere index. Start with read-only validation/reporting; activate polygon enforcement only after real Jaipur coverage polygons are approved. Do not invent a rectangular service boundary.
-4. **Routing and ETA:** add a routing adapter (OSRM Table baseline; optional Google Routes traffic-aware fallback), bounded timeouts, cache and graceful failure. Never treat straight-line distance as road ETA.
 5. **Dispatch scoring:** centralize hard eligibility filters and normalized weighted score (handbook's initial illustrative weights: ETA 0.40, distance 0.25, quality 0.20, availability 0.15). Tune only with observed outcomes.
 6. **Atomic assignment:** verify booking claim + provider reservation failure compensation under concurrent accepts and concurrent bookings. A provider must never hold two active jobs.
 7. **Offer lifecycle:** enforce server-side 40-second expiry, idempotent accept/reject, timeout/rematch and durable dispatch event audit across web and both Flutter apps.
