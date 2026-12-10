@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { healthCheck } from "../../../server/db";
 import { isAdminAuthConfigured } from "../../../lib/admin/auth";
+import { isSuperAdminConfigured } from "../../../lib/super-admin/auth";
 
 export async function GET() {
   const [database] = await Promise.all([healthCheck()]);
@@ -33,8 +34,11 @@ export async function GET() {
   }
 
   const adminAuth = isAdminAuthConfigured();
-  const checks = { database, firebaseAuth, firebaseMessaging, adminAuth };
-  const ready = database.ok && firebaseAuth && firebaseMessaging && adminAuth;
+  const superAdminAuth = isSuperAdminConfigured();
+  const deviceSession = Boolean(process.env.DEVICE_SESSION_SECRET && process.env.DEVICE_SESSION_SECRET.length >= 32);
+  const scheduledBookings = Boolean(process.env.CRON_SECRET);
+  const checks = { database, firebaseAuth, firebaseMessaging, adminAuth, superAdminAuth, deviceSession, scheduledBookings };
+  const ready = database.ok && firebaseAuth && firebaseMessaging && adminAuth && superAdminAuth && deviceSession && scheduledBookings;
   return NextResponse.json(
     {
       status: ready ? "ready" : "not_ready",
