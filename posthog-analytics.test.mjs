@@ -431,7 +431,8 @@ test("manifest and lock pin posthog-js 1.438.13 in the original npm importer", (
 });
 
 test("configuration is env-driven, placeholders are empty and env files stay ignored", () => {
-  const example = read(".env.example");
+  // Windows checkouts convert LF to CRLF, so compare on normalised newlines.
+  const example = read(".env.example").replace(/\r\n/g, "\n");
   ok(example.includes("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=\n"), "the example declares an empty project token");
   ok(example.includes("NEXT_PUBLIC_POSTHOG_HOST="), "the example declares the host");
   ok(read(".gitignore").includes(".env*"), "local env files are git-ignored");
