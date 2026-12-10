@@ -12,6 +12,7 @@ import { matchProvidersInRings, type RankedMatch } from "../lib/match";
 export async function findNearbyProvidersInRings(
   center: GeoPoint,
   serviceId: string,
+  eligibleNow?: (provider: Provider) => boolean,
 ): Promise<RankedMatch[]> {
   const originCell = latLngToCell(center.lat, center.lng, PROVIDER_H3_RESOLUTION);
   const firstCells = gridDisk(originCell, 1);
@@ -24,7 +25,7 @@ export async function findNearbyProvidersInRings(
     const cell = provider.h3Resolution === PROVIDER_H3_RESOLUTION && provider.h3Cell
       ? provider.h3Cell
       : latLngToCell(provider.lat, provider.lng, PROVIDER_H3_RESOLUTION);
-    return firstCellSet.has(cell);
+    return firstCellSet.has(cell) && (!eligibleNow || eligibleNow(provider));
   }).length;
 
   if (firstCount < 3) {
