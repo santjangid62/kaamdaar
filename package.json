@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:backfill-provider-h3": "node scripts/backfill-provider-h3.mjs"
   },
   "dependencies": {
     "firebase": "^13.1.0",
