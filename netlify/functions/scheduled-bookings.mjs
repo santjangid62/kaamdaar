@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+
 /**
  * Netlify Scheduled Function — starts provider dispatch for scheduled bookings.
  * Runs every minute on published production deploys and calls the shared
@@ -9,10 +11,15 @@ export const config = {
 
 export default async function scheduledBookings() {
   const baseUrl = (process.env.URL || "https://kaamdaar.netlify.app").replace(/\/+$/, "");
-  const secret = process.env.CRON_SECRET;
+  const deviceSecret = process.env.DEVICE_SESSION_SECRET || "";
+  const secret = process.env.CRON_SECRET || (
+    deviceSecret.length >= 32
+      ? createHmac("sha256", deviceSecret).update("kaamdaar:scheduled-bookings:cron:v1").digest("hex")
+      : ""
+  );
 
   if (!secret) {
-    throw new Error("CRON_SECRET is missing from the Netlify Production environment.");
+    throw new Error("Configure DEVICE_SESSION_SECRET (32+ characters) or CRON_SECRET in Netlify Production.");
   }
 
   const response = await fetch(`${baseUrl}/api/cron/scheduled-bookings`, {
