@@ -273,6 +273,9 @@ export interface Booking {
   completeOtpExpiresAt?: number;
   /** Where the service happens — current location or a saved address. */
   originPoint?: GeoPoint;
+  /** Derived H3 origin cell for demand/supply analytics. */
+  originH3Cell?: string;
+  originH3Resolution?: number;
   /** Pro's position when it accepted — the map animation starts here. */
   providerPoint?: GeoPoint;
   /**
