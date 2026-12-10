@@ -129,6 +129,7 @@ export function matchProvidersInRings(
   providers: Provider[],
   serviceId: string,
   center: GeoPoint | null,
+  eligibleNow?: (provider: Provider) => boolean,
 ): RankedMatch[] {
   if (!center || !serviceId) return [];
 
@@ -162,5 +163,8 @@ export function matchProvidersInRings(
   };
 
   const firstRing = collect(1);
-  return firstRing.length >= 3 ? firstRing : collect(2);
+  const eligibleCount = eligibleNow
+    ? firstRing.filter((match) => eligibleNow(match.provider)).length
+    : firstRing.length;
+  return eligibleCount >= 3 ? firstRing : collect(2);
 }
