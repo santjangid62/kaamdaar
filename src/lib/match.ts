@@ -136,7 +136,9 @@ export function matchProvidersInRings(
   const originCell = latLngToCell(center.lat, center.lng, PROVIDER_H3_RESOLUTION);
   const serviceProviders = providers.filter((provider) =>
     (provider.services ?? []).includes(serviceId) &&
-    Number.isFinite(provider.lat) && Number.isFinite(provider.lng)
+    Number.isFinite(provider.lat) && Number.isFinite(provider.lng) &&
+    provider.lat >= -90 && provider.lat <= 90 &&
+    provider.lng >= -180 && provider.lng <= 180
   );
 
   const collect = (k: number): RankedMatch[] => {
