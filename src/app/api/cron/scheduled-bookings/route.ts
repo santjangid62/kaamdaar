@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHmac } from "node:crypto";
 import { all, claimScheduledBooking, ready } from "../../../../server/db";
 import type { Booking, Provider } from "../../../../lib/types";
 import { matchProvidersInRings } from "../../../../lib/match";
@@ -24,7 +25,12 @@ function overlaps(start: number, end: number, otherStart: number, otherEnd: numb
 
 /** Netlify Scheduled Function: starts sequential provider search five hours before each scheduled slot. */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
+  const deviceSecret = process.env.DEVICE_SESSION_SECRET || "";
+  const secret = process.env.CRON_SECRET || (
+    deviceSecret.length >= 32
+      ? createHmac("sha256", deviceSecret).update("kaamdaar:scheduled-bookings:cron:v1").digest("hex")
+      : ""
+  );
   const authorization = req.headers.get("authorization");
   if (!secret || authorization !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
