@@ -2,8 +2,37 @@ import { getFirebaseAuth, isFirebaseConfigured } from "./firebase";
 import { RecaptchaVerifier, signInWithPhoneNumber, type ConfirmationResult } from "firebase/auth";
 import type { User } from "./types";
 
+/**
+ * Dev-only local login. When `NEXT_PUBLIC_DEV_PHONE_AUTH=true`, the OTP is the
+ * fixed `DEV_PHONE_AUTH_OTP` code and the server's `/api/auth` `dev_verify`
+ * action issues the session. The server refuses that action unless it is
+ * enabled there and the request arrives on a loopback host.
+ */
+export const isDevPhoneAuth = process.env.NEXT_PUBLIC_DEV_PHONE_AUTH === "true";
+
 let confirmation: ConfirmationResult | null = null;
 let recaptcha: RecaptchaVerifier | null = null;
+
+let devOtpRequest: Promise<string | null> | null = null;
+
+/**
+ * The dev OTP the local server compares against (`DEV_PHONE_AUTH_OTP`).
+ * Asked from the server so the hint cannot drift from the checked value, and
+ * so a deployed site answers `null` even if the public flag is set there.
+ */
+export function getDevOtp(): Promise<string | null> {
+  if (!isDevPhoneAuth) return Promise.resolve(null);
+  if (!devOtpRequest) {
+    devOtpRequest = fetch("/api/auth/dev-mode", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        const data = (await response.json().catch(() => ({}))) as { enabled?: boolean; otp?: string };
+        return data.enabled && data.otp ? data.otp : null;
+      })
+      .catch(() => null);
+  }
+  return devOtpRequest;
+}
 
 async function authRequest(body: Record<string, unknown>) {
   const response = await fetch("/api/auth", {
@@ -17,6 +46,7 @@ async function authRequest(body: Record<string, unknown>) {
 }
 
 export async function sendOtp(phone: string): Promise<void> {
+  if (isDevPhoneAuth) return;
   if (!isFirebaseConfigured) {
     throw new Error("Firebase Phone Auth is not configured. Add the Firebase web app credentials first.");
   }
@@ -56,6 +86,9 @@ export async function verifyOtp(
   phone: string,
   code: string,
 ): Promise<{ user: User; isNew: boolean }> {
+  if (isDevPhoneAuth) {
+    return authRequest({ action: "dev_verify", phone, otp: code, platform: "web" }) as Promise<{ user: User; isNew: boolean }>;
+  }
   if (!isFirebaseConfigured || !confirmation) {
     throw new Error("OTP session expired. Request a new code.");
   }
@@ -71,6 +104,7 @@ export async function verifyOtp(
 }
 
 export function resetOtpFlow() {
+  if (isDevPhoneAuth) return;
   confirmation = null;
   recaptcha?.clear();
   recaptcha = null;
@@ -99,6 +133,9 @@ export async function pairBrowser(code: string): Promise<{ role: "customer" | "p
 
 /** Verify Provider web OTP and request a secure provider web session. */
 export async function verifyProviderOtp(phone: string, code: string): Promise<{ provider: import("./types").Provider }> {
+  if (isDevPhoneAuth) {
+    return authRequest({ action: "dev_verify", phone, otp: code, role: "provider", platform: "web" }) as Promise<{ provider: import("./types").Provider }>;
+  }
   if (!isFirebaseConfigured || !confirmation) throw new Error("OTP session expired. Request a new code.");
   const credential = await confirmation.confirm(code);
   confirmation = null;

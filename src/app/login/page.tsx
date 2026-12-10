@@ -16,7 +16,7 @@ import {
 import { useApp } from "../../components/AppProvider";
 import { fill, useLang } from "../../lib/i18n";
 import { isFirebaseConfigured } from "../../lib/firebase";
-import { pairBrowser, sendOtp, verifyOtp } from "../../lib/auth-service";
+import { getDevOtp, isDevPhoneAuth, pairBrowser, sendOtp, verifyOtp } from "../../lib/auth-service";
 import { isValidIndianMobile, toE164Indian } from "../../lib/validation";
 
 type Step = "phone" | "otp" | "pair";
@@ -37,11 +37,17 @@ function LoginFlow() {
   const [pairCode, setPairCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [devOtp, setDevOtp] = useState<string | null>(null);
   const otpAttempted = useRef("");
 
   useEffect(() => {
     if (user && !handledRedirect.current) router.replace(next);
   }, [user, next, router]);
+
+  useEffect(() => {
+    if (!isDevPhoneAuth) return;
+    void getDevOtp().then(setDevOtp);
+  }, []);
 
   const phone = toE164Indian(digits);
   const brand = s.login.brand;
@@ -342,6 +348,12 @@ function LoginFlow() {
                 {error && (
                   <p className="flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600">
                     <ShieldCheck className="h-4 w-4 shrink-0" /> {error}
+                  </p>
+                )}
+
+                {devOtp && (
+                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
+                    Dev mode — use OTP {devOtp}.
                   </p>
                 )}
 

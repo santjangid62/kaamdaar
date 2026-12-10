@@ -7,7 +7,7 @@ import {
   RefreshCw, Search, ShieldCheck, Star, Wallet, XCircle, Smartphone,
 } from "lucide-react";
 import type { Booking, Provider } from "../../lib/types";
-import { sendOtp, verifyProviderOtp, resetOtpFlow } from "../../lib/auth-service";
+import { getDevOtp, isDevPhoneAuth, sendOtp, verifyProviderOtp, resetOtpFlow } from "../../lib/auth-service";
 
 type WalletData = { wallet: { balance: number }; txns: Array<{
   id: string; amount: number; kind: string; note: string; balanceAfter: number; createdAt: number;
@@ -34,6 +34,7 @@ export default function ProviderPortalPage() {
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
+  const [devOtp, setDevOtp] = useState<string | null>(null);
   const [provider, setProvider] = useState<Provider | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [walletData, setWalletData] = useState<WalletData | null>(null);
@@ -115,6 +116,11 @@ export default function ProviderPortalPage() {
       // No valid web session yet; show the registered-mobile OTP login form.
     });
   }, [resolveProvider]);
+
+  useEffect(() => {
+    if (!isDevPhoneAuth) return;
+    void getDevOtp().then(setDevOtp);
+  }, []);
 
   useEffect(() => {
     if (step !== "dashboard" || !provider) return;
@@ -308,6 +314,7 @@ export default function ProviderPortalPage() {
               <button type="button" onClick={backToPhone} className="w-full rounded-xl border p-3 text-sm font-semibold text-slate-600">Change mobile number</button>
             </form>
           )}
+          {devOtp && otpSent && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-700">Dev mode — use OTP {devOtp}.</p>}
           {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         </div>
       </div>

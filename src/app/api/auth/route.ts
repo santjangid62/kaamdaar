@@ -10,6 +10,7 @@ import { createUserRegisteredNotification } from "../../../server/notifications"
 import { normalizeIndianPhone, verifyFirebasePhoneToken } from "../../../server/firebase-auth";
 import { createDeviceSession, createWebSessionToken } from "../../../server/device-sessions";
 import { recordAudit } from "../../../server/audit";
+import { isDevPhoneLoginAllowed } from "../../../server/dev-auth";
 
 const PHONE_RE = /^\+91[6-9]\d{9}$/;
 
@@ -64,6 +65,21 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid QA phone number or test OTP" }, { status: 401 });
     }
     verifiedUid = `qa:${body.role}:${phone}`;
+  } else if (body.action === "dev_verify") {
+    // Dev-only local login (web dashboard testing without Firebase SMS).
+    // Impossible on a deployed site: the server flag must be on AND the request
+    // must arrive on a loopback host (localhost / 127.0.0.1), never a public
+    // domain or forwards from a proxy.
+    if (!isDevPhoneLoginAllowed(req)) {
+      return NextResponse.json({ error: "Dev phone login is disabled on this server" }, { status: 403 });
+    }
+    if ((body.otp ?? "").trim() !== (process.env.DEV_PHONE_AUTH_OTP || "123456")) {
+      return NextResponse.json({ error: "Invalid dev OTP" }, { status: 401 });
+    }
+    if (!phone) {
+      return NextResponse.json({ error: "A valid Indian mobile number is required" }, { status: 400 });
+    }
+    verifiedUid = `dev:${body.role === "provider" ? "provider" : "customer"}:${phone}`;
   } else if (body.action === "verify") {
     if (!body.idToken) {
       return NextResponse.json({ error: "A valid Firebase verification token is required" }, { status: 401 });

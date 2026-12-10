@@ -22,6 +22,14 @@ export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId,
 );
 
+/**
+ * Local QA switch, the web twin of the Android `FIREBASE_PHONE_AUTH_TESTING`
+ * build flag: it turns off the reCAPTCHA app check so a test phone number can
+ * be used from localhost without an image challenge. Never enable it on a
+ * public deployment.
+ */
+export const isPhoneAuthTesting = process.env.NEXT_PUBLIC_FIREBASE_PHONE_AUTH_TESTING === "true";
+
 export const firebaseModeLabel = isFirebaseConfigured ? "firebase" : "dev";
 
 let app: FirebaseApp | null = null;
@@ -33,6 +41,7 @@ export function getFirebaseAuth(): Auth {
   if (!auth) {
     app = initializeApp(firebaseConfig as Record<string, string>);
     auth = getAuth(app);
+    if (isPhoneAuthTesting) auth.settings.appVerificationDisabledForTesting = true;
   }
   return auth;
 }
