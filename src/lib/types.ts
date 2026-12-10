@@ -41,6 +41,10 @@ export interface Provider {
   lat: number;
   lng: number;
   city: string;
+  /** H3 cell (resolution 8) of the provider's last known location. */
+  h3Cell?: string;
+  /** GeoJSON point for MongoDB 2dsphere queries (handbook geospatial model). */
+  location?: { type: "Point"; coordinates: [number, number] };
   rating: number;
   jobs: number;
   experience: number;
@@ -263,6 +267,8 @@ export interface Booking {
   completeOtpExpiresAt?: number;
   /** Where the service happens — current location or a saved address. */
   originPoint?: GeoPoint;
+  /** H3 cell (resolution 8) of the booking origin, for geospatial search. */
+  originH3Cell?: string;
   /** Pro's position when it accepted — the map animation starts here. */
   providerPoint?: GeoPoint;
   /**

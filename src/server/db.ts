@@ -572,7 +572,10 @@ export async function claimDispatchAdvance(
     if (!current || current.status !== "dispatched" || (current.providerId ?? "") !== "" || current.offerExpiresAt !== expectedOfferExpiresAt) return;
     store.bookings ??= {};
     store.bookings[id] = { ...current, ...changes, updatedAt: Date.now() };
-    await writeStore(store);
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const tmp = `${DB_FILE}.${process.pid}.dispatch-advance.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");
+    await replaceFile(tmp, DB_FILE);
     claimed = true;
   };
   queue = queue.then(run, run);
@@ -835,7 +838,10 @@ export async function releaseProviderBooking(providerId: string, bookingId: stri
     const current = store.providers?.[providerId] as (Doc & { activeBookingId?: string }) | undefined;
     if (!current || current.activeBookingId !== bookingId) return;
     store.providers![providerId] = { ...current, activeBookingId: "", availabilityStatus: "available", availabilityUpdatedAt: Date.now() };
-    await writeStore(store);
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const tmp = `${DB_FILE}.${process.pid}.release.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");
+    await replaceFile(tmp, DB_FILE);
   };
   queue = queue.then(run, run);
   await queue;
@@ -851,12 +857,27 @@ export function registerSeeder(fn: Seeder): void {
   seeders.push(fn);
 }
 
+let indexesEnsured: Promise<void> | null = null;
+async function ensureIndexes(): Promise<void> {
+  if (!MONGODB_URI) return;
+  if (!indexesEnsured) {
+    indexesEnsured = (async () => {
+      const db = await mongoDb();
+      await db.collection("providers").createIndex({ h3Cell: 1 }, { name: "h3Cell_1", background: true });
+      await db.collection("providers").createIndex({ location: "2dsphere" }, { name: "location_2dsphere", background: true });
+      await db.collection("bookings").createIndex({ originH3Cell: 1 }, { name: "originH3Cell_1", background: true });
+    })().catch((e) => { indexesEnsured = null; throw e; });
+  }
+  await indexesEnsured;
+}
+
 /** Every API route calls this first — cheap once the flag exists. */
 export async function ready(): Promise<void> {
   if (process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build" && !MONGODB_URI) {
     throw new Error("[db] MONGODB_URI is required in production; refusing ephemeral file storage.");
   }
   await engine.seed();
+  await ensureIndexes();
 }
 
 /** Read-only connection probe used by the deployment readiness endpoint. */

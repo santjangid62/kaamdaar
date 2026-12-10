@@ -7,7 +7,7 @@ import { minWallet } from "./settings";
 import { ensureProviderWallet } from "./wallet";
 
 const MAX_RADIUS_KM = 5;
-const RING_WINDOW_MS = 60_000;
+const RING_WINDOW_MS = 40_000;
 const TOTAL_SEARCH_MS = 5 * 60_000;
 const LIVE_LOCATION_MAX_AGE_MS = 2 * 60_000;
 
@@ -18,8 +18,8 @@ const LIVE_LOCATION_MAX_AGE_MS = 2 * 60_000;
  * together; first atomic accept wins. Every poll advances the state machine.
  */
 export async function advanceProviderDispatch(bookingId: string): Promise<void> {
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    const booking = await get<Booking>("bookings", bookingId);
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+            const booking = await get<Booking>("bookings", bookingId);
     if (!booking || booking.status !== "dispatched" || booking.providerId || booking.dispatchFailedAt) return;
 
     const now = Date.now();
@@ -45,7 +45,7 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
     // Migrate legacy providers exactly once before evaluating wallet eligibility.
     // Existing wallet balances are preserved; missing wallets receive ₹500 + ledger entry.
     await Promise.all((booking.dispatchQueueIds ?? []).map((providerId) => ensureProviderWallet(providerId)));
-    const wallets = await all<{ providerId: string; balance: number }>("wallets");
+    const wallets = await all<{ id?: string; providerId: string; balance: number }>("wallets");
     const activeBookings = await all<Booking>("bookings");
     const minimum = await minWallet();
     const busyIds = new Set(activeBookings
@@ -142,7 +142,8 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
           ? distance <= MAX_RADIUS_KM
           : distance > nextRing - 1 && distance <= nextRing;
         const live = provider.locationUpdatedAt != null && now - provider.locationUpdatedAt <= LIVE_LOCATION_MAX_AGE_MS;
-        const wallet = wallets.find((row) => row.providerId === provider.id)?.balance ?? 0;
+        const walletRows = wallets.filter((row) => row.providerId === provider.id);
+        const wallet = (walletRows.find((row) => row.id === provider.id) ?? walletRows.sort((a, b) => Number(b.balance ?? 0) - Number(a.balance ?? 0))[0])?.balance ?? 0;
         return inRing &&
           !previouslyContacted.has(provider.id) &&
           provider.verified === true &&
