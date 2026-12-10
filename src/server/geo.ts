@@ -18,7 +18,9 @@ export async function findNearbyProvidersInRings(
   let candidates = await findProvidersByH3Cells(firstCells);
   const firstCellSet = new Set(firstCells);
   const firstCount = candidates.filter((provider) => {
-    if (!(provider.services ?? []).includes(serviceId)) return false;
+    if (!(provider.services ?? []).includes(serviceId) ||
+        !Number.isFinite(provider.lat) || !Number.isFinite(provider.lng) ||
+        provider.lat < -90 || provider.lat > 90 || provider.lng < -180 || provider.lng > 180) return false;
     const cell = provider.h3Resolution === PROVIDER_H3_RESOLUTION && provider.h3Cell
       ? provider.h3Cell
       : latLngToCell(provider.lat, provider.lng, PROVIDER_H3_RESOLUTION);
