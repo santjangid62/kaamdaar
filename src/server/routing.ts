@@ -34,3 +34,60 @@ export async function getOsrmRouteEtaMinutes(
     return null;
   }
 }
+
+type OsrmTableResponse = {
+  code?: string;
+  durations?: Array<Array<number | null>>;
+  distances?: Array<Array<number | null>>;
+};
+
+/**
+ * One OSRM Table request for one customer origin and multiple provider
+ * destinations. Returns road ETA by provider index; null means fallback.
+ */
+export async function getOsrmTableEtasMinutes(
+  origin: GeoPoint,
+  destinations: GeoPoint[],
+): Promise<Array<number | null> | null> {
+  const base = process.env.OSRM_BASE_URL?.trim().replace(/\\/$/, "");
+  if (!base || destinations.length === 0 || destinations.length > 50) return null;
+  const all = [origin, ...destinations];
+  if (!all.every((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) &&
+    p.lat >= -90 && p.lat <= 90 && p.lng >= -180 && p.lng <= 180)) return null;
+  const coordinates = all.map((p) => `${p.lng},${p.lat}`).join(";");
+  const destinationIndexes = destinations.map((_, index) => index + 1).join(";");
+  const url = `${base}/table/v1/driving/${coordinates}?sources=0&destinations=${destinationIndexes}&annotations=duration,distance`;
+  try {
+    const response = await fetch(url, {
+      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(3500),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const data = await response.json() as OsrmTableResponse;
+    if (data.code !== "Ok" || !Array.isArray(data.durations?.[0])) return null;
+    return destinations.map((_, index) => {
+      const seconds = Number(data.durations?.[0]?.[index]);
+      return Number.isFinite(seconds) && seconds > 0 ? Math.max(1, Math.ceil(seconds / 60)) : null;
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** Handbook's illustrative 40/25/20/15 score; tune only from measured outcomes. */
+export function dispatchCandidateScore(input: {
+  etaMinutes: number;
+  distanceKm: number;
+  rating: number;
+  reviewCount: number;
+  locationFresh: boolean;
+}): number {
+  const etaScore = 100 / (1 + Math.max(0, input.etaMinutes) / 15);
+  const distanceScore = Math.max(0, 100 * (1 - Math.max(0, input.distanceKm) / 5));
+  const qualityScore = Math.max(0, Math.min(100, input.rating / 5 * 70 +
+    Math.min(1, Math.max(0, input.reviewCount) / 100) * 30));
+  const availabilityScore = input.locationFresh ? 100 : 0;
+  return Number((0.40 * etaScore + 0.25 * distanceScore +
+    0.20 * qualityScore + 0.15 * availabilityScore).toFixed(2));
+}
