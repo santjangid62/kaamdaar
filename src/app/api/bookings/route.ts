@@ -276,7 +276,13 @@ export async function POST(req: Request) {
 
   // H3 K=1 is queried first; the indexed search expands to K=2 when fewer
   // than three service-matching providers are found. Exact 5 km filtering follows.
-  const candidates = await findNearbyProvidersInRings(origin, body.serviceId);
+  const candidates = await findNearbyProvidersInRings(origin, body.serviceId, (provider) =>
+    isInsideJaipur(provider) &&
+    provider.verified === true &&
+    provider.availabilityStatus === "available" &&
+    !provider.activeBookingId &&
+    Boolean(provider.locationUpdatedAt && Date.now() - provider.locationUpdatedAt <= 2 * 60_000)
+  );
   const eligibleCandidates = candidates.filter((match) =>
     isInsideJaipur(match.provider) && match.provider.verified === true
   );
