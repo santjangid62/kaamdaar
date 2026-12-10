@@ -43,6 +43,8 @@ export interface Provider {
   /** Derived H3 cell; coordinates remain the source of truth. */
   h3Cell?: string;
   h3Resolution?: number;
+  /** Last server-accepted provider GPS update (milliseconds). */
+  locationUpdatedAt?: number;
   city: string;
   rating: number;
   jobs: number;
@@ -191,6 +193,8 @@ export interface Booking {
   offerExpiresAt?: number;
   /** All service-matching provider IDs within 5 km, ordered by distance for ring filtering. */
   dispatchQueueIds?: string[];
+  /** Server-side score snapshot used to audit why candidates were ranked. */
+  dispatchRanking?: Array<{ providerId: string; score: number; etaMinutes: number; distanceKm: number }>;
   dispatchCursor?: number;
   dispatchStartedAt?: number;
   dispatchDeadlineAt?: number;
