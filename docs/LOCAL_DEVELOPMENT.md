@@ -1,6 +1,6 @@
 # Kaamdaar Local Development & Build Guide
 
-This guide is for local development without buying or upgrading a Vercel plan. It does not change production hosting, production environment variables, or production data.
+This guide is for local development without changing the Netlify production deployment. It does not change production hosting, production environment variables, or production data.
 
 ## 1. Repository layout
 
