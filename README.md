@@ -31,6 +31,20 @@ For the complete macOS/Windows setup, environment configuration, emulator/physic
 4. Install dependencies with `npm ci`, then run `npm run dev`.
 5. Check `GET /api/health` for a non-secret readiness report.
 
+### Dev OTP login (local only)
+
+The web login pages accept a fixed OTP on your own machine, so you do not need Firebase SMS. Turn it on with these three values in `.env.local`:
+
+```dotenv
+NEXT_PUBLIC_DEV_PHONE_AUTH=true
+DEV_PHONE_AUTH_ENABLED=true
+DEV_PHONE_AUTH_OTP=123456
+```
+
+- `DEV_PHONE_AUTH_OTP` must be exactly 6 digits. If it is missing or wrong, the dev login answers 503.
+- The server also checks the request host. Only `localhost`, `127.0.0.1` and `::1` are allowed; any public `Host` or `X-Forwarded-Host` gets 403. A deployed site cannot use the dev login, even if the flags reach its environment.
+- Restart `npm run dev` after you change `.env.local`.
+
 ## Production readiness
 
 `GET /api/health` performs a read-only MongoDB ping and reports the selected database name plus readiness of Firebase Phone Auth, FCM, Admin, Super Admin, device sessions, and scheduled-booking dispatch. It never returns credential values. The scheduled-bookings Netlify Function runs every minute on published production deploys and requires `CRON_SECRET` to match the API endpoint.
