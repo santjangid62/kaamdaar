@@ -47,6 +47,14 @@ For the complete macOS/Windows setup, environment configuration, emulator/physic
 - Set `OSRM_BASE_URL` to a trusted OSRM server to use road ETA when a provider accepts. If unavailable or timed out, the API retains its existing estimate fallback.
 - Do not activate service-area polygons until approved Jaipur GeoJSON coverage boundaries are supplied.
 
+## Booking-engine operational settings
+
+- `OSRM_BASE_URL` enables the OSRM Route ETA on acceptance and the OSRM Table matrix during instant/scheduled candidate ranking. Requests have bounded timeouts; missing or failed routing falls back to the existing distance estimate.
+- `SERVICE_AREA_POLYGONS_ENABLED=false` is the safe default. Admin can manage approved GeoJSON Polygon zones through `GET/POST/PATCH /api/admin/service-areas`. Upload and validate official Jaipur coverage polygons before enabling it; with the flag enabled, both booking creation and nearby-provider visibility enforce the polygons.
+- Instant and scheduled ranking use the handbook's illustrative ETA/distance/quality/availability weights. Review actual booking outcomes before tuning them.
+- `GET /api/admin/dispatch-analytics` provides a privacy-safe 24-hour dispatch funnel, H3 demand/supply snapshot and ETA error metrics for Admin.
+- Demand multipliers, temporal batching, Hungarian matching and DeepETA training remain gated until Operations/Product approval and sufficient measured data exist.
+
 ## Production readiness
 
 `GET /api/health` performs a read-only MongoDB ping and reports the selected database name plus readiness of Firebase Phone Auth, FCM, Admin, Super Admin, device sessions, and scheduled-booking dispatch. It never returns credential values. The scheduled-bookings Netlify Function runs every minute on published production deploys and requires `CRON_SECRET` to match the API endpoint.
