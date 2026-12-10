@@ -42,7 +42,7 @@ class Api {
 
   static const String baseUrl = String.fromEnvironment(
     'API_BASE',
-    defaultValue: 'https://site-a6ff1ed7b2484ee991941f4355cce314.freebuff.page',
+    defaultValue: 'https://kaamdaar.netlify.app',
   );
 
   static Future<Map<String, String>> _headers() async {
