@@ -49,7 +49,7 @@ export async function getOsrmTableEtasMinutes(
   origin: GeoPoint,
   destinations: GeoPoint[],
 ): Promise<Array<number | null> | null> {
-  const base = process.env.OSRM_BASE_URL?.trim().replace(/\\/$/, "");
+  const base = process.env.OSRM_BASE_URL?.trim().replace(/\/+$/, "");
   if (!base || destinations.length === 0 || destinations.length > 50) return null;
   const all = [origin, ...destinations];
   if (!all.every((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) &&
