@@ -52,7 +52,7 @@ jobs:
         working-directory: ${{ matrix.directory }}
         run: >-
           flutter build apk --debug
-          --dart-define=API_BASE=https://site-a6ff1ed7b2484ee991941f4355cce314.freebuff.page
+          --dart-define=API_BASE=https://kaamdaar.netlify.app
 
       - name: Rename APK
         run: cp "${{ matrix.directory }}/build/app/outputs/flutter-apk/app-debug.apk" "${{ matrix.apk }}"
