@@ -13,8 +13,8 @@ const LIVE_LOCATION_MAX_AGE_MS = 2 * 60_000;
 
 /**
  * Progressive provider dispatch. Each non-empty one-kilometre ring gets up to
- * 40 seconds; empty rings are skipped immediately. The fifth ring remains open
- * until the five-minute deadline. All providers inside the active ring are notified
+ * 40 seconds; empty rings are skipped immediately. The five-minute deadline is
+ * a hard cap for the complete search. All providers inside the active ring are notified
  * together; first atomic accept wins. Every poll advances the state machine.
  */
 export async function advanceProviderDispatch(bookingId: string): Promise<void> {
