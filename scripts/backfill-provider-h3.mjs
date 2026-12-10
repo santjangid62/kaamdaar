@@ -17,7 +17,7 @@ if (!uri) {
 
 function resolveDatabaseName(connectionString) {
   if (process.env.MONGODB_DB?.trim()) return process.env.MONGODB_DB.trim();
-  const parsed = new URL(connectionString.replace(/^mongodb(\\+srv)?:\\/\\//, "https://"));
+  const parsed = new URL(connectionString.replace(/^mongodb(?:\+srv)?:\/\//, "https://"));
   return decodeURIComponent(parsed.pathname.replace(/^\\//, "").split("?")[0]) || "kaamdaar";
 }
 
