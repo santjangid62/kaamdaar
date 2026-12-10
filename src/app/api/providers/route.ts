@@ -14,6 +14,7 @@
 import { NextResponse } from "next/server";
 import { all, ready } from "../../../server/db";
 import { minWallet } from "../../../server/settings";
+import { isInsideConfiguredServiceArea, serviceAreaPolygonEnforcementEnabled } from "../../../server/service-areas";
 import { haversineKm } from "../../../lib/geo";
 import { matchProviders, NEAR_RING_KM, WIDE_RING_KM } from "../../../lib/match";
 import { isInsideJaipur } from "../../../lib/areas";
@@ -102,6 +103,16 @@ export async function GET(req: Request) {
       ring: "none",
       serviceCity: "Jaipur",
       error: "Kaamdaar is currently available in Jaipur only.",
+    });
+  }
+  if (hasPoint && serviceAreaPolygonEnforcementEnabled() &&
+      !await isInsideConfiguredServiceArea({ lat, lng }, serviceId || undefined)) {
+    return NextResponse.json({
+      providers: [],
+      radiusKm: WIDE_RING_KM,
+      ring: "none",
+      serviceCity: "Jaipur",
+      error: "No active service-area polygon covers this location.",
     });
   }
 
