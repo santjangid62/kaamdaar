@@ -13,7 +13,7 @@ type Body = {
 
 export async function POST(req: Request) {
   const key = process.env.OPENAI_API_KEY;
-  if (!key) return NextResponse.json({ error: "AI is not configured. Please add OPENAI_API_KEY in Vercel project settings." }, { status: 503 });
+  if (!key) return NextResponse.json({ error: "AI is not configured. Please add OPENAI_API_KEY in Netlify Production environment variables." }, { status: 503 });
   let body: Body;
   try { body = await req.json() as Body; }
   catch { return NextResponse.json({ error: "Invalid request body" }, { status: 400 }); }
