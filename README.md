@@ -2,10 +2,14 @@
 
 ## Production integrations
 
-- **MongoDB Atlas** is the authoritative application database. Set `MONGODB_URI` and `MONGODB_DB=kaamdaar` in Vercel for Production, Preview, and Development. Production refuses to fall back to the ephemeral `/tmp` JSON store.
+- **MongoDB Atlas** is the authoritative application database. Set `MONGODB_URI` and `MONGODB_DB=kaamdaar` in Netlify's Production environment for the live site. Production refuses to fall back to the ephemeral `/tmp` JSON store.
 - **Firebase Phone Authentication** verifies customer/provider phone OTP. Configure all six `NEXT_PUBLIC_FIREBASE_*` Web App values from the Firebase project and enable Phone as a sign-in provider in Firebase Authentication. Add the deployed website domains to Firebase Authentication → Settings → Authorized domains.
-- **Firebase Cloud Messaging (FCM)** sends provider job-offer push notifications. Set `FIREBASE_PROJECT_ID` and the complete service-account JSON in `FIREBASE_SERVICE_ACCOUNT_JSON` as encrypted Vercel environment variables. Never commit service-account JSON to Git.
+- **Firebase Cloud Messaging (FCM)** sends provider job-offer push notifications. Set `FIREBASE_PROJECT_ID` and the complete service-account JSON in `FIREBASE_SERVICE_ACCOUNT_JSON` as encrypted Netlify environment variables. Never commit service-account JSON to Git.
 - **Super Admin login** requires `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` in Production. Use a strong unique password and a randomly generated session secret of at least 32 characters. Production will not accept the built-in development credentials.
+
+## Unified production backend
+
+The production web application is served from `https://kaamdaar.netlify.app`. Admin, Super Admin, Customer Web and Provider Web call the same Next.js API and use the same MongoDB database selected by `MONGODB_DB=kaamdaar`. Both Flutter apps use that same API by default; CI APKs explicitly build with `API_BASE=https://kaamdaar.netlify.app`. Do not point a production app build at a preview, QA, or legacy Freebuff endpoint.
 
 ## QA phone sign-in and APKs
 
@@ -22,7 +26,7 @@ For the complete macOS/Windows setup, environment configuration, emulator/physic
 
 1. Copy `.env.example` to `.env.local`.
 2. Fill the Firebase Web App values and MongoDB Atlas connection string.
-3. Set the three Admin credentials. Keep `.env.local` out of Git.
+3. Set Admin and Super Admin credentials plus `DEVICE_SESSION_SECRET` in Netlify Production. Keep `.env.local` out of Git.
 4. Install dependencies with `npm ci`, then run `npm run dev`.
 5. Check `GET /api/health` for a non-secret readiness report.
 
