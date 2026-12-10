@@ -79,6 +79,11 @@ export async function GET(req: Request) {
   // even when no matching Pro is nearby; POST /api/bookings still dispatches
   // only to eligible matching Pros inside the configured 5 km radius.
   if (serviceIds.length > 0) {
+    if (hasPoint && serviceAreaPolygonEnforcementEnabled() &&
+        !await isInsideConfiguredServiceArea({ lat, lng })) {
+      const serviceCounts = Object.fromEntries(serviceIds.map((id) => [id, 0]));
+      return NextResponse.json({ serviceCounts, radiusKm: null, countScope: "platform", serviceCity: "Jaipur" });
+    }
     const platformAvailable = providerRows
       .filter((provider) => isInsideJaipur(provider))
       .filter((provider) => provider.verified === true && provider.availabilityStatus === "available")
