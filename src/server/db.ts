@@ -713,13 +713,17 @@ export async function findProvidersByH3Cells(cells: string[]): Promise<Provider[
   const uniqueCells = [...new Set(cells)].filter(Boolean);
   if (!uniqueCells.length) return [];
   if (MONGODB_URI) {
-    const rows = await (await mongoDb()).collection("providers").find({
-      $or: [
-        { h3Cell: { $in: uniqueCells }, h3Resolution: 8 },
-        { h3Cell: { $exists: false } },
-        { h3Resolution: { $ne: 8 } },
-      ],
-    }).toArray();
+    const includeLegacy = process.env.H3_LEGACY_FALLBACK !== "false";
+    const filter = includeLegacy
+      ? {
+          $or: [
+            { h3Cell: { $in: uniqueCells }, h3Resolution: 8 },
+            { h3Cell: { $exists: false } },
+            { h3Resolution: { $ne: 8 } },
+          ],
+        }
+      : { h3Cell: { $in: uniqueCells }, h3Resolution: 8 };
+    const rows = await (await mongoDb()).collection("providers").find(filter).toArray();
     return rows.map((row) => stripId<Provider>(row) as Provider);
   }
   return all<Provider>("providers");
