@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:backfill-provider-h3": "node scripts/backfill-provider-h3.mjs",
+    "test:geo": "node --test scripts/h3.test.mjs"
   },
   "dependencies": {
     "firebase": "^13.1.0",
@@ -16,7 +18,8 @@
     "next": "16.4.3",
     "posthog-js": "1.438.13",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "h3-js": "^4.5.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",

@@ -2,10 +2,13 @@ import { NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { all, claimScheduledBooking, ready } from "../../../../server/db";
 import type { Booking, Provider } from "../../../../lib/types";
-import { matchProvidersInRings } from "../../../../lib/match";
+import { findNearbyProvidersInRings } from "../../../../server/geo";
+import { etaMinutes } from "../../../../lib/dispatch";
+import { dispatchCandidateScore, getOsrmTableEtasMinutes } from "../../../../server/routing";
 import { isInsideJaipur } from "../../../../lib/areas";
 import { advanceProviderDispatch } from "../../../../server/dispatch";
 import { newEvent, appendEvents } from "../../../../server/events";
+import { isInsideConfiguredServiceArea, serviceAreaPolygonEnforcementEnabled } from "../../../../server/service-areas";
 
 function slotStartMinutes(value: string): number | null {
   const match = value.match(/(\\d{1,2})(?::(\\d{2}))?\\s*(AM|PM)?/i);
@@ -53,8 +56,17 @@ export async function GET(req: Request) {
   const results: Array<{ bookingId: string; notified: number; queued: number }> = [];
   for (const booking of due) {
     if (!booking.originPoint || !isInsideJaipur(booking.originPoint)) continue;
+    if (serviceAreaPolygonEnforcementEnabled() && !await isInsideConfiguredServiceArea(booking.originPoint, booking.serviceId)) {
+      const expectedAt = booking.scheduledAssignmentAt ?? ((booking.scheduledAt ?? 0) - 5 * 60 * 60_000);
+      await claimScheduledBooking(booking.id, expectedAt, booking.scheduledAt ?? 0, {
+        status: "cancelled", scheduledAssignmentStatus: "cancelled", cancelledAt: now, cancelledBy: "system",
+        dispatchFailedMessage: "Scheduled location is outside the active service area.",
+        events: appendEvents(booking.events, [newEvent("system", "scheduled_service_area_rejected", "Scheduled booking is outside the active service-area polygon", { status: "cancelled" })]),
+      });
+      continue;
+    }
     const [providers, services] = await Promise.all([
-      all<Provider>("providers"),
+      all<Provider & { locationUpdatedAt?: number; activeBookingId?: string }>("providers"),
       all<{ id: string; durationMinutes?: number; duration?: string }>("services"),
     ]);
     const service = services.find((row) => row.id === booking.serviceId);
@@ -65,6 +77,7 @@ export async function GET(req: Request) {
     const eligibleProviders = providers.filter((provider) => {
       if (!isInsideJaipur(provider) || provider.verified !== true || provider.availabilityStatus !== "available") return false;
       if (provider.activeBookingId || requestedStart == null) return false;
+      if (!provider.locationUpdatedAt || now - provider.locationUpdatedAt > 2 * 60_000) return false;
       return !bookings.some((existing) => {
         if (existing.id === booking.id || existing.providerId !== provider.id ||
             existing.date !== booking.date ||
@@ -75,11 +88,27 @@ export async function GET(req: Request) {
         return overlaps(requestedStart, requestedStart + duration, existingStart, existingStart + existingDuration);
       });
     });
-    const candidates = matchProvidersInRings(
-      eligibleProviders,
-      booking.serviceId,
+    const eligibleIds = new Set(eligibleProviders.map((provider) => provider.id));
+    const spatialCandidates = await findNearbyProvidersInRings(booking.originPoint, booking.serviceId, (provider) => eligibleIds.has(provider.id));
+    const candidates = spatialCandidates.filter((candidate) => eligibleIds.has(candidate.provider.id));
+    const routeEtas = await getOsrmTableEtasMinutes(
       booking.originPoint,
+      candidates.map((candidate) => ({ lat: candidate.provider.lat, lng: candidate.provider.lng })),
     );
+    const rankedCandidates = candidates.map((candidate, index) => {
+      const eta = routeEtas?.[index] ?? etaMinutes(candidate.distanceKm);
+      return {
+        ...candidate,
+        etaMinutes: eta,
+        score: dispatchCandidateScore({
+          etaMinutes: eta,
+          distanceKm: candidate.distanceKm,
+          rating: candidate.provider.rating ?? 0,
+          reviewCount: candidate.provider.reviewCount ?? candidate.provider.jobs ?? 0,
+          locationFresh: Boolean(candidate.provider.locationUpdatedAt && now - candidate.provider.locationUpdatedAt <= 2 * 60_000),
+        }),
+      };
+    }).sort((a, b) => b.score - a.score || a.distanceKm - b.distanceKm);
     const startedAt = Date.now();
     const expectedAssignmentAt = booking.scheduledAssignmentAt ??
       ((booking.scheduledAt ?? 0) - 5 * 60 * 60_000);
@@ -93,14 +122,15 @@ export async function GET(req: Request) {
       dispatchRingKm: 0,
       dispatchRadiusKm: 0,
       dispatchCursor: 0,
-      dispatchQueueIds: candidates.map((candidate) => candidate.provider.id),
+      dispatchQueueIds: rankedCandidates.map((candidate) => candidate.provider.id),
+      dispatchRanking: rankedCandidates.map((candidate) => ({ providerId: candidate.provider.id, score: candidate.score, etaMinutes: candidate.etaMinutes, distanceKm: Number(candidate.distanceKm.toFixed(3)) })),
       dispatchRingIds: [],
       notifiedIds: [],
       missedProviderIds: [],
       rejectedProviderIds: [],
       providerOfferHistory: [],
       events: appendEvents(booking.events, [
-        newEvent("system", "scheduled_assignment_started", `Automatic provider assignment started five hours before the scheduled slot; ${candidates.length} matching provider(s) queued`, { status: "dispatched" }),
+        newEvent("system", "scheduled_assignment_started", `Automatic provider assignment started five hours before the scheduled slot; ${rankedCandidates.length} matching provider(s) queued`, { status: "dispatched" }),
       ]),
     });
     if (!claimed) continue;
@@ -109,7 +139,7 @@ export async function GET(req: Request) {
     results.push({
       bookingId: booking.id,
       notified: latest?.dispatchNotifiedTotal ?? 0,
-      queued: candidates.length,
+      queued: rankedCandidates.length,
     });
   }
   return NextResponse.json({ processed: results.length, results, checkedAt: now });

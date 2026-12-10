@@ -11,6 +11,8 @@
  * absolutely.
  */
 import { haversineKm } from "./geo";
+import { gridDisk, latLngToCell } from "h3-js";
+import { PROVIDER_H3_RESOLUTION } from "./h3";
 import type { GeoPoint, Provider } from "./types";
 
 /** Inner ring: "2–3 km around the customer". */
@@ -118,24 +120,53 @@ function rank(
 }
 
 
-/** All eligible service Pros within five kilometres, ordered by nearest ring first. */
+/**
+ * H3 K-ring discovery followed by exact Haversine policy filtering.
+ * K is a hex-grid step, never a kilometre value. Start at K=1 and expand to
+ * K=2 when fewer than three service-matching candidates remain.
+ */
 export function matchProvidersInRings(
   providers: Provider[],
   serviceId: string,
   center: GeoPoint | null,
+  eligibleNow?: (provider: Provider) => boolean,
 ): RankedMatch[] {
   if (!center || !serviceId) return [];
-  return providers
-    .filter((provider) => (provider.services ?? []).includes(serviceId))
-    .map((provider) => ({
-      provider,
-      distanceKm: haversineKm(center, provider),
-      score: 0,
-    }))
-    .filter((match) => Number.isFinite(match.distanceKm) && match.distanceKm <= WIDE_RING_KM)
-    .map((match) => ({
-      ...match,
-      score: matchScore(match.provider, match.distanceKm, WIDE_RING_KM),
-    }))
-    .sort((a, b) => a.distanceKm - b.distanceKm || b.score - a.score);
+
+  const originCell = latLngToCell(center.lat, center.lng, PROVIDER_H3_RESOLUTION);
+  const serviceProviders = providers.filter((provider) =>
+    (provider.services ?? []).includes(serviceId) &&
+    Number.isFinite(provider.lat) && Number.isFinite(provider.lng) &&
+    provider.lat >= -90 && provider.lat <= 90 &&
+    provider.lng >= -180 && provider.lng <= 180
+  );
+
+  const collect = (k: number): RankedMatch[] => {
+    const cells = new Set(gridDisk(originCell, k));
+    const unique = new Map<string, RankedMatch>();
+    for (const provider of serviceProviders) {
+      // Coordinates are authoritative. Recompute when a legacy provider has
+      // no derived cell or carries a cell from a different resolution.
+      const cell = provider.h3Resolution === PROVIDER_H3_RESOLUTION && provider.h3Cell
+        ? provider.h3Cell
+        : latLngToCell(provider.lat, provider.lng, PROVIDER_H3_RESOLUTION);
+      if (!cells.has(cell) || unique.has(provider.id)) continue;
+      const distanceKm = haversineKm(center, provider);
+      if (!Number.isFinite(distanceKm) || distanceKm > WIDE_RING_KM) continue;
+      unique.set(provider.id, {
+        provider,
+        distanceKm,
+        score: matchScore(provider, distanceKm, WIDE_RING_KM),
+      });
+    }
+    return [...unique.values()].sort((a, b) =>
+      a.distanceKm - b.distanceKm || b.score - a.score
+    );
+  };
+
+  const firstRing = collect(1);
+  const eligibleCount = eligibleNow
+    ? firstRing.filter((match) => eligibleNow(match.provider)).length
+    : firstRing.length;
+  return eligibleCount >= 3 ? firstRing : collect(2);
 }

@@ -40,6 +40,11 @@ export interface Provider {
   services: string[]; // service slugs
   lat: number;
   lng: number;
+  /** Derived H3 cell; coordinates remain the source of truth. */
+  h3Cell?: string;
+  h3Resolution?: number;
+  /** Last server-accepted provider GPS update (milliseconds). */
+  locationUpdatedAt?: number;
   city: string;
   rating: number;
   jobs: number;
@@ -157,6 +162,8 @@ export interface Booking {
   slot: string; // human readable time slot
   duration?: string;
   amount: number;
+  /** Immutable pricing rule snapshot; demand multipliers remain disabled until approved. */
+  pricingSnapshot?: { ruleVersion: string; baseAmount: number; appliedAdjustments: Array<{ type: string; amount: number; reason: string }>; finalPrice: number; createdAt: number };
   /** Immutable price/time snapshot of the parent service and selected add-ons. */
   selectedSubServiceIds?: string[];
   serviceItems?: Array<{ id: string; name: string; price: number; durationMinutes: number; serviceId?: string; description?: string; quantity?: number; unitPrice?: number; additional?: boolean }>;
@@ -188,6 +195,8 @@ export interface Booking {
   offerExpiresAt?: number;
   /** All service-matching provider IDs within 5 km, ordered by distance for ring filtering. */
   dispatchQueueIds?: string[];
+  /** Server-side score snapshot used to audit why candidates were ranked. */
+  dispatchRanking?: Array<{ providerId: string; score: number; etaMinutes: number; distanceKm: number }>;
   dispatchCursor?: number;
   dispatchStartedAt?: number;
   dispatchDeadlineAt?: number;
@@ -251,6 +260,9 @@ export interface Booking {
   commission?: number;
   /** Estimated minutes to reach the user, shown while enroute. */
   etaMinutes?: number;
+  /** Actual provider travel time and prediction residual, captured on arrival. */
+  actualTravelMinutes?: number;
+  etaErrorMinutes?: number;
   /** Accepted Pro's snapshot (rating, verifications, hourly rate, reviews). */
   providerProfile?: ProviderProfile;
   /** 6-digit OTP the Pro must enter to start the work (user only sees it). */
@@ -263,6 +275,9 @@ export interface Booking {
   completeOtpExpiresAt?: number;
   /** Where the service happens — current location or a saved address. */
   originPoint?: GeoPoint;
+  /** Derived H3 origin cell for demand/supply analytics. */
+  originH3Cell?: string;
+  originH3Resolution?: number;
   /** Pro's position when it accepted — the map animation starts here. */
   providerPoint?: GeoPoint;
   /**

@@ -8,12 +8,15 @@ import { NextResponse } from "next/server";
 import { all, insert, patch, ready } from "../../../server/db";
 import { commissionRate } from "../../../server/settings";
 import type { Booking, GeoPoint, Provider, Service } from "../../../lib/types";
-import { matchProvidersInRings } from "../../../lib/match";
+import { findNearbyProvidersInRings } from "../../../server/geo";
+import { h3CellForPoint, PROVIDER_H3_RESOLUTION } from "../../../lib/h3";
 import { isInsideJaipur } from "../../../lib/areas";
 import { newEvent } from "../../../server/events";
 import { advanceProviderDispatch } from "../../../server/dispatch";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../server/firebase-auth";
-import { generateOtp } from "../../../lib/dispatch";
+import { etaMinutes, generateOtp } from "../../../lib/dispatch";
+import { dispatchCandidateScore, getOsrmTableEtasMinutes } from "../../../server/routing";
+import { isInsideConfiguredServiceArea, serviceAreaPolygonEnforcementEnabled } from "../../../server/service-areas";
 
 /** Booking location: the live point the customer is at, else the address pin. */
 function resolveOrigin(body: Partial<Booking>): GeoPoint | null {
@@ -189,6 +192,15 @@ export async function POST(req: Request) {
       { status: 422 },
     );
   }
+  // Polygon boundaries are enabled only after Operations uploads approved zones.
+  // Keep the legacy Jaipur coverage guard until that explicit cutover.
+  if (serviceAreaPolygonEnforcementEnabled() &&
+      !await isInsideConfiguredServiceArea(origin, body.serviceId)) {
+    return NextResponse.json(
+      { error: "This location is outside the active service area for the selected service." },
+      { status: 422 },
+    );
+  }
 
   if (body.mode === "scheduled") {
     const date = String(body.date ?? "");
@@ -226,6 +238,7 @@ export async function POST(req: Request) {
       durationMinutes,
       duration: durationMinutes ? `${durationMinutes} min` : body.duration,
       amount: Math.round(amount),
+      pricingSnapshot: { ruleVersion: "catalogue-base-v1", baseAmount: Math.round(amount), appliedAdjustments: [], finalPrice: Math.round(amount), createdAt: Date.now() },
       paymentStatus: "unpaid",
       commission: Math.round((amount * rate) / 100),
       mode: "scheduled",
@@ -241,6 +254,8 @@ export async function POST(req: Request) {
       rejectedProviderIds: [],
       providerOfferHistory: [],
       originPoint: origin,
+      originH3Cell: h3CellForPoint(origin),
+      originH3Resolution: PROVIDER_H3_RESOLUTION,
       events: [newEvent("customer", "created", `Scheduled booking confirmed for ${date} · ${slot}; provider assignment will begin 5 hours before the slot`, { status: "scheduled" })],
     } as unknown as Record<string, unknown>);
     await insert("notifications", {
@@ -259,20 +274,44 @@ export async function POST(req: Request) {
     return NextResponse.json({ booking, scheduled: true, providerAssignmentAt: scheduledAt - 5 * 60 * 60_000 });
   }
 
-  const providers = await all<Provider & { activeBookingId?: string; fcmTokens?: string[] }>("providers");
-  // Build the service-specific 5 km candidate queue. Availability, GPS freshness,
-  // wallet and FCM tokens are rechecked when each one-kilometre ring opens.
-  const candidates = matchProvidersInRings(
-    providers.filter((provider) => isInsideJaipur(provider) && provider.verified === true),
-    body.serviceId,
-    origin,
+  // H3 K=1 is queried first; the indexed search expands to K=2 when fewer
+  // than three service-matching providers are found. Exact 5 km filtering follows.
+  const candidates = await findNearbyProvidersInRings(origin, body.serviceId, (provider) =>
+    isInsideJaipur(provider) &&
+    provider.verified === true &&
+    provider.availabilityStatus === "available" &&
+    !provider.activeBookingId &&
+    Boolean(provider.locationUpdatedAt && Date.now() - provider.locationUpdatedAt <= 2 * 60_000)
   );
-  if (candidates.length === 0) {
+  const eligibleCandidates = candidates.filter((match) =>
+    isInsideJaipur(match.provider) && match.provider.verified === true
+  );
+  if (eligibleCandidates.length === 0) {
     return NextResponse.json(
       { error: "No Provider for this Service is Available Right Now, Try After Some Time" },
       { status: 409 },
     );
   }
+  const routeEtas = await getOsrmTableEtasMinutes(
+    origin,
+    eligibleCandidates.map((match) => ({ lat: match.provider.lat, lng: match.provider.lng })),
+  );
+  const scoredCandidates = eligibleCandidates.map((match, index) => {
+    const roadEtaMinutes = routeEtas?.[index] ?? etaMinutes(match.distanceKm);
+    const locationFresh = Number.isFinite(match.provider.locationUpdatedAt) &&
+      Date.now() - Number(match.provider.locationUpdatedAt) <= 2 * 60_000;
+    return {
+      ...match,
+      etaMinutes: roadEtaMinutes,
+      score: dispatchCandidateScore({
+        etaMinutes: roadEtaMinutes,
+        distanceKm: match.distanceKm,
+        rating: match.provider.rating ?? 0,
+        reviewCount: match.provider.reviewCount ?? match.provider.jobs ?? 0,
+        locationFresh,
+      }),
+    };
+  }).sort((a, b) => b.score - a.score || a.distanceKm - b.distanceKm);
   const rate = await commissionRate();
   const now = Date.now();
   const dispatchDeadlineAt = now + 5 * 60_000;
@@ -295,15 +334,17 @@ export async function POST(req: Request) {
     durationMinutes,
     duration: durationMinutes ? `${durationMinutes} min` : body.duration,
     amount: Math.round(amount),
+    pricingSnapshot: { ruleVersion: "catalogue-base-v1", baseAmount: Math.round(amount), appliedAdjustments: [], finalPrice: Math.round(amount), createdAt: Date.now() },
     paymentStatus: "unpaid",
     commission: Math.round((amount * rate) / 100),
     status: "dispatched",
     createdAt: now,
-    // Dispatcher opens the 1 km ring immediately, then expands every 60 seconds.
+    // Dispatcher opens the 1 km ring immediately, then advances on 40-second expiry.
     offerExpiresAt: now,
     notifiedIds: [],
     dispatchRingIds: [],
-    dispatchQueueIds: candidates.map((match) => match.provider.id),
+    dispatchQueueIds: scoredCandidates.map((match) => match.provider.id),
+    dispatchRanking: scoredCandidates.map((match) => ({ providerId: match.provider.id, score: match.score, etaMinutes: match.etaMinutes, distanceKm: Number(match.distanceKm.toFixed(3)) })),
     dispatchCursor: 0,
     dispatchStartedAt: now,
     dispatchDeadlineAt,
@@ -343,8 +384,8 @@ export async function POST(req: Request) {
     dispatch: {
       notified: Array.isArray(currentBooking.notifiedIds) ? currentBooking.notifiedIds.length : 0,
       notifiedTotal: currentBooking.dispatchNotifiedTotal ?? 0,
-      queued: candidates.length,
-      dispatchWindowSeconds: 60,
+      queued: scoredCandidates.length,
+      dispatchWindowSeconds: 40,
       searchWindowSeconds: 300,
       radiusKm: currentBooking.dispatchRingKm ?? 1,
       ring: currentBooking.dispatchRingKm ?? 1,

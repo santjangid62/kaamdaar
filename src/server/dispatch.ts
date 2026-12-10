@@ -7,14 +7,14 @@ import { minWallet } from "./settings";
 import { ensureProviderWallet } from "./wallet";
 
 const MAX_RADIUS_KM = 5;
-const RING_WINDOW_MS = 60_000;
+const RING_WINDOW_MS = 40_000;
 const TOTAL_SEARCH_MS = 5 * 60_000;
 const LIVE_LOCATION_MAX_AGE_MS = 2 * 60_000;
 
 /**
  * Progressive provider dispatch. Each non-empty one-kilometre ring gets up to
- * 60 seconds; empty rings are skipped immediately. The fifth ring remains open
- * until the five-minute deadline. All providers inside the active ring are notified
+ * 40 seconds; empty rings are skipped immediately. The five-minute deadline is
+ * a hard cap for the complete search. All providers inside the active ring are notified
  * together; first atomic accept wins. Every poll advances the state machine.
  */
 export async function advanceProviderDispatch(bookingId: string): Promise<void> {
@@ -33,9 +33,6 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
     const allResponded = ringIds.length > 0 && ringIds.every((id) => rejected.has(id) || missed.has(id));
 
     if (now < expiresAt && !allResponded) return;
-    // Keep the final 4–5 km ring open until the full five-minute deadline,
-    // even if every provider in that last ring rejects early.
-    if (allResponded && Number(booking.dispatchRingKm ?? 0) >= MAX_RADIUS_KM && now < deadline) return;
 
     const providers = await all<Provider & {
       fcmTokens?: string[];
@@ -154,9 +151,7 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
           (provider.services ?? []).includes(booking.serviceId);
       });
 
-    const ringExpiry = nextRing === MAX_RADIUS_KM
-      ? deadline
-      : ringProviders.length ? Math.min(now + RING_WINDOW_MS, deadline) : now;
+    const ringExpiry = ringProviders.length ? Math.min(now + RING_WINDOW_MS, deadline) : now;
     const oldRecipients = expiredNow ? outstanding.filter((id) => !rejected.has(id)) : [];
     const ringEvent = newEvent(
       "system",
@@ -179,7 +174,7 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
       providerOfferHistory: previousHistory,
       events: appendEvents(booking.events, [
         ...(oldRecipients.length
-          ? [newEvent("system", "offer_missed", `${oldRecipients.length} provider offer(s) expired after 60 seconds`)]
+          ? [newEvent("system", "offer_missed", `${oldRecipients.length} provider offer(s) expired after 40 seconds`)]
           : []),
         ringEvent,
       ]),
@@ -208,8 +203,8 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
       return;
     }
 
-    // Empty rings are skipped immediately; ring five always waits for the
-    // common five-minute deadline so the total search duration is preserved.
+    // Empty rings are skipped immediately. Non-empty rings, including ring five,
+    // use the same server-authoritative 40-second offer expiry.
     if (ringExpiry > now) return;
   }
 }

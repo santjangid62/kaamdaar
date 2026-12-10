@@ -14,6 +14,7 @@ import type { Provider } from "../../../../lib/types";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../server/firebase-auth";
 import { isInsideJaipur } from "../../../../lib/areas";
 import { ensureProviderWallet } from "../../../../server/wallet";
+import { h3CellForPoint, PROVIDER_H3_RESOLUTION } from "../../../../lib/h3";
 
 /** Last 10 digits — tolerates +91, spaces and dashes. */
 function digits(phone: string): string {
@@ -99,6 +100,9 @@ export async function POST(req: Request) {
     city,
     lat,
     lng,
+    h3Cell: h3CellForPoint({ lat, lng }),
+    h3Resolution: PROVIDER_H3_RESOLUTION,
+    locationUpdatedAt: Date.now(),
     experience: Number.isFinite(experience) ? Math.max(0, experience) : 0,
   };
 

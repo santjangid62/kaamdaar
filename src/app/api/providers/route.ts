@@ -14,6 +14,7 @@
 import { NextResponse } from "next/server";
 import { all, ready } from "../../../server/db";
 import { minWallet } from "../../../server/settings";
+import { isInsideConfiguredServiceArea, serviceAreaPolygonEnforcementEnabled } from "../../../server/service-areas";
 import { haversineKm } from "../../../lib/geo";
 import { matchProviders, NEAR_RING_KM, WIDE_RING_KM } from "../../../lib/match";
 import { isInsideJaipur } from "../../../lib/areas";
@@ -78,6 +79,11 @@ export async function GET(req: Request) {
   // even when no matching Pro is nearby; POST /api/bookings still dispatches
   // only to eligible matching Pros inside the configured 5 km radius.
   if (serviceIds.length > 0) {
+    if (hasPoint && serviceAreaPolygonEnforcementEnabled() &&
+        !await isInsideConfiguredServiceArea({ lat, lng })) {
+      const serviceCounts = Object.fromEntries(serviceIds.map((id) => [id, 0]));
+      return NextResponse.json({ serviceCounts, radiusKm: null, countScope: "platform", serviceCity: "Jaipur" });
+    }
     const platformAvailable = providerRows
       .filter((provider) => isInsideJaipur(provider))
       .filter((provider) => provider.verified === true && provider.availabilityStatus === "available")
@@ -102,6 +108,16 @@ export async function GET(req: Request) {
       ring: "none",
       serviceCity: "Jaipur",
       error: "Kaamdaar is currently available in Jaipur only.",
+    });
+  }
+  if (hasPoint && serviceAreaPolygonEnforcementEnabled() &&
+      !await isInsideConfiguredServiceArea({ lat, lng }, serviceId || undefined)) {
+    return NextResponse.json({
+      providers: [],
+      radiusKm: WIDE_RING_KM,
+      ring: "none",
+      serviceCity: "Jaipur",
+      error: "No active service-area polygon covers this location.",
     });
   }
 

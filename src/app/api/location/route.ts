@@ -3,6 +3,7 @@ import { find, patch, ready } from "../../../server/db";
 import type { Provider, User } from "../../../lib/types";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../server/firebase-auth";
 import { isInsideJaipur } from "../../../lib/areas";
+import { h3CellForPoint, PROVIDER_H3_RESOLUTION } from "../../../lib/h3";
 
 export async function POST(request: Request) {
   const identity = await firebaseIdentityFromRequest(request);
@@ -27,7 +28,13 @@ export async function POST(request: Request) {
     if (!isInsideJaipur({ lat, lng })) {
       return NextResponse.json({ error: "Provider location must remain inside Jaipur service areas." }, { status: 422 });
     }
-    await patch("providers", providers[0].id, { lat, lng, currentLocation: location, locationUpdatedAt: location.capturedAt });
+    await patch("providers", providers[0].id, {
+      lat, lng,
+      h3Cell: h3CellForPoint({ lat, lng }),
+      h3Resolution: PROVIDER_H3_RESOLUTION,
+      currentLocation: location,
+      locationUpdatedAt: location.capturedAt,
+    });
     return NextResponse.json({ ok: true, role: "provider", location });
   }
   const users = await find<User & { id: string; phone?: string }>("users", (u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);

@@ -1,0 +1,27 @@
+name: Kaamdaar booking engine checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/advanced-booking-engine-phase1]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: H3 geospatial unit tests
+        run: npm run test:geo
+      - name: TypeScript validation
+        run: npx tsc --noEmit
+      - name: ESLint
+        run: npm run lint

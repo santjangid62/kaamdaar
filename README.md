@@ -31,6 +31,30 @@ For the complete macOS/Windows setup, environment configuration, emulator/physic
 4. Install dependencies with `npm ci`, then run `npm run dev`.
 5. Check `GET /api/health` for a non-secret readiness report.
 
+## Advanced booking engine rollout
+
+- Provider H3 cells use resolution 8 and are derived from the provider's authoritative latitude/longitude.
+- Instant booking candidate discovery uses MongoDB H3 cell lookup with K=1, expanding to K=2 when fewer than three service-matching candidates are found; the final candidate set is still checked against the exact 5 km Haversine policy.
+- New provider registrations and provider GPS updates write the derived H3 cell. Existing providers can be migrated with a dry-run first:
+
+  `npm run db:backfill-provider-h3`
+
+  After reviewing the report and confirming the intended database and backup, run:
+
+  `npm run db:backfill-provider-h3 -- --apply`
+
+  The script only adds/updates `h3Cell` and `h3Resolution`, processes bounded batches, and creates the sparse cell index. Once every eligible provider has been backfilled and verified, set `H3_LEGACY_FALLBACK=false` in that environment to enable indexed-only reads.
+- Set `OSRM_BASE_URL` to a trusted OSRM server to use road ETA when a provider accepts. If unavailable or timed out, the API retains its existing estimate fallback.
+- Do not activate service-area polygons until approved Jaipur GeoJSON coverage boundaries are supplied.
+
+## Booking-engine operational settings
+
+- `OSRM_BASE_URL` enables the OSRM Route ETA on acceptance and the OSRM Table matrix during instant/scheduled candidate ranking. Requests have bounded timeouts; missing or failed routing falls back to the existing distance estimate.
+- `SERVICE_AREA_POLYGONS_ENABLED=false` is the safe default. Admin can manage approved GeoJSON Polygon zones through `GET/POST/PATCH /api/admin/service-areas`. Upload and validate official Jaipur coverage polygons before enabling it; with the flag enabled, both booking creation and nearby-provider visibility enforce the polygons.
+- Instant and scheduled ranking use the handbook's illustrative ETA/distance/quality/availability weights. Review actual booking outcomes before tuning them.
+- `GET /api/admin/dispatch-analytics` provides a privacy-safe 24-hour dispatch funnel, H3 demand/supply snapshot and ETA error metrics for Admin.
+- Demand multipliers, temporal batching, Hungarian matching and DeepETA training remain gated until Operations/Product approval and sufficient measured data exist.
+
 ## Production readiness
 
 `GET /api/health` performs a read-only MongoDB ping and reports the selected database name plus readiness of Firebase Phone Auth, FCM, Admin, Super Admin, device sessions, and scheduled-booking dispatch. It never returns credential values. The scheduled-bookings Netlify Function runs every minute on published production deploys and requires `CRON_SECRET` to match the API endpoint.
@@ -40,6 +64,7 @@ For the complete macOS/Windows setup, environment configuration, emulator/physic
 ```bash
 npm ci
 npm run lint
+npm run test:geo
 npm run build
 npm run dev
 ```

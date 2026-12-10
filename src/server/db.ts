@@ -17,6 +17,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { MongoClient, type Db, type Document } from "mongodb";
+import type { Provider } from "../lib/types";
 
 export type Collection =
   | "users"
@@ -42,12 +43,13 @@ export type Collection =
   | "adminUsers"
   | "auditLogs"
   | "settings"
-  | "postalLocations";
+  | "postalLocations"
+  | "serviceAreas";
 
 export const COLLECTIONS: Collection[] = [
   "users", "addresses", "bookings", "providers", "services", "categories", "subcategories",
   "reviews", "complaints", "banners", "faqs", "pages", "campaigns", "notifications",
-  "payouts", "wallets", "walletTxns", "providerPayments", "loginOtps", "deviceSessions", "adminUsers", "auditLogs", "settings",
+  "payouts", "wallets", "walletTxns", "providerPayments", "loginOtps", "deviceSessions", "adminUsers", "auditLogs", "settings", "serviceAreas",
 ];
 
 export type Store = Partial<Record<Collection, Record<string, Doc>>> & { seeded?: boolean };
@@ -703,6 +705,31 @@ export async function remove(col: Collection, id: string): Promise<boolean> {
   return engine.remove(col, id);
 }
 
+/**
+ * Fetch provider rows for H3 cells using the sparse MongoDB cell index.
+ * Legacy rows without a derived cell are included for backward compatibility;
+ * callers recompute their cell from the authoritative lat/lng coordinates.
+ */
+export async function findProvidersByH3Cells(cells: string[]): Promise<Provider[]> {
+  const uniqueCells = [...new Set(cells)].filter(Boolean);
+  if (!uniqueCells.length) return [];
+  if (MONGODB_URI) {
+    const includeLegacy = process.env.H3_LEGACY_FALLBACK !== "false";
+    const filter = includeLegacy
+      ? {
+          $or: [
+            { h3Cell: { $in: uniqueCells }, h3Resolution: 8 },
+            { h3Cell: { $exists: false } },
+            { h3Resolution: { $ne: 8 } },
+          ],
+        }
+      : { h3Cell: { $in: uniqueCells }, h3Resolution: 8 };
+    const rows = await (await mongoDb()).collection("providers").find(filter).toArray();
+    return rows.map((row) => stripId<Provider>(row) as Provider);
+  }
+  return all<Provider>("providers");
+}
+
 export async function count(col: Collection): Promise<number> {
   return engine.count(col);
 }
@@ -927,4 +954,50 @@ export async function nearestPostalLocation(lat: number, lng: number, maxDistanc
     locality: String(row.locality ?? ""), pinCode: String(row.pinCode ?? ""),
     distanceMeters: Number(row.distanceMeters), latitude: Number(row.latitude), longitude: Number(row.longitude),
   };
+}
+
+
+/** GeoJSON service-area lookup. Creates a 2dsphere index before the first query. */
+export async function findActiveServiceAreasAtPoint(point: { lat: number; lng: number }): Promise<Array<Doc & {
+  name: string; boundary: { type: "Polygon"; coordinates: number[][][] }; isActive: boolean;
+}>> {
+  if (MONGODB_URI) {
+    const collection = (await mongoDb()).collection("serviceAreas");
+    await collection.createIndex({ boundary: "2dsphere" }, { name: "serviceAreas_boundary_2dsphere" });
+    const rows = await collection.find({
+      isActive: true,
+      boundary: { $geoIntersects: { $geometry: { type: "Point", coordinates: [point.lng, point.lat] } } },
+    }).toArray();
+    return rows.map((row) => stripId<Doc>(row) as Doc & {
+      name: string; boundary: { type: "Polygon"; coordinates: number[][][] }; isActive: boolean;
+    });
+  }
+  const rows = await all<Doc & { name: string; boundary: { type: "Polygon"; coordinates: number[][][] }; isActive: boolean }>("serviceAreas");
+  return rows.filter((row) => row.isActive && pointInGeoJsonPolygon(point, row.boundary));
+}
+
+function pointInGeoJsonPolygon(point: { lat: number; lng: number }, polygon: { type: "Polygon"; coordinates: number[][][] }): boolean {
+  const onRing = (ring: number[][]): boolean => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i] ?? [];
+      const [xj, yj] = ring[j] ?? [];
+      const cross = (point.lng - xi) * (yj - yi) - (point.lat - yi) * (xj - xi);
+      const onSegment = Math.abs(cross) <= 1e-10 &&
+        point.lng >= Math.min(xi, xj) - 1e-10 && point.lng <= Math.max(xi, xj) + 1e-10 &&
+        point.lat >= Math.min(yi, yj) - 1e-10 && point.lat <= Math.max(yi, yj) + 1e-10;
+      if (onSegment) return true;
+      const crosses = (yi > point.lat) !== (yj > point.lat) &&
+        point.lng < ((xj - xi) * (point.lat - yi)) / ((yj - yi) || Number.EPSILON) + xi;
+      if (crosses) inside = !inside;
+    }
+    return inside;
+  };
+  const rings = polygon.coordinates ?? [];
+  if (!rings.length || !onRing(rings[0])) return false;
+  // GeoJSON inner rings are holes. Their boundary is treated as outside.
+  for (const hole of rings.slice(1)) {
+    if (onRing(hole)) return false;
+  }
+  return true;
 }
