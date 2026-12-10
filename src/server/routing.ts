@@ -13,7 +13,7 @@ export async function getOsrmRouteEtaMinutes(
   origin: GeoPoint,
   destination: GeoPoint,
 ): Promise<number | null> {
-  const base = process.env.OSRM_BASE_URL?.trim().replace(/\\/$/, "");
+  const base = process.env.OSRM_BASE_URL?.trim().replace(/\/+$/, "");
   if (!base) return null;
   if (![origin.lat, origin.lng, destination.lat, destination.lng].every(Number.isFinite)) return null;
 
