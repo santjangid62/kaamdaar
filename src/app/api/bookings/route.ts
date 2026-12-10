@@ -8,7 +8,7 @@ import { NextResponse } from "next/server";
 import { all, insert, patch, ready } from "../../../server/db";
 import { commissionRate } from "../../../server/settings";
 import type { Booking, GeoPoint, Provider, Service } from "../../../lib/types";
-import { matchProvidersInRings } from "../../../lib/match";
+import { findNearbyProvidersInRings } from "../../../server/geo";
 import { isInsideJaipur } from "../../../lib/areas";
 import { newEvent } from "../../../server/events";
 import { advanceProviderDispatch } from "../../../server/dispatch";
@@ -259,15 +259,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ booking, scheduled: true, providerAssignmentAt: scheduledAt - 5 * 60 * 60_000 });
   }
 
-  const providers = await all<Provider & { activeBookingId?: string; fcmTokens?: string[] }>("providers");
-  // Build the service-specific 5 km candidate queue. Availability, GPS freshness,
-  // wallet and FCM tokens are rechecked when each one-kilometre ring opens.
-  const candidates = matchProvidersInRings(
-    providers.filter((provider) => isInsideJaipur(provider) && provider.verified === true),
-    body.serviceId,
-    origin,
+  // H3 K=1 is queried first; the indexed search expands to K=2 when fewer
+  // than three service-matching providers are found. Exact 5 km filtering follows.
+  const candidates = await findNearbyProvidersInRings(origin, body.serviceId);
+  const eligibleCandidates = candidates.filter((match) =>
+    isInsideJaipur(match.provider) && match.provider.verified === true
   );
-  if (candidates.length === 0) {
+  if (eligibleCandidates.length === 0) {
     return NextResponse.json(
       { error: "No Provider for this Service is Available Right Now, Try After Some Time" },
       { status: 409 },
@@ -303,7 +301,7 @@ export async function POST(req: Request) {
     offerExpiresAt: now,
     notifiedIds: [],
     dispatchRingIds: [],
-    dispatchQueueIds: candidates.map((match) => match.provider.id),
+    dispatchQueueIds: eligibleCandidates.map((match) => match.provider.id),
     dispatchCursor: 0,
     dispatchStartedAt: now,
     dispatchDeadlineAt,
@@ -343,7 +341,7 @@ export async function POST(req: Request) {
     dispatch: {
       notified: Array.isArray(currentBooking.notifiedIds) ? currentBooking.notifiedIds.length : 0,
       notifiedTotal: currentBooking.dispatchNotifiedTotal ?? 0,
-      queued: candidates.length,
+      queued: eligibleCandidates.length,
       dispatchWindowSeconds: 40,
       searchWindowSeconds: 300,
       radiusKm: currentBooking.dispatchRingKm ?? 1,
