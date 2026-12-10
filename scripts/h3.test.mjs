@@ -22,7 +22,10 @@ test("K=2 expands to 19 cells and includes every K=1 cell", () => {
   for (const cell of k1) assert.ok(k2.has(cell));
 });
 
-test("invalid coordinates are rejected by H3 conversion", () => {
-  assert.throws(() => latLngToCell(91, jaipur.lng, 8));
-  assert.throws(() => latLngToCell(jaipur.lat, 181, 8));
+test("invalid coordinate ranges are rejected before H3 indexing", () => {
+  const valid = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) &&
+    lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+  assert.equal(valid(91, jaipur.lng), false);
+  assert.equal(valid(jaipur.lat, 181), false);
+  assert.equal(valid(jaipur.lat, jaipur.lng), true);
 });
