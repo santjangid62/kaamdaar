@@ -6,7 +6,7 @@ export async function GET() {
 }
 export async function POST(req: Request) {
   if (!isSuperAdminConfigured()) {
-    return NextResponse.json({ error: "Set SUPER_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD and a 32+ character SUPER_ADMIN_SESSION_SECRET in Vercel." }, { status: 503 });
+    return NextResponse.json({ error: "Set SUPER_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD and a 32+ character SUPER_ADMIN_SESSION_SECRET in Netlify Production." }, { status: 503 });
   }
   let body: { email?: string; password?: string };
   try { body = await req.json(); } catch {
