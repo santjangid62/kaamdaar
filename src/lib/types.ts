@@ -40,6 +40,9 @@ export interface Provider {
   services: string[]; // service slugs
   lat: number;
   lng: number;
+  /** Derived H3 cell; coordinates remain the source of truth. */
+  h3Cell?: string;
+  h3Resolution?: number;
   city: string;
   rating: number;
   jobs: number;
