@@ -703,6 +703,27 @@ export async function remove(col: Collection, id: string): Promise<boolean> {
   return engine.remove(col, id);
 }
 
+/**
+ * Fetch provider rows for H3 cells using the sparse MongoDB cell index.
+ * Legacy rows without a derived cell are included for backward compatibility;
+ * callers recompute their cell from the authoritative lat/lng coordinates.
+ */
+export async function findProvidersByH3Cells(cells: string[]): Promise<Provider[]> {
+  const uniqueCells = [...new Set(cells)].filter(Boolean);
+  if (!uniqueCells.length) return [];
+  if (MONGODB_URI) {
+    const rows = await (await mongoDb()).collection("providers").find({
+      $or: [
+        { h3Cell: { $in: uniqueCells }, h3Resolution: 8 },
+        { h3Cell: { $exists: false } },
+        { h3Resolution: { $ne: 8 } },
+      ],
+    }).toArray();
+    return rows.map((row) => stripId<Provider>(row) as Provider);
+  }
+  return all<Provider>("providers");
+}
+
 export async function count(col: Collection): Promise<number> {
   return engine.count(col);
 }
