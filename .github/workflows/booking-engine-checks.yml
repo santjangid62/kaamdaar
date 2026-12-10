@@ -19,6 +19,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: H3 geospatial unit tests
+        run: npm run test:geo
       - name: TypeScript validation
         run: npx tsc --noEmit
       - name: ESLint
