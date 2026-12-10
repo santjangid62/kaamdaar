@@ -36,7 +36,7 @@ export async function GET() {
   const adminAuth = isAdminAuthConfigured();
   const superAdminAuth = isSuperAdminConfigured();
   const deviceSession = Boolean(process.env.DEVICE_SESSION_SECRET && process.env.DEVICE_SESSION_SECRET.length >= 32);
-  const scheduledBookings = Boolean(process.env.CRON_SECRET);
+  const scheduledBookings = Boolean(process.env.CRON_SECRET || (process.env.DEVICE_SESSION_SECRET && process.env.DEVICE_SESSION_SECRET.length >= 32));
   const checks = { database, firebaseAuth, firebaseMessaging, adminAuth, superAdminAuth, deviceSession, scheduledBookings };
   const ready = database.ok && firebaseAuth && firebaseMessaging && adminAuth && superAdminAuth && deviceSession && scheduledBookings;
   return NextResponse.json(
