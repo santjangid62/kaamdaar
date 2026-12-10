@@ -21,19 +21,22 @@ export async function GET() {
     "dispatched", "accepted", "scheduled", "enroute", "arrived",
     "in_progress", "pending_confirm", "completed", "cancelled",
   ].map((status) => [status, recent.filter((booking) => booking.status === status).length]));
-  const zones = new Map<string, { h3Cell: string; providers: number; activeJobs: number; requests24h: number }>();
+  const zones = new Map<string, { h3Cell: string; availableProviders: number; busyProviders: number; requests24h: number }>();
   for (const provider of providers) {
     if (!provider.h3Cell || provider.h3Resolution !== 8) continue;
-    const row = zones.get(provider.h3Cell) ?? { h3Cell: provider.h3Cell, providers: 0, activeJobs: 0, requests24h: 0 };
-    row.providers += provider.availabilityStatus === "available" && !provider.activeBookingId ? 1 : 0;
-    row.activeJobs += provider.activeBookingId ? 1 : 0;
+    const row = zones.get(provider.h3Cell) ?? { h3Cell: provider.h3Cell, availableProviders: 0, busyProviders: 0, requests24h: 0 };
+    row.availableProviders += provider.availabilityStatus === "available" && !provider.activeBookingId ? 1 : 0;
+    row.busyProviders += provider.activeBookingId ? 1 : 0;
     zones.set(provider.h3Cell, row);
   }
   for (const booking of recent) {
-    if (!booking.originPoint) continue;
-    // Customer-side demand is intentionally not assigned to a provider cell.
-    // It is counted in a separate aggregate to avoid implying exact pickup-cell
-    // attribution until the booking origin H3 snapshot is persisted.
+    if (booking.originH3Cell && booking.originH3Resolution === 8) {
+      const row = zones.get(booking.originH3Cell) ?? {
+        h3Cell: booking.originH3Cell, availableProviders: 0, busyProviders: 0, requests24h: 0,
+      };
+      row.requests24h += 1;
+      zones.set(booking.originH3Cell, row);
+    }
   }
   return NextResponse.json({
     window: "last_24_hours",
@@ -48,7 +51,7 @@ export async function GET() {
       etaMaeMinutes: etaErrors.length ? Number((etaErrors.reduce((sum, value) => sum + Math.abs(value), 0) / etaErrors.length).toFixed(2)) : null,
     },
     byStatus,
-    providerSupplyByH3Cell: [...zones.values()].sort((a, b) => b.providers - a.providers),
-    note: "Demand-by-cell and P90 ETA error will be enabled after customer-origin H3 snapshots and a larger labelled ETA sample are available.",
+    demandSupplyByH3Cell: [...zones.values()].sort((a, b) => b.requests24h - a.requests24h),
+    note: "Demand counts begin with bookings created after originH3Cell was added. Historical bookings are not backfilled. P90 ETA error needs a larger labelled sample.",
   });
 }
