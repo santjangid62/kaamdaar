@@ -151,7 +151,7 @@ jobs:
           BASE_URL: https://kaamdaar.netlify.app
         run: |
           node --input-type=module <<'NODE'
-          const base = process.env.BASE_URL.replace(/\\/+$/, "");
+          const base = process.env.BASE_URL;
           const deadline = Date.now() + 5 * 60 * 1000;
           const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
           let last = "Netlify deployment has not published the current API yet.";
