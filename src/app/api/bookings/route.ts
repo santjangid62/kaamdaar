@@ -9,6 +9,7 @@ import { all, insert, patch, ready } from "../../../server/db";
 import { commissionRate } from "../../../server/settings";
 import type { Booking, GeoPoint, Provider, Service } from "../../../lib/types";
 import { findNearbyProvidersInRings } from "../../../server/geo";
+import { h3CellForPoint, PROVIDER_H3_RESOLUTION } from "../../../lib/h3";
 import { isInsideJaipur } from "../../../lib/areas";
 import { newEvent } from "../../../server/events";
 import { advanceProviderDispatch } from "../../../server/dispatch";
@@ -252,6 +253,8 @@ export async function POST(req: Request) {
       rejectedProviderIds: [],
       providerOfferHistory: [],
       originPoint: origin,
+      originH3Cell: h3CellForPoint(origin),
+      originH3Resolution: PROVIDER_H3_RESOLUTION,
       events: [newEvent("customer", "created", `Scheduled booking confirmed for ${date} · ${slot}; provider assignment will begin 5 hours before the slot`, { status: "scheduled" })],
     } as unknown as Record<string, unknown>);
     await insert("notifications", {
