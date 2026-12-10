@@ -299,7 +299,7 @@ export async function POST(req: Request) {
     commission: Math.round((amount * rate) / 100),
     status: "dispatched",
     createdAt: now,
-    // Dispatcher opens the 1 km ring immediately, then expands every 60 seconds.
+    // Dispatcher opens the 1 km ring immediately, then advances on 40-second expiry.
     offerExpiresAt: now,
     notifiedIds: [],
     dispatchRingIds: [],
@@ -344,7 +344,7 @@ export async function POST(req: Request) {
       notified: Array.isArray(currentBooking.notifiedIds) ? currentBooking.notifiedIds.length : 0,
       notifiedTotal: currentBooking.dispatchNotifiedTotal ?? 0,
       queued: candidates.length,
-      dispatchWindowSeconds: 60,
+      dispatchWindowSeconds: 40,
       searchWindowSeconds: 300,
       radiusKm: currentBooking.dispatchRingKm ?? 1,
       ring: currentBooking.dispatchRingKm ?? 1,
