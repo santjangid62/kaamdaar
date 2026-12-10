@@ -27,7 +27,7 @@ jobs:
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Build debug APK
-        run: flutter build apk --debug --dart-define=API_BASE=https://site-a6ff1ed7b2484ee991941f4355cce314.freebuff.page
+        run: flutter build apk --debug --dart-define=API_BASE=https://kaamdaar.netlify.app
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
