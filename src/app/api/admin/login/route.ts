@@ -15,7 +15,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   if (!isAdminAuthConfigured()) {
-    return NextResponse.json({ error: "Super Admin credentials are not configured on the server" }, { status: 503 });
+    return NextResponse.json({ error: "Admin credentials are not configured on the server" }, { status: 503 });
   }
   let body: { email?: string; password?: string };
   try {
@@ -54,6 +54,7 @@ export async function POST(req: Request) {
   res.cookies.set(ADMIN_COOKIE, createSessionToken(), {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 12,
   });
