@@ -88,8 +88,8 @@ export async function GET(req: Request) {
         return overlaps(requestedStart, requestedStart + duration, existingStart, existingStart + existingDuration);
       });
     });
-    const spatialCandidates = await findNearbyProvidersInRings(booking.originPoint, booking.serviceId);
     const eligibleIds = new Set(eligibleProviders.map((provider) => provider.id));
+    const spatialCandidates = await findNearbyProvidersInRings(booking.originPoint, booking.serviceId, (provider) => eligibleIds.has(provider.id));
     const candidates = spatialCandidates.filter((candidate) => eligibleIds.has(candidate.provider.id));
     const routeEtas = await getOsrmTableEtasMinutes(
       booking.originPoint,
