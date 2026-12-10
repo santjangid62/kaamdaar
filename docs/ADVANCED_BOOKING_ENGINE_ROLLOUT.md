@@ -15,14 +15,17 @@ This plan follows the Kaamdaar Advanced Booking Engine Technical Handbook (Decem
 
 ## Phase 1 change in this branch
 
-- Align the backend progressive-ring offer window with the documented 40-second provider response policy.
-- Keep the five-minute overall search deadline unchanged.
-- Keep the current ring-based fallback behavior and existing booking data shape.
+- Align every non-empty progressive ring, including the final 5 km ring, to the server-authoritative 40-second provider response policy.
+- Keep the five-minute overall search deadline as the hard cap for the full search.
+- Add H3 resolution 8 cell generation and persist the derived cell on provider registration and GPS updates; latitude/longitude remain authoritative.
+- Discover candidates with `gridDisk(cell, 1)`, expand to `k=2` when fewer than three service-matching candidates are found, deduplicate provider IDs, and apply exact Haversine distance filtering at 5 km.
+- Legacy providers without a stored H3 cell are indexed in-memory from their existing coordinates during candidate discovery; no coordinate rewrite/backfill is performed.
 
 ## Gaps to close before calling the engine production-ready
 
-1. **H3 indexing:** add a pinned `h3-js` dependency and persist a derived provider cell (resolution 8 initial candidate) on provider location updates. Backfill must be additive and resumable; never rewrite provider coordinates.
-2. **K-ring discovery:** use `gridDisk(cell, 1)`, expand to `k=2` when eligible supply is insufficient, deduplicate IDs, then apply exact Haversine and policy radius checks. K is a grid step, not kilometres.
+1. **H3 database indexing:** H3 cell generation and adaptive K-ring candidate discovery are now in this branch. Persisted H3 cells are not yet backed by a MongoDB index or a resumable backfill; benchmark and add the index/backfill before large-scale rollout. K is a grid step, not kilometres.
+2. **Service-area polygons:** add an additive GeoJSON service-area collection and 2dsphere index. Start with read-only validation/reporting; activate polygon enforcement only after real Jaipur coverage polygons are approved. Do not invent a rectangular service boundary.
+3. **Routing and ETA:** add a routing adapter (OSRM Table baseline; optional Google Routes traffic-aware fallback), bounded timeouts, cache and graceful failure. Never treat straight-line distance as road ETA.
 3. **Service-area polygons:** add an additive GeoJSON service-area collection and 2dsphere index. Start with read-only validation/reporting; activate polygon enforcement only after real Jaipur coverage polygons are approved. Do not invent a rectangular service boundary.
 4. **Routing and ETA:** add a routing adapter (OSRM Table baseline; optional Google Routes traffic-aware fallback), bounded timeouts, cache and graceful failure. Never treat straight-line distance as road ETA.
 5. **Dispatch scoring:** centralize hard eligibility filters and normalized weighted score (handbook's initial illustrative weights: ETA 0.40, distance 0.25, quality 0.20, availability 0.15). Tune only with observed outcomes.
