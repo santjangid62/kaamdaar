@@ -5,7 +5,6 @@ import type { Booking, Provider } from "../../../../lib/types";
 import { findNearbyProvidersInRings } from "../../../../server/geo";
 import { etaMinutes } from "../../../../lib/dispatch";
 import { dispatchCandidateScore, getOsrmTableEtasMinutes } from "../../../../server/routing";
-import { minWallet } from "../../../../server/settings";
 import { isInsideJaipur } from "../../../../lib/areas";
 import { advanceProviderDispatch } from "../../../../server/dispatch";
 import { newEvent, appendEvents } from "../../../../server/events";
