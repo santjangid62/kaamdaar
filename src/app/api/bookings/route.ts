@@ -14,6 +14,7 @@ import { newEvent } from "../../../server/events";
 import { advanceProviderDispatch } from "../../../server/dispatch";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../server/firebase-auth";
 import { generateOtp } from "../../../lib/dispatch";
+import { isInsideConfiguredServiceArea, serviceAreaPolygonEnforcementEnabled } from "../../../server/service-areas";
 
 /** Booking location: the live point the customer is at, else the address pin. */
 function resolveOrigin(body: Partial<Booking>): GeoPoint | null {
@@ -186,6 +187,15 @@ export async function POST(req: Request) {
   if (!isInsideJaipur(origin)) {
     return NextResponse.json(
       { error: "Kaamdaar is currently available in Jaipur only. Please choose a Jaipur service address." },
+      { status: 422 },
+    );
+  }
+  // Polygon boundaries are enabled only after Operations uploads approved zones.
+  // Keep the legacy Jaipur coverage guard until that explicit cutover.
+  if (serviceAreaPolygonEnforcementEnabled() &&
+      !await isInsideConfiguredServiceArea(origin, body.serviceId)) {
+    return NextResponse.json(
+      { error: "This location is outside the active service area for the selected service." },
       { status: 422 },
     );
   }
