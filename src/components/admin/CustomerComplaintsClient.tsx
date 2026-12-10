@@ -28,7 +28,11 @@ export default function CustomerComplaintsClient() {
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    // Load after mount; state updates must not run inside the effect body.
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   async function respond(row: Complaint) {
     const response = (responses[row.id] ?? row.adminResponse ?? "").trim();
@@ -78,6 +82,8 @@ export default function CustomerComplaintsClient() {
               <div className="flex flex-wrap gap-3">
                 {row.evidence.map((file) => file.mimeType.startsWith("image/") ? (
                   <a key={file.index} href={file.url} target="_blank" rel="noreferrer" className="block">
+                    {/* Evidence images are admin-only, short-lived and served from an API route. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={file.url} alt={file.name} className="h-24 w-28 rounded-lg border object-cover" />
                     <span className="mt-1 block max-w-28 truncate text-xs text-blue-700">{file.name}</span>
                   </a>

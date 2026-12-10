@@ -34,6 +34,10 @@ export default function LiveProviderMap({ providers, bookings, selectedId, onSel
   useEffect(() => { latest.current = { providers, bookings, selectedId, onSelect }; }, [providers, bookings, selectedId, onSelect]);
 
   useEffect(() => {
+    // Capture the maps now: the cleanup must not read a ref after unmount.
+    const markerMap = markers.current;
+    const bookingMarkerMap = bookingMarkers.current;
+    const bookingLineMap = bookingLines.current;
     let disposed = false;
     void import("leaflet").then((mod) => {
       if (disposed || !el.current || map.current) return;
@@ -116,9 +120,9 @@ export default function LiveProviderMap({ providers, bookings, selectedId, onSel
     });
     return () => {
       disposed = true;
-      markers.current.clear();
-      bookingMarkers.current.clear();
-      bookingLines.current.clear();
+      markerMap.clear();
+      bookingMarkerMap.clear();
+      bookingLineMap.clear();
       map.current?.remove();
       map.current = null;
     };

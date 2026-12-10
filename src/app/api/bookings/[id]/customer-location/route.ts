@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { get, patch, ready } from "../../../../../server/db";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../../server/firebase-auth";
-import type { Booking, Provider } from "../../../../../lib/types";
+import type { Booking } from "../../../../../lib/types";
 import { all } from "../../../../../server/db";
 
 const TRACKABLE = new Set(["dispatched", "accepted", "scheduled", "enroute", "arrived", "in_progress"]);

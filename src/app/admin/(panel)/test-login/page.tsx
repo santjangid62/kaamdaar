@@ -19,7 +19,11 @@ export default function TestLoginPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load"); }
     finally { setLoading(false); }
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    // Load after mount; state updates must not run inside the effect body.
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   return <div className="mx-auto max-w-3xl space-y-5">
     <header className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
       <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-blue-700"><ShieldCheck /></span><div><h1 className="text-2xl font-black text-slate-900">Test Login / OTP Panel</h1><p className="text-sm text-slate-500">Temporary testing access for approved demo accounts</p></div></div>

@@ -25,8 +25,13 @@ export default function ProfileDetails() {
 
   useEffect(() => {
     if (!user) return;
-    setForm({ firstName: user.firstName ?? "", lastName: user.lastName ?? "", email: user.email ?? "" });
-    setPhoto(user.photo);
+    // Copy the account into the form after mount; the update must not run in
+    // the effect body.
+    const timer = window.setTimeout(() => {
+      setForm({ firstName: user.firstName ?? "", lastName: user.lastName ?? "", email: user.email ?? "" });
+      setPhoto(user.photo);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [user]);
 
   if (!ready || !user) return null;

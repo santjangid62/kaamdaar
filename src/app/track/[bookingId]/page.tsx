@@ -7,7 +7,6 @@ import {
   BadgeCheck,
   CheckCircle2,
   Clock,
-  IndianRupee,
   Loader2,
   MapPin,
   RefreshCcw,
@@ -82,15 +81,14 @@ function TrackView() {
 
   // Arrival is confirmed only by the Provider app after its fresh GPS point
   // reaches the customer geofence; the customer screen never simulates arrival.
-  useEffect(() => {
-  }, [booking?.status]);
 
   /* elapsed clock while the work runs */
+  const bookingStatus = booking?.status ?? null;
   useEffect(() => {
-    if (!booking || !["in_progress", "dispatched", "arrived", "pending_confirm"].includes(booking.status)) return;
+    if (!bookingStatus || !["in_progress", "dispatched", "arrived", "pending_confirm"].includes(bookingStatus)) return;
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [booking?.status]);
+  }, [bookingStatus]);
 
   const origin = useMemo<GeoPoint | null>(() => {
     if (!booking) return null;

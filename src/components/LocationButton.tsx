@@ -32,7 +32,7 @@ export default function LocationButton({ variant = "pill", className = "" }: Pro
     {open && <div className="absolute left-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
         <div><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Detected current location</p><p className="mt-1 text-xs font-semibold text-slate-700">{label}</p></div>
-        <button type="button" onClick={() => void detectLocation(true)} disabled={locating} aria-label="Refresh current location" className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"><Navigation className="h-4 w-4"/></button>
+        <button type="button" onClick={() => void detectLocation()} disabled={locating} aria-label="Refresh current location" className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"><Navigation className="h-4 w-4"/></button>
       </div>
       <div className="px-4 py-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Areas within {radiusKm} km</p>
         {areas.length ? <ul className="mt-2 max-h-64 space-y-2 overflow-y-auto">{areas.map(a => <li key={a.name} className="flex justify-between gap-2 text-xs"><span className="font-medium text-slate-700">{a.name}</span><span className="text-slate-400">{formatDistance(a.km)} · {a.pros} Pros</span></li>)}</ul> : <p className="mt-2 text-xs text-slate-500">No service areas found in this radius.</p>}

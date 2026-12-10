@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { all, get, patch, ready } from "../../../../server/db";
 import { isAuthed } from "../../../../lib/admin/auth";
 import { appendEvents, newEvent } from "../../../../server/events";
-import { debitCommission, type WalletTxn } from "../../../../server/wallet";
+import { debitCommission } from "../../../../server/wallet";
 import type { Booking } from "../../../../lib/types";
 
 export async function GET() {

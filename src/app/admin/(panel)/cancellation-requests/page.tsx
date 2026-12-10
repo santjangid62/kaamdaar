@@ -17,7 +17,11 @@ export default function CancellationRequestsPage() {
     catch (e) { setError(e instanceof Error ? e.message : "Could not load requests"); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    // Load after mount; state updates must not run inside the effect body.
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
   async function decide(row: RequestRow, decision: "approved" | "rejected") {
     setBusy(row.bookingId); setError("");
     try { const res = await fetch("/api/admin/cancellation-requests", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId: row.bookingId, decision, note: note[row.bookingId] || "" }) }); const data = await res.json(); if (!res.ok) throw new Error(data.error || "Review failed"); await load(); }

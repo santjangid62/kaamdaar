@@ -35,7 +35,7 @@ export default function LocationNotice() {
             <p className="text-xs leading-5 text-slate-600">Your location is used only to verify this device and support location-aware Kaamdaar services. Staff location verification does not update customer or provider profiles.</p>
           </div>
           {locationError && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-5 text-red-700">{locationError}</p>}
-          <button type="button" onClick={() => void detectLocation(true)} disabled={locating} className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-400 to-amber-400 px-5 py-4 text-base font-extrabold text-[#102b46] shadow-lg shadow-orange-200 transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-wait disabled:opacity-70">
+          <button type="button" onClick={() => void detectLocation()} disabled={locating} className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-400 to-amber-400 px-5 py-4 text-base font-extrabold text-[#102b46] shadow-lg shadow-orange-200 transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-wait disabled:opacity-70">
             {locating ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <Navigation className="h-5 w-5" />}
             {locating ? "Detecting your location…" : locationError ? "Try location again" : "Allow location & continue"}
           </button>

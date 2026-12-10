@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import LocationButton from "../LocationButton";
 import Link from "next/link";
-import { Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Banknote, Bell, BookOpen, BriefcaseBusiness, CalendarDays, CheckCircle2, ChevronDown, ClipboardList, Download, FileBarChart, Globe2, Headphones, LayoutDashboard, MapPin, Printer, RefreshCw, Search, Settings, Share2, ShieldCheck, Star, Users, Wallet } from "lucide-react";
+import { Activity, AlertTriangle, Banknote, Bell, BookOpen, BriefcaseBusiness, CalendarDays, CheckCircle2, ClipboardList, Download, FileBarChart, Headphones, MapPin, Printer, RefreshCw, Search, Settings, Share2, ShieldCheck, Star, Users, Wallet } from "lucide-react";
 
 type DashboardData = {
   generatedAt:number;
@@ -33,7 +33,7 @@ export default function SuperAdminDashboard(){
  const [range,setRange]=useState("30");
  const [query,setQuery]=useState("");
  async function load(){setLoading(true);setError("");try{const r=await fetch("/api/super-admin/overview",{cache:"no-store"});if(!r.ok)throw new Error(r.status===401?"Session expired. Please sign in again.":"Could not load platform overview.");setData(await r.json());}catch(e){setError(e instanceof Error?e.message:"Something went wrong");}finally{setLoading(false);}}
- useEffect(()=>{void load();},[]);
+ useEffect(()=>{const timer=window.setTimeout(()=>void load(),0);return()=>window.clearTimeout(timer);},[]);
  const daily=useMemo(()=>data?.charts.daily.slice(-Number(range))??[],[data,range]);
  const exportReport=()=>{
   if(!data)return;
@@ -74,12 +74,12 @@ export default function SuperAdminDashboard(){
      <div className="mt-2 flex justify-between text-[10px] text-slate-400"><span>{daily[0]?.day??"—"}</span><span>{daily[Math.floor(daily.length/2)]?.day??"—"}</span><span>{daily.at(-1)?.day??"—"}</span></div>
     </Panel></div>
     <div className="xl:col-span-5"><Panel title="Pending Action Centre"><div className="grid grid-cols-2 gap-2">
-     {[[ "KYC pending",data.queues.pendingKyc,"/admin/kyc-queue",ShieldCheck,"orange"],["Payment checks",data.queues.pendingPayments,"/admin/payment-confirmations",Wallet,"blue"],["Open complaints",data.queues.pendingComplaints,"/admin/customer-complaints",Headphones,"red"],["Payouts pending",data.queues.pendingPayouts,"/admin/provider-payouts",Banknote,"purple"]] .map(([label,value,href,Icon,tone])=>{const I=Icon as typeof Users;return <Link key={String(label)} href={String(href)} className="rounded-xl border border-slate-100 p-3 hover:border-blue-200 hover:bg-blue-50/40"><div className="flex items-center justify-between"><span className="text-xs text-slate-500">{String(label)}</span><I size={15} className="text-slate-400"/></div><p className="mt-2 text-2xl font-extrabold text-[#102a56]">{num(Number(value))}</p><span className="text-[10px] font-semibold text-blue-600">Review queue →</span></Link>})}
+     {[[ "KYC pending",data.queues.pendingKyc,"/admin/kyc-queue",ShieldCheck],["Payment checks",data.queues.pendingPayments,"/admin/payment-confirmations",Wallet],["Open complaints",data.queues.pendingComplaints,"/admin/customer-complaints",Headphones],["Payouts pending",data.queues.pendingPayouts,"/admin/provider-payouts",Banknote]] .map(([label,value,href,Icon])=>{const I=Icon as typeof Users;return <Link key={String(label)} href={String(href)} className="rounded-xl border border-slate-100 p-3 hover:border-blue-200 hover:bg-blue-50/40"><div className="flex items-center justify-between"><span className="text-xs text-slate-500">{String(label)}</span><I size={15} className="text-slate-400"/></div><p className="mt-2 text-2xl font-extrabold text-[#102a56]">{num(Number(value))}</p><span className="text-[10px] font-semibold text-blue-600">Review queue →</span></Link>})}
     </div></Panel></div>
    </div>
    <div className="grid gap-4 xl:grid-cols-12">
     <div className="xl:col-span-4"><Panel title="Top Services by Bookings"><div className="space-y-3">{data.charts.services.map((s,i)=><div key={s.name}><div className="mb-1 flex justify-between gap-2 text-xs"><span className="truncate text-slate-600">{i+1}. {s.name}</span><b className="text-[#102a56]">{num(s.bookings)}</b></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-500" style={{width:`${s.bookings/Math.max(1,data.charts.services[0]?.bookings??1)*100}%`}}/></div></div>)}{!data.charts.services.length&&<p className="text-sm text-slate-400">No booking data yet.</p>}</div></Panel></div>
-    <div className="xl:col-span-4"><Panel title="Bookings by Location"><div className="space-y-3">{data.charts.cities.map((c,i)=><div key={c.city} className="flex items-center justify-between gap-2 text-xs"><span className="flex items-center gap-2 text-slate-600"><MapPin size={13}/>{c.city}</span><b className="text-[#102a56]">{num(c.count)}</b></div>)}{!data.charts.cities.length&&<p className="text-sm text-slate-400">No location data yet.</p>}</div></Panel></div>
+    <div className="xl:col-span-4"><Panel title="Bookings by Location"><div className="space-y-3">{data.charts.cities.map((c)=><div key={c.city} className="flex items-center justify-between gap-2 text-xs"><span className="flex items-center gap-2 text-slate-600"><MapPin size={13}/>{c.city}</span><b className="text-[#102a56]">{num(c.count)}</b></div>)}{!data.charts.cities.length&&<p className="text-sm text-slate-400">No location data yet.</p>}</div></Panel></div>
     <div className="xl:col-span-4"><Panel title="Platform Health & Data"><div className="space-y-2">{Object.entries(data.counts).map(([name,count])=><div key={name} className="flex items-center justify-between border-b border-slate-50 pb-1.5 text-xs"><span className="capitalize text-slate-500">{name.replace(/([A-Z])/g," $1")}</span><b className="text-[#102a56]">{num(count)}</b></div>)}</div></Panel></div>
    </div>
    <Panel title="Global Management Shortcuts"><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{sections.flatMap(g=>g.items).map(([label,href,Icon])=><Link key={href} href={href} className="flex items-center gap-3 rounded-lg border border-slate-100 px-3 py-2.5 text-xs font-semibold text-slate-700 hover:border-blue-200 hover:bg-blue-50"><Icon size={16} className="text-blue-600"/>{label}<span className="ml-auto text-slate-300">↗</span></Link>)}</div></Panel>

@@ -15,8 +15,18 @@ const severityClass: Record<string, string> = {
   warning: "bg-amber-50 text-amber-700", danger: "bg-red-50 text-red-700",
 };
 
+// Local midnight and relative cutoffs, computed from a timestamp so the render
+// stays pure.
+function startOfLocalDay(ts: number): number {
+  const day = new Date(ts);
+  day.setHours(0, 0, 0, 0);
+  return day.getTime();
+}
+
 export default function SystemLogsClient() {
   const [data, setData] = useState<Payload | null>(null);
+  // Starts at 0 so the prerender stays stable; load() fills it in.
+  const [now, setNow] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -30,15 +40,20 @@ export default function SystemLogsClient() {
       const response = await fetch("/api/admin/logs?limit=1000", { cache: "no-store" });
       if (!response.ok) throw new Error(response.status === 401 ? "Admin session expired. Please sign in again." : "Could not load system logs.");
       setData(await response.json() as Payload);
+      setNow(Date.now());
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load logs."); }
     finally { setLoading(false); }
   }
 
-  useEffect(() => { void load(); const timer = window.setInterval(() => void load(), 30000); return () => window.clearInterval(timer); }, []);
+  useEffect(() => {
+    // First load after mount; state updates must not run inside the effect body.
+    const kickoff = window.setTimeout(() => void load(), 0);
+    const timer = window.setInterval(() => void load(), 30000);
+    return () => { window.clearTimeout(kickoff); window.clearInterval(timer); };
+  }, []);
 
   const filtered = useMemo(() => {
-    const now = Date.now();
-    const cutoff = range === "today" ? new Date().setHours(0, 0, 0, 0) : range === "7d" ? now - 7 * 86400000 : range === "30d" ? now - 30 * 86400000 : 0;
+    const cutoff = range === "today" ? startOfLocalDay(now) : range === "7d" ? now - 7 * 86400000 : range === "30d" ? now - 30 * 86400000 : 0;
     const q = query.trim().toLowerCase();
     return (data?.rows ?? []).filter(row =>
       (!cutoff || row.at >= cutoff) &&
@@ -46,7 +61,7 @@ export default function SystemLogsClient() {
       (actor === "all" || row.actor === actor) &&
       (!q || [row.title, row.description, row.reference, row.module, row.action, row.actor].join(" ").toLowerCase().includes(q))
     );
-  }, [data, query, module, actor, range]);
+  }, [data, query, module, actor, range, now]);
 
   function exportCsv() {
     const columns = ["at", "actor", "module", "action", "title", "description", "reference"];

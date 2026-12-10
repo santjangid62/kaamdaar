@@ -31,39 +31,8 @@ jobs:
         run: npm ci
       - name: Node tests (node:test)
         run: npm test
-      - name: ESLint (changed web files)
-        run: >-
-          npx eslint
-          src/app/api/auth/route.ts
-          'src/app/api/bookings/[id]/route.ts'
-          src/app/api/bookings/route.ts
-          src/app/api/reviews/route.ts
-          src/app/api/booking-slots/route.ts
-          'src/app/services/[slug]/providers/page.tsx'
-          src/components/BookingBox.tsx
-          src/components/BookingReviewPanel.tsx
-          src/components/ProviderPanel.tsx
-          src/lib/store.ts
-          src/app/api/providers/device-token/route.ts
-          src/app/api/providers/me/route.ts
-          src/app/api/providers/route.ts
-          src/app/api/location/route.ts
-          src/app/api/admin/login/route.ts
-          'src/app/api/admin/data/[collection]/route.ts'
-          src/components/admin/SectionClient.tsx
-          src/server/wallet.ts
-          src/server/settings.ts
-          src/app/login/page.tsx
-          src/lib/auth-service.ts
-          src/server/dev-auth.ts
-          src/app/api/auth/dev-mode/route.ts
-          src/lib/types.ts
-          src/server/db.ts
-          src/server/fcm.ts
-          src/server/firebase-auth.ts
-          src/server/dispatch.ts
-          'src/app/api/cron/scheduled-bookings/route.ts'
-          src/components/MyBookings.tsx
+      - name: ESLint (whole web app)
+        run: npm run lint
       - name: Next.js production build
         run: npm run build
         env:

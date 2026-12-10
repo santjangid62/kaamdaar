@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, UserRoundPlus, CreditCard, ChevronRight } from "lucide-react";
 
 type Notice = {
@@ -27,7 +27,7 @@ export default function AdminNotificationsBell() {
   const seenIds = useRef<Set<string> | null>(null);
   const audioContext = useRef<AudioContext | null>(null);
 
-  function playAlert() {
+  const playAlert = useCallback(() => {
     const AudioContextClass = window.AudioContext;
     if (!AudioContextClass) return;
     const context = audioContext.current ?? new AudioContextClass();
@@ -43,7 +43,7 @@ export default function AdminNotificationsBell() {
     gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.42);
     oscillator.connect(gain); gain.connect(context.destination);
     oscillator.start(); oscillator.stop(context.currentTime + 0.44);
-  }
+  }, []);
 
   async function enableAlerts() {
     if ("Notification" in window && Notification.permission === "default") {
@@ -58,7 +58,7 @@ export default function AdminNotificationsBell() {
     playAlert();
   }
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     try {
       const res = await fetch("/api/admin/notifications", { cache: "no-store" });
       if (!res.ok) return;
@@ -82,13 +82,14 @@ export default function AdminNotificationsBell() {
       setItems(nextItems);
       setUnread(data.unreadCount);
     } catch { /* keep last known state while offline */ }
-  }
+  }, [alertsEnabled, playAlert]);
 
   useEffect(() => {
-    void refresh();
+    // First poll after mount; state updates must not run inside the effect body.
+    const kickoff = window.setTimeout(() => void refresh(), 0);
     const timer = window.setInterval(() => void refresh(), 20000);
-    return () => window.clearInterval(timer);
-  }, []);
+    return () => { window.clearTimeout(kickoff); window.clearInterval(timer); };
+  }, [refresh]);
 
   async function markRead() {
     if (!unread) return;

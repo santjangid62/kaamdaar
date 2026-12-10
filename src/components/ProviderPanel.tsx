@@ -27,7 +27,6 @@ import {
   updateBooking,
   type Wallet,
 } from "../lib/store";
-import { commissionOf } from "../lib/dispatch";
 import type { Booking } from "../lib/types";
 
 export interface PanelCandidate {

@@ -38,7 +38,7 @@ interface AppContextValue {
   dismissLocationPrompt: () => void;
   radiusKm: 3 | 5;
   setRadiusKm: (radius: 3 | 5) => void;
-  detectLocation: (force?: boolean) => Promise<void>;
+  detectLocation: () => Promise<void>;
   setLocation: (next: GeoResult, source?: "manual" | "device") => void;
   signIn: (user: User) => void;
   refreshUser: () => Promise<void>;
@@ -50,7 +50,9 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [pathname, setPathname] = useState<string | null>(null);
   useEffect(() => {
-    setPathname(window.location.pathname);
+    // Read the route after mount; the update must not run inside the effect body.
+    const timer = window.setTimeout(() => setPathname(window.location.pathname), 0);
+    return () => window.clearTimeout(timer);
   }, []);
   // Until the browser route is known, do not run customer-only location logic.
   const isStaffRoute = pathname === null || pathname.startsWith("/admin") || pathname.startsWith("/provider") || pathname.startsWith("/kaamdaar") || pathname.startsWith("/super-admin");
@@ -108,7 +110,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const detectLocation = useCallback(async (force = false) => {
+  const detectLocation = useCallback(async () => {
     manualLocationSelectedRef.current = false;
     const requestId = ++locationRequestIdRef.current;
 
@@ -356,20 +358,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
             resetAnalytics();
             return;
           }
-          // eslint-disable-next-line react-hooks/set-state-in-effect -- validated one-shot session hydration
           setUser(session);
           void identifyAccount(session.id);
           await refreshUser();
         } catch {
           // Keep the cached account during a temporary network outage; APIs still enforce the cookie.
-          // eslint-disable-next-line react-hooks/set-state-in-effect -- offline cached session
           setUser(session);
         }
       })();
     }
 
     let hasSavedLocation = false;
-    let hasManualLocation = false;
     let promptDismissedThisSession = false;
     try {
       promptDismissedThisSession = window.sessionStorage.getItem(LOCATION_PROMPT_DISMISSED_KEY) === "1";
@@ -381,26 +380,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (cached) {
         const saved = JSON.parse(cached) as GeoResult;
         if (saved.source !== "manual" && Number(saved.accuracy ?? 9999) <= 100) {
-          setLoc(saved);
           locationRef.current = saved;
           hasSavedLocation = true;
+          // Show the cached location on the next tick, outside the effect body.
+          window.setTimeout(() => setLoc(saved), 0);
         }
       }
       const cachedRadius = window.localStorage.getItem(RADIUS_KEY);
       if (cachedRadius === "3" || cachedRadius === "5") {
-        setRadiusKmState(Number(cachedRadius) as 3 | 5);
+        const radius = Number(cachedRadius) as 3 | 5;
+        window.setTimeout(() => setRadiusKmState(radius), 0);
       }
     } catch {
       /* ignore */
     }
-    setReady(true);
+    // Mark the app ready on the next tick, outside the effect body.
+    window.setTimeout(() => setReady(true), 0);
 
     void (async () => {
       // Require a verified device location on every fresh web workspace visit:
       // customer, provider, admin and super-admin. This is a UI gate only;
       // staff coordinates are not posted to the customer/provider location API.
 
-      setLocationPromptVisible(true);
+      // Show the prompt on the next tick, outside the effect body.
+      window.setTimeout(() => setLocationPromptVisible(true), 0);
       // A locality chosen from the Jaipur area list is an explicit user choice.
       // Keep it as the anchor for Area We Serve instead of replacing it with a
       // coarse desktop/browser geolocation result on every page load.

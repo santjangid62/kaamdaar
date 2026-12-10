@@ -3,14 +3,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Languages,
   LogIn,
   LogOut,
   Menu,
   Mic,
-  Search,
   User as UserIcon,
   X,
 } from "lucide-react";
@@ -70,39 +69,9 @@ function LanguageSwitcher() {
 
 export default function Navbar() {
   const router = useRouter();
-  const { user, ready, logout, services, settings } = useApp();
+  const { user, ready, logout, settings } = useApp();
   const { s } = useLang();
-  const [q, setQ] = useState("");
-  const [openSuggest, setOpenSuggest] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const boxRef = useRef<HTMLDivElement>(null);
-
-  const suggestions = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    if (!term) return [];
-    return services.filter(
-      (x) =>
-        x.name.toLowerCase().includes(term) ||
-        x.category.toLowerCase().includes(term) ||
-        x.tagline.toLowerCase().includes(term),
-    ).slice(0, 6);
-  }, [q, services]);
-
-  useEffect(() => {
-    function onClick(e: MouseEvent) {
-      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpenSuggest(false);
-    }
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
-  }, []);
-
-  function submitSearch(e: React.FormEvent) {
-    e.preventDefault();
-    const term = q.trim();
-    if (!term) return;
-    setOpenSuggest(false);
-    router.push(`/services?q=${encodeURIComponent(term)}`);
-  }
 
   const links = [
     { href: "/", label: s.nav.home },

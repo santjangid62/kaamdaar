@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
   Bell, BriefcaseBusiness, CalendarX, CheckCircle2, IndianRupee, LogOut,
-  RefreshCw, Search, ShieldCheck, Star, Wallet, XCircle, Smartphone,
+  RefreshCw, Search, Star, Wallet, XCircle, Smartphone,
 } from "lucide-react";
 import type { Booking, Provider } from "../../lib/types";
 import { getDevOtp, isDevPhoneAuth, sendOtp, verifyProviderOtp, resetOtpFlow } from "../../lib/auth-service";
@@ -16,6 +16,8 @@ type WalletData = { wallet: { balance: number }; txns: Array<{
 const ACTIVE = ["accepted", "scheduled", "enroute", "arrived", "in_progress", "pending_confirm"];
 const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n || 0);
 const date = (n: number) => n ? new Date(n).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
+const dayKey = (n: number) => new Date(n).toDateString();
+const startOfDay = (n: number) => { const day = new Date(n); day.setHours(0, 0, 0, 0); return day.getTime(); };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -48,6 +50,9 @@ export default function ProviderPortalPage() {
   const [notice, setNotice] = useState("");
   const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
   const [offerClock, setOfferClock] = useState(0);
+  // Clock for the missed/rejected counters. It starts at 0 so the prerender
+  // stays stable and is filled in after mount, then refreshed every minute.
+  const [nowMs, setNowMs] = useState(0);
   const [alertsEnabled, setAlertsEnabled] = useState(false);
   const offerAudioRef = useRef<AudioContext | null>(null);
   const seenOffersRef = useRef<Set<string>>(new Set());
@@ -112,9 +117,13 @@ export default function ProviderPortalPage() {
   }, [refresh]);
 
   useEffect(() => {
-    void resolveProvider().catch(() => {
-      // No valid web session yet; show the registered-mobile OTP login form.
-    });
+    // Resume a paired session after mount; the update must not run in the effect body.
+    const timer = window.setTimeout(() => {
+      void resolveProvider().catch(() => {
+        // No valid web session yet; show the registered-mobile OTP login form.
+      });
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [resolveProvider]);
 
   useEffect(() => {
@@ -132,48 +141,60 @@ export default function ProviderPortalPage() {
   const incoming = useMemo(() => bookings.filter(b => b.status === "dispatched" && (b.notifiedIds || []).includes(provider?.id || "")), [bookings, provider]);
   const active = useMemo(() => bookings.find(b => b.providerId === provider?.id && ACTIVE.includes(b.status)), [bookings, provider]);
   const activeOffer = incoming.find((booking) => booking.id === activeOfferId) ?? incoming[0] ?? null;
+  const currentOfferId = activeOffer?.id ?? null;
   const activeOfferExpiry = activeOffer
     ? activeOffer.offerExpiresAt ?? ((activeOffer.dispatchedAt ?? activeOffer.createdAt) + 40_000)
     : 0;
   const offerSecondsLeft = activeOffer ? Math.max(0, Math.ceil((activeOfferExpiry - offerClock) / 1000)) : 0;
 
   useEffect(() => {
-    if (!incoming.length) {
-      setActiveOfferId(null);
-      return;
-    }
-    const fresh = incoming.filter((booking) => !seenOffersRef.current.has(booking.id));
-    if (!fresh.length) return;
-    fresh.forEach((booking) => seenOffersRef.current.add(booking.id));
-    setActiveOfferId((current) => current && incoming.some((booking) => booking.id === current) ? current : fresh[0].id);
-    if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") {
-      fresh.forEach((booking) => {
-        const notification = new Notification("New Kaamdaar service request", {
-          body: `${booking.serviceName} · ${booking.address?.label || booking.address?.line1 || "Jaipur"}`,
-          tag: `kaamdaar-offer-${booking.id}`,
+    // Pick up new offers after the poll lands, outside the effect body.
+    const timer = window.setTimeout(() => {
+      if (!incoming.length) {
+        setActiveOfferId(null);
+        return;
+      }
+      const fresh = incoming.filter((booking) => !seenOffersRef.current.has(booking.id));
+      if (!fresh.length) return;
+      fresh.forEach((booking) => seenOffersRef.current.add(booking.id));
+      setActiveOfferId((current) => current && incoming.some((booking) => booking.id === current) ? current : fresh[0].id);
+      if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") {
+        fresh.forEach((booking) => {
+          const notification = new Notification("New Kaamdaar service request", {
+            body: `${booking.serviceName} · ${booking.address?.label || booking.address?.line1 || "Jaipur"}`,
+            tag: `kaamdaar-offer-${booking.id}`,
+          });
+          notification.onclick = () => {
+            window.focus();
+            setActiveOfferId(booking.id);
+            notification.close();
+          };
         });
-        notification.onclick = () => {
-          window.focus();
-          setActiveOfferId(booking.id);
-          notification.close();
-        };
-      });
-    }
-    if (alertsEnabled) playOfferTone();
+      }
+      if (alertsEnabled) playOfferTone();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [incoming, alertsEnabled, playOfferTone]);
 
   useEffect(() => {
-    if (!activeOffer) return;
+    if (!currentOfferId) return;
     const timer = window.setInterval(() => setOfferClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [activeOffer?.id]);
+  }, [currentOfferId]);
 
   useEffect(() => {
-    if (!activeOffer || !alertsEnabled) return;
+    const tick = () => setNowMs(Date.now());
+    const first = window.setTimeout(tick, 0);
+    const timer = window.setInterval(tick, 60_000);
+    return () => { window.clearTimeout(first); window.clearInterval(timer); };
+  }, []);
+
+  useEffect(() => {
+    if (!currentOfferId || !alertsEnabled) return;
     playOfferTone();
     const timer = window.setInterval(playOfferTone, 3500);
     return () => window.clearInterval(timer);
-  }, [activeOffer?.id, alertsEnabled, playOfferTone]);
+  }, [currentOfferId, alertsEnabled, playOfferTone]);
   const completed = useMemo(() => bookings.filter(b => b.providerId === provider?.id && b.status === "completed"), [bookings, provider]);
   const earnings = completed.filter(b => b.paymentStatus === "verified" || b.paidAt).reduce((sum, b) => sum + (b.amount || 0) - (b.commission || 0), 0);
   const reviews = provider?.reviews || [];
@@ -187,22 +208,22 @@ export default function ProviderPortalPage() {
     })
     .filter((row): row is { booking: Booking; outcome: "missed" | "rejected"; at: number } => row !== null),
     [bookings, provider]);
+  const todayLabel = dayKey(nowMs);
   const missedToday = missedRecords.filter((r) => r.outcome === "missed" &&
-    new Date(r.at).toDateString() === new Date().toDateString()).length;
+    dayKey(r.at) === todayLabel).length;
   const missedWeek = missedRecords.filter((r) => r.outcome === "missed" &&
-    r.at >= Date.now() - 7 * 24 * 60 * 60 * 1000).length;
+    r.at >= nowMs - 7 * 24 * 60 * 60 * 1000).length;
   const missedMonth = missedRecords.filter((r) => r.outcome === "missed" &&
-    r.at >= Date.now() - 30 * 24 * 60 * 60 * 1000).length;
+    r.at >= nowMs - 30 * 24 * 60 * 60 * 1000).length;
   const rejectedToday = missedRecords.filter((r) => r.outcome === "rejected" &&
-    new Date(r.at).toDateString() === new Date().toDateString()).length;
+    dayKey(r.at) === todayLabel).length;
   const filteredMissedRecords = missedRecords.filter(({ booking, outcome, at }) => {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
-    const from = missedPeriod === "today" ? today.getTime()
-      : missedPeriod === "yesterday" ? yesterday.getTime()
-      : missedPeriod === "7days" ? Date.now() - 7 * 86400000
-      : missedPeriod === "30days" ? Date.now() - 30 * 86400000 : 0;
-    const before = missedPeriod === "yesterday" ? today.getTime() : Number.POSITIVE_INFINITY;
+    const todayStart = startOfDay(nowMs);
+    const from = missedPeriod === "today" ? todayStart
+      : missedPeriod === "yesterday" ? startOfDay(nowMs - 86400000)
+      : missedPeriod === "7days" ? nowMs - 7 * 86400000
+      : missedPeriod === "30days" ? nowMs - 30 * 86400000 : 0;
+    const before = missedPeriod === "yesterday" ? todayStart : Number.POSITIVE_INFINITY;
     const periodOk = at >= from && at < before;
     const outcomeOk = missedOutcome === "all" || outcome === missedOutcome;
     const serviceOk = missedService === "all" || booking.serviceName === missedService;

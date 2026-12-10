@@ -67,7 +67,7 @@ export async function POST(req: Request) {
   const id = uid("cmp");
   const now = Date.now();
   const customerName = [customer.firstName, customer.lastName].filter(Boolean).join(" ").trim() || customer.phone;
-  const complaint = await insert("complaints", {
+  await insert("complaints", {
     id, customer: customerName, customerId: customer.id, customerPhone: customer.phone,
     provider: booking?.providerName || "—", providerId: booking?.providerId || "",
     issue, booking: booking?.id || "—", bookingId: booking?.id || "",

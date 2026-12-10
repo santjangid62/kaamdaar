@@ -11,33 +11,23 @@ import {
   AirVent,
   ArrowRight,
   BadgeCheck,
-  Baby,
-  Camera,
-  CarFront,
   CalendarCheck,
   Car,
   ChefHat,
   Clock,
   Droplets,
   Fan,
-  FileText,
-  Flower2,
-  Gem,
-  GraduationCap,
   Hammer,
   LayoutGrid,
   MapPin,
   Mic,
-  Music2,
   MessageCircleQuestion,
   PaintRoller,
   Plug,
   Refrigerator,
-  Scissors,
   Search,
   ShieldCheck,
   Shirt,
-  Tv,
   Sparkles,
   SprayCan,
   Star,
@@ -76,29 +66,6 @@ const TILE_ICONS: Record<string, typeof Clock> = {
 
 const STEPS_ICONS = [Search, CalendarCheck, MapPin, ShieldCheck];
 
-// Name-based icon fallbacks make imported catalogue services visually distinct
-// even when the spreadsheet does not contain an icon field.
-function catalogueIcon(name: string) {
-  const value = name.toLowerCase();
-  if (/baby|nanny|child|caregiver/.test(value)) return Baby;
-  if (/car|mechanic|vehicle|automobile/.test(value)) return CarFront;
-  if (/beaut|salon|makeup|spa|groom|hair/.test(value)) return Scissors;
-  if (/tutor|teacher|education|coach|instructor/.test(value)) return GraduationCap;
-  if (/csc|online form|document|form filling|cyber/.test(value)) return FileText;
-  if (/puja|ritual|priest|flower/.test(value)) return Flower2;
-  if (/ro |water purifier|water filter|plumb|bathroom|clean/.test(value)) return Droplets;
-  if (/tv|television|led|electronics/.test(value)) return Tv;
-  if (/cctv|camera|security|surveillance/.test(value)) return Camera;
-  if (/jewel|goldsmith|gold|silver/.test(value)) return Gem;
-  if (/dance|music|sing|dj|instrument/.test(value)) return Music2;
-  if (/kitchen|cook|chef|food/.test(value)) return ChefHat;
-  if (/electric|wiring|fan|ac |air condition/.test(value)) return Plug;
-  if (/paint|painter/.test(value)) return PaintRoller;
-  if (/carpenter|furniture|wood/.test(value)) return Hammer;
-  if (/laundry|ironing|clothes|wash/.test(value)) return Shirt;
-  return LayoutGrid;
-}
-
 const testimonials = [
   { name: "Priya Sharma", place: "Malviya Nagar, Jaipur" },
   { name: "Amit Verma", place: "Sector 56, Gurugram" },
@@ -112,20 +79,24 @@ export default function HomeView() {
   const { services, providers, settings } = useApp();
   const [tiles, setTiles] = useState<typeof services>([]);
   useEffect(() => {
-    // Weighted random sampling: admin-popular and most-booked services appear more often,
-    // while the featured selection changes on each fresh page visit.
-    const pool = [...services];
-    const selected: typeof services = [];
-    const remaining = [...pool];
-    while (remaining.length && selected.length < 11) {
-      const weights = remaining.map((service) => 1 + (service.popular ? 4 : 0) + Math.min(8, Math.log2(1 + Number((service as typeof service & { bookingCount?: number }).bookingCount ?? 0))));
-      const total = weights.reduce((sum, weight) => sum + weight, 0);
-      let pick = Math.random() * total;
-      let index = 0;
-      for (; index < weights.length - 1 && pick >= weights[index]; index++) pick -= weights[index];
-      selected.push(remaining.splice(index, 1)[0]);
-    }
-    setTiles(selected);
+    // Pick the tiles after mount; the update must not run inside the effect body.
+    const timer = window.setTimeout(() => {
+      // Weighted random sampling: admin-popular and most-booked services appear more often,
+      // while the featured selection changes on each fresh page visit.
+      const pool = [...services];
+      const selected: typeof services = [];
+      const remaining = [...pool];
+      while (remaining.length && selected.length < 11) {
+        const weights = remaining.map((service) => 1 + (service.popular ? 4 : 0) + Math.min(8, Math.log2(1 + Number((service as typeof service & { bookingCount?: number }).bookingCount ?? 0))));
+        const total = weights.reduce((sum, weight) => sum + weight, 0);
+        let pick = Math.random() * total;
+        let index = 0;
+        for (; index < weights.length - 1 && pick >= weights[index]; index++) pick -= weights[index];
+        selected.push(remaining.splice(index, 1)[0]);
+      }
+      setTiles(selected);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [services]);
   const onlinePros = providers.filter(
     (p) => (p as { status?: string }).status === "Online",

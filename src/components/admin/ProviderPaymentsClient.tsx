@@ -26,7 +26,11 @@ export default function ProviderPaymentsClient() {
     if (p.ok) setProviders(((await p.json()).rows ?? []) as Provider[]);
     if (pay.ok) setPayments(((await pay.json()).payments ?? []) as Payment[]);
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    // Load after mount; state updates must not run inside the effect body.
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   async function create() {
     if (!providerId) { setMessage("Please select a provider."); return; }

@@ -168,7 +168,7 @@ export default function AreasWeServe() {
                   <LocationButton variant="inline" />
                   <button
                     type="button"
-                    onClick={() => void detectLocation(true)}
+                    onClick={() => void detectLocation()}
                     disabled={locating}
                     className="btn-primary"
                   >

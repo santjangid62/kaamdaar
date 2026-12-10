@@ -45,42 +45,41 @@ export default function BookingBox({ service }: { service: Service }) {
   const [slotsError, setSlotsError] = useState("");
 
   useEffect(() => {
-    if (!location) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear stale options when the location is removed
-      setSlots([]);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the previous location's selection
-      setTime("");
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- explain why slot lookup cannot run yet
-      setSlotsError("Please select your Jaipur service location first.");
-      return;
-    }
     let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- show loading while the availability request runs
-    setSlotsLoading(true);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the previous lookup error
-    setSlotsError("");
-    const query = new URLSearchParams({ serviceId: service.id, date, lat: String(location.lat), lng: String(location.lng) });
-    void fetch(`/api/booking-slots?${query.toString()}`)
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error ?? "Unable to load available time slots");
-        return data as { slots?: Array<{ start: string; end: string; availableProviderCount: number }> };
-      })
-      .then((data) => {
-        if (cancelled) return;
-        const nextSlots = data.slots ?? [];
-        setSlots(nextSlots);
-        setTime((current) => nextSlots.some((slot) => slot.start === current) ? current : (nextSlots[0]?.start ?? ""));
-        if (!nextSlots.length) setSlotsError("No provider time slots are available for this date.");
-      })
-      .catch((error: unknown) => {
-        if (cancelled) return;
+    // Start the lookup after mount; the state updates must not run in the
+    // effect body.
+    const start = window.setTimeout(() => {
+      if (!location) {
         setSlots([]);
         setTime("");
-        setSlotsError(error instanceof Error ? error.message : "Unable to load available slots");
-      })
-      .finally(() => { if (!cancelled) setSlotsLoading(false); });
-    return () => { cancelled = true; };
+        setSlotsError("Please select your Jaipur service location first.");
+        return;
+      }
+      setSlotsLoading(true);
+      setSlotsError("");
+      const query = new URLSearchParams({ serviceId: service.id, date, lat: String(location.lat), lng: String(location.lng) });
+      void fetch(`/api/booking-slots?${query.toString()}`)
+        .then(async (response) => {
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error ?? "Unable to load available time slots");
+          return data as { slots?: Array<{ start: string; end: string; availableProviderCount: number }> };
+        })
+        .then((data) => {
+          if (cancelled) return;
+          const nextSlots = data.slots ?? [];
+          setSlots(nextSlots);
+          setTime((current) => nextSlots.some((slot) => slot.start === current) ? current : (nextSlots[0]?.start ?? ""));
+          if (!nextSlots.length) setSlotsError("No provider time slots are available for this date.");
+        })
+        .catch((error: unknown) => {
+          if (cancelled) return;
+          setSlots([]);
+          setTime("");
+          setSlotsError(error instanceof Error ? error.message : "Unable to load available slots");
+        })
+        .finally(() => { if (!cancelled) setSlotsLoading(false); });
+    }, 0);
+    return () => { cancelled = true; window.clearTimeout(start); };
   }, [service.id, date, location]);
 
   const href = `/services/${service.id}/providers?date=${encodeURIComponent(
