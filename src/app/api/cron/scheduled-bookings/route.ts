@@ -22,7 +22,7 @@ function overlaps(start: number, end: number, otherStart: number, otherEnd: numb
   return start < otherEnd && otherStart < end;
 }
 
-/** Vercel Cron: starts sequential provider search five hours before each scheduled slot. */
+/** Netlify Scheduled Function: starts sequential provider search five hours before each scheduled slot. */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   const authorization = req.headers.get("authorization");
