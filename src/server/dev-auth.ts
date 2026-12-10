@@ -41,10 +41,25 @@ export function isDevPhoneLoginAllowed(req: Request): boolean {
 }
 
 /**
+ * The dev OTP this server accepts: `DEV_PHONE_AUTH_OTP`, but only when it is a
+ * real 6-digit code. There is no default code, so a forgotten or malformed
+ * value switches the dev login off instead of accepting a guessable number.
+ */
+export function devOtpCode(): string | null {
+  const code = (process.env.DEV_PHONE_AUTH_OTP ?? "").trim();
+  return /^\d{6}$/.test(code) ? code : null;
+}
+
+/**
  * The single decision the `dev_verify` route makes: `null` means the request
  * may continue, otherwise the status and message to answer with.
  */
 export function devPhoneLoginError(req: Request): { status: number; error: string } | null {
-  if (isDevPhoneLoginAllowed(req)) return null;
-  return { status: 403, error: "Dev phone login is disabled on this server" };
+  if (!isDevPhoneLoginAllowed(req)) {
+    return { status: 403, error: "Dev phone login is disabled on this server" };
+  }
+  if (!devOtpCode()) {
+    return { status: 503, error: "Dev phone login has no valid 6-digit DEV_PHONE_AUTH_OTP" };
+  }
+  return null;
 }

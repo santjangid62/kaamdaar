@@ -10,7 +10,7 @@ import { createUserRegisteredNotification } from "../../../server/notifications"
 import { normalizeIndianPhone, verifyFirebasePhoneToken } from "../../../server/firebase-auth";
 import { createDeviceSession, createWebSessionToken } from "../../../server/device-sessions";
 import { recordAudit } from "../../../server/audit";
-import { devPhoneLoginError } from "../../../server/dev-auth";
+import { devOtpCode, devPhoneLoginError } from "../../../server/dev-auth";
 
 const PHONE_RE = /^\+91[6-9]\d{9}$/;
 
@@ -74,7 +74,8 @@ export async function POST(req: Request) {
     if (devLoginError) {
       return NextResponse.json({ error: devLoginError.error }, { status: devLoginError.status });
     }
-    if ((body.otp ?? "").trim() !== (process.env.DEV_PHONE_AUTH_OTP || "123456")) {
+    const expectedOtp = devOtpCode();
+    if (!expectedOtp || (body.otp ?? "").trim() !== expectedOtp) {
       return NextResponse.json({ error: "Invalid dev OTP" }, { status: 401 });
     }
     if (!phone) {

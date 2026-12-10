@@ -6,7 +6,8 @@
  *  - a loopback Host with `DEV_PHONE_AUTH_ENABLED=true` is allowed (null),
  *  - a public Host answers 403,
  *  - a public X-Forwarded-Host answers 403, even next to a loopback Host,
- *  - the switch off answers 403.
+ *  - the switch off answers 403,
+ *  - a missing or malformed `DEV_PHONE_AUTH_OTP` answers 503 (no default code).
  *
  * Run with: node --test dev-login-guard.test.mjs
  */
@@ -14,8 +15,9 @@ import { strict as assert } from "node:assert";
 import test from "node:test";
 
 process.env.DEV_PHONE_AUTH_ENABLED = "true";
+process.env.DEV_PHONE_AUTH_OTP = "123456";
 
-const { devPhoneLoginError } = await import("./src/server/dev-auth.ts");
+const { devOtpCode, devPhoneLoginError } = await import("./src/server/dev-auth.ts");
 
 /** A dev_verify request with the given host headers. */
 function devVerifyRequest(headers = {}) {
@@ -50,5 +52,26 @@ test("the switch off returns 403 on localhost", () => {
     assert.equal(devPhoneLoginError(devVerifyRequest({ host: "localhost:3000" }))?.status, 403);
   } finally {
     process.env.DEV_PHONE_AUTH_ENABLED = "true";
+  }
+});
+
+test("a missing or malformed DEV_PHONE_AUTH_OTP returns 503 on localhost", () => {
+  const original = process.env.DEV_PHONE_AUTH_OTP;
+  try {
+    for (const value of [undefined, "", "   ", "12345", "1234567", "12ab56"]) {
+      if (value === undefined) delete process.env.DEV_PHONE_AUTH_OTP;
+      else process.env.DEV_PHONE_AUTH_OTP = value;
+      assert.equal(devOtpCode(), null, `value ${JSON.stringify(value)} must not be accepted`);
+      assert.equal(
+        devPhoneLoginError(devVerifyRequest({ host: "localhost:3000" }))?.status,
+        503,
+        `value ${JSON.stringify(value)} must be refused`,
+      );
+    }
+    process.env.DEV_PHONE_AUTH_OTP = "654321";
+    assert.equal(devOtpCode(), "654321");
+    assert.equal(devPhoneLoginError(devVerifyRequest({ host: "localhost:3000" })), null);
+  } finally {
+    process.env.DEV_PHONE_AUTH_OTP = original;
   }
 });
