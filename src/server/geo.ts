@@ -1,5 +1,5 @@
 import { gridDisk, latLngToCell } from "h3-js";
-import type { GeoPoint } from "../lib/types";
+import type { GeoPoint, Provider } from "../lib/types";
 import { findProvidersByH3Cells } from "./db";
 import { PROVIDER_H3_RESOLUTION } from "../lib/h3";
 import { matchProvidersInRings, type RankedMatch } from "../lib/match";
