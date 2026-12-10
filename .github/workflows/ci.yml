@@ -139,3 +139,66 @@ jobs:
             apps/${{ matrix.app }}/firebase-debug-fingerprints.txt
           if-no-files-found: error
           retention-days: 14
+
+  production-smoke:
+    name: Read-only Netlify production smoke test
+    runs-on: ubuntu-latest
+    needs: [web, flutter]
+    steps:
+      - name: Wait for Netlify deployment and verify the shared Production backend
+        env:
+          BASE_URL: https://kaamdaar.netlify.app
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.BASE_URL.replace(/\\/+$/, "");
+          const deadline = Date.now() + 5 * 60 * 1000;
+          const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          let last = "Netlify deployment has not published the current API yet.";
+
+          while (Date.now() < deadline) {
+            try {
+              const response = await fetch(`${base}/api/health`, { cache: "no-store" });
+              const health = await response.json().catch(() => ({}));
+              const checks = health.checks ?? {};
+
+              if (typeof checks.scheduledBookings === "boolean") {
+                if (health.status !== "ready" || !response.ok) {
+                  throw new Error(`Production readiness failed: ${JSON.stringify(checks)}`);
+                }
+                if (checks.database?.engine !== "mongodb" || checks.database?.database !== "kaamdaar") {
+                  throw new Error(`Wrong production database target: ${JSON.stringify(checks.database)}`);
+                }
+
+                const apiPaths = ["/api/admin/login", "/api/super-admin/login", "/api/providers", "/api/catalog"];
+                for (const path of apiPaths) {
+                  const api = await fetch(`${base}${path}`, { cache: "no-store" });
+                  if (!api.ok) throw new Error(`${path} returned HTTP ${api.status}`);
+                  if (path.endsWith("/login")) {
+                    const body = await api.json();
+                    if (typeof body.authed !== "boolean") throw new Error(`${path} returned an unexpected response`);
+                  } else {
+                    await api.json();
+                  }
+                }
+
+                const pages = ["/", "/login", "/provider", "/admin/login", "/super-admin/login"];
+                for (const path of pages) {
+                  const page = await fetch(`${base}${path}`, { redirect: "follow", cache: "no-store" });
+                  if (!page.ok) throw new Error(`${path} returned HTTP ${page.status}`);
+                }
+
+                console.log("Production smoke test passed: shared MongoDB database kaamdaar, Admin/Super Admin APIs, catalogue/provider APIs, and all web entry pages responded.");
+                process.exit(0);
+              }
+
+              last = `Waiting for the updated health endpoint (HTTP ${response.status}).`;
+            } catch (error) {
+              if (error instanceof Error && error.message.startsWith("Production readiness failed")) throw error;
+              if (error instanceof Error && error.message.startsWith("Wrong production database target")) throw error;
+              last = error instanceof Error ? error.message : String(error);
+            }
+            await pause(10_000);
+          }
+
+          throw new Error(`Netlify production smoke test timed out: ${last}`);
+          NODE
