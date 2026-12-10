@@ -9,6 +9,7 @@ import { appendEvents, eventsForChange, newEvent } from "../../../../server/even
 import { isAuthed } from "../../../../lib/admin/auth";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../server/firebase-auth";
 import { advanceProviderDispatch } from "../../../../server/dispatch";
+import { getOsrmRouteEtaMinutes } from "../../../../server/routing";
 import { cancelProviderJobOffer, sendProviderBookingCancelled } from "../../../../server/fcm";
 import type {
   Booking,
@@ -505,7 +506,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       changes.providerPoint = { lat: acceptPoint.lat, lng: acceptPoint.lng, accuracy: acceptPoint.accuracy };
       changes.livePoint = { lat: acceptPoint.lat, lng: acceptPoint.lng, accuracy: acceptPoint.accuracy };
       changes.pingAt = Date.now();
-      changes.etaMinutes = etaMinutes(distanceKm);
+      changes.etaMinutes = booking.originPoint
+        ? (await getOsrmRouteEtaMinutes(acceptPoint, booking.originPoint) ?? etaMinutes(distanceKm))
+        : etaMinutes(distanceKm);
     }
     changes.notifiedIds = []; // withdrawn from every other Pro
     changes.acceptedAt =
