@@ -32,5 +32,5 @@ export async function findNearbyProvidersInRings(
     const secondCells = gridDisk(originCell, 2);
     candidates = await findProvidersByH3Cells(secondCells);
   }
-  return matchProvidersInRings(candidates, serviceId, center);
+  return matchProvidersInRings(candidates, serviceId, center, eligibleNow);
 }
