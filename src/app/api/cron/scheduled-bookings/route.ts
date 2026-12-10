@@ -66,11 +66,9 @@ export async function GET(req: Request) {
       });
       continue;
     }
-    const [providers, services, wallets, minimumWallet] = await Promise.all([
+    const [providers, services] = await Promise.all([
       all<Provider & { locationUpdatedAt?: number; activeBookingId?: string }>("providers"),
       all<{ id: string; durationMinutes?: number; duration?: string }>("services"),
-      all<{ providerId: string; balance?: number }>("wallets"),
-      minWallet(),
     ]);
     const service = services.find((row) => row.id === booking.serviceId);
     const duration = Math.max(30, Number(booking.durationMinutes) ||
@@ -81,7 +79,6 @@ export async function GET(req: Request) {
       if (!isInsideJaipur(provider) || provider.verified !== true || provider.availabilityStatus !== "available") return false;
       if (provider.activeBookingId || requestedStart == null) return false;
       if (!provider.locationUpdatedAt || now - provider.locationUpdatedAt > 2 * 60_000) return false;
-      if ((wallets.find((wallet) => wallet.providerId === provider.id)?.balance ?? 0) < minimumWallet) return false;
       return !bookings.some((existing) => {
         if (existing.id === booking.id || existing.providerId !== provider.id ||
             existing.date !== booking.date ||
@@ -134,7 +131,7 @@ export async function GET(req: Request) {
       rejectedProviderIds: [],
       providerOfferHistory: [],
       events: appendEvents(booking.events, [
-        newEvent("system", "scheduled_assignment_started", `Automatic provider assignment started five hours before the scheduled slot; ${candidates.length} matching provider(s) queued`, { status: "dispatched" }),
+        newEvent("system", "scheduled_assignment_started", `Automatic provider assignment started five hours before the scheduled slot; ${rankedCandidates.length} matching provider(s) queued`, { status: "dispatched" }),
       ]),
     });
     if (!claimed) continue;
