@@ -19,11 +19,12 @@ This plan follows the Kaamdaar Advanced Booking Engine Technical Handbook (Decem
 - Keep the five-minute overall search deadline as the hard cap for the full search.
 - Add H3 resolution 8 cell generation and persist the derived cell on provider registration and GPS updates; latitude/longitude remain authoritative.
 - Discover candidates with `gridDisk(cell, 1)`, expand to `k=2` when fewer than three service-matching candidates are found, deduplicate provider IDs, and apply exact Haversine distance filtering at 5 km.
-- Legacy providers without a stored H3 cell are indexed in-memory from their existing coordinates during candidate discovery; no coordinate rewrite/backfill is performed.
+- Legacy providers without a stored H3 cell are indexed in-memory from their existing coordinates during candidate discovery.
+- Add a resumable, additive backfill script (`npm run db:backfill-provider-h3`) that defaults to dry-run; `--apply` writes only `h3Cell` / `h3Resolution` in batches of 200 and creates a sparse H3-cell index. It never rewrites coordinates or deletes records.
 
 ## Gaps to close before calling the engine production-ready
 
-1. **H3 database indexing:** H3 cell generation and adaptive K-ring candidate discovery are now in this branch. Persisted H3 cells are not yet backed by a MongoDB index or a resumable backfill; benchmark and add the index/backfill before large-scale rollout. K is a grid step, not kilometres.
+1. **H3 database indexing:** H3 cell generation and adaptive K-ring candidate discovery are now in this branch. A resumable backfill and sparse H3-cell index command are included; run its dry-run, review counts, then explicitly run with `--apply` against the intended database. Benchmark the indexed query path before large-scale rollout. K is a grid step, not kilometres.
 2. **Service-area polygons:** add an additive GeoJSON service-area collection and 2dsphere index. Start with read-only validation/reporting; activate polygon enforcement only after real Jaipur coverage polygons are approved. Do not invent a rectangular service boundary.
 3. **Routing and ETA:** add a routing adapter (OSRM Table baseline; optional Google Routes traffic-aware fallback), bounded timeouts, cache and graceful failure. Never treat straight-line distance as road ETA.
 5. **Dispatch scoring:** centralize hard eligibility filters and normalized weighted score (handbook's initial illustrative weights: ETA 0.40, distance 0.25, quality 0.20, availability 0.15). Tune only with observed outcomes.
@@ -50,4 +51,4 @@ This plan follows the Kaamdaar Advanced Booking Engine Technical Handbook (Decem
 
 ## Database safety
 
-No production data migration is performed by this branch. H3 cells and GeoJSON service areas must be added through versioned, idempotent migrations with dry-run output, bounded batches and rollback/disable switches. Existing bookings, providers, customers, wallets and payment records must remain untouched.
+No production data migration is performed automatically by this branch. The H3 backfill is opt-in (`--apply`), idempotent, dry-run by default and limited to derived H3 fields. Run it only after confirming the target database name and taking a backup. GeoJSON service areas must be added through versioned migrations with dry-run output, bounded batches and rollback/disable switches. Existing bookings, providers, customers, wallets and payment records must remain untouched.
