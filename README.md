@@ -43,3 +43,15 @@ npm run lint
 npm run build
 npm run dev
 ```
+
+## Tests
+
+```bash
+npm test           # every node:test file: 18 tests
+npm run build      # production build
+npx tsc --noEmit   # TypeScript check
+```
+
+`npm test` runs bare `node --test`, so it finds every `*.test.mjs` file in the repo:
+5 dev login guard tests in `dev-login-guard.test.mjs` and 13 PostHog analytics tests
+in `posthog-analytics.test.mjs`. CI runs `npm test` on every push and pull request to `main`.
