@@ -977,21 +977,27 @@ export async function findActiveServiceAreasAtPoint(point: { lat: number; lng: n
 }
 
 function pointInGeoJsonPolygon(point: { lat: number; lng: number }, polygon: { type: "Polygon"; coordinates: number[][][] }): boolean {
-  const ring = polygon.coordinates?.[0] ?? [];
-  let inside = false;
-  const onSegment = (x: number, y: number, x1: number, y1: number, x2: number, y2: number) => {
-    const cross = (x - x1) * (y2 - y1) - (y - y1) * (x2 - x1);
-    if (Math.abs(cross) > 1e-10) return false;
-    return x >= Math.min(x1, x2) - 1e-10 && x <= Math.max(x1, x2) + 1e-10 &&
-      y >= Math.min(y1, y2) - 1e-10 && y <= Math.max(y1, y2) + 1e-10;
+  const onRing = (ring: number[][]): boolean => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i] ?? [];
+      const [xj, yj] = ring[j] ?? [];
+      const cross = (point.lng - xi) * (yj - yi) - (point.lat - yi) * (xj - xi);
+      const onSegment = Math.abs(cross) <= 1e-10 &&
+        point.lng >= Math.min(xi, xj) - 1e-10 && point.lng <= Math.max(xi, xj) + 1e-10 &&
+        point.lat >= Math.min(yi, yj) - 1e-10 && point.lat <= Math.max(yi, yj) + 1e-10;
+      if (onSegment) return true;
+      const crosses = (yi > point.lat) !== (yj > point.lat) &&
+        point.lng < ((xj - xi) * (point.lat - yi)) / ((yj - yi) || Number.EPSILON) + xi;
+      if (crosses) inside = !inside;
+    }
+    return inside;
   };
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i] ?? [];
-    const [xj, yj] = ring[j] ?? [];
-    if (onSegment(point.lng, point.lat, xi, yi, xj, yj)) return true;
-    const crosses = (yi > point.lat) !== (yj > point.lat) &&
-      point.lng < ((xj - xi) * (point.lat - yi)) / ((yj - yi) || Number.EPSILON) + xi;
-    if (crosses) inside = !inside;
+  const rings = polygon.coordinates ?? [];
+  if (!rings.length || !onRing(rings[0])) return false;
+  // GeoJSON inner rings are holes. Their boundary is treated as outside.
+  for (const hole of rings.slice(1)) {
+    if (onRing(hole)) return false;
   }
-  return inside;
+  return true;
 }
