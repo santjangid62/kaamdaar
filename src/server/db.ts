@@ -17,6 +17,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { MongoClient, type Db, type Document } from "mongodb";
+import type { Provider } from "../lib/types";
 
 export type Collection =
   | "users"
