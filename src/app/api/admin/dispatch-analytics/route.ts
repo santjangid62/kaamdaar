@@ -51,7 +51,10 @@ export async function GET() {
       etaMaeMinutes: etaErrors.length ? Number((etaErrors.reduce((sum, value) => sum + Math.abs(value), 0) / etaErrors.length).toFixed(2)) : null,
     },
     byStatus,
-    demandSupplyByH3Cell: [...zones.values()].sort((a, b) => b.requests24h - a.requests24h),
+    demandSupplyByH3Cell: [...zones.values()].map((zone) => ({
+      ...zone,
+      demandSupplyRatio: zone.availableProviders > 0 ? Number((zone.requests24h / zone.availableProviders).toFixed(2)) : null,
+    })).sort((a, b) => b.requests24h - a.requests24h),
     note: "Demand counts begin with bookings created after originH3Cell was added. Historical bookings are not backfilled. P90 ETA error needs a larger labelled sample.",
   });
 }
