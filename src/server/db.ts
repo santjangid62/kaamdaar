@@ -43,12 +43,13 @@ export type Collection =
   | "adminUsers"
   | "auditLogs"
   | "settings"
-  | "postalLocations";
+  | "postalLocations"
+  | "serviceAreas";
 
 export const COLLECTIONS: Collection[] = [
   "users", "addresses", "bookings", "providers", "services", "categories", "subcategories",
   "reviews", "complaints", "banners", "faqs", "pages", "campaigns", "notifications",
-  "payouts", "wallets", "walletTxns", "providerPayments", "loginOtps", "deviceSessions", "adminUsers", "auditLogs", "settings",
+  "payouts", "wallets", "walletTxns", "providerPayments", "loginOtps", "deviceSessions", "adminUsers", "auditLogs", "settings", "serviceAreas",
 ];
 
 export type Store = Partial<Record<Collection, Record<string, Doc>>> & { seeded?: boolean };
@@ -953,4 +954,37 @@ export async function nearestPostalLocation(lat: number, lng: number, maxDistanc
     locality: String(row.locality ?? ""), pinCode: String(row.pinCode ?? ""),
     distanceMeters: Number(row.distanceMeters), latitude: Number(row.latitude), longitude: Number(row.longitude),
   };
+}
+
+
+/** GeoJSON service-area lookup. Creates a 2dsphere index before the first query. */
+export async function findActiveServiceAreasAtPoint(point: { lat: number; lng: number }): Promise<Array<Doc & {
+  name: string; boundary: { type: "Polygon"; coordinates: number[][][] }; isActive: boolean;
+}>> {
+  if (MONGODB_URI) {
+    const collection = (await mongoDb()).collection("serviceAreas");
+    await collection.createIndex({ boundary: "2dsphere" }, { name: "serviceAreas_boundary_2dsphere" });
+    const rows = await collection.find({
+      isActive: true,
+      boundary: { $geoIntersects: { $geometry: { type: "Point", coordinates: [point.lng, point.lat] } } },
+    }).toArray();
+    return rows.map((row) => stripId<Doc>(row) as Doc & {
+      name: string; boundary: { type: "Polygon"; coordinates: number[][][] }; isActive: boolean;
+    });
+  }
+  const rows = await all<Doc & { name: string; boundary: { type: "Polygon"; coordinates: number[][][] }; isActive: boolean }>("serviceAreas");
+  return rows.filter((row) => row.isActive && pointInGeoJsonPolygon(point, row.boundary));
+}
+
+function pointInGeoJsonPolygon(point: { lat: number; lng: number }, polygon: { type: "Polygon"; coordinates: number[][][] }): boolean {
+  const ring = polygon.coordinates?.[0] ?? [];
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i] ?? [];
+    const [xj, yj] = ring[j] ?? [];
+    const crosses = (yi > point.lat) !== (yj > point.lat) &&
+      point.lng < ((xj - xi) * (point.lat - yi)) / ((yj - yi) || Number.EPSILON) + xi;
+    if (crosses) inside = !inside;
+  }
+  return inside;
 }
