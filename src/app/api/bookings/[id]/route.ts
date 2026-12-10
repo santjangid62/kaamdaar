@@ -292,6 +292,12 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         return NextResponse.json({ error: "Arrival can be confirmed only within 150 metres with a fresh GPS fix" }, { status: 409 });
       }
       changes.arrivedAt = Date.now();
+      changes.actualTravelMinutes = booking.enrouteAt
+        ? Math.max(0, Math.round((changes.arrivedAt - booking.enrouteAt) / 60_000))
+        : undefined;
+      changes.etaErrorMinutes = typeof booking.etaMinutes === "number" && typeof changes.actualTravelMinutes === "number"
+        ? changes.actualTravelMinutes - booking.etaMinutes
+        : undefined;
       changes.startOtp = generateOtp();
       changes.startOtpExpiresAt = Date.now() + 5 * 60_000;
     }
