@@ -162,6 +162,8 @@ export interface Booking {
   slot: string; // human readable time slot
   duration?: string;
   amount: number;
+  /** Immutable pricing rule snapshot; demand multipliers remain disabled until approved. */
+  pricingSnapshot?: { ruleVersion: string; baseAmount: number; appliedAdjustments: Array<{ type: string; amount: number; reason: string }>; finalPrice: number; createdAt: number };
   /** Immutable price/time snapshot of the parent service and selected add-ons. */
   selectedSubServiceIds?: string[];
   serviceItems?: Array<{ id: string; name: string; price: number; durationMinutes: number; serviceId?: string; description?: string; quantity?: number; unitPrice?: number; additional?: boolean }>;
