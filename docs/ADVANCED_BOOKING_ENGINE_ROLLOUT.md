@@ -20,7 +20,7 @@ This plan follows the Kaamdaar Advanced Booking Engine Technical Handbook (Decem
 - Add H3 resolution 8 cell generation and persist the derived cell on provider registration and GPS updates; latitude/longitude remain authoritative.
 - Discover candidates through the MongoDB H3 cell index with `gridDisk(cell, 1)`, expand to `k=2` when fewer than three service-matching candidates are found, deduplicate provider IDs, and apply exact Haversine distance filtering at 5 km. Legacy providers without H3 fields remain discoverable until the backfill is run.
 - Legacy providers without a stored H3 cell are indexed in-memory from their existing coordinates during candidate discovery.
-- Add a resumable, additive backfill script (`npm run db:backfill-provider-h3`) that defaults to dry-run; `--apply` writes only `h3Cell` / `h3Resolution` in batches of 200 and creates a sparse H3-cell index. It never rewrites coordinates or deletes records.
+- Add a resumable, additive backfill script (`npm run db:backfill-provider-h3`) that defaults to dry-run; `--apply` writes only `h3Cell` / `h3Resolution` in batches of 200 and creates a sparse H3-cell index. It never rewrites coordinates or deletes records. After validating that every eligible provider has a resolution-8 cell, set `H3_LEGACY_FALLBACK=false` to switch MongoDB candidate reads to the indexed-cell-only query.
 
 ## Gaps to close before calling the engine production-ready
 
