@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { all, insert, patch, ready } from "../../../../../server/db";
-import { isAuthed } from "../../../../../lib/admin/auth";
+import { all, insert, patch, ready } from "../../../../server/db";
+import { isAuthed } from "../../../../lib/admin/auth";
 
 type PolygonBoundary = { type: "Polygon"; coordinates: number[][][] };
 
