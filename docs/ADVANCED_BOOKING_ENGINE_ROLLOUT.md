@@ -20,6 +20,10 @@ This plan follows the Kaamdaar Advanced Booking Engine Technical Handbook (Decem
 - Add H3 resolution 8 cell generation and persist the derived cell on provider registration and GPS updates; latitude/longitude remain authoritative.
 - Discover candidates through the MongoDB H3 cell index with `gridDisk(cell, 1)`, expand to `k=2` when fewer than three service-matching candidates are found, deduplicate provider IDs, and apply exact Haversine distance filtering at 5 km. Legacy providers without H3 fields remain discoverable until the backfill is run.
 - Add a resumable, additive backfill script (`npm run db:backfill-provider-h3`) that defaults to dry-run; `--apply` writes only `h3Cell` / `h3Resolution` in batches of 200 and creates a sparse H3-cell index. It never rewrites coordinates or deletes records. After validating that every eligible provider has a resolution-8 cell, set `H3_LEGACY_FALLBACK=false` to switch MongoDB candidate reads to the indexed-cell-only query.
+- Add optional GeoJSON service-area management (`GET/POST/PATCH /api/admin/service-areas`) with authenticated Admin access, Polygon validation, a MongoDB 2dsphere index and boundary-aware file-store fallback. Booking and nearby-provider visibility enforce polygons only when `SERVICE_AREA_POLYGONS_ENABLED=true`; no sample/guessed Jaipur polygons are activated.
+- Add OSRM Table ETA matrix for up to 50 H3/Haversine candidates and rank with the handbook illustrative 40% ETA, 25% distance, 20% quality, 15% availability score. If OSRM is not configured or fails, the existing deterministic ETA estimate is used.
+- Persist immutable catalogue-price snapshots; dynamic demand adjustments remain zero/not activated pending approved pricing policy.
+- Persist booking-origin H3 cells, actual provider travel minutes and ETA residuals. Add authenticated Admin dispatch analytics (`GET /api/admin/dispatch-analytics`) with a 24-hour booking funnel, offer timeout/failure counts, ETA MAE and H3 demand/supply by cell.
 
 ## Gaps to close before calling the engine production-ready
 
@@ -31,7 +35,7 @@ This plan follows the Kaamdaar Advanced Booking Engine Technical Handbook (Decem
 7. **Offer lifecycle:** enforce server-side 40-second expiry, idempotent accept/reject, timeout/rematch and durable dispatch event audit across web and both Flutter apps.
 8. **Shared contract:** all clients must use the same API state machine; client countdowns are display-only and must refresh authoritative state.
 9. **Scheduled bookings:** test provider availability windows and assignment time independently from instant dispatch.
-10. **Optimization later:** temporal batching, Hungarian/min-cost-flow matching, surge pricing and ML ETA are later phases, not prerequisites for the deterministic baseline.
+10. **Optimization later:** temporal batching (2–5 second tuning window), Hungarian/min-cost-flow matching, approved surge pricing and ML ETA remain gated. The handbook recommends adding batching/matching only after concurrent conflicts are measurable; surge multipliers are illustrative, not approved policy; DeepETA requires clean labelled actual-travel data.
 
 ## Required release gates
 
@@ -47,6 +51,8 @@ This plan follows the Kaamdaar Advanced Booking Engine Technical Handbook (Decem
 - Routing timeout/failure has a defined fallback.
 - Web, customer app, provider app, admin and super-admin observe the same booking state.
 - Production migration dry-run and before/after counts; no destructive collection reset.
+- Approved service polygons loaded and validated before enabling `SERVICE_AREA_POLYGONS_ENABLED`.
+- OSRM Table latency/cost and weighted ranking quality benchmarked against observed assignment/arrival outcomes.
 
 ## Database safety
 
