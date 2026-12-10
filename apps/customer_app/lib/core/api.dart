@@ -1,7 +1,7 @@
 /// HTTP client for the Kaamdaar Next.js backend.
 library;
 ///
-/// The API base URL defaults to the Android emulator loopback; override it
+/// The API base URL defaults to the production Netlify backend; override it
 /// for a device or desktop run:
 ///   flutter run --dart-define=API_BASE=http://192.168.1.5:3100
 import 'dart:async';
@@ -43,7 +43,7 @@ class Api {
 
   static const String baseUrl = String.fromEnvironment(
     'API_BASE',
-    defaultValue: 'https://site-a6ff1ed7b2484ee991941f4355cce314.freebuff.page',
+    defaultValue: 'https://kaamdaar.netlify.app',
   );
 
   static Future<Map<String, String>> _headers() async {
