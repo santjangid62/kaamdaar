@@ -258,6 +258,9 @@ export interface Booking {
   commission?: number;
   /** Estimated minutes to reach the user, shown while enroute. */
   etaMinutes?: number;
+  /** Actual provider travel time and prediction residual, captured on arrival. */
+  actualTravelMinutes?: number;
+  etaErrorMinutes?: number;
   /** Accepted Pro's snapshot (rating, verifications, hourly rate, reviews). */
   providerProfile?: ProviderProfile;
   /** 6-digit OTP the Pro must enter to start the work (user only sees it). */
