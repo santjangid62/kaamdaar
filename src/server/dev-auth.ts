@@ -39,3 +39,12 @@ export function isLoopbackRequest(req: Request): boolean {
 export function isDevPhoneLoginAllowed(req: Request): boolean {
   return process.env.DEV_PHONE_AUTH_ENABLED === "true" && isLoopbackRequest(req);
 }
+
+/**
+ * The single decision the `dev_verify` route makes: `null` means the request
+ * may continue, otherwise the status and message to answer with.
+ */
+export function devPhoneLoginError(req: Request): { status: number; error: string } | null {
+  if (isDevPhoneLoginAllowed(req)) return null;
+  return { status: 403, error: "Dev phone login is disabled on this server" };
+}
