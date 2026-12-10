@@ -53,6 +53,8 @@ jobs:
           src/server/settings.ts
           src/app/login/page.tsx
           src/lib/auth-service.ts
+          src/server/dev-auth.ts
+          src/app/api/auth/dev-mode/route.ts
           src/lib/types.ts
           src/server/db.ts
           src/server/fcm.ts
