@@ -140,9 +140,9 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
       .filter((provider): provider is Provider & { fcmTokens?: string[]; activeBookingId?: string; locationUpdatedAt?: number } => Boolean(provider))
       .filter((provider) => {
         const distance = booking.originPoint ? haversineKm(booking.originPoint, provider) : Infinity;
-        const inRing = nextRing === MAX_RADIUS_KM
-          ? distance <= MAX_RADIUS_KM
-          : distance > nextRing - 1 && distance <= nextRing;
+        // Ring 1 must include a Pro standing at the customer's exact point
+        // (distance 0); otherwise that Pro is skipped until the 5 km broadcast.
+        const inRing = distance <= nextRing;
         const live = provider.locationUpdatedAt != null && now - provider.locationUpdatedAt <= LIVE_LOCATION_MAX_AGE_MS;
         const walletRows = wallets.filter((row) => row.providerId === provider.id);
         const wallet = (walletRows.find((row) => row.id === provider.id) ?? walletRows.sort((a, b) => Number(b.balance ?? 0) - Number(a.balance ?? 0))[0])?.balance ?? 0;
