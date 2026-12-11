@@ -863,9 +863,13 @@ async function ensureIndexes(): Promise<void> {
   if (!indexesEnsured) {
     indexesEnsured = (async () => {
       const db = await mongoDb();
-      await db.collection("providers").createIndex({ h3Cell: 1 }, { name: "h3Cell_1", background: true });
-      await db.collection("providers").createIndex({ location: "2dsphere" }, { name: "location_2dsphere", background: true });
-      await db.collection("bookings").createIndex({ originH3Cell: 1 }, { name: "originH3Cell_1", background: true });
+      const safeCreate = async (coll: string, key: any, name: string) => {
+        try { await db.collection(coll).createIndex(key, { name, background: true }); }
+        catch (e: any) { if (e?.code !== 85 && e?.codeName !== "IndexOptionsConflict" && e?.code !== 86 && e?.codeName !== "IndexKeySpecsConflict") throw e; }
+      };
+      await safeCreate("providers", { h3Cell: 1 }, "h3Cell_1");
+      await safeCreate("providers", { location: "2dsphere" }, "provider_location_2dsphere");
+      await safeCreate("bookings", { originH3Cell: 1 }, "originH3Cell_1");
     })().catch((e) => { indexesEnsured = null; throw e; });
   }
   await indexesEnsured;
