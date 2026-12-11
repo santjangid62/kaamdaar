@@ -31,6 +31,15 @@ async function loadEnv(file) {
     /* no env file */
   }
 }
+// A local-only secret file (gitignored) wins over the dev env, so production
+// credentials never sit in .env.local where a dev run would pick them up.
+await loadEnv(path.join(process.cwd(), ".env.production.local"));
+try {
+  const uri = (await fs.readFile(path.join(process.cwd(), "atlas-uri.txt"), "utf8")).trim();
+  if (uri && !process.env.MONGODB_URI?.trim()) process.env.MONGODB_URI = uri;
+} catch {
+  /* no Atlas URI file */
+}
 await loadEnv(path.join(process.cwd(), ".env.local"));
 await loadEnv(path.join(process.cwd(), ".env"));
 
@@ -127,14 +136,20 @@ async function runMongo(uri) {
   const { MongoClient } = await import("mongodb");
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10_000 });
   await client.connect();
-  const dbName = process.env.MONGODB_DB?.trim() || (() => {
+  // The database named in the URI is the target; MONGODB_DB is only a fallback
+  // because .env.local keeps the file-store placeholder "kaamdaar_local".
+  const dbName = (() => {
     try {
       const probe = new URL(uri.replace(/^mongodb(\+srv)?:\/\//, "https://"));
-      return decodeURIComponent(probe.pathname.replace(/^\//, "")).split("?")[0] || "kaamdaar";
+      const fromUri = decodeURIComponent(probe.pathname.replace(/^\//, "")).split("?")[0];
+      if (fromUri) return fromUri;
     } catch {
-      return "kaamdaar";
+      /* fall through */
     }
+    const envDb = process.env.MONGODB_DB?.trim();
+    return envDb && envDb !== "kaamdaar_local" ? envDb : "kaamdaar";
   })();
+  console.log(`database: ${dbName}`);
   const db = client.db(dbName);
 
   const providers = await db.collection("providers").find({}).toArray();
