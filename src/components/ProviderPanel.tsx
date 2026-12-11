@@ -450,7 +450,9 @@ export default function ProviderPanel({
                             <span className="block truncate font-semibold text-slate-700">
                               {t.kind === "commission"
                                 ? fill(d.walletTxnCommission, { note: t.note })
-                                : d.walletTxnRecharge}
+                                : t.kind === "penalty"
+                                  ? t.note
+                                  : d.walletTxnRecharge}
                             </span>
                             <span className="text-xs text-slate-400">
                               {new Date(t.at).toLocaleString("en-IN", {

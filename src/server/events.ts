@@ -33,6 +33,9 @@ export const EVENT_TITLE: Record<string, string> = {
   additional_work_rejected: "Customer rejected additional work",
   services_added_to_cart: "Customer added more services from the assigned provider",
   rescheduled: "Booking details updated",
+  provider_no_show: "Provider did not arrive in time",
+  customer_no_show: "Customer was not available",
+  reassigned: "Job offered to another Pro",
 };
 
 /** Status → event type for the transitions dispatched by the booking PATCH. */

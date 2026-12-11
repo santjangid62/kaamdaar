@@ -22,9 +22,16 @@ export interface Service {
   /** Aggregate customer rating and number of submitted service reviews. */
   rating?: number;
   reviewCount?: number;
+  /** Price a Premium Pro charges for this service; Regular Pros use `price`. */
+  premiumPrice?: number;
   /** Set by /api/catalog when a Pro serving this service covers the customer's area. */
   availableInArea?: boolean;
 }
+
+/** Premium Pros are branded salons with their own rates; Regular Pros use the base price. */
+export type ProviderTier = "premium" | "regular";
+/** Who the customer wants to notify for a booking. */
+export type TierPreference = ProviderTier | "both";
 
 export interface ProviderReview {
   author: string;
@@ -38,6 +45,8 @@ export interface Provider {
   /** Mobile the Pro signs in with in the Provider app (+91…). */
   phone?: string;
   services: string[]; // service slugs
+  /** Chosen by Admin when the Pro is added; missing means Regular. */
+  tier?: ProviderTier;
   lat: number;
   lng: number;
   city: string;
@@ -159,6 +168,10 @@ export interface Booking {
   providerName: string;
   /** Immutable service coverage snapshot of the provider who accepted this booking. */
   providerServices?: string[];
+  /** Which Pros the customer asked us to notify: premium only, regular only, or both. */
+  tierPreference?: TierPreference;
+  /** Tier of the Pro who accepted, frozen at accept time. */
+  providerTier?: ProviderTier;
   address: Address;
   mode: BookingMode;
   date: string; // yyyy-mm-dd
@@ -205,6 +218,13 @@ export interface Booking {
   rejectedProviderIds?: string[];
   /** Per-provider outcome timestamps used for accurate daily/weekly missed metrics. */
   providerOfferHistory?: Array<{ providerId: string; outcome: "missed" | "rejected"; at: number }>;
+  /** Pro who accepted the job but did not arrive in time. */
+  noShowProviderId?: string;
+  /** When the no-show sweep put the job back into dispatch. */
+  noShowAt?: number;
+  /** The Pro reached the address but the customer was absent. */
+  customerNoShow?: boolean;
+  customerAbsentAt?: number;
   /** Set when no provider accepts within five minutes. */
   dispatchFailedAt?: number;
   dispatchFailedMessage?: string;

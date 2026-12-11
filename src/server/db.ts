@@ -273,9 +273,11 @@ const mongoEngine = {
  * writes go to /tmp: the app works, but that file is per-instance and does
  * not survive a cold start — set MONGODB_URI in production.
  */
-const DATA_DIR = process.env.VERCEL
+// KAAMDAAR_DATA_DIR lets tests use their own folder, so parallel test files
+// never reset each other's store.
+const DATA_DIR = process.env.KAAMDAAR_DATA_DIR || (process.env.VERCEL
   ? path.join("/tmp", "kaamdaar-data")
-  : path.join(process.cwd(), ".data");
+  : path.join(process.cwd(), ".data"));
 const DB_FILE = path.join(DATA_DIR, "db.json");
 
 async function readStore(): Promise<Store> {
@@ -575,6 +577,47 @@ export async function claimDispatchAdvance(
     store.bookings[id] = { ...current, ...changes, updatedAt: Date.now() };
     await fs.mkdir(DATA_DIR, { recursive: true });
     const tmp = `${DB_FILE}.${process.pid}.dispatch-advance.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");
+    await replaceFile(tmp, DB_FILE);
+    claimed = true;
+  };
+  queue = queue.then(run, run);
+  await queue;
+  return claimed;
+}
+
+/**
+ * Atomically update one booking only when its status and assigned provider
+ * still match what the caller observed. Used by the no-show sweep so two
+ * overlapping cron runs cannot cancel or reassign the same job twice.
+ */
+export async function claimBookingState(
+  id: string,
+  expected: { status: string[]; providerId?: string },
+  changes: Record<string, unknown>,
+): Promise<boolean> {
+  const update = { ...changes, updatedAt: Date.now() };
+  if (MONGODB_URI) {
+    const collection = (await mongoDb()).collection<Document>("bookings");
+    const filter: Document = { status: { $in: expected.status }, $or: [{ _id: id }, { id }] };
+    if (expected.providerId !== undefined) filter.providerId = expected.providerId;
+    const claimed = await collection.findOneAndUpdate(
+      filter as never,
+      { $set: update },
+      { returnDocument: "after", includeResultMetadata: false },
+    );
+    return Boolean(claimed);
+  }
+  let claimed = false;
+  const run = async () => {
+    const store = await readStore();
+    const current = store.bookings?.[id] as (Doc & { status?: string; providerId?: string }) | undefined;
+    if (!current || !expected.status.includes(String(current.status ?? ""))) return;
+    if (expected.providerId !== undefined && (current.providerId ?? "") !== expected.providerId) return;
+    store.bookings ??= {};
+    store.bookings[id] = { ...current, ...update };
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const tmp = `${DB_FILE}.${process.pid}.booking-claim.tmp`;
     await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");
     await replaceFile(tmp, DB_FILE);
     claimed = true;

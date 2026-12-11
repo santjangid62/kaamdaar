@@ -265,6 +265,8 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           wallet: inr(walletOf(p.id)),
           status: p.status ?? "Offline",
           kyc: p.kycStatus ?? "Pending",
+          tier: p.tier === "premium" ? "premium" : "regular",
+          tierLabel: p.tier === "premium" ? "Premium" : "Regular",
           // raw values for the edit form (display columns pick their own keys)
           city: p.city || "",
           services: (p.services ?? []).join(", "),
@@ -288,6 +290,7 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
         columns: detail
           ? [
               { key: "name", label: "Provider" },
+              { key: "tierLabel", label: "Tier" },
               { key: "phone", label: "Phone" },
               { key: "service", label: "Services" },
               { key: "police", label: "Police" },
@@ -298,6 +301,7 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
             ]
           : [
               { key: "name", label: "Provider" },
+              { key: "tierLabel", label: "Tier" },
               { key: "service", label: "Services" },
               { key: "area", label: "Area" },
               { key: "rating", label: "Rating", align: "right" },
@@ -311,6 +315,7 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
         fields: [
           { key: "name", label: "Provider name", required: true, help: "Provider ka poora naam — user ko accept ke baad yahi dikhta hai. Koi provider khud register nahi karta, sirf aap yahan se add karte hain." },
           { key: "phone", label: "Phone (+91…)", required: true, help: "10 digit Indian number, jaise +919876543210 — OTP aur notifications yahin jate hain." },
+          { key: "tier", label: "Provider tier", type: "select", options: ["regular", "premium"], default: "regular", help: "premium = branded Premium salon/Pro; wo Premium rate charge karta hai aur customer ko Premium badge dikhta hai. regular = base rate. Ye choice customer ke filter aur dispatch ko chalti hai." },
           { key: "services", label: "Kaunsi service dega", help: "Service ke slug id (jaise kitchen-cleaning), multiple ho to comma se alag: kitchen-cleaning, utensils. Ye IDs Services section ki table me milti hain." },
           { key: "city", label: "Area / city", help: "Provider kahan ka hai — jaise “Malviya Nagar, Jaipur”. Map par isi ke aas-paas wo dikhta hai." },
           { key: "lat", label: "Latitude", type: "number", help: "Map ki exact location (decimal, jaise 26.8467). Google Maps par location right-click karke mil jata hai." },
@@ -501,6 +506,8 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
         category: s.parent || s.category,
         price: Number(s.price ?? 0), // raw for the edit form
         priceLabel: inr(s.price ?? 0), // displayed
+        premiumPrice: Number(s.premiumPrice ?? 0),
+        premiumPriceLabel: Number(s.premiumPrice) > 0 ? inr(Number(s.premiumPrice)) : "—",
         duration: s.duration ?? "—",
         tagline: s.tagline ?? "",
         description: s.description ?? "",
@@ -527,7 +534,8 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           { key: "name", label: "Service" },
           { key: "nameHi", label: "Hindi name" },
           { key: "category", label: slug === "sub-services" ? "Parent" : "Category" },
-          { key: "priceLabel", label: "From", align: "right" },
+          { key: "priceLabel", label: "Regular", align: "right" },
+          { key: "premiumPriceLabel", label: "Premium", align: "right" },
           { key: "duration", label: "Duration" },
           { key: "providers", label: "Providers", align: "right" },
           { key: "status", label: "Status" },
@@ -544,7 +552,8 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           { key: "description", label: "Description", type: "textarea", full: true, help: "Service detail page par puri jankari. Kya hota hai is service me, kaise karte hain." },
           { key: "includes", label: "Kya shamil hai (Includes)", type: "list", help: "Ek point per line. Booking box aur detail page par green ticks me dikhta hai. Jaise: “Platform and sink” / “Hob and chimney exterior”." },
           { key: "excludes", label: "Kya shamil nahi (Excludes)", type: "list", help: "Ek point per line. Customer ko pehle se bata dein ki service me kya nahi aata (red crosses me dikhta hai)." },
-          { key: "price", label: "Starting price ₹", type: "number", required: true, help: "Sirf number, jaise 349 — site par “₹349 se shuru” dikh jayega. Commission (10%) ye nahi hai — ye customer ko lagta hai." },
+          { key: "premiumPrice", label: "Premium price ₹", type: "number", help: "Premium Providers is service ke liye ye rate charge karte hain (branded rate). Khaali chhodein to Premium Pro bhi base price hi lega." },
+          { key: "price", label: "Regular price ₹", type: "number", required: true, help: "Sirf number, jaise 349 — site par “₹349 se shuru” dikh jayega. Commission (10%) ye nahi hai — ye customer ko lagta hai." },
           { key: "unit", label: "Price kis par", type: "select", options: ["per task", "per hour", "per visit"], default: "per task", help: "per task = ek poora kaam; per hour = ghante ke; per visit = har visit par. Rate ke saath wahi likhta hai." },
           { key: "duration", label: "Duration", help: "Kitna time lagta hai — jaise “60–90 min”. Card par clock icon ke saath dikhta hai." },
           { key: "slots", label: "Duration slots (hourly service ke liye)", type: "list", help: "Optional. Hourly service par customer jo options chun sake — ek per line, jaise “30 minutes”, “1 hour”, “2 hours”. Detail page par chips ban jate hain." },
@@ -676,7 +685,7 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           .map((t) => ({
             ...t,
             provider: t.provider || providers.find((p) => p.id === t.providerId)?.name || "Removed provider",
-            kind: t.kind === "commission" ? "10% commission" : "Recharge",
+            kind: t.kind === "commission" ? "10% commission" : t.kind === "penalty" ? "No-show penalty" : "Recharge",
             amount: (t.amount < 0 ? "−" : "+") + inr(Math.abs(t.amount)),
             balanceAfter: inr(t.balanceAfter),
             date: dateFmt(t.createdAt),

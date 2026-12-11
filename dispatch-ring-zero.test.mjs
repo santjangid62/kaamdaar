@@ -29,7 +29,8 @@ export async function resolve(specifier, context, next) {
 process.env.MONGODB_URI = "";
 process.env.VERCEL = "1";
 
-const DATA_DIR = "/tmp/kaamdaar-data";
+const DATA_DIR = "/tmp/kaamdaar-ring-zero-data";
+process.env.KAAMDAAR_DATA_DIR = DATA_DIR;
 const DB_FILE = path.join(DATA_DIR, "db.json");
 
 const { advanceProviderDispatch } = await import("./src/server/dispatch.ts");

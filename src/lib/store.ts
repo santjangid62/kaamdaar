@@ -226,7 +226,7 @@ export async function addServicesToBooking(bookingId: string, serviceIds: string
 export interface WalletTx {
   id: string;
   at: number;
-  kind: "commission" | "recharge";
+  kind: "commission" | "recharge" | "penalty";
   amount: number; // negative = commission debit
   note: string;
   balanceAfter: number;

@@ -25,7 +25,7 @@ export interface WalletTxn {
   commission?: number;
   amount: number; // negative = debit
   balanceAfter: number;
-  kind: "commission" | "recharge";
+  kind: "commission" | "recharge" | "penalty";
   note: string;
   createdAt: number;
 }
@@ -116,6 +116,43 @@ export async function debitCommission(
       readAt: null,
     });
   }
+  return { ...wallet, balance };
+}
+
+/**
+ * Fixed wallet debit for a provider no-show. The ledger id is derived from the
+ * booking, so a retried sweep can never charge the same job twice.
+ */
+export async function applyPenalty(
+  providerId: string,
+  amount: number,
+  note: string,
+  extra: Partial<WalletTxn> = {},
+): Promise<WalletRow> {
+  if (!Number.isFinite(amount) || amount <= 0) return getWallet(providerId);
+  const wallet = await getWallet(providerId);
+  const balance = Math.max(0, wallet.balance - amount);
+  const bookingId = typeof extra.bookingId === "string" ? extra.bookingId : "";
+  const txnId = bookingId ? `penalty_${bookingId}` : uid("tx");
+  try {
+    await insert("walletTxns", {
+      ...extra,
+      id: txnId,
+      providerId,
+      balanceAfter: balance,
+      kind: "penalty",
+      amount: -amount,
+      note,
+      createdAt: Date.now(),
+    });
+  } catch (error) {
+    const message = String(error);
+    if ((error as { code?: number }).code === 11000 || message.includes("duplicate id")) {
+      return getWallet(providerId);
+    }
+    throw error;
+  }
+  await upsert("wallets", providerId, { providerId, balance, updatedAt: Date.now() });
   return { ...wallet, balance };
 }
 
