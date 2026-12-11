@@ -9,6 +9,7 @@ import { appendEvents, eventsForChange, newEvent } from "../../../../server/even
 import { isAuthed } from "../../../../lib/admin/auth";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../server/firebase-auth";
 import { advanceProviderDispatch } from "../../../../server/dispatch";
+import { inc } from "../../../../server/metrics";
 import { cancelProviderJobOffer, sendProviderBookingCancelled } from "../../../../server/fcm";
 import type {
   Booking,
@@ -397,6 +398,18 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     return NextResponse.json({ error: "providerPing is outside valid coordinates" }, { status: 422 });
   }
   if (ping) {
+    // Fraud signal: implausibly fast location jump between pings.
+    if (booking.livePoint && booking.pingAt) {
+      const dtHours = (Date.now() - booking.pingAt) / 3_600_000;
+      if (dtHours > 0) {
+        const km = haversineKm(booking.livePoint, { lat: ping.lat, lng: ping.lng });
+        const speedKmh = km / dtHours;
+        if (speedKmh > 200) {
+          inc("fraud.location_jump");
+          console.warn("[fraud] implausible provider location jump", booking.id, speedKmh.toFixed(0));
+        }
+      }
+    }
     if (actorRole !== "provider" || booking.status !== "enroute") {
       return NextResponse.json({ error: "Live GPS is accepted only from the assigned provider while en route" }, { status: 403 });
     }
@@ -409,6 +422,18 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     changes.livePoint = { lat: ping.lat, lng: ping.lng };
     changes.pingAt = Date.now();
     changes.pingCount = (booking.pingCount ?? 0) + 1;
+    // Auto-arrival: if the Pro is en route and pings within 150 m of the
+    // origin with a fresh fix, transition to arrived and issue the start OTP
+    // without waiting for a manual tap.
+    if (booking.status === "enroute" && booking.originPoint) {
+      const distance = haversineKm({ lat: ping.lat, lng: ping.lng }, booking.originPoint);
+      if (distance <= 0.15) {
+        changes.status = "arrived";
+        changes.arrivedAt = Date.now();
+        changes.startOtp = generateOtp();
+        changes.startOtpExpiresAt = Date.now() + 5 * 60_000;
+      }
+    }
     // the first ping is also where the journey started
     if (!booking.providerPoint) {
       changes.providerPoint = { lat: ping.lat, lng: ping.lng };
@@ -541,6 +566,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         { status: 409 },
       );
     }
+    inc("bookings.accepted");
     // The booking claim cleared notifiedIds atomically. Send a cancellation
     // push to every other Pro who received this broadcast so their local alert
     // disappears immediately, even when their app is backgrounded.

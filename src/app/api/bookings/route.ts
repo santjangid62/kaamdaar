@@ -11,6 +11,7 @@ import type { Booking, GeoPoint, Provider, Service } from "../../../lib/types";
 import { matchProvidersInRings } from "../../../lib/match";
 import { isInsideJaipur } from "../../../lib/areas";
 import { tryH3Cell } from "../../../lib/h3";
+import { inc } from "../../../server/metrics";
 import { newEvent } from "../../../server/events";
 import { advanceProviderDispatch } from "../../../server/dispatch";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../server/firebase-auth";
@@ -149,6 +150,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Customer account not available" }, { status: 403 });
   }
   const userId = user.id;
+  const idempotencyKey = String(req.headers.get("idempotency-key") ?? "").trim().slice(0, 128);
+  if (idempotencyKey) {
+    await ready();
+    const cached = (await all<{ id: string; userId: string; key: string; body: unknown }>("idempotencyKeys"))
+      .find((row) => row.userId === userId && row.key === idempotencyKey);
+    if (cached) {
+      return NextResponse.json(cached.body, { status: 200 });
+    }
+  }
   if (!body.serviceId || !body.address) {
     return NextResponse.json({ error: "serviceId and address are required" }, { status: 422 });
   }
@@ -258,6 +268,7 @@ export async function POST(req: Request) {
       readAt: null,
       createdAt: Date.now(),
     });
+    inc("bookings.created.scheduled");
     return NextResponse.json({ booking, scheduled: true, providerAssignmentAt: scheduledAt - 5 * 60 * 60_000 });
   }
 
@@ -317,6 +328,7 @@ export async function POST(req: Request) {
     dispatchRadiusKm: 0,
     dispatchedAt: now,
     originPoint: origin,
+    originH3Cell: tryH3Cell(origin.lat, origin.lng),
     // first line of the audit trail the Admin log reads
     events: [
       newEvent(
@@ -331,6 +343,7 @@ export async function POST(req: Request) {
   // Start the first one-kilometre ring immediately; later rings advance
   // from customer/provider polling and explicit provider rejections.
   await advanceProviderDispatch(booking.id);
+  inc("bookings.created.instant");
   const currentBooking = await all<Booking>("bookings").then((rows) => rows.find((row) => row.id === booking.id) ?? booking);
 
   // Persist real catalogue demand so homepage ranking learns from actual bookings.
@@ -340,7 +353,7 @@ export async function POST(req: Request) {
     await patch("services", serviceRow.id, { bookingCount: Number(serviceRow.bookingCount ?? 0) + 1, lastBookedAt: now });
   }
 
-  return NextResponse.json({
+  const responseBody = {
     booking: currentBooking,
     dispatch: {
       notified: Array.isArray(currentBooking.notifiedIds) ? currentBooking.notifiedIds.length : 0,
@@ -351,5 +364,20 @@ export async function POST(req: Request) {
       radiusKm: currentBooking.dispatchRingKm ?? 1,
       ring: currentBooking.dispatchRingKm ?? 1,
     },
-  });
+  };
+  if (idempotencyKey) {
+    try {
+      await insert("idempotencyKeys", {
+        id: undefined,
+        userId,
+        key: idempotencyKey,
+        bookingId: currentBooking.id,
+        body: responseBody,
+        createdAt: Date.now(),
+      } as unknown as Record<string, unknown>);
+    } catch (error) {
+      console.error("[idempotency] could not persist key", error);
+    }
+  }
+  return NextResponse.json(responseBody);
 }

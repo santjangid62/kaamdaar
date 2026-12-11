@@ -23,6 +23,8 @@ export type MatchRing = "near" | "wide" | "none";
 export interface RankedMatch {
   provider: Provider;
   distanceKm: number;
+  /** Estimated travel minutes at ~25 km/h, used to rank candidates by ETA. */
+  etaMinutes: number;
   /** 0–100, higher is a better match (distance, rating, reviews, experience). */
   score: number;
 }
@@ -110,8 +112,8 @@ function rank(
 ): MatchResult {
   return {
     matches: hits
-      .map((m) => ({ ...m, score: matchScore(m.provider, m.distanceKm, radiusKm) }))
-      .sort((a, b) => b.score - a.score || a.distanceKm - b.distanceKm),
+      .map((m) => ({ ...m, etaMinutes: Math.max(1, Math.round((m.distanceKm / 25) * 60)), score: matchScore(m.provider, m.distanceKm, radiusKm) }))
+      .sort((a, b) => a.etaMinutes - b.etaMinutes || b.score - a.score || a.distanceKm - b.distanceKm),
     radiusKm,
     ring,
   };
@@ -127,15 +129,20 @@ export function matchProvidersInRings(
   if (!center || !serviceId) return [];
   return providers
     .filter((provider) => (provider.services ?? []).includes(serviceId))
-    .map((provider) => ({
-      provider,
-      distanceKm: haversineKm(center, provider),
-      score: 0,
-    }))
+    .map((provider) => {
+      const distanceKm = haversineKm(center, provider);
+      const etaMinutes = Math.max(1, Math.round((distanceKm / 25) * 60));
+      return {
+        provider,
+        distanceKm,
+        etaMinutes,
+        score: 0,
+      };
+    })
     .filter((match) => Number.isFinite(match.distanceKm) && match.distanceKm <= WIDE_RING_KM)
     .map((match) => ({
       ...match,
       score: matchScore(match.provider, match.distanceKm, WIDE_RING_KM),
     }))
-    .sort((a, b) => a.distanceKm - b.distanceKm || b.score - a.score);
+    .sort((a, b) => a.etaMinutes - b.etaMinutes || a.distanceKm - b.distanceKm || b.score - a.score);
 }

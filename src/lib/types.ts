@@ -50,6 +50,10 @@ export interface Provider {
   experience: number;
   verified: boolean;
   policeVerified?: boolean;
+  /** KYC document review state managed from the Admin panel. */
+  kycStatus?: "Pending" | "Verified" | "Rejected";
+  kycReviewedAt?: number;
+  kycReviewedBy?: string;
   hourlyRate?: number; // ₹/hr shown to the user after accept
   reviewCount?: number;
   reviews?: ProviderReview[];

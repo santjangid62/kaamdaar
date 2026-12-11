@@ -3,6 +3,7 @@ import type { Booking, Provider } from "../lib/types";
 import { appendEvents, newEvent } from "./events";
 import { cancelProviderJobOffer, sendProviderJobOffer } from "./fcm";
 import { haversineKm } from "../lib/geo";
+import { inc } from "./metrics";
 import { minWallet } from "./settings";
 import { ensureProviderWallet } from "./wallet";
 
@@ -93,6 +94,7 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
         ]),
       });
       if (failed) {
+        inc("dispatch.failed");
         const users = await all<{ id: string; phone?: string }>("users");
         const customer = users.find((user) => user.id === booking.userId);
         await insert("notifications", {
