@@ -863,13 +863,16 @@ async function ensureIndexes(): Promise<void> {
   if (!indexesEnsured) {
     indexesEnsured = (async () => {
       const db = await mongoDb();
-      const safeCreate = async (coll: string, key: any, name: string) => {
-        try { await db.collection(coll).createIndex(key, { name, background: true }); }
-        catch (e: any) { if (e?.code !== 85 && e?.codeName !== "IndexOptionsConflict" && e?.code !== 86 && e?.codeName !== "IndexKeySpecsConflict") throw e; }
+      const tryCreate = async (fn: () => Promise<unknown>) => {
+        try { await fn(); } catch (e) {
+          const code = (e as { code?: number; codeName?: string } | null)?.code;
+          const name = (e as { codeName?: string } | null)?.codeName;
+          if (code !== 85 && name !== "IndexOptionsConflict" && code !== 86 && name !== "IndexKeySpecsConflict") throw e;
+        }
       };
-      await safeCreate("providers", { h3Cell: 1 }, "h3Cell_1");
-      await safeCreate("providers", { location: "2dsphere" }, "provider_location_2dsphere");
-      await safeCreate("bookings", { originH3Cell: 1 }, "originH3Cell_1");
+      await tryCreate(() => db.collection("providers").createIndex({ h3Cell: 1 }, { name: "h3Cell_1", background: true }));
+      await tryCreate(() => db.collection("providers").createIndex({ location: "2dsphere" }, { name: "provider_location_2dsphere", background: true }));
+      await tryCreate(() => db.collection("bookings").createIndex({ originH3Cell: 1 }, { name: "originH3Cell_1", background: true }));
     })().catch((e) => { indexesEnsured = null; throw e; });
   }
   await indexesEnsured;
