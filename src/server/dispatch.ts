@@ -3,6 +3,7 @@ import type { Booking, Provider } from "../lib/types";
 import { appendEvents, newEvent } from "./events";
 import { cancelProviderJobOffer, sendProviderJobOffer } from "./fcm";
 import { haversineKm } from "../lib/geo";
+import { providerTierOf, tierMatches } from "../lib/pricing";
 import { inc } from "./metrics";
 import { minWallet } from "./settings";
 import { ensureProviderWallet } from "./wallet";
@@ -147,6 +148,7 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
         const walletRows = wallets.filter((row) => row.providerId === provider.id);
         const wallet = (walletRows.find((row) => row.id === provider.id) ?? walletRows.sort((a, b) => Number(b.balance ?? 0) - Number(a.balance ?? 0))[0])?.balance ?? 0;
         return inRing &&
+          tierMatches(booking.tierPreference, providerTierOf(provider)) &&
           !previouslyContacted.has(provider.id) &&
           provider.verified === true &&
           provider.availabilityStatus === "available" &&

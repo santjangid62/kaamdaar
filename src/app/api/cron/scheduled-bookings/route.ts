@@ -79,6 +79,7 @@ export async function GET(req: Request) {
       eligibleProviders,
       booking.serviceId,
       booking.originPoint,
+      booking.tierPreference ?? "both",
     );
     const startedAt = Date.now();
     const expectedAssignmentAt = booking.scheduledAssignmentAt ??

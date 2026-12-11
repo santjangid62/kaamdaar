@@ -9,6 +9,8 @@ import { all, insert, patch, ready } from "../../../server/db";
 import { commissionRate } from "../../../server/settings";
 import type { Booking, GeoPoint, Provider, Service } from "../../../lib/types";
 import { matchProvidersInRings } from "../../../lib/match";
+import { amountForTier, priceForTier } from "../../../lib/pricing";
+import type { TierPreference } from "../../../lib/types";
 import { isInsideJaipur } from "../../../lib/areas";
 import { tryH3Cell } from "../../../lib/h3";
 import { inc } from "../../../server/metrics";
@@ -170,13 +172,19 @@ export async function POST(req: Request) {
   const selectedSubs = requestedIds.map((sid) => catalogue.find((s) => s.id === sid && s.parent === parentService.id && s.active !== false));
   if (selectedSubs.some((s) => !s)) return NextResponse.json({ error: "One or more selected add-on services are invalid" }, { status: 422 });
   const selectedRows = [parentService, ...selectedSubs.filter(Boolean) as Service[]];
-  const amount = selectedRows.reduce((sum, s) => sum + Math.max(0, Number(s.price) || 0), 0);
+  const requestedTier = String(body.tierPreference ?? "both");
+  const tierPreference: TierPreference =
+    requestedTier === "premium" || requestedTier === "regular" ? requestedTier : "both";
+  // A premium-only request charges the Premium rate; a "both" request starts at
+  // the base rate and is re-priced if a Premium Pro accepts (see the PATCH route).
+  const pricedTier = tierPreference === "premium" ? "premium" as const : "regular" as const;
+  const amount = amountForTier(selectedRows, pricedTier);
   const durationMinutes = selectedRows.reduce((sum, s) => sum + Math.max(0, Number((s as Service & { durationMinutes?: number }).durationMinutes) || (() => {
     const matches = String(s.duration ?? "").match(/\d+/g) ?? [];
     return matches.length ? Math.round(matches.map(Number).reduce((a,b)=>a+b,0) / matches.length) : 0;
   })()), 0);
   const serviceItems = selectedRows.map((s) => ({
-    id: s.id, name: s.name, price: Number(s.price) || 0,
+    id: s.id, name: s.name, price: priceForTier(s, pricedTier),
     durationMinutes: Math.max(0, Number((s as Service & { durationMinutes?: number }).durationMinutes) || (() => {
       const matches = String(s.duration ?? "").match(/\d+/g) ?? [];
       return matches.length ? Math.round(matches.map(Number).reduce((a,b)=>a+b,0) / matches.length) : 0;
@@ -241,6 +249,7 @@ export async function POST(req: Request) {
       commission: Math.round((amount * rate) / 100),
       mode: "scheduled",
       status: "scheduled",
+      tierPreference,
       createdAt: Date.now(),
       scheduledAt,
       scheduledAssignmentAt: scheduledAt - 5 * 60 * 60_000,
@@ -279,6 +288,7 @@ export async function POST(req: Request) {
     providers.filter((provider) => isInsideJaipur(provider) && provider.verified === true),
     body.serviceId,
     origin,
+    tierPreference,
   );
   if (candidates.length === 0) {
     return NextResponse.json(
@@ -308,6 +318,7 @@ export async function POST(req: Request) {
     durationMinutes,
     duration: durationMinutes ? `${durationMinutes} min` : body.duration,
     amount: Math.round(amount),
+    tierPreference,
     paymentStatus: "unpaid",
     commission: Math.round((amount * rate) / 100),
     status: "dispatched",

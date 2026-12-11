@@ -9,6 +9,7 @@ import {
   BellRing,
   Briefcase,
   CheckCircle2,
+  Crown,
   Loader2,
   Navigation,
   ShieldCheck,
@@ -29,6 +30,7 @@ import { etaMinutes } from "../../../../lib/dispatch";
 import { WIDE_RING_KM } from "../../../../lib/match";
 import type { NearbyProvider } from "../../../../lib/providers";
 import { createBooking, listBookings, updateBooking } from "../../../../lib/store";
+import { providerTierOf } from "../../../../lib/pricing";
 import type {
   Address,
   Booking,
@@ -36,6 +38,7 @@ import type {
   Provider,
   ProviderProfile,
   Service,
+  TierPreference,
 } from "../../../../lib/types";
 
 type Phase = "idle" | "searching" | "found" | "failed";
@@ -96,6 +99,7 @@ function ProvidersFlow() {
   const [now, setNow] = useState(() => Date.now());
   const [accepted, setAccepted] = useState<NearbyProvider | null>(null);
   const [selectedSubServiceIds, setSelectedSubServiceIds] = useState<string[]>([]);
+  const [tierFilter, setTierFilter] = useState<TierPreference>("both");
 
   const center = useMemo<GeoPoint | null>(
     () => (location ? { lat: location.lat, lng: location.lng } : null),
@@ -149,7 +153,12 @@ function ProvidersFlow() {
 
   const addOnServices = services.filter((item) => (item as Service & { parent?: string }).parent === service?.id);
   const selectedAddOns = addOnServices.filter((item) => selectedSubServiceIds.includes(item.id));
-  const bookingTotal = (service?.price ?? 0) + selectedAddOns.reduce((sum, item) => sum + item.price, 0);
+  /** Premium requests pay the Premium rate; Regular and "both" start at base. */
+  const priceOf = (item: Service) => tierFilter === "premium"
+    ? (Number(item.premiumPrice) > 0 ? Number(item.premiumPrice) : item.price)
+    : item.price;
+  const bookingTotal = (service ? priceOf(service) : 0) +
+    selectedAddOns.reduce((sum, item) => sum + priceOf(item), 0);
   const minutesFor = (item: Service) => {
     const explicit = Number((item as Service & { durationMinutes?: number }).durationMinutes);
     if (explicit > 0) return explicit;
@@ -160,19 +169,24 @@ function ProvidersFlow() {
 
   // already ranked by the server — the page never re-orders the ring
   const candidates = results;
+  const visibleResults = tierFilter === "both"
+    ? results
+    : results.filter((row) => providerTierOf(row.provider) === tierFilter);
 
   const found = phase === "found" ? (accepted ?? candidates[foundIdx]) : undefined;
 
   const markers: MapProviderMarker[] = useMemo(
     () =>
-      results.map((r) => ({
-        id: r.provider.id,
-        point: { lat: r.provider.lat, lng: r.provider.lng },
-        rating: r.provider.rating,
-        name: r.provider.name,
-        pulse: phase === "searching",
-      })),
-    [results, phase],
+      results
+        .filter((r) => tierFilter === "both" || providerTierOf(r.provider) === tierFilter)
+        .map((r) => ({
+          id: r.provider.id,
+          point: { lat: r.provider.lat, lng: r.provider.lng },
+          rating: r.provider.rating,
+          name: r.provider.name,
+          pulse: phase === "searching",
+        })),
+    [results, phase, tierFilter],
   );
 
   // analytics: one event per visit
@@ -273,6 +287,7 @@ function ProvidersFlow() {
         date: dateParam ?? todayIso(),
         slot: timeParam ?? "ASAP",
         amount: bookingTotal,
+        tierPreference: tierFilter,
         selectedSubServiceIds,
         status: "dispatched",
         createdAt: Date.now(),
@@ -428,6 +443,63 @@ function ProvidersFlow() {
             </div>
           </div>
         )}
+        {phase === "idle" && center && results.length > 0 && (
+          <div className="mb-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-bold text-slate-900">Nearby Premium & Regular Pros</h2>
+                <p className="text-xs text-slate-500">
+                  Premium Pros charge their brand rate. Choose which Pros get this request.
+                </p>
+              </div>
+              <div className="flex gap-1 rounded-full bg-slate-100 p-1">
+                {(["both", "premium", "regular"] as const).map((tier) => (
+                  <button
+                    key={tier}
+                    type="button"
+                    onClick={() => setTierFilter(tier)}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                      tierFilter === tier ? "bg-white text-navy shadow-sm" : "text-slate-500"
+                    }`}
+                  >
+                    {tier === "both" ? "All" : tier === "premium" ? "Premium" : "Regular"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {visibleResults.map(({ provider, distanceKm }) => {
+                const premium = providerTierOf(provider) === "premium";
+                return (
+                  <div key={provider.id} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-xs font-bold text-white">
+                      {provider.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate text-sm font-bold text-slate-900">{provider.name}</span>
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          premium ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-600"
+                        }`}>
+                          {premium && <Crown className="h-3 w-3" />} {premium ? "Premium" : "Regular"}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {provider.rating} ★ · {formatDistance(distanceKm)} · ₹{priceOf(service)} {service.unit}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {visibleResults.length === 0 && (
+              <p className="mt-2 text-sm text-slate-500">
+                No {tierFilter} Pro is free nearby right now. Choose “All” or another tier.
+              </p>
+            )}
+          </div>
+        )}
+
         {center && results.length === 0 && !matchLoading && (
           <div className="text-center">
             <p className="font-bold text-slate-900">

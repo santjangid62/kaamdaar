@@ -11,7 +11,7 @@
  */
 
 const NUMERIC_KEY =
-  /^(price|amount|balance|rating|order|commission|rate|jobs|reviews|experience|count|pct|percent|wallet|min[A-Za-z]+|max[A-Za-z]+)$/i;
+  /^(price|premiumPrice|amount|balance|rating|order|commission|rate|jobs|reviews|experience|count|pct|percent|wallet|min[A-Za-z]+|max[A-Za-z]+)$/i;
 
 export type SanitizeResult =
   | { ok: true; clean: Record<string, unknown> }

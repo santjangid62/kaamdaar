@@ -11,7 +11,8 @@
  * absolutely.
  */
 import { haversineKm } from "./geo";
-import type { GeoPoint, Provider } from "./types";
+import { providerTierOf, tierMatches } from "./pricing";
+import type { GeoPoint, Provider, TierPreference } from "./types";
 
 /** Inner ring: "2–3 km around the customer". */
 export const NEAR_RING_KM = 3;
@@ -120,15 +121,20 @@ function rank(
 }
 
 
-/** All eligible service Pros within five kilometres, ordered by nearest ring first. */
+/**
+ * All eligible service Pros within five kilometres, ordered by nearest ring first.
+ * `preference` keeps only the tier the customer asked to notify.
+ */
 export function matchProvidersInRings(
   providers: Provider[],
   serviceId: string,
   center: GeoPoint | null,
+  preference: TierPreference = "both",
 ): RankedMatch[] {
   if (!center || !serviceId) return [];
   return providers
     .filter((provider) => (provider.services ?? []).includes(serviceId))
+    .filter((provider) => tierMatches(preference, providerTierOf(provider)))
     .map((provider) => {
       const distanceKm = haversineKm(center, provider);
       const etaMinutes = Math.max(1, Math.round((distanceKm / 25) * 60));

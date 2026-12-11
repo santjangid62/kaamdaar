@@ -1,7 +1,8 @@
 /** PATCH /api/bookings/:id — dispatch lifecycle updates (owner-checked). */
 import { NextResponse } from "next/server";
 import { all, claimDispatchedBooking, claimProviderBooking, get, insert, patch, ready, releaseProviderBooking, uid } from "../../../../server/db";
-import { minWallet } from "../../../../server/settings";
+import { commissionRate, minWallet } from "../../../../server/settings";
+import { amountForTier, priceForTier, providerTierOf } from "../../../../lib/pricing";
 import { debitCommission, type WalletTxn } from "../../../../server/wallet";
 import { etaMinutes, generateOtp, toProfile } from "../../../../lib/dispatch";
 import { haversineKm } from "../../../../lib/geo";
@@ -17,6 +18,7 @@ import type {
   BookingEvent,
   BookingStatus,
   Provider,
+  Service,
 } from "../../../../lib/types";
 
 /** Fields the client is allowed to change on its own booking. */
@@ -524,9 +526,30 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       const distanceKm = booking.originPoint
         ? haversineKm(booking.originPoint, acceptPoint)
         : 0;
+      const tier = providerTierOf(pro);
       changes.providerName = pro.name;
+      changes.providerTier = tier;
       changes.providerProfile = toProfile(pro, distanceKm);
       changes.providerServices = [...new Set(pro.services ?? [])];
+      // A "both" request started at the base rate. If a Premium Pro takes it,
+      // re-price the frozen cart to the Premium rate so the customer pays the
+      // branded rate they were shown.
+      if ((booking.tierPreference ?? "both") === "both") {
+        const catalogue = await all<Service & { parent?: string }>("services");
+        const rows = [booking.serviceId, ...(booking.selectedSubServiceIds ?? [])]
+          .map((serviceId) => catalogue.find((row) => row.id === serviceId))
+          .filter((row): row is Service => Boolean(row));
+        const priced = Math.round(amountForTier(rows, tier));
+        if (priced > 0 && priced !== booking.amount) {
+          const rate = await commissionRate();
+          changes.amount = priced;
+          changes.commission = Math.round((priced * rate) / 100);
+          changes.serviceItems = (booking.serviceItems ?? []).map((item) => {
+            const row = catalogue.find((candidate) => candidate.id === item.id);
+            return row ? { ...item, price: priceForTier(row, tier) } : item;
+          });
+        }
+      }
       changes.providerPoint = { lat: acceptPoint.lat, lng: acceptPoint.lng, accuracy: acceptPoint.accuracy };
       changes.livePoint = { lat: acceptPoint.lat, lng: acceptPoint.lng, accuracy: acceptPoint.accuracy };
       changes.pingAt = Date.now();

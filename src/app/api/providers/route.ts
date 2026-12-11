@@ -17,7 +17,8 @@ import { minWallet } from "../../../server/settings";
 import { haversineKm } from "../../../lib/geo";
 import { matchProviders, NEAR_RING_KM, WIDE_RING_KM } from "../../../lib/match";
 import { isInsideJaipur } from "../../../lib/areas";
-import type { Provider } from "../../../lib/types";
+import { providerTierOf } from "../../../lib/pricing";
+import type { Provider, ProviderTier } from "../../../lib/types";
 
 // live DB read — never part of the prerendered shell
 export const instant = false;
@@ -33,6 +34,10 @@ export async function GET(req: Request) {
   const lat = Number(latRaw);
   const lng = Number(lngRaw);
   const radiusRaw = Number(url.searchParams.get("radiusKm") ?? "");
+  const tierParam = url.searchParams.get("tier");
+  const tierFilter: ProviderTier | null =
+    tierParam === "premium" || tierParam === "regular" ? tierParam : null;
+  const inTier = (provider: Provider) => !tierFilter || providerTierOf(provider) === tierFilter;
 
   // NB: Number(null) === 0 — an absent param must not be mistaken for (0, 0)
   const hasPoint =
@@ -44,6 +49,7 @@ export async function GET(req: Request) {
   if (!serviceId && !hasPoint) {
     const providerRows = await all<Provider & { kycStatus?: string; activeBookingId?: string }>("providers");
     const coverageRoster = providerRows
+      .filter(inTier)
       .filter((provider) => isInsideJaipur(provider))
       .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng));
     return NextResponse.json(
@@ -65,6 +71,7 @@ export async function GET(req: Request) {
   // Keep the nearby count identical to POST /api/bookings dispatch eligibility.
   // A Pro without the required wallet balance must not be shown as notifiable.
   const providers = providerRows
+    .filter(inTier)
     .filter((provider) => isInsideJaipur(provider))
     .filter((provider) => provider.verified === true && provider.availabilityStatus === "available")
     .filter((provider) => !provider.activeBookingId && !busyIds.has(provider.id))
@@ -79,6 +86,7 @@ export async function GET(req: Request) {
   // only to eligible matching Pros inside the configured 5 km radius.
   if (serviceIds.length > 0) {
     const platformAvailable = providerRows
+      .filter(inTier)
       .filter((provider) => isInsideJaipur(provider))
       .filter((provider) => provider.verified === true && provider.availabilityStatus === "available")
       .filter((provider) => !provider.activeBookingId && !busyIds.has(provider.id))
