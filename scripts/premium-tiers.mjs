@@ -48,6 +48,17 @@ const now = Date.now();
 
 /** Branded Premium rates; Regular Pros keep the base catalogue price. */
 const PREMIUM_PRICES = {
+  // Production catalogue (cleaning services, covered by the Premium Pros below).
+  "clean-kitchen-basic": 699,
+  "clean-kitchen-deep": 1599,
+  "clean-chimney-filter": 599,
+  "clean-bathroom-basic": 499,
+  "clean-bathroom-deep": 999,
+  "clean-toilet-sanitize": 399,
+  "clean-home-1bhk": 1999,
+  "clean-home-2bhk": 2999,
+  "clean-sofa-5seat": 1399,
+  // Legacy ids used by the local file store.
   "kitchen-cleaning": 699,
   "bathroom-cleaning": 499,
   "sweeping-mopping": 349,
@@ -58,7 +69,19 @@ const PREMIUM_PRICES = {
   "hourly-bookings": 299,
 };
 
-const COMMON = ["kitchen-cleaning", "bathroom-cleaning", "sweeping-mopping", "utensils", "fridge-cleaning"];
+/** Cleaning services in the production catalogue; dummy Pros serve these. */
+const PROD_CLEANING = [
+  "clean-kitchen-basic",
+  "clean-kitchen-deep",
+  "clean-bathroom-basic",
+  "clean-bathroom-deep",
+  "clean-toilet-sanitize",
+  "clean-home-1bhk",
+  "clean-home-2bhk",
+  "clean-sofa-5seat",
+];
+
+const COMMON = PROD_CLEANING;
 
 const DUMMIES = [
   {
@@ -79,7 +102,7 @@ const DUMMIES = [
     name: "Luxe Home Care (Premium)",
     phone: "+919000000902",
     tier: "premium",
-    services: [...COMMON, "laundry", "window-cleaning"],
+    services: COMMON,
     lat: CENTER.lat - 0.005,
     lng: CENTER.lng + 0.006,
     rating: 4.7,
@@ -105,7 +128,7 @@ const DUMMIES = [
     name: "Ramesh Yadav",
     phone: "+919000000904",
     tier: "regular",
-    services: [...COMMON, "window-cleaning"],
+    services: COMMON,
     lat: CENTER.lat - 0.004,
     lng: CENTER.lng - 0.003,
     rating: 4.1,
@@ -180,16 +203,19 @@ async function runMongo(uri) {
         { upsert: true },
       );
     }
+    let priced = 0;
     for (const [serviceId, premiumPrice] of Object.entries(PREMIUM_PRICES)) {
-      await db.collection("services").updateOne(
+      const res = await db.collection("services").updateOne(
         { _id: serviceId },
         { $set: { premiumPrice, updatedAt: now } },
       );
+      if (res.matchedCount) priced += 1;
     }
+    console.log(`premium prices: ${priced} services matched`);
   }
 
   console.log(`dummy providers: ${DUMMIES.map((d) => `${d.id} (${d.tier})`).join(", ")}`);
-  console.log(`premium prices: ${Object.keys(PREMIUM_PRICES).length} services`);
+  console.log(`premium prices: ${Object.keys(PREMIUM_PRICES).length} service ids in plan`);
   await client.close();
   return "mongodb";
 }
@@ -223,7 +249,7 @@ async function runFile() {
     await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(file, JSON.stringify(store, null, 2), "utf8");
   }
-  console.log(`providers: ${providers.length}, dummy providers: ${DUMMIES.length}, premium prices: ${Object.keys(PREMIUM_PRICES).length}`);
+  console.log(`providers: ${providers.length}, dummy providers: ${DUMMIES.length}, premium prices: ${Object.keys(PREMIUM_PRICES).length} service ids in plan`);
   return "file";
 }
 
