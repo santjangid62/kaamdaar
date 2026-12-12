@@ -4,6 +4,7 @@
  */
 import { NextResponse } from "next/server";
 import { COLLECTIONS, get, patch, ready, remove, type Collection } from "../../../../../../server/db";
+import { clearSettingsCache } from "../../../../../../server/settings";
 import { sanitizeRow } from "../../../../../../server/sanitize";
 import { isAuthed, getAdminSession } from "../../../../../../lib/admin/auth";
 import { COLLECTION_PERMISSION } from "../../../../../../lib/admin/permissions";
@@ -47,6 +48,7 @@ export async function PATCH(
 
   const row = await patch(collection, id, result.clean);
   if (!row) return NextResponse.json({ error: "Row not found" }, { status: 404 });
+  if (collection === "settings") clearSettingsCache();
   await recordAudit({ action: "updated", module: collection, title: `${collection} record updated`, description: id, reference: id });
   return NextResponse.json({ row });
 }
@@ -68,6 +70,7 @@ export async function DELETE(
   }
   const ok = await remove(collection, id);
   if (!ok) return NextResponse.json({ error: "Row not found" }, { status: 404 });
+  if (collection === "settings") clearSettingsCache();
   await recordAudit({ action: "deleted", module: collection, title: `${collection} record deleted`, description: id, reference: id, severity: "warning" });
   return NextResponse.json({ ok: true });
 }
