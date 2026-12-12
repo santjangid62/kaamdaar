@@ -7,8 +7,10 @@
 import { NextResponse } from "next/server";
 import { all, COLLECTIONS, insert, ready, type Collection } from "../../../../../server/db";
 import { sanitizeRow } from "../../../../../server/sanitize";
-import { isAuthed } from "../../../../../lib/admin/auth";
+import { isAuthed, getAdminSession } from "../../../../../lib/admin/auth";
 import { recordAudit } from "../../../../../server/audit";
+import { COLLECTION_PERMISSION } from "../../../../../lib/admin/permissions";
+import { hasPermission } from "../../../../../lib/admin/permissions";
 import { ensureProviderWallet } from "../../../../../server/wallet";
 
 function isCollection(value: string): value is Collection {
@@ -41,6 +43,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ collection: st
   const { collection } = await ctx.params;
   if (!isCollection(collection)) {
     return NextResponse.json({ error: `Unknown collection: ${collection}` }, { status: 404 });
+  }
+  // permission gate for writes
+  const session = await getAdminSession();
+  const perm = COLLECTION_PERMISSION[collection];
+  if (perm && !hasPermission(session?.permissions ?? null, perm)) {
+    return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   }
 
   let body: Record<string, unknown>;

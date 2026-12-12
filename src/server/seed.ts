@@ -95,6 +95,8 @@ registerSeeder((store) => {
         email: process.env.ADMIN_EMAIL ?? "admin@kaamdaar.com",
         role: "Super Admin",
         status: "Active",
+        permissions: ["*"],
+        passwordHash: "",
         lastSeen: "",
         updatedAt: 0,
       },

@@ -19,15 +19,16 @@ import {
   X,
 } from "lucide-react";
 import { NAV } from "../../lib/admin/sections";
+import { SLUG_PERMISSION } from "../../lib/admin/permissions";
 import LocationButton from "../LocationButton";
 import { useApp } from "../AppProvider";
 import { registerWebPush } from "../../lib/web-push";
 import { icon } from "./registry";
 
-function SidebarBody({ activeSlug, onNavigate }: { activeSlug: string; onNavigate?: () => void }) {
+function SidebarBody({ activeSlug, onNavigate, nav }: { activeSlug: string; onNavigate?: () => void; nav: typeof NAV }) {
   return (
     <nav className="no-scrollbar flex-1 overflow-y-auto px-3 py-5">
-      {NAV.map((group, gi) => (
+      {nav.map((group, gi) => (
         <div key={group.section ?? `g${gi}`} className="mb-1.5">
           {group.section && (
             <p className="px-3 pb-1.5 pt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400/70">
@@ -60,10 +61,10 @@ function SidebarBody({ activeSlug, onNavigate }: { activeSlug: string; onNavigat
   );
 }
 
-function Sidebar({ activeSlug }: { activeSlug: string }) {
+function Sidebar({ activeSlug, nav }: { activeSlug: string; nav: typeof NAV }) {
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-[#0b1f3a] shadow-[12px_0_40px_-28px_rgba(2,12,27,0.65)] lg:flex">
-      <SidebarBody activeSlug={activeSlug} />
+      <SidebarBody activeSlug={activeSlug} nav={nav} />
     </aside>
   );
 }
@@ -71,10 +72,27 @@ function Sidebar({ activeSlug }: { activeSlug: string }) {
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [perms, setPerms] = useState<string[] | null>(null);
   const router = useRouter();
   const pathname = usePathname();
   const { settings } = useApp();
   useEffect(() => { void registerWebPush("/api/admin/device-token"); }, []);
+  useEffect(() => {
+    fetch("/api/admin/me").then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (d) setPerms(Array.isArray(d.permissions) ? d.permissions : []);
+    }).catch(() => setPerms([]));
+  }, []);
+  const visibleNav = useMemo(() => {
+    if (perms === null) return NAV;
+    return NAV.map((g) => ({
+      ...g,
+      items: g.items.filter((item) => {
+        const p = SLUG_PERMISSION[item.slug];
+        if (!p) return true;
+        return perms.includes("*") || perms.includes(p);
+      }),
+    })).filter((g) => g.items.length > 0);
+  }, [perms]);
   const siteName = settings.site_name?.trim() || "Kaamdaar";
 
   // derive the active nav slug from the URL so the shell needs no props
@@ -85,9 +103,9 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   }, [pathname]);
 
   const title = useMemo(() => {
-    for (const g of NAV) for (const it of g.items) if (it.slug === activeSlug) return it.label;
+    for (const g of visibleNav) for (const it of g.items) if (it.slug === activeSlug) return it.label;
     return "Dashboard";
-  }, [activeSlug]);
+  }, [activeSlug, visibleNav]);
 
   async function logout() {
     await fetch("/api/admin/logout", { method: "POST" });
@@ -96,7 +114,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   return (
     <div className="min-h-screen bg-[#f4f7fb] text-navy">
-      <Sidebar activeSlug={activeSlug} />
+      <Sidebar activeSlug={activeSlug} nav={visibleNav} />
 
       {/* mobile slide-over */}
       {mobileOpen && (
@@ -109,7 +127,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <SidebarBody activeSlug={activeSlug} onNavigate={() => setMobileOpen(false)} />
+            <SidebarBody activeSlug={activeSlug} onNavigate={() => setMobileOpen(false)} nav={visibleNav} />
           </div>
         </div>
       )}

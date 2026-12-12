@@ -9,6 +9,9 @@
  */
 import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
+import { all, patch, ready } from "../../server/db";
+import { verifyPassword, hashPassword } from "./password";
+import { isSuperAuthed } from "../super-admin/auth";
 
 export const ADMIN_COOKIE = "kaamdaar_admin_session";
 const DEV_SECRET = "kaamdaar-dev-admin-secret-change-me";
@@ -50,32 +53,105 @@ export function checkCredentials(email: string, password: string): boolean {
 }
 
 /** Create a signed session token valid for 12 hours. */
-export function createSessionToken(): string {
+export interface AdminSession {
+  uid: string;
+  email: string;
+  role: string;
+  permissions: string[];
+  exp: number;
+}
+
+export function createSessionToken(admin: { uid: string; email: string; role: string; permissions: string[] }): string {
   if (!isAdminAuthConfigured()) throw new Error("Admin auth is not configured for production");
   const exp = Date.now() + SESSION_TTL_MS;
-  const payload = Buffer.from(JSON.stringify({ exp })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ uid: admin.uid, email: admin.email, role: admin.role, permissions: admin.permissions, exp })).toString("base64url");
   return `${payload}.${hmac(payload)}`;
+}
+
+/** Parse + verify a session token; returns the session or null. */
+export function parseSessionToken(token: string | undefined): AdminSession | null {
+  if (!token) return null;
+  const [payload, sig] = token.split(".");
+  if (!payload || !sig) return null;
+  const expected = hmac(payload);
+  const given = Buffer.from(sig);
+  const want = Buffer.from(expected);
+  if (given.length !== want.length || !timingSafeEqual(given, want)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString()) as Partial<AdminSession>;
+    if (typeof data.exp !== "number" || data.exp <= Date.now()) return null;
+    // legacy tokens without uid → treat as full-access env admin
+    const uid = typeof data.uid === "string" && data.uid ? data.uid : "env";
+    const email = typeof data.email === "string" ? data.email : (process.env.ADMIN_EMAIL ?? "admin@kaamdaar.com");
+    const role = typeof data.role === "string" ? data.role : "Super Admin";
+    const permissions = Array.isArray(data.permissions) ? data.permissions.map(String) : (uid === "env" ? ["*"] : []);
+    return { uid, email, role, permissions, exp: data.exp };
+  } catch {
+    return null;
+  }
 }
 
 /** Verify a session token (signature + expiry). */
 export function verifySessionToken(token: string | undefined): boolean {
-  if (!token) return false;
-  const [payload, sig] = token.split(".");
-  if (!payload || !sig) return false;
-  const expected = hmac(payload);
-  const given = Buffer.from(sig);
-  const want = Buffer.from(expected);
-  if (given.length !== want.length || !timingSafeEqual(given, want)) return false;
-  try {
-    const { exp } = JSON.parse(Buffer.from(payload, "base64url").toString()) as { exp: number };
-    return typeof exp === "number" && exp > Date.now();
-  } catch {
-    return false;
+  return parseSessionToken(token) !== null;
+}
+
+export async function getAdminSession(): Promise<AdminSession | null> {
+  const store = await cookies();
+  const s = parseSessionToken(store.get(ADMIN_COOKIE)?.value);
+  if (s) return s;
+  if (await isSuperAuthed()) {
+    return { uid: "super", email: process.env.SUPER_ADMIN_EMAIL ?? "", role: "Super Admin", permissions: ["*"], exp: Date.now() + 12 * 60 * 60 * 1000 };
   }
+  return null;
+}
+
+export function hasPermission(session: AdminSession | null, perm: string): boolean {
+  if (!session) return false;
+  if (session.permissions.includes("*")) return true;
+  if (session.role === "Super Admin") return true;
+  return session.permissions.includes(perm);
+}
+
+/** Authenticate an admin against the DB (or env fallback). */
+export async function authenticateAdmin(emailIn: string, passwordIn: string): Promise<AdminSession | null> {
+  await ready();
+  const email = emailIn.trim().toLowerCase();
+  type AdminRow = { id: string; name?: string; email: string; role?: string; status?: string; passwordHash?: string; permissions?: unknown };
+  const rows = await all<AdminRow>("adminUsers");
+  const user = rows.find((r) => String(r.email ?? "").toLowerCase() === email);
+  if (user) {
+    if (String(user.status ?? "Active").toLowerCase() !== "active") return null;
+    const stored = typeof user.passwordHash === "string" ? user.passwordHash : "";
+    let ok = false;
+    if (stored) {
+      ok = verifyPassword(passwordIn, stored);
+    } else if (email === (process.env.ADMIN_EMAIL ?? "admin@kaamdaar.com").toLowerCase() && passwordIn === (process.env.ADMIN_PASSWORD ?? "") && isAdminAuthConfigured()) {
+      // migrate legacy row: store hashed env password
+      ok = true;
+      try { await patch("adminUsers", user.id, { passwordHash: hashPassword(passwordIn), permissions: user.permissions ?? ["*"] }); } catch { /* ignore */ }
+    }
+    if (!ok) return null;
+    const permsRaw = user.permissions;
+    const permissions = Array.isArray(permsRaw)
+      ? permsRaw.map(String)
+      : typeof permsRaw === "string"
+        ? permsRaw.split(",").map((s) => s.trim()).filter(Boolean)
+        : (String(user.role ?? "") === "Super Admin" ? ["*"] : []);
+    // update lastSeen
+    try { await patch("adminUsers", user.id, { lastSeen: new Date().toISOString() }); } catch { /* ignore */ }
+    return { uid: user.id, email: user.email, role: String(user.role ?? "Operations"), permissions, exp: Date.now() + SESSION_TTL_MS };
+  }
+  // env fallback (no DB row) — super admin access
+  if (email === (process.env.ADMIN_EMAIL ?? "admin@kaamdaar.com").toLowerCase() && passwordIn === (process.env.ADMIN_PASSWORD ?? "") && isAdminAuthConfigured()) {
+    return { uid: "env", email, role: "Super Admin", permissions: ["*"], exp: Date.now() + SESSION_TTL_MS };
+  }
+  return null;
 }
 
 /** Read and verify the session cookie (server components & API routes). */
 export async function isAuthed(): Promise<boolean> {
   const store = await cookies();
-  return verifySessionToken(store.get(ADMIN_COOKIE)?.value);
+  if (verifySessionToken(store.get(ADMIN_COOKIE)?.value)) return true;
+  return await isSuperAuthed();
 }

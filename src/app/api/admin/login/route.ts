@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { recordAudit } from "../../../../server/audit";
 import {
   ADMIN_COOKIE,
-  checkCredentials,
+  authenticateAdmin,
   createSessionToken,
   isAuthed,
   isAdminAuthConfigured,
@@ -30,10 +30,11 @@ export async function POST(req: Request) {
   if (!email.trim() || !password) {
     return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+  if (!/^[^ @]+@[^ @]+\.[^ @]{2,}$/.test(email.trim())) {
     return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
   }
-  if (!checkCredentials(email, password)) {
+  const session = await authenticateAdmin(email, password);
+  if (!session) {
     const userAgent = req.headers.get("user-agent") ?? "unknown";
     const platform = /android|iphone|ipad|mobile/i.test(userAgent) ? "mobile" : "web";
     const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64);
@@ -50,8 +51,8 @@ export async function POST(req: Request) {
     await recordAudit({ actor: email.trim().toLowerCase(), action: "login", module: "Authentication", title: "Admin login successful", description: `platform=${platform}; ip=${ip || "unknown"}`, severity: "success" });
   } catch (error) { console.error("[audit] admin login success log could not be saved", error); }
 
-  const res = NextResponse.json({ ok: true, email: email.trim().toLowerCase() });
-  res.cookies.set(ADMIN_COOKIE, createSessionToken(), {
+  const res = NextResponse.json({ ok: true, email: email.trim().toLowerCase(), role: session!.role });
+  res.cookies.set(ADMIN_COOKIE, createSessionToken({ uid: session!.uid, email: session!.email, role: session!.role, permissions: session!.permissions }), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
