@@ -11,6 +11,8 @@ import {
   AirVent,
   ArrowRight,
   BadgeCheck,
+  Crown,
+  IndianRupee,
   CalendarCheck,
   Car,
   ChefHat,
@@ -216,6 +218,14 @@ export default function HomeView() {
                       <span className="mt-4 line-clamp-2 text-sm font-bold leading-5 text-white">
                         {tileLabel(service.id, service.name)}
                       </span>
+                      <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-white/90">
+                        <IndianRupee className="h-3 w-3" />{service.price}
+                      </span>
+                      <span className="mt-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                        <span className="inline-flex items-center justify-center rounded-full bg-flame px-3 py-1 text-[10px] font-bold text-navy shadow-md">
+                          Book Now
+                        </span>
+                      </span>
                     </Link>
                   );
                 })}
@@ -320,6 +330,11 @@ export default function HomeView() {
                 href={`/services/${t.id}`}
                 className="card group relative flex min-h-[148px] flex-col items-center justify-start gap-2.5 overflow-hidden rounded-2xl p-3.5 text-center transition duration-200 hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl sm:min-h-[156px] sm:p-4"
               >
+                {Number(t.premiumPrice) > 0 && (
+                  <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-flame-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-flame-600 shadow-sm">
+                    <Crown className="h-3 w-3" /> Premium
+                  </span>
+                )}
                 {t.image ? (
                   <Image
                     src={t.image}
@@ -337,6 +352,14 @@ export default function HomeView() {
                 <span title={t.name}
                   className="line-clamp-3 text-[12px] font-semibold leading-[1.1rem] text-slate-800 sm:text-[13px] sm:leading-5">
                   {tileLabel(t.id, t.name)}
+                </span>
+                <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-slate-900">
+                  <IndianRupee className="h-3 w-3" />{t.price}
+                </span>
+                <span className="mt-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                  <span className="inline-flex items-center justify-center rounded-full bg-blue-600 px-3 py-1 text-[10px] font-bold text-white shadow-md shadow-blue-600/30">
+                    Book Now
+                  </span>
                 </span>
               </Link>
             );
