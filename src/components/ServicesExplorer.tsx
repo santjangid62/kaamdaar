@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MapPin, Search, X } from "lucide-react";
 import ServiceCard from "./ServiceCard";
@@ -38,6 +38,27 @@ function Explorer({ initialQuery, initialCategory, initialTier, services }: Prop
   // null follows the current tier's top price until the customer moves it.
   const [maxPrice, setMaxPrice] = useState<number | null>(null);
   const [sort, setSort] = useState<Sort>("relevance");
+  // One batched request for every card's live Pro count, refreshed in place.
+  const [counts, setCounts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    let alive = true;
+    const refresh = async () => {
+      try {
+        const ids = services.map((service) => service.id).join(",");
+        if (!ids) return;
+        const response = await fetch(`/api/providers?serviceIds=${encodeURIComponent(ids)}`, { cache: "no-store" });
+        if (!response.ok) return;
+        const data = (await response.json()) as { serviceCounts?: Record<string, number> };
+        if (alive && data.serviceCounts) setCounts(data.serviceCounts);
+      } catch {
+        // Keep the last known counts when the network is unavailable.
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 60000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [services]);
 
   /** Rate the customer pays at the selected tier. */
   const rateOf = (service: Service) =>
@@ -239,7 +260,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services }: Prop
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {results.map((s) => (
-              <ServiceCard key={s.id} service={s} tier={tier} />
+              <ServiceCard key={s.id} service={s} tier={tier} availableCount={counts[s.id]} />
             ))}
           </div>
         )}

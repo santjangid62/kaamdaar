@@ -46,7 +46,9 @@ export async function GET(req: Request) {
   // The public coverage roster is independent of dispatch eligibility. Return it
   // before reading bookings and wallets: those collections are only needed for live
   // matching and would otherwise add two full database reads to every page load.
-  if (!serviceId && !hasPoint) {
+  // A serviceIds-only call is the catalogue counter; it must not be answered
+  // with the full roster, or the count never reaches the cards.
+  if (!serviceId && !hasPoint && serviceIds.length === 0) {
     const providerRows = await all<Provider & { kycStatus?: string; activeBookingId?: string }>("providers");
     const coverageRoster = providerRows
       .filter(inTier)
@@ -56,6 +58,27 @@ export async function GET(req: Request) {
       { providers: coverageRoster, radiusKm: null, ring: null, serviceCity: "Jaipur" },
       { headers: { "Cache-Control": "public, s-maxage=20, stale-while-revalidate=40" } },
     );
+  }
+
+  // Catalogue counters represent the live platform-wide roster, not the
+  // customer's 5 km dispatch radius. This keeps every service discoverable
+  // even when no matching Pro is nearby; POST /api/bookings still dispatches
+  // only to eligible matching Pros inside the configured 5 km radius. The
+  // cards call this without a point, so a distance or GPS-freshness filter
+  // here would report 0 for every service. Only the provider roster is read,
+  // so the batched call stays fast.
+  if (serviceIds.length > 0) {
+    const providerRows = await all<Provider & { activeBookingId?: string }>("providers");
+    const platformAvailable = providerRows
+      .filter(inTier)
+      .filter((provider) => isInsideJaipur(provider))
+      .filter((provider) => provider.verified === true && provider.availabilityStatus === "available")
+      .filter((provider) => !provider.activeBookingId);
+    const serviceCounts = Object.fromEntries(serviceIds.map((id) => [
+      id,
+      platformAvailable.filter((provider) => (provider.services ?? []).includes(id)).length,
+    ]));
+    return NextResponse.json({ serviceCounts, radiusKm: null, countScope: "platform", serviceCity: "Jaipur" });
   }
 
   const [providerRows, bookingRows, walletRows] = await Promise.all([
@@ -79,29 +102,6 @@ export async function GET(req: Request) {
       (!serviceId && serviceIds.length === 0) || !hasPoint ||
       (walletRows.find((wallet) => wallet.providerId === provider.id)?.balance ?? 0) >= minimumWallet
     );
-
-  // Catalogue counters represent the live platform-wide roster, not the
-  // customer's 5 km dispatch radius. This keeps every service discoverable
-  // even when no matching Pro is nearby; POST /api/bookings still dispatches
-  // only to eligible matching Pros inside the configured 5 km radius.
-  if (serviceIds.length > 0) {
-    const platformAvailable = providerRows
-      .filter(inTier)
-      .filter((provider) => isInsideJaipur(provider))
-      .filter((provider) => provider.verified === true && provider.availabilityStatus === "available")
-      .filter((provider) => !provider.activeBookingId && !busyIds.has(provider.id))
-      .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng))
-      .filter((provider) => hasPoint && haversineKm({ lat, lng }, provider) <= WIDE_RING_KM)
-      .filter((provider) => provider.locationUpdatedAt != null && Date.now() - provider.locationUpdatedAt <= 2 * 60_000)
-      .filter((provider) =>
-        (walletRows.find((wallet) => wallet.providerId === provider.id)?.balance ?? 0) >= minimumWallet
-      );
-    const serviceCounts = Object.fromEntries(serviceIds.map((id) => [
-      id,
-      platformAvailable.filter((provider) => (provider.services ?? []).includes(id)).length,
-    ]));
-    return NextResponse.json({ serviceCounts, radiusKm: null, countScope: "platform", serviceCity: "Jaipur" });
-  }
 
   if (hasPoint && !isInsideJaipur({ lat, lng })) {
     return NextResponse.json({

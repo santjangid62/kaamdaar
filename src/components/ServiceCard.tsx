@@ -10,10 +10,13 @@ import { FALLBACK_ICON, ICONS, SERVICE_ICONS, serviceTone } from "../lib/service
 export default function ServiceCard({
   service,
   tier = "regular",
+  availableCount: countProp,
 }: {
   service: Service;
   /** Which rate the customer is browsing: the base rate or the Premium rate. */
   tier?: "regular" | "premium";
+  /** Live count from the parent list; one batched call instead of one per card. */
+  availableCount?: number;
 }) {
   // static object lookup — admin icon, then id default, then generic tile
   const Icon =
@@ -22,12 +25,16 @@ export default function ServiceCard({
     FALLBACK_ICON;
   const { s } = useLang();
   const { providers } = useApp();
-  const [availableCount, setAvailableCount] = useState(() => providers.filter((provider) =>
+  const [availableCount, setAvailableCount] = useState(() => countProp ?? providers.filter((provider) =>
     provider.verified === true && provider.availabilityStatus === "available" &&
     !provider.activeBookingId && (provider.services ?? []).includes(service.id)
   ).length);
 
   useEffect(() => {
+    if (countProp != null) {
+      setAvailableCount(countProp);
+      return;
+    }
     let alive = true;
     const refresh = async () => {
       try {
@@ -43,7 +50,7 @@ export default function ServiceCard({
     void refresh();
     const timer = window.setInterval(() => void refresh(), 30000);
     return () => { alive = false; window.clearInterval(timer); };
-  }, [service.id]);
+  }, [service.id, countProp]);
   const labels = useServiceLabels();
   const cat = useCatLabel();
   const { name, tagline, duration } = labels(service);
