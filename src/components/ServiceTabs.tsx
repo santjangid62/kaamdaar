@@ -266,16 +266,25 @@ export default function ServiceTabs({ service }: { service: Service }) {
 }
 
 /** Small price + duration strip reused in the booking rail. */
-export function PriceMeta({ service }: { service: Service }) {
+export function PriceMeta({
+  service,
+  tier = "regular",
+}: {
+  service: Service;
+  /** Premium shows the branded Premium rate instead of the base rate. */
+  tier?: "regular" | "premium";
+}) {
   const { s } = useLang();
+  const premium = Number(service.premiumPrice);
+  const isPremium = tier === "premium" && premium > 0;
   return (
     <div className="flex items-end gap-2">
       <span className="flex items-center text-4xl font-extrabold text-slate-900">
         <IndianRupee className="h-6 w-6" />
-        {service.price}
+        {isPremium ? premium : service.price}
       </span>
       <span className="pb-1.5 text-sm text-slate-500">
-        {s.detail.startingPriceLabel}
+        {isPremium ? "premium rate" : s.detail.startingPriceLabel}
       </span>
     </div>
   );

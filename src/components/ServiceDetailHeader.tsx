@@ -8,7 +8,14 @@ import { useCatLabel, useLang, useServiceLabels } from "../lib/i18n";
 import { FALLBACK_ICON, ICONS, SERVICE_ICONS, serviceTone } from "../lib/service-icons";
 
 /** Breadcrumb + category pill + H1 + tagline, translated. */
-export default function ServiceDetailHeader({ service }: { service: Service }) {
+export default function ServiceDetailHeader({
+  service,
+  tier = "regular",
+}: {
+  service: Service;
+  /** Premium shows the branded Premium rate instead of the base rate. */
+  tier?: "regular" | "premium";
+}) {
   const { s } = useLang();
   const labels = useServiceLabels();
   const cat = useCatLabel();
@@ -31,6 +38,11 @@ export default function ServiceDetailHeader({ service }: { service: Service }) {
       <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-blue-700">
         {cat(service.category)}
       </span>
+      {tier === "premium" && (
+        <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-flame-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-flame-600">
+          Premium service · ₹{service.premiumPrice}
+        </span>
+      )}
       <div className="mt-4 flex items-center gap-4">
         {service.image ? (
           <Image

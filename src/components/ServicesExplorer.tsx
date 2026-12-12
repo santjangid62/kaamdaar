@@ -8,9 +8,12 @@ import { useApp } from "./AppProvider";
 import { fill, useCatLabel, useLang } from "../lib/i18n";
 import type { Service } from "../lib/types";
 
+type ServiceTier = "regular" | "premium";
+
 interface Props {
   initialQuery: string;
   initialCategory: string;
+  initialTier: ServiceTier;
   services: Service[];
 }
 
@@ -20,26 +23,33 @@ const SORT_IDS: Sort[] = ["relevance", "price-asc", "price-desc", "name"];
 
 /** Remounts whenever the URL query changes. */
 export default function ServicesExplorer(props: Props) {
-  const key = `${props.initialQuery}|${props.initialCategory}`;
+  const key = `${props.initialQuery}|${props.initialCategory}|${props.initialTier}`;
   return <Explorer key={key} {...props} />;
 }
 
-function Explorer({ initialQuery, initialCategory, services }: Props) {
+function Explorer({ initialQuery, initialCategory, initialTier, services }: Props) {
   const router = useRouter();
   const { location } = useApp();
   const { s, lang } = useLang();
   const catLabel = useCatLabel();
   const [q, setQ] = useState(initialQuery);
   const [cat, setCat] = useState(initialCategory);
-  const [maxPrice, setMaxPrice] = useState(() =>
-    Math.max(...services.map((s) => s.price), 100),
-  );
+  const [tier, setTier] = useState<ServiceTier>(initialTier);
+  // null follows the current tier's top price until the customer moves it.
+  const [maxPrice, setMaxPrice] = useState<number | null>(null);
   const [sort, setSort] = useState<Sort>("relevance");
 
+  /** Rate the customer pays at the selected tier. */
+  const rateOf = (service: Service) =>
+    tier === "premium" && Number(service.premiumPrice) > 0
+      ? Number(service.premiumPrice)
+      : service.price;
+
   const priceCeiling = useMemo(
-    () => Math.max(...services.map((s) => s.price), 100),
-    [services],
+    () => Math.max(...services.map((service) => (tier === "premium" && Number(service.premiumPrice) > 0 ? Number(service.premiumPrice) : service.price)), 100),
+    [services, tier],
   );
+  const priceLimit = maxPrice ?? priceCeiling;
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -51,6 +61,7 @@ function Explorer({ initialQuery, initialCategory, services }: Props) {
     const params = new URLSearchParams();
     if (nextQ.trim()) params.set("q", nextQ.trim());
     if (nextCat !== "All") params.set("cat", nextCat);
+    if (tier === "premium") params.set("tier", "premium");
     const qs = params.toString();
     router.push(`/services${qs ? `?${qs}` : ""}`);
   }
@@ -66,17 +77,18 @@ function Explorer({ initialQuery, initialCategory, services }: Props) {
         s.tagline.toLowerCase().includes(term) ||
         s.description.toLowerCase().includes(term);
       const matchCat = cat === "All" || s.category === cat;
-      return matchTerm && matchCat && s.price <= maxPrice;
+      return matchTerm && matchCat && rateOf(s) <= priceLimit;
     });
     const sorted = [...list];
-    if (sort === "price-asc") sorted.sort((a, b) => a.price - b.price);
-    if (sort === "price-desc") sorted.sort((a, b) => b.price - a.price);
+    if (sort === "price-asc") sorted.sort((a, b) => rateOf(a) - rateOf(b));
+    if (sort === "price-desc") sorted.sort((a, b) => rateOf(b) - rateOf(a));
     if (sort === "name") sorted.sort((a, b) => a.name.localeCompare(b.name));
     return sorted;
-  }, [services, q, cat, maxPrice, sort]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [services, q, cat, priceLimit, sort, tier]);
 
   const place = location?.label?.split(",")[0] ?? s.services.yourArea;
-  const activeFilters = (cat !== "All" ? 1 : 0) + (maxPrice < priceCeiling ? 1 : 0);
+  const activeFilters = (cat !== "All" ? 1 : 0) + (maxPrice != null ? 1 : 0) + (tier === "premium" ? 1 : 0);
 
   return (
     <div>
@@ -92,7 +104,8 @@ function Explorer({ initialQuery, initialCategory, services }: Props) {
               type="button"
               onClick={() => {
                 setCat("All");
-                setMaxPrice(priceCeiling);
+                setMaxPrice(null);
+                setTier("regular");
               }}
               className="flex items-center gap-1 text-xs font-semibold text-flame-600 hover:underline"
             >
@@ -121,17 +134,46 @@ function Explorer({ initialQuery, initialCategory, services }: Props) {
           </ul>
         </fieldset>
 
+        <fieldset className="mt-6">
+          <legend className="text-sm font-bold text-slate-900">Service type</legend>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {((["regular", "premium"] as const)).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={tier === option}
+                onClick={() => {
+                  setTier(option);
+                  setMaxPrice(null);
+                }}
+                className={`rounded-xl border px-3 py-2 text-sm font-bold transition ${
+                  tier === option
+                    ? "border-flame bg-flame text-navy"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-flame-400"
+                }`}
+              >
+                {option === "premium" ? "Premium" : "Regular"}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs leading-5 text-slate-500">
+            {tier === "premium"
+              ? "Premium Pros charge the branded rate shown on each service."
+              : "Regular Pros charge the base rate shown on each service."}
+          </p>
+        </fieldset>
+
         <div className="mt-6">
           <div className="flex items-center justify-between text-sm">
             <span className="font-bold text-slate-900">{s.services.priceRange}</span>
-            <span className="font-semibold text-flame-600">₹{maxPrice}</span>
+            <span className="font-semibold text-flame-600">₹{priceLimit}</span>
           </div>
           <input
             type="range"
             min={50}
             max={priceCeiling}
             step={10}
-            value={maxPrice}
+            value={priceLimit}
             onChange={(e) => setMaxPrice(Number(e.target.value))}
             className="mt-3 w-full accent-blue-600"
             aria-label="Maximum price"
@@ -197,7 +239,7 @@ function Explorer({ initialQuery, initialCategory, services }: Props) {
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {results.map((s) => (
-              <ServiceCard key={s.id} service={s} />
+              <ServiceCard key={s.id} service={s} tier={tier} />
             ))}
           </div>
         )}

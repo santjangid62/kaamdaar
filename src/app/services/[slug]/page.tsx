@@ -27,12 +27,14 @@ export async function generateMetadata({
 // static placeholder as its fallback.
 export default function ServiceDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ tier?: string }>;
 }) {
   return (
     <Suspense fallback={<ServiceDetailSkeleton />}>
-      <ServiceDetailView params={params} />
+      <ServiceDetailView params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -57,12 +59,18 @@ function ServiceDetailSkeleton() {
 
 async function ServiceDetailView({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ tier?: string }>;
 }) {
   const { slug } = await params;
+  const { tier: tierParam } = await searchParams;
   const service = await getServiceById(slug);
   if (!service || service.active === false) notFound();
+  // Premium only counts when the catalogue has a Premium rate for this service.
+  const tier: "regular" | "premium" =
+    tierParam === "premium" && Number(service.premiumPrice) > 0 ? "premium" : "regular";
 
   const all = await getServices();
   const related = all
@@ -76,7 +84,7 @@ async function ServiceDetailView({
       <div className="grid gap-8 lg:grid-cols-3">
         {/* left: header + tabs */}
         <div className="lg:col-span-2">
-          <ServiceDetailHeader service={service} />
+          <ServiceDetailHeader service={service} tier={tier} />
 
           <div className="mt-6">
             <ServiceTabs service={service} />
@@ -85,7 +93,7 @@ async function ServiceDetailView({
 
         {/* right: booking rail */}
         <aside className="lg:col-span-1">
-          <BookingBox service={service} />
+          <BookingBox service={service} tier={tier} />
         </aside>
       </div>
 

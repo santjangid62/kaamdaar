@@ -10,7 +10,14 @@ import { useApp } from "./AppProvider";
 import LocationButton from "./LocationButton";
 
 /** Right rail of the service detail page — rate, date/time pick, Book Now. */
-export default function BookingBox({ service }: { service: Service }) {
+export default function BookingBox({
+  service,
+  tier = "regular",
+}: {
+  service: Service;
+  /** Premium shows and books the Premium rate; the rest of the flow is the same. */
+  tier?: "regular" | "premium";
+}) {
   const { lang, s } = useLang();
   const { location } = useApp();
   const locale = lang === "hi" ? "hi-IN" : "en-IN";
@@ -84,11 +91,11 @@ export default function BookingBox({ service }: { service: Service }) {
 
   const href = `/services/${service.id}/providers?date=${encodeURIComponent(
     date,
-  )}&time=${encodeURIComponent(time)}`;
+  )}&time=${encodeURIComponent(time)}${tier === "premium" ? "&tier=premium" : ""}`;
 
   return (
     <div className="card sticky top-24 p-6">
-      <PriceMeta service={service} />
+      <PriceMeta service={service} tier={tier} />
 
       <div className="mt-5">
         <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-green-700">

@@ -83,6 +83,9 @@ function ProvidersFlow() {
 
   const dateParam = search.get("date");
   const timeParam = search.get("time");
+  // A Regular/Premium choice made on the service page carries into this page
+  // and into the booking, so only that tier's Pros are notified.
+  const tierParam = search.get("tier");
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [bookingId, setBookingId] = useState<string | null>(null);
@@ -99,7 +102,9 @@ function ProvidersFlow() {
   const [now, setNow] = useState(() => Date.now());
   const [accepted, setAccepted] = useState<NearbyProvider | null>(null);
   const [selectedSubServiceIds, setSelectedSubServiceIds] = useState<string[]>([]);
-  const [tierFilter, setTierFilter] = useState<TierPreference>("both");
+  const [tierFilter, setTierFilter] = useState<TierPreference>(
+    tierParam === "premium" ? "premium" : tierParam === "regular" ? "regular" : "both",
+  );
 
   const center = useMemo<GeoPoint | null>(
     () => (location ? { lat: location.lat, lng: location.lng } : null),
