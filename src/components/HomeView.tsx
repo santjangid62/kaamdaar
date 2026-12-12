@@ -11,6 +11,7 @@ import {
   AirVent,
   ArrowRight,
   BadgeCheck,
+  Check,
   Crown,
   IndianRupee,
   CalendarCheck,
@@ -218,6 +219,16 @@ export default function HomeView() {
                       <span className="mt-4 line-clamp-2 text-sm font-bold leading-5 text-white">
                         {tileLabel(service.id, service.name)}
                       </span>
+                      {service.includes && service.includes.length > 0 && (
+                        <ul className="mt-2 space-y-0.5 text-left">
+                          {service.includes.slice(0, 2).map((item, i) => (
+                            <li key={i} className="flex items-start gap-1 text-[11px] leading-4 text-white/80">
+                              <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-300" />
+                              <span className="line-clamp-1">{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-white/90">
                         <IndianRupee className="h-3 w-3" />{service.price}
                       </span>
@@ -353,6 +364,16 @@ export default function HomeView() {
                   className="line-clamp-3 text-[12px] font-semibold leading-[1.1rem] text-slate-800 sm:text-[13px] sm:leading-5">
                   {tileLabel(t.id, t.name)}
                 </span>
+                {t.includes && t.includes.length > 0 && (
+                  <ul className="mt-1 space-y-0.5 text-left">
+                    {t.includes.slice(0, 2).map((item, i) => (
+                      <li key={i} className="flex items-start gap-1 text-[10px] leading-4 text-slate-600">
+                        <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-500" />
+                        <span className="line-clamp-1">{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-slate-900">
                   <IndianRupee className="h-3 w-3" />{t.price}
                 </span>
