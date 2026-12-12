@@ -427,7 +427,7 @@ export default function HomeView() {
               ];
               return (
                 <article key={step.title} className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_18px_55px_-35px_rgba(15,35,65,.35)] transition duration-300 hover:-translate-y-1.5 hover:shadow-xl sm:p-7">
-                  <div className="absolute right-4 top-2 text-6xl font-black tracking-tighter text-slate-100 transition group-hover:text-orange-50">{String(i + 1).padStart(2, "0")}</div>
+                  <div className="absolute right-4 top-2 text-6xl font-black tracking-tighter text-slate-500 transition group-hover:text-orange-50">{String(i + 1).padStart(2, "0")}</div>
                   <div className={`relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br ${tones[i] ?? tones[0]} text-white shadow-lg`}>
                     <Icon className="h-6 w-6" />
                   </div>
@@ -470,7 +470,7 @@ export default function HomeView() {
               <Mic className="h-3.5 w-3.5 text-flame-400" />
               {s.voice.eyebrow}
             </span>
-            <h2 className="mt-5 text-3xl font-extrabold leading-tight sm:text-4xl">
+            <h2 className="mt-5 text-3xl font-extrabold leading-tight text-white sm:text-4xl">
               {s.voice.heading}
             </h2>
             <p className="mt-4 max-w-xl text-base leading-7 text-blue-200">

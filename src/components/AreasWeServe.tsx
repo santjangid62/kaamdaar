@@ -76,7 +76,7 @@ export default function AreasWeServe() {
       <div className="section-shell relative">
         <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_28px_70px_-46px_rgba(15,23,42,0.55)]">
           {/* ── header band ─────────────────────────────────── */}
-          <div className="relative overflow-hidden bg-navy px-6 py-8 sm:px-9 sm:py-10">
+          <div className="relative overflow-hidden bg-navy px-6 py-8 text-white sm:px-9 sm:py-10">
             <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-flame/25 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-blue-600/40 blur-3xl" />
             <div

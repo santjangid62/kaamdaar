@@ -89,13 +89,13 @@ export default function ServiceCard({
           </span>
         )}
         {isPremium ? (
-          <span className="rounded-full bg-flame-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-flame-600 shadow-sm">
+          <span className="rounded-full bg-flame-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-navy shadow-sm">
             Premium
           </span>
         ) : (
           <>
             {premiumRate > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-flame-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-flame-600 shadow-sm">
+              <span className="inline-flex items-center gap-1 rounded-full bg-flame-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-navy shadow-sm">
                 <Crown className="h-3 w-3" /> Premium
               </span>
             )}
@@ -108,11 +108,11 @@ export default function ServiceCard({
         )}
       </div>
 
-      <span className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-blue-700">
+      <span className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-blue-800">
         {cat(service.category)}
       </span>
 
-      <h3 className="mt-3 text-lg font-extrabold leading-tight text-slate-900 transition group-hover:text-blue-700">
+      <h3 className="mt-3 text-lg font-extrabold leading-tight text-slate-900 transition group-hover:text-blue-800">
         {name}
       </h3>
       <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-slate-500">{tagline}</p>
@@ -139,7 +139,7 @@ export default function ServiceCard({
             <span className="text-sm font-medium text-slate-500">/{unitLabel}</span>
           </div>
           {isPremium && (
-            <span className="mt-1 inline-block text-[11px] font-bold text-flame-600">premium rate</span>
+            <span className="mt-1 inline-block text-[11px] font-bold text-navy">premium rate</span>
           )}
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">
