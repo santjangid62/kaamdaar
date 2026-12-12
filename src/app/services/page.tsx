@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import ServicesExplorer from "../../components/ServicesExplorer";
-import { getServices, getServiceCategories } from "../../server/catalog";
+import { getServices, getServiceCategories, getCategories, getSubcategories } from "../../server/catalog";
 
 export const metadata: Metadata = {
   title: "All services",
@@ -16,11 +16,13 @@ export default async function ServicesPage({
   searchParams: Promise<{ q?: string; cat?: string; tier?: string }>;
 }) {
   const { q = "", cat = "All", tier = "regular" } = await searchParams;
-  const [services, categories] = await Promise.all([
+  const [services, categories, categoryRecords, subcategories] = await Promise.all([
     getServices(),
     getServiceCategories(),
+    getCategories(),
+    getSubcategories(),
   ]);
-  const category = cat === "All" || categories.includes(cat) ? cat : "All";
+  const category = cat === "All" || categories.includes(cat) || subcategories.some((s) => s.id === cat || s.name === cat) ? cat : "All";
 
   return (
     <>
@@ -38,6 +40,8 @@ export default async function ServicesPage({
         initialCategory={category}
         initialTier={tier === "premium" ? "premium" : "regular"}
         services={services.filter((service) => !(service as typeof service & { parent?: string }).parent)}
+        categories={categoryRecords}
+        subcategories={subcategories}
       />
       </div>
     </>

@@ -41,8 +41,9 @@ import LiveStats from "./LiveStats";
 import { fill, useLang } from "../lib/i18n";
 import { SERVICE_HI } from "../lib/strings";
 import { openVoiceAssistant } from "../lib/assistant";
-import { FALLBACK_ICON, ICONS, SERVICE_ICONS } from "../lib/service-icons";
+import { FALLBACK_ICON, ICONS, SERVICE_ICONS, categoryIconKey, serviceTone } from "../lib/service-icons";
 import { useApp } from "./AppProvider";
+import { haversineKm } from "../lib/geo";
 
 /** Icons for the popular-services grid, keyed by service id (admin-managed). */
 const TILE_ICONS: Record<string, typeof Clock> = {
@@ -76,7 +77,7 @@ const VOICE_CARD_ICONS = [Mic, CalendarCheck, MapPin];
 
 export default function HomeView() {
   const { lang, s } = useLang();
-  const { services, providers, settings } = useApp();
+  const { services, providers, settings, categoryRecords, location } = useApp();
   const [tiles, setTiles] = useState<typeof services>([]);
   useEffect(() => {
     // Pick the tiles after mount; the update must not run inside the effect body.
@@ -233,6 +234,56 @@ export default function HomeView() {
               {lang === "hi" ? "आपकी सुविधा, आपकी पसंद" : "Convenience on your terms"}
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* ── all categories ─────────────────────────────────── */}
+      <section className="section-shell py-14">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
+              {lang === "hi" ? "सभी कैटेगरी" : "All Categories"}
+            </h2>
+            <p className="mt-1.5 text-slate-500">
+              {lang === "hi" ? "अपनी ज़रूरत के हिसाब से चुनें" : "Choose what your home needs today"}
+            </p>
+          </div>
+          <Link href="/services" className="text-sm font-semibold text-blue-600 hover:underline">
+            {lang === "hi" ? "सभी सेवाएं देखें" : "View all services"}
+          </Link>
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {(categoryRecords.length ? categoryRecords : services.reduce((acc, s) => {
+            if (!acc.some((c) => c.name === s.category)) acc.push({ id: s.category, name: s.category, icon: undefined, active: true, order: acc.length });
+            return acc;
+          }, [] as Array<{ id: string; name: string; icon?: string; active?: boolean; order: number }>)).map((record) => {
+            const Icon = (record.icon ? ICONS[record.icon] : undefined) ?? ICONS[categoryIconKey(record.name, record.name)] ?? FALLBACK_ICON;
+            const catServices = services.filter((s) => s.category === record.name);
+            const serviceIds = new Set(catServices.map((s) => s.id));
+            const pros = providers.filter((p) => {
+              if (!(p.services ?? []).some((id) => serviceIds.has(id))) return false;
+              if (location?.lat && location?.lng && p.lat && p.lng) {
+                try { return haversineKm(location, p) <= 5; } catch { return true; }
+              }
+              return true;
+            }).length;
+            return (
+              <Link
+                key={record.id}
+                href={`/services?cat=${encodeURIComponent(record.name)}`}
+                className="group card flex flex-col gap-3 p-4 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg"
+              >
+                <span className={`grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br ${serviceTone(record.name)} text-white shadow-md shadow-black/10 transition group-hover:scale-105`}>
+                  <Icon className="h-5 w-5" strokeWidth={2} />
+                </span>
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-blue-700">{record.name}</h3>
+                  <p className="mt-1 text-xs text-slate-500">{catServices.length} {lang === "hi" ? "सेवाएं" : "services"}</p>
+                  <p className="text-xs font-semibold text-emerald-700">{pros} {lang === "hi" ? "प्रो उपलब्ध" : "pros available"}</p>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 

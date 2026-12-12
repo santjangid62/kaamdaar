@@ -69,6 +69,21 @@ export async function getServiceCategories(): Promise<string[]> {
   const services = await getServices();
   const set = new Set(services.map((s) => s.category).filter(Boolean));
   const cats = await all<{ name: string; active: boolean }>("categories");
-  cats.filter((c) => c.active).forEach((c) => set.add(c.name));
+  cats.filter((c) => c.active !== false).forEach((c) => set.add(c.name));
   return [...set];
+}
+
+export type CategoryRecord = { id: string; name: string; nameHi?: string; icon?: string; active?: boolean; order?: number };
+export type SubcategoryRecord = { id: string; name: string; nameHi?: string; categoryId?: string; categoryName?: string; icon?: string; active?: boolean; order?: number };
+
+export async function getCategories(): Promise<CategoryRecord[]> {
+  await ready();
+  const rows = await all<CategoryRecord>("categories");
+  return rows.filter((c) => c.active !== false).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+export async function getSubcategories(): Promise<SubcategoryRecord[]> {
+  await ready();
+  const rows = await all<SubcategoryRecord>("subcategories");
+  return rows.filter((s) => s.active !== false).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }

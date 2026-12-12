@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MapPin, Search, X } from "lucide-react";
+import { ChevronDown, ChevronRight, MapPin, Search, X } from "lucide-react";
 import ServiceCard from "./ServiceCard";
+import { FALLBACK_ICON, ICONS, categoryIconKey, serviceTone } from "../lib/service-icons";
 import { useApp } from "./AppProvider";
 import { fill, useCatLabel, useLang } from "../lib/i18n";
 import type { Service } from "../lib/types";
@@ -15,6 +16,8 @@ interface Props {
   initialCategory: string;
   initialTier: ServiceTier;
   services: Service[];
+  categories?: Array<{ id: string; name: string; nameHi?: string; icon?: string; active?: boolean; order?: number }>;
+  subcategories?: Array<{ id: string; name: string; nameHi?: string; categoryId?: string; categoryName?: string; icon?: string; active?: boolean; order?: number }>;
 }
 
 type Sort = "relevance" | "price-asc" | "price-desc" | "name";
@@ -27,7 +30,7 @@ export default function ServicesExplorer(props: Props) {
   return <Explorer key={key} {...props} />;
 }
 
-function Explorer({ initialQuery, initialCategory, initialTier, services }: Props) {
+function Explorer({ initialQuery, initialCategory, initialTier, services, categories = [], subcategories = [] }: Props) {
   const router = useRouter();
   const { location } = useApp();
   const { s, lang } = useLang();
@@ -76,11 +79,15 @@ function Explorer({ initialQuery, initialCategory, initialTier, services }: Prop
   );
   const priceLimit = maxPrice ?? priceCeiling;
 
-  const categories = useMemo(() => {
+  const serviceCategoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
     services.forEach((s) => counts.set(s.category, (counts.get(s.category) ?? 0) + 1));
-    return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    return counts;
   }, [services]);
+
+  const categoryList = (categories && categories.length)
+    ? categories
+    : Array.from(serviceCategoryCounts.keys()).map((name) => ({ id: name, name, nameHi: undefined, icon: undefined, active: true, order: 0 }));
 
   function go(nextQ: string, nextCat: string) {
     const params = new URLSearchParams();
@@ -101,7 +108,15 @@ function Explorer({ initialQuery, initialCategory, initialTier, services }: Prop
         s.category.toLowerCase().includes(term) ||
         s.tagline.toLowerCase().includes(term) ||
         s.description.toLowerCase().includes(term);
-      const matchCat = cat === "All" || s.category === cat;
+      let matchCat = true;
+      if (cat !== "All") {
+        const sub = subcategories.find((x) => x.id === cat || x.name === cat);
+        if (sub) {
+          matchCat = s.subcategoryId === sub.id || s.category === sub.name || s.category === sub.categoryName;
+        } else {
+          matchCat = s.category === cat;
+        }
+      }
       return matchTerm && matchCat && rateOf(s) <= priceLimit;
     });
     const sorted = [...list];
@@ -141,21 +156,58 @@ function Explorer({ initialQuery, initialCategory, initialTier, services }: Prop
 
         <fieldset className="mt-5">
           <legend className="text-sm font-bold text-slate-900">{s.services.category}</legend>
-          <ul className="mt-3 space-y-2">
-            {categories.map(([c, count]) => (
-              <li key={c}>
-                <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-600">
-                  <input
-                    type="checkbox"
-                    checked={cat === c}
-                    onChange={() => go(q, cat === c ? "All" : c)}
-                    className="h-4 w-4 rounded border-slate-300 accent-blue-600"
-                  />
-                  <span className="flex-1">{lang === "hi" ? (services.find((service) => service.category === c)?.categoryHi || catLabel(c)) : c}</span>
-                  <span className="text-xs text-slate-400">({count})</span>
-                </label>
-              </li>
-            ))}
+          <ul className="mt-3 space-y-1.5">
+            <li>
+              <button
+                type="button"
+                onClick={() => go(q, "All")}
+                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold transition ${cat === "All" ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}
+              >
+                <span className="flex-1 text-left">{lang === "hi" ? "सभी" : "All"}</span>
+                <span className="text-xs text-slate-400">({services.length})</span>
+              </button>
+            </li>
+            {categoryList.map((record) => {
+              const Icon = (record.icon ? ICONS[record.icon] : undefined) ?? ICONS[categoryIconKey(record.name, record.name)] ?? FALLBACK_ICON;
+              const count = serviceCategoryCounts.get(record.name) ?? services.filter((s) => s.category === record.name).length;
+              const subs = subcategories.filter((sc) => sc.categoryId === record.id || sc.categoryName === record.name);
+              const selected = cat === record.name;
+              return (
+                <li key={record.id} className="rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => go(q, record.name)}
+                    className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold transition ${selected ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-50"}`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="flex-1 text-left">{lang === "hi" ? (record.nameHi || record.name) : record.name}</span>
+                    <span className="text-xs text-slate-400">({count})</span>
+                  </button>
+                  {subs.length > 0 && (
+                    <ul className="ml-6 mt-1 space-y-1 border-l border-slate-200 pl-2">
+                      {subs.map((sc) => {
+                        const SubIcon = (sc.icon ? ICONS[sc.icon] : undefined) ?? ICONS[categoryIconKey(sc.name, record.name)] ?? FALLBACK_ICON;
+                        const subCount = services.filter((s) => s.subcategoryId === sc.id || s.category === sc.name).length;
+                        const subSelected = cat === sc.id || cat === sc.name;
+                        return (
+                          <li key={sc.id}>
+                            <button
+                              type="button"
+                              onClick={() => go(q, sc.id)}
+                              className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-xs font-semibold transition ${subSelected ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:bg-slate-50"}`}
+                            >
+                              <SubIcon className="h-3.5 w-3.5 shrink-0" />
+                              <span className="flex-1 text-left">{lang === "hi" ? (sc.nameHi || sc.name) : sc.name}</span>
+                              <span className="text-[10px] text-slate-400">({subCount})</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </fieldset>
 

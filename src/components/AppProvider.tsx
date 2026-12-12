@@ -31,6 +31,8 @@ interface AppContextValue {
   /** Live catalogue from the backend (Admin panel is the source of truth). */
   services: Service[];
   categories: string[];
+  categoryRecords: Array<{ id: string; name: string; nameHi?: string; icon?: string; active?: boolean; order?: number }>;
+  subcategories: Array<{ id: string; name: string; nameHi?: string; categoryId?: string; categoryName?: string; icon?: string; active?: boolean; order?: number }>;
   providers: Provider[];
   settings: Record<string, string>;
   refreshCatalog: () => Promise<void>;
@@ -65,6 +67,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [services, setServices] = useState<Service[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
+  const [categoryRecords, setCategoryRecords] = useState<Array<{ id: string; name: string; nameHi?: string; icon?: string; active?: boolean; order?: number }>>([]);
+  const [subcategories, setSubcategories] = useState<Array<{ id: string; name: string; nameHi?: string; categoryId?: string; categoryName?: string; icon?: string; active?: boolean; order?: number }>>([]);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [catalogReady, setCatalogReady] = useState(false);
@@ -244,6 +248,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const data = (await res.json()) as {
         services?: Service[];
         categories?: string[];
+        categoryRecords?: Array<{ id: string; name: string; nameHi?: string; icon?: string; active?: boolean; order?: number }>;
+        subcategories?: Array<{ id: string; name: string; nameHi?: string; categoryId?: string; categoryName?: string; icon?: string; active?: boolean; order?: number }>;
         settings?: Record<string, string>;
       };
       const list = data.services ?? [];
@@ -252,6 +258,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // successful response too; never keep stale services in client state.
       setServices(list);
       setCategories(data.categories ?? []);
+      setCategoryRecords(data.categoryRecords ?? []);
+      setSubcategories(data.subcategories ?? []);
       setCatalog(list);
     } catch {
       /* keep the last successful catalog */
@@ -439,6 +447,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ready,
       services,
       categories,
+      categoryRecords,
+      subcategories,
       providers,
       settings,
       refreshCatalog,
