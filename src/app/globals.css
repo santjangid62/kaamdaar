@@ -59,6 +59,15 @@
   scroll-behavior: smooth;
 }
 
+/* Hide scrollbar but keep scrolling (admin sidebar, etc.) */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* gentle idle float for the hero's preview cards */
 @keyframes hero-float {
   0%,

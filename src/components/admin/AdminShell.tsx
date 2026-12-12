@@ -26,7 +26,7 @@ import { icon } from "./registry";
 
 function SidebarBody({ activeSlug, onNavigate }: { activeSlug: string; onNavigate?: () => void }) {
   return (
-    <nav className="flex-1 overflow-y-auto px-3 py-5">
+    <nav className="no-scrollbar flex-1 overflow-y-auto px-3 py-5">
       {NAV.map((group, gi) => (
         <div key={group.section ?? `g${gi}`} className="mb-1.5">
           {group.section && (
@@ -102,7 +102,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-64 flex-col bg-navy">
+          <div className="no-scrollbar absolute inset-y-0 left-0 flex w-64 flex-col bg-navy">
             <div className="flex items-center justify-between px-4 py-4">
               <span className="text-sm font-bold text-white">{siteName} Admin</span>
               <button type="button" onClick={() => setMobileOpen(false)} className="text-slate-400">
