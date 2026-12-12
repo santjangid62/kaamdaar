@@ -105,6 +105,7 @@ export default function Assistant() {
   const dragOffset = useRef<{ x: number; y: number } | null>(null);
   const dragStart = useRef<{ x: number; y: number } | null>(null);
   const didDrag = useRef(false);
+  const dragDistance = useRef(0);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -678,9 +679,18 @@ export default function Assistant() {
       {/* floating trigger */}
       <button
         type="button"
-        onClick={() => { if (didDrag.current) { didDrag.current = false; return; } setOpen((v) => !v); }}
-        onPointerDown={(e) => { const rect = e.currentTarget.getBoundingClientRect(); dragOffset.current = { x: e.clientX - rect.left, y: e.clientY - rect.top }; dragStart.current = { x: e.clientX, y: e.clientY }; didDrag.current = false; e.currentTarget.setPointerCapture(e.pointerId); }}
-        onPointerMove={(e) => { if (!dragOffset.current || e.buttons === 0) return; if (dragStart.current && Math.hypot(e.clientX - dragStart.current.x, e.clientY - dragStart.current.y) > 6) didDrag.current = true; if (didDrag.current) setLauncher({ left: Math.max(0, Math.min(window.innerWidth - 56, e.clientX - dragOffset.current.x)), top: Math.max(0, Math.min(window.innerHeight - 56, e.clientY - dragOffset.current.y)) }); }}
+        onClick={() => {
+          if (didDrag.current && dragDistance.current >= 10) {
+            didDrag.current = false;
+            dragDistance.current = 0;
+            return;
+          }
+          didDrag.current = false;
+          dragDistance.current = 0;
+          setOpen((v) => !v);
+        }}
+        onPointerDown={(e) => { const rect = e.currentTarget.getBoundingClientRect(); dragOffset.current = { x: e.clientX - rect.left, y: e.clientY - rect.top }; dragStart.current = { x: e.clientX, y: e.clientY }; didDrag.current = false; dragDistance.current = 0; e.currentTarget.setPointerCapture(e.pointerId); }}
+        onPointerMove={(e) => { if (!dragOffset.current || e.buttons === 0) return; if (dragStart.current) { const d = Math.hypot(e.clientX - dragStart.current.x, e.clientY - dragStart.current.y); dragDistance.current = d; if (d > 10) didDrag.current = true; } if (didDrag.current) setLauncher({ left: Math.max(0, Math.min(window.innerWidth - 56, e.clientX - dragOffset.current.x)), top: Math.max(0, Math.min(window.innerHeight - 56, e.clientY - dragOffset.current.y)) }); }}
         onPointerUp={() => { dragOffset.current = null; dragStart.current = null; }}
         onPointerCancel={() => { dragOffset.current = null; dragStart.current = null; }}
         style={launcher ? { left: launcher.left, top: launcher.top, right: "auto", bottom: "auto", touchAction: "none" } : { touchAction: "none" }}
