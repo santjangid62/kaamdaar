@@ -24,6 +24,13 @@ import type { Provider, ProviderTier } from "../../../lib/types";
 export const instant = false;
 
 export async function GET(req: Request) {
+  const started = Date.now();
+  const res = await handleProvidersGet(req);
+  console.log(`[timing] providers GET ${Date.now() - started}ms`);
+  return res;
+}
+
+async function handleProvidersGet(req: Request) {
   await ready();
   const url = new URL(req.url);
   const serviceId = url.searchParams.get("serviceId") ?? "";
