@@ -931,12 +931,41 @@ export async function ready(): Promise<void> {
   await ensureIndexes();
 }
 
+/**
+ * Short failure token for the readiness endpoint. It names only the failure
+ * kind: never the URI, host, database user or password. The raw driver message
+ * is not returned because it can repeat the connection string.
+ */
+function databaseErrorToken(error: unknown): string {
+  // The connect wrapper in mongoClient() puts the driver error in `cause`, so
+  // collect the chain and match only fixed words, never the returned text.
+  const chain: { name?: string; code?: string | number; message?: string }[] = [];
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current; depth += 1) {
+    const item = current as { name?: string; code?: string | number; message?: string; cause?: unknown };
+    chain.push({ name: item.name, code: item.code, message: item.message });
+    current = item.cause;
+  }
+  const code = chain.map((item) => String(item.code ?? "").toUpperCase()).find(Boolean) ?? "";
+  const text = chain.map((item) => `${item.name ?? ""} ${item.message ?? ""}`).join(" ");
+  if (code === "ENOTFOUND" || code === "EAI_AGAIN" || /ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(text)) return "dns-not-found";
+  if (code === "18" || code === "8000" || /bad auth|authentication failed|SCRAM/i.test(text)) return "authentication-failed";
+  if (code === "13" || /not authorized|UNAUTHORIZED/i.test(text)) return "not-authorized";
+  if (code === "ETIMEDOUT" || code === "ESOCKETTIMEDOUT" || /timed out|timeout/i.test(text)) return "timeout";
+  if (code === "ECONNREFUSED" || /ECONNREFUSED|connection refused/i.test(text)) return "connection-refused";
+  if (/MongoParseError|invalid scheme|uri must/i.test(text)) return "invalid-uri";
+  if (/tls|ssl|certificate/i.test(text)) return "tls-error";
+  const driverName = chain.map((item) => item.name).find((name) => /^Mongo/.test(name ?? ""));
+  return driverName ?? "unknown-error";
+}
+
 /** Read-only connection probe used by the deployment readiness endpoint. */
 export async function healthCheck(): Promise<{
   ok: boolean;
   engine: "mongodb" | "file";
   database: string;
   latencyMs?: number;
+  error?: string;
 }> {
   const started = Date.now();
   if (!MONGODB_URI) {
@@ -946,8 +975,8 @@ export async function healthCheck(): Promise<{
   try {
     await (await mongoDb()).command({ ping: 1 });
     return { ok: true, engine: "mongodb", database: MONGODB_DB, latencyMs: Date.now() - started };
-  } catch {
-    return { ok: false, engine: "mongodb", database: MONGODB_DB, latencyMs: Date.now() - started };
+  } catch (error) {
+    return { ok: false, engine: "mongodb", database: MONGODB_DB, latencyMs: Date.now() - started, error: databaseErrorToken(error) };
   }
 }
 
