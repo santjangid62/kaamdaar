@@ -65,7 +65,7 @@ function SidebarBody({ activeSlug, onNavigate, nav }: { activeSlug: string; onNa
 
 function Sidebar({ activeSlug, nav }: { activeSlug: string; nav: typeof NAV }) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-[#062F58] shadow-[12px_0_40px_-28px_rgba(6,47,88,0.65)] lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-[#062F58] text-slate-300 shadow-[12px_0_40px_-28px_rgba(6,47,88,0.65)] lg:flex">
       <SidebarBody activeSlug={activeSlug} nav={nav} />
     </aside>
   );

@@ -22,7 +22,7 @@ export default function HowItWorksPage() {
           <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.18em] text-orange-200">
             <Sparkles className="h-4 w-4" /> {lang === "hi" ? "सरल बुकिंग प्रक्रिया" : "SIMPLE BOOKING PROCESS"}
           </span>
-          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">
+          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
             {s.how.heading}
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-blue-100 sm:text-lg">{s.how.sub}</p>

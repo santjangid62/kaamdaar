@@ -257,7 +257,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
           {notificationPermission === "granted" && (
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700"><Bell className="h-3.5 w-3.5" /> Notifications on</span>
           )}
-          <Link href="/services" className="text-sm font-semibold text-flame-600 hover:underline">
+          <Link href="/services" className="text-sm font-semibold text-orange-700 hover:underline">
             {s.bookings.newBooking}
           </Link>
         </div>

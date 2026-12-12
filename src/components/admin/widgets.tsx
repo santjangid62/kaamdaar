@@ -530,7 +530,7 @@ const STAT_TONE: Record<string, string> = {
   green: "text-emerald-600",
   sky: "text-sky-600",
   orange: "text-orange-600",
-  blue: "text-blue-600",
+  blue: "text-blue-700",
   grey: "text-navy",
 };
 
@@ -584,7 +584,7 @@ export function AreaServiceList({ rows }: { rows: AreaServiceRow[] }) {
                 key={s.name}
                 className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700"
               >
-                {s.name} <span className="text-blue-400">×{s.count}</span>
+                {s.name} <span className="text-blue-600">×{s.count}</span>
               </span>
             ))}
           </div>

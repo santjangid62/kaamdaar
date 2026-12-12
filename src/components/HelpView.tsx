@@ -28,7 +28,7 @@ export default function HelpView() {
           <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.18em] text-orange-200">
             <LifeBuoy className="h-3.5 w-3.5 text-flame-400" /> {s.help.supportBadge}
           </span>
-          <h1 className="mt-5 text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">
+          <h1 className="mt-5 text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
             {s.help.heading}
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-8 text-blue-100 sm:text-lg">{s.help.sub}</p>
@@ -86,7 +86,7 @@ export default function HelpView() {
         <aside>
           <div className="card sticky top-24 overflow-hidden">
             <div className="bg-navy p-6 text-white">
-              <h2 className="text-lg font-extrabold">{s.help.stillNeed}</h2>
+              <h2 className="text-lg font-extrabold text-white">{s.help.stillNeed}</h2>
               <p className="mt-1 text-sm text-blue-200">{s.help.stillSub}</p>
             </div>
             <div className="space-y-3 p-6">
@@ -98,7 +98,7 @@ export default function HelpView() {
               </a>
               <a
                 href="mailto:support@kaamdaar.in?subject=Complaint%20-%20Kaamdaar"
-                className="btn-ghost w-full text-red-600"
+                className="btn-ghost w-full text-red-700"
               >
                 {s.help.complain}
               </a>

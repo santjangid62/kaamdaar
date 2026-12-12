@@ -27,7 +27,7 @@ export default function InfoPage({
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,.28),transparent_32%),radial-gradient(circle_at_85%_80%,rgba(242,138,27,.22),transparent_30%)]" />
         <div className="section-shell relative text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.18em] text-orange-200">✦ KAAMDAAR</span>
-          <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">{title}</h1>
+          <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">{title}</h1>
           <p className="mx-auto mt-4 max-w-3xl text-base leading-8 text-blue-100 sm:text-lg">{intro}</p>
           {updated && <p className="mt-3 text-xs text-blue-200/70">Last updated: {updated}</p>}
         </div>
@@ -46,7 +46,7 @@ export default function InfoPage({
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {b.bullets.map((l) => (
                   <li key={l} className="flex items-start gap-3 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
-                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700">✓</span>
+                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800">✓</span>
                     {l}
                   </li>
                 ))}
