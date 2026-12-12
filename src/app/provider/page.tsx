@@ -344,7 +344,7 @@ export default function ProviderPortalPage() {
   }
 
   if (step !== "dashboard" || !provider) {
-    return <main className="flex min-h-screen items-center justify-center bg-[#0B1F3A] px-4 py-10">
+    return <main className="flex min-h-screen items-center justify-center bg-[#062F58] px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-9 flex justify-center">
           <Image
@@ -366,7 +366,7 @@ export default function ProviderPortalPage() {
                   <input value={phone} onChange={e=>setPhone(e.target.value.replace(/\D/g,"").slice(0,10))} inputMode="numeric" autoComplete="tel-national" type="tel" pattern="[6-9][0-9]{9}" maxLength={10} minLength={10} required placeholder="10-digit mobile number" className="w-full border-0 p-3.5 text-center text-xl tracking-wider outline-none focus:border-orange-500" />
                 </div>
               </label>
-              <button disabled={busy || !/^[6-9]\d{9}$/.test(phone)} className="w-full rounded-xl bg-[#FF7A00] p-3.5 font-bold text-[#0B1F3A] disabled:opacity-50">{busy?"Sending OTP…":"Send OTP"}</button>
+              <button disabled={busy || !/^[6-9]\d{9}$/.test(phone)} className="w-full rounded-xl bg-[#F28A1B] p-3.5 font-bold text-[#062F58] disabled:opacity-50">{busy?"Sending OTP…":"Send OTP"}</button>
             </form>
           ) : (
             <form onSubmit={verifyProviderCode} className="space-y-5">
@@ -374,7 +374,7 @@ export default function ProviderPortalPage() {
               <label className="block text-sm font-semibold text-slate-800">6-digit OTP
                 <input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,6))} inputMode="numeric" autoComplete="one-time-code" required minLength={6} maxLength={6} placeholder="••••••" className="mt-2 w-full rounded-xl border border-slate-200 p-3.5 text-center text-2xl tracking-[0.5em] outline-none focus:border-orange-500" />
               </label>
-              <button disabled={busy || otp.length!==6} className="w-full rounded-xl bg-[#FF7A00] p-3.5 font-bold text-[#0B1F3A] disabled:opacity-50">{busy?"Verifying…":"Verify OTP & Login"}</button>
+              <button disabled={busy || otp.length!==6} className="w-full rounded-xl bg-[#F28A1B] p-3.5 font-bold text-[#062F58] disabled:opacity-50">{busy?"Verifying…":"Verify OTP & Login"}</button>
               <button type="button" onClick={backToPhone} className="w-full rounded-xl border p-3 text-sm font-semibold text-slate-600">Change mobile number</button>
             </form>
           )}
@@ -486,7 +486,7 @@ export default function ProviderPortalPage() {
               <label className="text-sm font-semibold text-slate-700 sm:col-span-2">UPI / receipt reference (optional)
                 <input value={topupRef} onChange={e=>setTopupRef(e.target.value)} placeholder="UTR ya receipt number" className="mt-1 w-full rounded-xl border p-3 font-normal"/>
               </label>
-              <button disabled={topupBusy} className="rounded-xl bg-[#FF7A00] p-3 font-bold text-[#0B1F3A] disabled:opacity-50 sm:col-span-2">{topupBusy ? "Sending request…" : "Send top-up request"}</button>
+              <button disabled={topupBusy} className="rounded-xl bg-[#F28A1B] p-3 font-bold text-[#062F58] disabled:opacity-50 sm:col-span-2">{topupBusy ? "Sending request…" : "Send top-up request"}</button>
             </form>
             {topupMessage && <p className="mt-3 rounded-xl bg-green-50 p-3 text-sm text-green-800">{topupMessage}</p>}
           </div>

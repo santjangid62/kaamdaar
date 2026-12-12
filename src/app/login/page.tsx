@@ -154,7 +154,7 @@ function LoginFlow() {
   return (
     <div className="min-h-screen overflow-hidden bg-[#f4f7fb] lg:grid lg:grid-cols-[0.92fr_1.08fr]">
       {/* ── Brand panel ─────────────────────────────────────────── */}
-      <aside className="relative isolate overflow-hidden bg-[#0b1f3a] px-6 py-8 text-white sm:px-10 lg:flex lg:min-h-screen lg:flex-col lg:justify-between lg:px-14 lg:py-14 xl:px-20">
+      <aside className="relative isolate overflow-hidden bg-[#062F58] px-6 py-8 text-white sm:px-10 lg:flex lg:min-h-screen lg:flex-col lg:justify-between lg:px-14 lg:py-14 xl:px-20">
         <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-navy via-navy-800 to-blue-900" />
         <div
           aria-hidden

@@ -123,7 +123,7 @@ export default function BookingTestPage() {
             </select>
           </label>
         </div>
-        <button disabled={busy || !serviceId} onClick={() => void create()} className="rounded-xl bg-[#FF7A00] px-5 py-2 font-bold text-[#0B1F3A] disabled:opacity-50">
+        <button disabled={busy || !serviceId} onClick={() => void create()} className="rounded-xl bg-[#F28A1B] px-5 py-2 font-bold text-[#062F58] disabled:opacity-50">
           {busy ? "Creating…" : "Create test booking & dispatch"}
         </button>
         {error && <p className="text-sm text-red-600">{error}</p>}

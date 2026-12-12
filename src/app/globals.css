@@ -9,11 +9,11 @@
 
 /*
  * Kaamdaar brand palette (brand kit):
- *   Primary Navy   #0B1F3A — brand, headings, navbar
- *   Primary Blue   #1261A0 — buttons, links, active states
- *   Accent Orange  #FF7A00 — CTA, icons, highlights
+ *   Primary Navy   #062F58 — brand, headings, navbar
+ *   Primary Blue   #034D8B — buttons, links, active states
+ *   Accent Orange  #F28A1B — CTA, icons, highlights
  *   Light Orange   #FFB15C — hover, secondary highlights
- *   Off White      #F7F9FC — backgrounds, cards
+ *   Off White      #F5F8FC — backgrounds, cards
  */
 @theme {
   /* Kaamdaar brand tokens (design system) */

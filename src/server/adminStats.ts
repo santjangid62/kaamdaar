@@ -139,7 +139,7 @@ export async function getOverview() {
   /* category donut: real bookings grouped by service */
   const byService = new Map<string, number>();
   bookings.forEach((b) => byService.set(b.serviceName, (byService.get(b.serviceName) ?? 0) + 1));
-  const palette = ["#1261A0", "#22c55e", "#8b5cf6", "#06b6d4", "#94a3b8", "#FF7A00", "#92400e", "#84cc16"];
+  const palette = ["#034D8B", "#22c55e", "#8b5cf6", "#06b6d4", "#94a3b8", "#F28A1B", "#92400e", "#84cc16"];
   const slices = [...byService.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8)
