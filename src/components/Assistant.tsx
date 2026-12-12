@@ -84,46 +84,6 @@ const ACTION_LABEL: Record<AssistantAction["type"], { en: string; hi: string }> 
   login: { en: "Login", hi: "लॉगिन" },
 };
 
-function BotFace() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [pupil, setPupil] = useState({ x: 0, y: 0 });
-  useEffect(() => {
-    const move = (e: MouseEvent) => {
-      const el = ref.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      const dx = e.clientX - cx;
-      const dy = e.clientY - cy;
-      const dist = Math.hypot(dx, dy) || 1;
-      const max = 3;
-      setPupil({ x: (dx / dist) * max, y: (dy / dist) * max });
-    };
-    window.addEventListener("mousemove", move);
-    return () => window.removeEventListener("mousemove", move);
-  }, []);
-  return (
-    <div ref={ref} className="relative grid h-8 w-8 place-items-center rounded-full bg-navy shadow-inner">
-      <div className="flex gap-1">
-        <div className="relative h-3 w-3 rounded-full bg-white">
-          <div
-            className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full bg-navy"
-            style={{ transform: `translate(calc(-50% + ${pupil.x}px), calc(-50% + ${pupil.y}px))` }}
-          />
-        </div>
-        <div className="relative h-3 w-3 rounded-full bg-white">
-          <div
-            className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full bg-navy"
-            style={{ transform: `translate(calc(-50% + ${pupil.x}px), calc(-50% + ${pupil.y}px))` }}
-          />
-        </div>
-      </div>
-      <div className="absolute bottom-1.5 h-0.5 w-3 rounded-full bg-white/80" />
-    </div>
-  );
-}
-
 export default function Assistant() {
   const router = useRouter();
   const { user, ready, location, services, providers } = useApp();
@@ -726,14 +686,13 @@ export default function Assistant() {
         onPointerCancel={() => { dragOffset.current = null; dragStart.current = null; }}
         style={launcher ? { left: launcher.left, top: launcher.top, right: "auto", bottom: "auto", touchAction: "none" } : { touchAction: "none" }}
         data-assistant-trigger
-        onMouseEnter={() => { if (!open && Date.now() - closeTimeRef.current > 400) setOpen(true); }}
         title={s.assistant.openLabel + " · drag to move"}
         aria-label={s.assistant.openLabel}
         className={`fixed bottom-5 right-5 z-[70] grid h-14 w-14 cursor-grab place-items-center rounded-full bg-gradient-to-br from-flame via-amber-300 to-flame-600 text-navy shadow-xl shadow-black/30 ring-4 ring-flame/15 transition duration-300 hover:scale-110 active:cursor-grabbing active:scale-95 ${
           open ? "hidden" : "block"
         }`}
       >
-        {listening ? <Mic className="h-6 w-6 animate-pulse" /> : <BotFace />}
+        {listening ? <Mic className="h-6 w-6 animate-pulse" /> : <Bot className="h-7 w-7 drop-shadow-sm" />}
       </button>
 
       {/* panel */}
