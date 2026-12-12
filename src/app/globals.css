@@ -2,6 +2,8 @@
 
 @theme inline {
   --font-sans: var(--font-inter);
+  --font-heading: var(--font-manrope);
+  --font-hindi: var(--font-noto-devanagari);
   --font-mono: var(--font-jetbrains-mono);
 }
 
@@ -14,48 +16,97 @@
  *   Off White      #F7F9FC — backgrounds, cards
  */
 @theme {
-  --color-navy: #0b1f3a;
-  --color-navy-800: #12304f;
-  --color-navy-700: #1b4270;
+  /* Kaamdaar brand tokens (design system) */
+  --color-navy: #062F58;          /* dark navy */
+  --color-navy-800: #062F58;
+  --color-navy-700: #062F58;
 
-  --color-flame: #ff7a00;
-  --color-flame-600: #e85f00;
-  --color-flame-400: #ffb15c;
-  --color-flame-100: #ffe3cc;
-  --color-flame-50: #fff3e6;
+  --color-primary: #034D8B;       /* primary blue */
+  --color-primary-dark: #062F58;
+  --color-primary-light: #EAF4FC;
 
-  --color-offwhite: #f7f9fc;
+  --color-flame: #F28A1B;         /* action orange */
+  --color-flame-600: #D97706;
+  --color-flame-400: #F28A1B;
+  --color-flame-100: #FFF1DF;
+  --color-flame-50: #FFF1DF;
 
-  /* Primary blue replaces Tailwind's blue scale */
-  --color-blue-50: #eff6fd;
-  --color-blue-100: #d9e9f7;
+  --color-offwhite: #F5F8FC;      /* app background */
+  --color-surface: #FFFFFF;
+
+  --color-sky: #EAF4FC;
+  --color-lightblue: #D6E9F8;
+  --color-softorange: #FFF1DF;
+  --color-border: #E2E8F0;
+  --color-slate: #64748B;
+
+  /* Primary blue scale */
+  --color-blue-50: #EAF4FC;
+  --color-blue-100: #D6E9F8;
   --color-blue-200: #b6d2ec;
   --color-blue-300: #8ab6e0;
   --color-blue-400: #5894d1;
-  --color-blue-500: #2f7cbe;
-  --color-blue-600: #1261a0;
-  --color-blue-700: #0e4f84;
-  --color-blue-800: #0d4069;
-  --color-blue-900: #0b3455;
+  --color-blue-500: #287BC1;
+  --color-blue-600: #034D8B;
+  --color-blue-700: #034D8B;
+  --color-blue-800: #062F58;
+  --color-blue-900: #062F58;
 
-  /* Text leans navy instead of neutral slate */
-  --color-slate-700: #1e3a5f;
-  --color-slate-800: #12304f;
-  --color-slate-900: #0b1f3a;
+  /* Text */
+  --color-slate-700: #334155;
+  --color-slate-800: #172B3A;
+  --color-slate-900: #062F58;
 
-  /* Ratings and highlights use brand orange */
-  --color-amber-50: #fff3e6;
-  --color-amber-100: #ffe3cc;
-  --color-amber-200: #ffd9b0;
-  --color-amber-300: #ffc38a;
-  --color-amber-400: #ffb15c;
-  --color-amber-500: #ff9430;
-  --color-amber-600: #c25a00;
+  /* Status */
+  --color-green-600: #16A36A;
+  --color-amber-600: #D97706;
+  --color-red-600: #DC4545;
+  --color-amber-50: #FFF1DF;
+  --color-amber-100: #FFF1DF;
 }
 
 :root {
   color-scheme: light;
   scroll-behavior: smooth;
+
+  --primary: #034D8B;
+  --primary-dark: #062F58;
+  --primary-light: #EAF4FC;
+  --accent: #F28A1B;
+  --accent-light: #FFF1DF;
+  --background: #F5F8FC;
+  --surface: #FFFFFF;
+  --text-primary: #172B3A;
+  --text-body: #334155;
+  --text-secondary: #64748B;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --success: #16A36A;
+  --warning: #D97706;
+  --danger: #DC4545;
+  --info: #287BC1;
+  --disabled: #94A3B8;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --shadow-card: 0 4px 18px rgba(6, 47, 88, 0.06);
+
+  --font-heading: "Manrope", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-hindi: "Noto Sans Devanagari", sans-serif;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--text-body);
+  background: var(--background);
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-heading);
+  color: var(--primary-dark);
 }
 
 /* Hide scrollbar but keep scrolling (admin sidebar, etc.) */
@@ -99,11 +150,11 @@ body {
 }
 
 @utility card {
-  @apply rounded-3xl border border-slate-200/80 bg-white shadow-[0_16px_36px_-26px_rgba(11,31,58,0.42)] transition-[border-color,box-shadow,transform] duration-200;
+  @apply rounded-[16px] border border-[#E2E8F0] bg-white shadow-[0_4px_18px_rgba(6,47,88,0.06)] transition-[border-color,box-shadow,transform] duration-200;
 }
 
 @utility btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-flame px-5 py-3 text-sm font-extrabold text-navy shadow-sm transition hover:bg-flame-400 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-[12px] bg-flame px-5 py-3 text-sm font-extrabold text-navy shadow-sm transition hover:bg-flame-400 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 /* Orange CTA — brand accent, navy text keeps it readable */

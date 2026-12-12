@@ -59,8 +59,8 @@ registerSeeder((store) => {
     ["brand_blue", "Brand blue", "#1261A0", "Branding"],
     ["brand_orange", "Brand orange", "#FF7A00", "Branding"],
     ["brand_background", "Page background", "#F7F9FC", "Branding"],
-    ["home_hero_title_en", "Home hero title (English)", "Har Ghar Ka Har Kaam Turant", "Homepage"],
-    ["home_hero_subtitle_en", "Home hero subtitle (English)", "Verified professionals for all your home and business needs. Book easily, track live, pay safely.", "Homepage"],
+    ["home_hero_title_en", "Home hero title (English)", "Har Kaam Turant, Aapke Ghar Tak!", "Homepage"],
+    ["home_hero_subtitle_en", "Home hero subtitle (English)", "Find trusted professionals for all your home service needs.", "Homepage"],
     ["home_hero_title_hi", "Home hero title (Hindi)", "हर घर का हर काम तुरंत", "Homepage"],
     ["home_hero_subtitle_hi", "Home hero subtitle (Hindi)", "आपके घर और ऑफिस के हर काम के लिए वेरिफाइड प्रोफेशनल। आसानी से बुक करें, लाइव ट्रैक करें, सुरक्षित भुगतान करें।", "Homepage"],
   ] as const;
