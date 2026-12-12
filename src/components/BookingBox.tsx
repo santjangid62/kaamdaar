@@ -45,6 +45,7 @@ export default function BookingBox({
     return list;
   }, [locale, s.detail.today]);
 
+  const [mode, setMode] = useState<"instant" | "scheduled">("instant");
   const [date, setDate] = useState(dates[0].value);
   const [time, setTime] = useState("");
   const [slots, setSlots] = useState<Array<{ start: string; end: string; availableProviderCount: number }>>([]);
@@ -89,13 +90,19 @@ export default function BookingBox({
     return () => { cancelled = true; window.clearTimeout(start); };
   }, [service.id, date, location]);
 
-  const href = `/services/${service.id}/providers?date=${encodeURIComponent(
-    date,
-  )}&time=${encodeURIComponent(time)}${tier === "premium" ? "&tier=premium" : ""}`;
+  const instantDate = dates[0].value;
+  const href = mode === "instant"
+    ? `/services/${service.id}/providers?date=${encodeURIComponent(instantDate)}&time=${encodeURIComponent("ASAP")}${tier === "premium" ? "&tier=premium" : ""}`
+    : `/services/${service.id}/providers?date=${encodeURIComponent(date)}&time=${encodeURIComponent(time)}${tier === "premium" ? "&tier=premium" : ""}`;
 
   return (
     <div className="card sticky top-24 p-6">
       <PriceMeta service={service} tier={tier} />
+
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => setMode("instant")} className={`rounded-xl border px-3 py-2 text-sm font-bold transition ${mode === "instant" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>Instant booking</button>
+        <button type="button" onClick={() => setMode("scheduled")} className={`rounded-xl border px-3 py-2 text-sm font-bold transition ${mode === "scheduled" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>Scheduled booking</button>
+      </div>
 
       <div className="mt-5">
         <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-green-700">
@@ -111,6 +118,7 @@ export default function BookingBox({
         </ul>
       </div>
 
+      {mode === "scheduled" && (
       <div className="mt-5">
         <h3 className="text-sm font-bold text-slate-900">{s.detail.selectDate}</h3>
         <div className="mt-2 grid grid-cols-5 gap-1.5">
@@ -130,7 +138,8 @@ export default function BookingBox({
           ))}
         </div>
       </div>
-
+      )}
+      {mode === "scheduled" && (
       <div className="mt-4">
         <h3 className="text-sm font-bold text-slate-900">{s.detail.selectTime}</h3>
         {!location && <div className="mt-2"><LocationButton variant="inline" /></div>}
@@ -159,7 +168,8 @@ export default function BookingBox({
         )}
       </div>
 
-      <Link href={href} aria-disabled={!time || slotsLoading} className={`btn-accent mt-5 w-full py-3 text-base ${!time || slotsLoading ? "pointer-events-none opacity-50" : ""}`}>
+      )}
+      <Link href={href} aria-disabled={mode === "scheduled" && (!time || slotsLoading)} className={`btn-accent mt-5 w-full py-3 text-base ${!time || slotsLoading ? "pointer-events-none opacity-50" : ""}`}>
         {s.detail.bookNow}
       </Link>
 

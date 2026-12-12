@@ -108,9 +108,13 @@ function LoginFlow() {
       const { user: record, isNew } = await verifyOtp(phone, otp);
       handledRedirect.current = true;
       signIn(record);
-      // returning users land on their dashboard, first-timers complete their
-      // profile before browsing
-      router.replace("/profile" + (isNew ? "?setup=1" : ""));
+      // Honour the page the user was on before login (e.g. a booking flow)
+      // so they resume where they left off instead of restarting.
+      if (isNew) {
+        router.replace(`/profile?setup=1&next=${encodeURIComponent(next)}`);
+      } else {
+        router.replace(next || "/dashboard");
+      }
     } catch (error) {
       otpAttempted.current = "";
       setError(error instanceof Error ? error.message : s.login.verifyFail);

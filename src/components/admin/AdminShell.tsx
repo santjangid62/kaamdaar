@@ -7,7 +7,7 @@
  */
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import AdminNotificationsBell from "./AdminNotificationsBell";
 import {
   Calendar,
@@ -21,6 +21,7 @@ import {
 import { NAV } from "../../lib/admin/sections";
 import LocationButton from "../LocationButton";
 import { useApp } from "../AppProvider";
+import { registerWebPush } from "../../lib/web-push";
 import { icon } from "./registry";
 
 function SidebarBody({ activeSlug, onNavigate }: { activeSlug: string; onNavigate?: () => void }) {
@@ -73,6 +74,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const router = useRouter();
   const pathname = usePathname();
   const { settings } = useApp();
+  useEffect(() => { void registerWebPush("/api/admin/device-token"); }, []);
   const siteName = settings.site_name?.trim() || "Kaamdaar";
 
   // derive the active nav slug from the URL so the shell needs no props

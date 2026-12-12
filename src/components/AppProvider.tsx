@@ -182,6 +182,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     saveSession(next);
     // analytics identity is the opaque account hash, never the phone number
     void identifyAccount(next.id);
+    // best-effort web push registration (no-op when VAPID key is unset)
+    void (async () => {
+      const { registerWebPush } = await import("../lib/web-push");
+      await registerWebPush("/api/users/device-token");
+    })();
   }, []);
 
   const refreshUser = useCallback(async () => {

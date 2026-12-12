@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Camera, Check, Loader2 } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { useLang } from "../lib/i18n";
@@ -9,6 +10,9 @@ import { isValidEmail, isValidName } from "../lib/validation";
 
 export default function ProfileDetails() {
   const { user, signIn, ready } = useApp();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
   const { s } = useLang();
   const [form, setForm] = useState(() => ({
     firstName: user?.firstName ?? "",
@@ -95,6 +99,10 @@ export default function ProfileDetails() {
       signIn(updated);
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
+      if (nextPath) {
+        // Resume the booking flow the user left off at before login.
+        setTimeout(() => router.replace(nextPath), 600);
+      }
       return true;
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Profile could not be saved. Please try again.");

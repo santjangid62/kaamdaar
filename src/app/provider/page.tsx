@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import type { Booking, Provider } from "../../lib/types";
 import { getDevOtp, isDevPhoneAuth, sendOtp, verifyProviderOtp, resetOtpFlow } from "../../lib/auth-service";
+import { registerWebPush } from "../../lib/web-push";
 
 type WalletData = { wallet: { balance: number; minimum?: number }; txns: Array<{
   id: string; amount: number; kind: string; note: string; balanceAfter: number; createdAt: number;
@@ -124,6 +125,7 @@ export default function ProviderPortalPage() {
     setProvider(data.provider);
     setStep("dashboard");
     await refresh(data.provider);
+    void registerWebPush("/api/providers/device-token", { providerId: data.provider.id });
   }, [refresh]);
 
   useEffect(() => {
@@ -250,7 +252,17 @@ export default function ProviderPortalPage() {
     const digits = phone.replace(/\D/g, "");
     const normalized = digits.length === 10 && /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : "";
     if (!normalized) { setError("Valid 10-digit Indian mobile number enter karein."); setBusy(false); return; }
-    try { await sendOtp(normalized); setPhone(normalized); setOtpSent(true); setNotice("OTP sent. Please verify to continue."); }
+    try {
+      // Check DB first: only registered providers get an OTP.
+      const check = await fetch(`/api/providers/exists?phone=${encodeURIComponent(normalized)}`, { cache: "no-store" });
+      const data = await check.json().catch(() => ({}));
+      if (!data.exists) {
+        setError("You are not Registered with Kaamdaar as Provider");
+        setBusy(false);
+        return;
+      }
+      await sendOtp(normalized); setPhone(normalized); setOtpSent(true); setNotice("OTP sent. Please verify to continue.");
+    }
     catch (e) { setError(e instanceof Error ? e.message : "Firebase OTP send failed."); }
     finally { setBusy(false); }
   }
@@ -349,7 +361,10 @@ export default function ProviderPortalPage() {
             <form onSubmit={requestProviderOtp} className="space-y-5">
               <div className="text-sm leading-6 text-slate-600">Apne Kaamdaar Provider account mein registered mobile number enter karein. OTP verify hone ke baad Provider Dashboard khulega.</div>
               <label className="block text-sm font-semibold text-slate-800">Registered mobile number
-                <input value={phone} onChange={e=>setPhone(e.target.value.replace(/\D/g,"").slice(0,10))} inputMode="numeric" autoComplete="tel-national" type="tel" pattern="[6-9][0-9]{9}" maxLength={10} minLength={10} required placeholder="10-digit mobile number" className="mt-2 w-full rounded-xl border border-slate-200 p-3.5 text-center text-xl tracking-wider outline-none focus:border-orange-500" />
+                <div className="mt-2 flex items-stretch overflow-hidden rounded-xl border border-slate-200">
+                  <span className="grid place-items-center bg-slate-50 px-4 text-base font-extrabold text-slate-700">+91</span>
+                  <input value={phone} onChange={e=>setPhone(e.target.value.replace(/\D/g,"").slice(0,10))} inputMode="numeric" autoComplete="tel-national" type="tel" pattern="[6-9][0-9]{9}" maxLength={10} minLength={10} required placeholder="10-digit mobile number" className="w-full border-0 p-3.5 text-center text-xl tracking-wider outline-none focus:border-orange-500" />
+                </div>
               </label>
               <button disabled={busy || !/^[6-9]\d{9}$/.test(phone)} className="w-full rounded-xl bg-[#FF7A00] p-3.5 font-bold text-[#0B1F3A] disabled:opacity-50">{busy?"Sending OTP…":"Send OTP"}</button>
             </form>
