@@ -19,6 +19,11 @@ import type { GeoResult, Provider, Service, User } from "../lib/types";
 const LOC_KEY = "kaamdaar.location";
 const RADIUS_KEY = "kaamdaar.radius-km";
 const LOCATION_PROMPT_DISMISSED_KEY = "kaamdaar.location-prompt-dismissed";
+// Staff workspaces show the location verification gate on every visit. Their
+// paths do not use the customer "Not now" session flag.
+const STAFF_PATH_PREFIXES = ["/admin", "/provider", "/kaamdaar", "/super-admin"];
+const isStaffPath = (pathname: string | null) =>
+  !!pathname && STAFF_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
 interface AppContextValue {
   user: User | null;
@@ -68,6 +73,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [locationError, setLocationError] = useState<string | null>(null);
   // Closed by default: only a first visit without a saved point opens the gate.
   const [locationPromptVisible, setLocationPromptVisible] = useState(false);
+
+  // Staff routes always verify this device, even in a tab where the customer
+  // gate was dismissed or a point is saved. This check ignores the session
+  // flag on purpose.
+  useEffect(() => {
+    if (!isStaffPath(pathname)) return;
+    setLocationPromptVisible(true);
+  }, [pathname]);
   const [radiusKm, setRadiusKmState] = useState<3 | 5>(5);
   /** Latest known point, read by refreshCatalog without re-creating it. */
   const locationRef = useRef<GeoResult | null>(null);
