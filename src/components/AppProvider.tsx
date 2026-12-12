@@ -66,7 +66,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [location, setLoc] = useState<GeoResult | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [locationPromptVisible, setLocationPromptVisible] = useState(true);
+  // Closed by default: only a first visit without a saved point opens the gate.
+  const [locationPromptVisible, setLocationPromptVisible] = useState(false);
   const [radiusKm, setRadiusKmState] = useState<3 | 5>(5);
   /** Latest known point, read by refreshCatalog without re-creating it. */
   const locationRef = useRef<GeoResult | null>(null);
@@ -379,7 +380,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const cached = window.localStorage.getItem(LOC_KEY);
       if (cached) {
         const saved = JSON.parse(cached) as GeoResult;
-        if (saved.source !== "manual" && Number(saved.accuracy ?? 9999) <= 100) {
+        // A point the customer picked by hand is always usable. A device fix is
+        // only reused when it was precise enough to place the Pro radius.
+        if (saved.source === "manual" || Number(saved.accuracy ?? 9999) <= 100) {
           locationRef.current = saved;
           hasSavedLocation = true;
           // Show the cached location on the next tick, outside the effect body.
@@ -397,42 +400,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Mark the app ready on the next tick, outside the effect body.
     window.setTimeout(() => setReady(true), 0);
 
-    void (async () => {
-      // Require a verified device location on every fresh web workspace visit:
-      // customer, provider, admin and super-admin. This is a UI gate only;
-      // staff coordinates are not posted to the customer/provider location API.
+    // Do not block the page when a usable point is saved, or when the visitor
+    // already chose "Not now" in this tab session. Only a fresh visitor sees
+    // the gate.
+    if (hasSavedLocation || promptDismissedThisSession) return;
 
-      // Show the prompt on the next tick, outside the effect body.
-      window.setTimeout(() => setLocationPromptVisible(true), 0);
-      // A locality chosen from the Jaipur area list is an explicit user choice.
-      // Keep it as the anchor for Area We Serve instead of replacing it with a
-      // coarse desktop/browser geolocation result on every page load.
-      manualLocationSelectedRef.current = false;
-
-      let permissionAvailable = false;
-      if (navigator.permissions?.query) {
-        try {
-          const permission = await navigator.permissions.query({ name: "geolocation" });
-          if (permission.state === "granted") {
-            void detectLocation();
-            return;
-          }
-          permissionAvailable = true;
-        } catch {
-          /* show the in-app prompt when permission state is unavailable */
-        }
-      }
-      if (!promptDismissedThisSession || !hasSavedLocation) {
-        // First visit: request the browser's native GPS permission immediately.
-        // If the user denies it or the device cannot locate, detectLocation
-        // will show the in-app recovery prompt with clear instructions.
-        void detectLocation();
-        return;
-      }
-      if (!promptDismissedThisSession && permissionAvailable) {
-        setLocationPromptVisible(true);
-      }
-    })();
+    // First visit: ask the browser for a device fix. This is a UI gate only;
+    // staff coordinates are not posted to the location API.
+    window.setTimeout(() => setLocationPromptVisible(true), 0);
+    manualLocationSelectedRef.current = false;
+    // If the user denies it, or the device cannot locate precisely, the prompt
+    // shows the reason and offers a retry; the customer can also pick an area
+    // by hand or dismiss the prompt instead of being stuck.
+    void detectLocation();
   }, [detectLocation, refreshUser]);
 
   const value = useMemo<AppContextValue>(

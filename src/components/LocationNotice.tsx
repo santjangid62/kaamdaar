@@ -1,12 +1,12 @@
 "use client";
 
-import { LoaderCircle, MapPin, Navigation, ShieldCheck } from "lucide-react";
+import { LoaderCircle, MapPin, Navigation, ShieldCheck, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useApp } from "./AppProvider";
 
 /** Blocking device-location verification gate shared by customer and staff web workspaces. */
 export default function LocationNotice() {
-  const { locating, locationError, locationPromptVisible, detectLocation } = useApp();
+  const { locating, locationError, locationPromptVisible, detectLocation, dismissLocationPrompt } = useApp();
   const pathname = usePathname();
   const isStaff = pathname?.startsWith("/provider") || pathname?.startsWith("/admin") || pathname?.startsWith("/super-admin");
   const heading = isStaff ? "Verify your current location" : "Find help near you";
@@ -18,6 +18,11 @@ export default function LocationNotice() {
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-[#071a32]/80 px-4 py-8 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="location-gate-title">
       <div className="relative w-full max-w-md overflow-hidden rounded-[2rem] border border-white/70 bg-white shadow-[0_35px_100px_-25px_rgba(0,0,0,0.55)]">
+        {!isStaff && (
+          <button type="button" onClick={dismissLocationPrompt} aria-label="Dismiss location notice" className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white transition hover:bg-white/25">
+            <X className="h-5 w-5" />
+          </button>
+        )}
         <div className="relative overflow-hidden bg-gradient-to-br from-[#0b2545] via-[#124d7c] to-[#1476a8] px-7 pb-10 pt-9 text-white">
           <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full border-[24px] border-white/10" />
           <div className="pointer-events-none absolute -bottom-24 -left-12 h-48 w-48 rounded-full bg-cyan-300/20 blur-2xl" />
@@ -40,6 +45,11 @@ export default function LocationNotice() {
             {locating ? "Detecting your location…" : locationError ? "Try location again" : "Allow location & continue"}
           </button>
           <p className="mt-4 text-center text-[11px] leading-5 text-slate-400">Choose “Allow” in your browser permission prompt. A verified device location is required before continuing to the Kaamdaar workspace.</p>
+          {!isStaff && (
+            <button type="button" onClick={dismissLocationPrompt} className="mt-3 w-full rounded-xl px-4 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-700">
+              Not now
+            </button>
+          )}
         </div>
       </div>
     </div>
