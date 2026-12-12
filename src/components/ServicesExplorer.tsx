@@ -47,7 +47,10 @@ function Explorer({ initialQuery, initialCategory, initialTier, services }: Prop
       try {
         const ids = services.map((service) => service.id).join(",");
         if (!ids) return;
-        const response = await fetch(`/api/providers?serviceIds=${encodeURIComponent(ids)}`, { cache: "no-store" });
+        // The counter must use the selected tier, or the Premium list keeps the
+        // Regular Pros' numbers.
+        const tierQuery = tier === "premium" ? "&tier=premium" : "";
+        const response = await fetch(`/api/providers?serviceIds=${encodeURIComponent(ids)}${tierQuery}`, { cache: "no-store" });
         if (!response.ok) return;
         const data = (await response.json()) as { serviceCounts?: Record<string, number> };
         if (alive && data.serviceCounts) setCounts(data.serviceCounts);
@@ -55,10 +58,11 @@ function Explorer({ initialQuery, initialCategory, initialTier, services }: Prop
         // Keep the last known counts when the network is unavailable.
       }
     };
+    setCounts({});
     void refresh();
     const timer = window.setInterval(() => void refresh(), 60000);
     return () => { alive = false; window.clearInterval(timer); };
-  }, [services]);
+  }, [services, tier]);
 
   /** Rate the customer pays at the selected tier. */
   const rateOf = (service: Service) =>

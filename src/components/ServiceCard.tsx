@@ -38,7 +38,8 @@ export default function ServiceCard({
     let alive = true;
     const refresh = async () => {
       try {
-        const response = await fetch(`/api/providers?serviceIds=${encodeURIComponent(service.id)}`, { cache: "no-store" });
+        const tierQuery = tier === "premium" ? "&tier=premium" : "";
+        const response = await fetch(`/api/providers?serviceIds=${encodeURIComponent(service.id)}${tierQuery}`, { cache: "no-store" });
         if (!response.ok) return;
         const data = await response.json() as { serviceCounts?: Record<string, number> };
         const count = data.serviceCounts?.[service.id];
@@ -50,7 +51,7 @@ export default function ServiceCard({
     void refresh();
     const timer = window.setInterval(() => void refresh(), 30000);
     return () => { alive = false; window.clearInterval(timer); };
-  }, [service.id, countProp]);
+  }, [service.id, countProp, tier]);
   const labels = useServiceLabels();
   const cat = useCatLabel();
   const { name, tagline, duration } = labels(service);
