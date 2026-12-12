@@ -91,7 +91,8 @@ export default function Assistant() {
      const [open, setOpen] = useState(false);
    const [panelPos, setPanelPos] = useState<{ left: number; top: number } | null>(null);
    const closeTimeRef = useRef(0);
-  const chatLang = null;
+  const [chatLang, setChatLang] = useState<"hi" | "en" | null>(null);
+  const [awaitingLang, setAwaitingLang] = useState(false);
   const [bookingStep, setBookingStep] = useState<"service" | "mode" | "address" | "date" | "slot" | "confirm" | null>(null);
   const [bookingServiceId, setBookingServiceId] = useState("");
   const [bookingMode, setBookingMode] = useState<"instant" | "scheduled">("scheduled");
@@ -148,6 +149,39 @@ export default function Assistant() {
       viaVoiceRef.current = viaVoice;
       push({ role: "user", text });
 
+      // Language selection flow: first ask which language the user prefers.
+      if (awaitingLang) {
+        const choice = text.trim().toLowerCase();
+        if (/hindi|हिंदी|हिन्दी/i.test(choice)) {
+          setChatLang("hi");
+          setAwaitingLang(false);
+          const greet = user ? `Namaste ${user.firstName || user.phone.slice(-4)}! Hindi mein baat karte hain. Bataiye, kya help chahiye?` : "Namaste! Hindi mein baat karte hain. Bataiye, kya help chahiye?";
+          push({ role: "bot", text: greet });
+          if (viaVoice) speakOut(greet, "hi");
+          return;
+        }
+        if (/english|अंग्रेज़ी|angrezi/i.test(choice)) {
+          setChatLang("en");
+          setAwaitingLang(false);
+          const greet = user ? `Hello ${user.firstName || user.phone.slice(-4)}! Let's talk in English. How can I help you?` : "Hello! Let's talk in English. How can I help you?";
+          push({ role: "bot", text: greet });
+          if (viaVoice) speakOut(greet, "en");
+          return;
+        }
+        const ask = "Please choose a language: Hindi ya English?";
+        push({ role: "bot", text: ask });
+        if (viaVoice) speakOut(ask, "en");
+        return;
+      }
+
+      const isGreeting = /^(hi|hello|hey|namaste|namaskar|हाय|हैलो|नमस्ते)\b/i.test(text.trim());
+      if (isGreeting && chatLang === null) {
+        setAwaitingLang(true);
+        const ask = "Namaste! Aap kis language mein baat karna chahte hain — Hindi ya English?";
+        push({ role: "bot", text: ask });
+        if (viaVoice) speakOut(ask, "hi");
+        return;
+      }
 
       const romanHindi = /\b(kya|kyun|kaise|kab|kahan|kidhar|mujhe|mere|meri|mera|aap|tum|hai|hain|ho|karna|kar do|batao|chahiye|abhi|aaj|kal|kitna|kitne|kitni|dikhao|samjhao)\b/i.test(text);
       const responseLang = chatLang ?? (/^[\u0900-\u097F]/.test(text) || romanHindi ? "hi" : lang);
@@ -435,7 +469,7 @@ export default function Assistant() {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ctx/msgs captured intentionally
-    [lang, location, msgs, push, services, providers, chatLang, bookingStep, bookingServiceId, bookingMode, bookingDate, bookingSlot, bookingAddress, bookingAddresses, bookingSlots],
+    [lang, location, msgs, push, services, providers, chatLang, awaitingLang, bookingStep, bookingServiceId, bookingMode, bookingDate, bookingSlot, bookingAddress, bookingAddresses, bookingSlots],
   );
 
   /** Quick chips: built-in replies for the most common asks. */
@@ -534,13 +568,19 @@ export default function Assistant() {
   // first open → ask language, then greet
   useEffect(() => {
     if (!open || msgs.length > 0 || busy) return;
-     const text = user
+    if (chatLang === null && !awaitingLang) {
+      setAwaitingLang(true);
+      const ask = "Namaste! Aap kis language mein baat karna chahte hain — Hindi ya English?";
+      push({ role: "bot", text: ask });
+      return;
+    }
+    const text = user
       ? fill(s.assistant.userGreeting, { name: user.firstName || user.phone.slice(-4) })
       : s.assistant.guestGreeting;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot greeting when the panel first opens
     push({ role: "bot", text });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- greet once per open
-  }, [open]);
+  }, [open, chatLang, awaitingLang]);
 
   // after login: auto-open once and guide the user
   useEffect(() => {
