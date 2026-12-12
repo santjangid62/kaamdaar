@@ -5,6 +5,22 @@ import Link from "next/link";
 
 type Service = { id: string; name: string; category?: string };
 type Notified = { id: string; name: string; distanceKm: number | null; tier: string };
+type ProviderRow = {
+  id: string;
+  name: string;
+  phone: string;
+  services: string[];
+  offersService: boolean;
+  lat: number | null;
+  lng: number | null;
+  availability: string;
+  tier: string;
+  verified: boolean;
+  distanceKm: number | null;
+  notified: boolean;
+  missed: boolean;
+  rejected: boolean;
+};
 type Booking = {
   id: string;
   status: string;
@@ -30,6 +46,7 @@ export default function BookingTestPage() {
   const [tier, setTier] = useState("both");
   const [booking, setBooking] = useState<Booking | null>(null);
   const [notified, setNotified] = useState<Notified[]>([]);
+  const [providers, setProviders] = useState<ProviderRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -53,6 +70,7 @@ export default function BookingTestPage() {
       if (!res.ok) throw new Error(data.error || "Failed");
       setBooking(data.booking);
       setNotified(data.notified ?? []);
+      setProviders(data.providers ?? []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed");
     } finally {
@@ -67,6 +85,7 @@ export default function BookingTestPage() {
     if (res.ok) {
       setBooking(data.booking);
       setNotified(data.notified ?? []);
+      setProviders(data.providers ?? []);
     }
   }
 
@@ -140,6 +159,31 @@ export default function BookingTestPage() {
             <p className="mt-3 text-xs text-slate-400">All notified: {(booking.notifiedIds ?? []).join(", ") || "—"}</p>
             <p className="text-xs text-slate-400">Missed: {(booking.missedProviderIds ?? []).join(", ") || "—"}</p>
             <p className="text-xs text-slate-400">Rejected: {(booking.rejectedProviderIds ?? []).join(", ") || "—"}</p>
+          </div>
+
+          <div className="rounded-2xl bg-white p-5 shadow-sm">
+            <h2 className="font-black mb-3">All providers (sorted by distance to customer)</h2>
+            {providers.length === 0 ? <p className="text-sm text-slate-500">No providers.</p> : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr className="text-left text-slate-500"><th className="py-2">Notified</th><th>Name</th><th>Mobile</th><th>Services</th><th>Lat / Lng</th><th>Availability</th><th>Distance</th><th>Tier</th></tr></thead>
+                  <tbody>
+                    {providers.map((p) => (
+                      <tr key={p.id} className="border-t">
+                        <td className="py-2 text-center">{p.notified ? "✅" : "—"}</td>
+                        <td className="py-2 font-semibold">{p.name}</td>
+                        <td className="text-xs text-slate-500">{p.phone}</td>
+                        <td className="text-xs text-slate-500">{p.services.join(", ") || "—"}{p.offersService ? "" : " (no)"}</td>
+                        <td className="text-xs text-slate-400">{p.lat != null && p.lng != null ? `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}` : "—"}</td>
+                        <td>{p.availability || "—"}</td>
+                        <td>{p.distanceKm != null ? `${p.distanceKm} km` : "—"}</td>
+                        <td>{p.tier || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           <div className="rounded-2xl bg-white p-5 shadow-sm">

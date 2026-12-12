@@ -117,7 +117,7 @@ export async function POST(req: Request) {
 
   await advanceProviderDispatch(booking.id);
   const current = (await all<Booking>("bookings")).find((b) => b.id === booking.id) ?? booking;
-  return NextResponse.json({ booking: current, notified: await describeNotified(current as Booking) });
+  return NextResponse.json({ booking: current, notified: await describeNotified(current as Booking), providers: await describeAllProviders(current as Booking, serviceId) });
 }
 
 async function describeNotified(booking: Booking) {
@@ -134,6 +134,37 @@ async function describeNotified(booking: Booking) {
   });
 }
 
+async function describeAllProviders(booking: Booking, serviceId: string) {
+  const providers = await all<Provider & { lat?: number; lng?: number; phone?: string; status?: string; services?: string[]; tier?: string; verified?: boolean }>("providers");
+  const origin = booking.originPoint as GeoPoint | undefined;
+  const notified = new Set(booking.notifiedIds ?? []);
+  const missed = new Set(booking.missedProviderIds ?? []);
+  const rejected = new Set(booking.rejectedProviderIds ?? []);
+  const list = providers.map((p) => ({
+    id: p.id,
+    name: p.name,
+    phone: p.phone ?? "",
+    services: (p.services ?? []).slice(),
+    offersService: (p.services ?? []).includes(serviceId),
+    lat: p.lat ?? null,
+    lng: p.lng ?? null,
+    availability: p.status ?? "",
+    tier: p.tier ?? "",
+    verified: p.verified ?? false,
+    distanceKm: origin && p.lat != null && p.lng != null ? Number(haversineKm(origin, p).toFixed(2)) : null,
+    notified: notified.has(p.id),
+    missed: missed.has(p.id),
+    rejected: rejected.has(p.id),
+  }));
+  list.sort((a, b) => {
+    if (a.distanceKm == null && b.distanceKm == null) return 0;
+    if (a.distanceKm == null) return 1;
+    if (b.distanceKm == null) return -1;
+    return a.distanceKm - b.distanceKm;
+  });
+  return list;
+}
+
 export async function GET(req: Request) {
   await ready();
   if (!(await isAuthed())) return NextResponse.json({ error: "Admin authentication required" }, { status: 401 });
@@ -142,5 +173,5 @@ export async function GET(req: Request) {
   await advanceProviderDispatch(id);
   const booking = (await all<Booking>("bookings")).find((b) => b.id === id) as Booking | undefined;
   if (!booking) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json({ booking, notified: await describeNotified(booking) });
+  return NextResponse.json({ booking, notified: await describeNotified(booking), providers: await describeAllProviders(booking, booking.serviceId ?? "") });
 }
