@@ -133,6 +133,21 @@ h1, h2, h3, h4 {
   animation: hero-float 6s ease-in-out infinite;
 }
 
+/* pulsing brand glow for the assistant bot launcher */
+@keyframes bot-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(242, 138, 27, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(242, 138, 27, 0);
+  }
+}
+
+.bot-glow {
+  animation: bot-glow 2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-float {
     animation: none;
