@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Service } from "../lib/types";
-import { Clock, IndianRupee } from "lucide-react";
+import { Clock, IndianRupee, Crown, Check } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { useEffect, useState } from "react";
 import { useCatLabel, useLang, useServiceLabels } from "../lib/i18n";
@@ -92,10 +92,19 @@ export default function ServiceCard({
           <span className="rounded-full bg-flame-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-flame-600 shadow-sm">
             Premium
           </span>
-        ) : service.popular && (
-          <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-700 shadow-sm">
-            {s.services.popularBadge}
-          </span>
+        ) : (
+          <>
+            {premiumRate > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-flame-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-flame-600 shadow-sm">
+                <Crown className="h-3 w-3" /> Premium
+              </span>
+            )}
+            {service.popular && (
+              <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-700 shadow-sm">
+                {s.services.popularBadge}
+              </span>
+            )}
+          </>
         )}
       </div>
 
@@ -107,6 +116,20 @@ export default function ServiceCard({
         {name}
       </h3>
       <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-slate-500">{tagline}</p>
+
+      {service.includes && service.includes.length > 0 && (
+        <ul className="mt-3 space-y-1">
+          {service.includes.slice(0, 3).map((item, i) => (
+            <li key={i} className="flex items-start gap-1.5 text-xs leading-5 text-slate-600">
+              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+              <span className="line-clamp-1">{item}</span>
+            </li>
+          ))}
+          {service.includes.length > 3 && (
+            <li className="text-xs font-semibold text-slate-400">+{service.includes.length - 3} more</li>
+          )}
+        </ul>
+      )}
 
       <div className="mt-5 flex items-end justify-between gap-3 border-t border-slate-100 pt-4">
         <div>
@@ -131,6 +154,12 @@ export default function ServiceCard({
           {availableCount} available
         </span>
         <span className="text-xs font-semibold text-slate-400">in Jaipur</span>
+      </div>
+
+      <div className="mt-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+        <span className="inline-flex w-full items-center justify-center rounded-full bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-md shadow-blue-600/30">
+          Book Now
+        </span>
       </div>
     </Link>
   );

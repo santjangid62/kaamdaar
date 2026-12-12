@@ -28,15 +28,17 @@ import { fill, useLang } from "../lib/i18n";
 import {
   fallbackReply,
   localAnswer,
+  matchService,
   type AssistantAction,
   type AssistantReply,
 } from "../lib/assistant";
 import { SERVICE_HI } from "../lib/strings";
+
 import { nearbyAreaNames } from "../lib/areas";
-import KaamdaarBookingFlow from "./KaamdaarBookingFlow";
 
 interface Msg extends AssistantReply {
   role: "user" | "bot";
+  booking?: boolean;
 }
 
 interface SpeechRecognitionLike {
@@ -82,12 +84,64 @@ const ACTION_LABEL: Record<AssistantAction["type"], { en: string; hi: string }> 
   login: { en: "Login", hi: "लॉगिन" },
 };
 
+function BotFace() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pupil, setPupil] = useState({ x: 0, y: 0 });
+  useEffect(() => {
+    const move = (e: MouseEvent) => {
+      const el = ref.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy) || 1;
+      const max = 3;
+      setPupil({ x: (dx / dist) * max, y: (dy / dist) * max });
+    };
+    window.addEventListener("mousemove", move);
+    return () => window.removeEventListener("mousemove", move);
+  }, []);
+  return (
+    <div ref={ref} className="relative grid h-8 w-8 place-items-center rounded-full bg-navy shadow-inner">
+      <div className="flex gap-1">
+        <div className="relative h-3 w-3 rounded-full bg-white">
+          <div
+            className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full bg-navy"
+            style={{ transform: `translate(calc(-50% + ${pupil.x}px), calc(-50% + ${pupil.y}px))` }}
+          />
+        </div>
+        <div className="relative h-3 w-3 rounded-full bg-white">
+          <div
+            className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full bg-navy"
+            style={{ transform: `translate(calc(-50% + ${pupil.x}px), calc(-50% + ${pupil.y}px))` }}
+          />
+        </div>
+      </div>
+      <div className="absolute bottom-1.5 h-0.5 w-3 rounded-full bg-white/80" />
+    </div>
+  );
+}
+
 export default function Assistant() {
   const router = useRouter();
   const { user, ready, location, services, providers } = useApp();
   const { lang, s } = useLang();
 
-  const [open, setOpen] = useState(false);
+     const [open, setOpen] = useState(false);
+   const [panelPos, setPanelPos] = useState<{ left: number; top: number } | null>(null);
+   const closeTimeRef = useRef(0);
+  const [chatLang, setChatLang] = useState<"en" | "hi" | null>(null);
+  const [bookingStep, setBookingStep] = useState<"service" | "mode" | "address" | "date" | "slot" | "confirm" | null>(null);
+  const [bookingServiceId, setBookingServiceId] = useState("");
+  const [bookingMode, setBookingMode] = useState<"instant" | "scheduled">("scheduled");
+  const [bookingDate, setBookingDate] = useState("");
+  const [bookingSlot, setBookingSlot] = useState("");
+  const [bookingAddress, setBookingAddress] = useState<any>(null);
+  const [bookingAddresses, setBookingAddresses] = useState<any[]>([]);
+  const [bookingSlots, setBookingSlots] = useState<any[]>([]);
+  const [bookingBusy, setBookingBusy] = useState(false);
   const [launcher, setLauncher] = useState<{ left: number; top: number } | null>(null);
   const dragOffset = useRef<{ x: number; y: number } | null>(null);
   const dragStart = useRef<{ x: number; y: number } | null>(null);
@@ -107,19 +161,303 @@ export default function Assistant() {
     name: user?.firstName || undefined,
   };
 
+  function resetBooking() {
+    setBookingStep(null);
+    setBookingServiceId("");
+    setBookingMode("scheduled");
+    setBookingDate("");
+    setBookingSlot("");
+    setBookingAddress(null);
+    setBookingAddresses([]);
+    setBookingSlots([]);
+  }
+
+  function buildReview(address: any, service: any, mode: string, date: string, slot: string, hi: boolean) {
+    const name = service?.name ?? "";
+    const addr = address ? `${address.label}: ${address.line1}, ${address.city}` : "";
+    if (hi) {
+      return `Booking review:\nService: ${name}\nMode: ${mode === "instant" ? "Abhi" : "Schedule"}\n${mode === "scheduled" ? `Date: ${date}\nTime: ${slot}\n` : ""}Address: ${addr}\nConfirm? yes/no`;
+    }
+    return `Booking review:\nService: ${name}\nMode: ${mode === "instant" ? "Now" : "Schedule"}\n${mode === "scheduled" ? `Date: ${date}\nTime: ${slot}\n` : ""}Address: ${addr}\nConfirm? yes/no`;
+  }
+
   const push = useCallback((m: Msg) => setMsgs((prev) => [...prev, m]), []);
 
   const answer = useCallback(
     async (text: string, viaVoice: boolean) => {
       viaVoiceRef.current = viaVoice;
       push({ role: "user", text });
+
+      // First, let the user choose the chat language.
+      if (!chatLang) {
+        const normalizedText = text.trim().toLowerCase();
+        const wantsHi = normalizedText === "hindi" || normalizedText === "हिंदी" || normalizedText === "hi" || /hindi/i.test(text);
+        const wantsEn = normalizedText === "english" || normalizedText === "अंग्रेजी" || normalizedText === "en" || /english/i.test(text);
+        if (wantsHi || wantsEn) {
+          const chosen: "hi" | "en" = wantsHi ? "hi" : "en";
+          setChatLang(chosen);
+          try { window.localStorage.setItem("kaamdaar.assistant.lang", chosen); } catch { /* ignore */ }
+          const confirm = chosen === "hi" ? "Theek hai. Ab main aapko Hindi mein jawab dunga." : "Great. I will reply in English.";
+          push({ role: "bot", text: confirm });
+          if (viaVoice) speakOut(confirm, chosen);
+          return;
+        }
+        const ask = "Please choose your language first: Hindi or English. Type or say 'Hindi' or 'English'. / Pehle language chuniye: Hindi ya English.";
+        push({ role: "bot", text: ask });
+        if (viaVoice) speakOut(ask, lang);
+        return;
+      }
+
       const romanHindi = /\b(kya|kyun|kaise|kab|kahan|kidhar|mujhe|mere|meri|mera|aap|tum|hai|hain|ho|karna|kar do|batao|chahiye|abhi|aaj|kal|kitna|kitne|kitni|dikhao|samjhao)\b/i.test(text);
-      const responseLang = /[\u0900-\u097F]/.test(text) || romanHindi ? "hi" : lang;
+      const responseLang = chatLang ?? (/^[\u0900-\u097F]/.test(text) || romanHindi ? "hi" : lang);
       const messageCtx = { ...ctx, lang: responseLang };
 
       const known = {
         areas: location ? nearbyAreaNames(location, 10, providers) : undefined,
       };
+
+      const hi = (chatLang ?? responseLang) === "hi";
+      const wantsBookingStart = /book(ing)?/i.test(text) && !/how to book|how do i book|booking process|kaise book|kaise booking/i.test(text) && bookingStep === null;
+      if (bookingStep === null && wantsBookingStart) {
+        setBookingStep("service");
+        const available = services.filter((s) => s.availableInArea !== false);
+        const serviceList = available.slice(0, 10).map((s, i) => `${i + 1}. ${s.name} (₹${s.price})`).join("\n");
+        const startText = hi
+          ? `Booking shuru. Kaunsi service chahiye?\n${serviceList}\nNaam ya number bataiye.`
+          : `Starting booking. Which service do you need?\n${serviceList}\nReply with name or number.`;
+        push({ role: "bot", text: startText });
+        if (viaVoice) speakOut(startText, responseLang as "en" | "hi");
+        return;
+      }
+
+      if (bookingStep !== null) {
+        if (/cancel|stop|reset|band|ruko/i.test(text)) {
+          resetBooking();
+          const cancelText = hi ? "Booking cancel kar di." : "Booking cancelled.";
+          push({ role: "bot", text: cancelText });
+          if (viaVoice) speakOut(cancelText, responseLang as "en" | "hi");
+          return;
+        }
+
+        if (bookingStep === "service") {
+          const available = services.filter((s) => s.availableInArea !== false);
+          const num = Number(text.trim());
+          const byNumber = !Number.isNaN(num) && num >= 1 && num <= available.length ? available[num - 1] : null;
+          const selected = byNumber || matchService(text);
+          if (!selected) {
+            const retry = hi ? "Service nahi mili. List me se naam ya number chuniye." : "Service not found. Choose a name or number from the list.";
+            push({ role: "bot", text: retry });
+            if (viaVoice) speakOut(retry, responseLang as "en" | "hi");
+            return;
+          }
+          setBookingServiceId(selected.id);
+          setBookingStep("mode");
+          const modeText = hi ? `${selected.name} selected. Ab bataiye: abhi book karna hai (now) ya schedule (later)?` : `${selected.name} selected. Reply 'now' for instant or 'schedule' for later.`;
+          push({ role: "bot", text: modeText });
+          if (viaVoice) speakOut(modeText, responseLang as "en" | "hi");
+          return;
+        }
+
+        if (bookingStep === "mode") {
+          if (!user) {
+            resetBooking();
+            push({ role: "bot", text: hi ? "Booking ke liye pehle login kijiye." : "Please log in before booking.", action: { type: "login" } });
+            return;
+          }
+          const instant = /instant|abhi|now|turant|asap/i.test(text);
+          const scheduled = /sched|later|baad|date|time|kal/i.test(text);
+          if (!instant && !scheduled) {
+            const modeAsk = hi ? "Reply 'now' (abhi) ya 'schedule' (baad me)." : "Reply 'now' or 'schedule'.";
+            push({ role: "bot", text: modeAsk });
+            return;
+          }
+          const nextMode: "instant" | "scheduled" = instant ? "instant" : "scheduled";
+          setBookingMode(nextMode);
+          setBookingBusy(true);
+          try {
+            const res = await fetch(`/api/users/${encodeURIComponent(user.id)}/addresses`, { credentials: "same-origin", cache: "no-store" });
+            const data = await res.json();
+            const list = (data.addresses ?? []) as any[];
+            setBookingAddresses(list);
+            if (!list.length) {
+              resetBooking();
+              const noAddr = hi ? "Koi saved address nahi mila. Profile me address add kijiye." : "No saved address found. Add one in your profile.";
+              push({ role: "bot", text: noAddr });
+              return;
+            }
+            setBookingStep("address");
+            const addrList = list.map((a: any, i: number) => `${i + 1}. ${a.label} - ${a.line1}, ${a.city}`).join("\n");
+            const addrText = hi ? `Address choose kijiye:\n${addrList}` : `Choose an address:\n${addrList}`;
+            push({ role: "bot", text: addrText });
+            if (viaVoice) speakOut(addrText, responseLang as "en" | "hi");
+          } catch {
+            const errText = hi ? "Address load nahi ho sake." : "Could not load addresses.";
+            push({ role: "bot", text: errText });
+          } finally {
+            setBookingBusy(false);
+          }
+          return;
+        }
+
+        if (bookingStep === "address") {
+          if (!bookingAddresses.length) {
+            const reload = hi ? "Address list reload ho rahi hai." : "Reloading addresses.";
+            push({ role: "bot", text: reload });
+            return;
+          }
+          const num = Number(text.trim());
+          const selected = !Number.isNaN(num) && num >= 1 && num <= bookingAddresses.length
+            ? bookingAddresses[num - 1]
+            : bookingAddresses.find((a: any) => String(a.label).toLowerCase() === text.trim().toLowerCase());
+          if (!selected) {
+            const retry = hi ? "Valid address number chuniye." : "Choose a valid address number.";
+            push({ role: "bot", text: retry });
+            return;
+          }
+          setBookingAddress(selected);
+          if (bookingMode === "instant") {
+            const today = new Date().toISOString().slice(0, 10);
+            setBookingDate(today);
+            setBookingSlot("ASAP");
+            setBookingStep("confirm");
+            const review = buildReview(selected, services.find((s) => s.id === bookingServiceId), bookingMode, today, "ASAP", hi);
+            push({ role: "bot", text: review });
+            if (viaVoice) speakOut(review, responseLang as "en" | "hi");
+          } else {
+            setBookingStep("date");
+            const dateAsk = hi ? "Date bataiye (YYYY-MM-DD), ya 'today'/'tomorrow'." : "Enter date (YYYY-MM-DD), or 'today'/'tomorrow'.";
+            push({ role: "bot", text: dateAsk });
+            if (viaVoice) speakOut(dateAsk, responseLang as "en" | "hi");
+          }
+          return;
+        }
+
+        if (bookingStep === "date") {
+          let date = text.trim();
+          if (/today|aaj/i.test(date)) date = new Date().toISOString().slice(0, 10);
+          else if (/tomorrow|kal/i.test(date)) {
+            const d = new Date();
+            d.setDate(d.getDate() + 1);
+            date = d.toISOString().slice(0, 10);
+          }
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            const retry = hi ? "Date format galat hai. YYYY-MM-DD use kijiye." : "Invalid date. Use YYYY-MM-DD.";
+            push({ role: "bot", text: retry });
+            return;
+          }
+          setBookingDate(date);
+          setBookingBusy(true);
+          try {
+            const point = bookingAddress?.lat != null && bookingAddress?.lng != null ? bookingAddress : location;
+            if (!point) {
+              const noLoc = hi ? "Location required hai." : "A service location is required.";
+              push({ role: "bot", text: noLoc });
+              return;
+            }
+            const params = new URLSearchParams({ serviceId: bookingServiceId, date, lat: String(point.lat), lng: String(point.lng) });
+            const res = await fetch(`/api/booking-slots?${params.toString()}`, { cache: "no-store" });
+            const data = await res.json();
+            const list = (data.slots ?? []) as any[];
+            setBookingSlots(list);
+            if (!list.length) {
+              const none = hi ? "Is date pe slots nahi hain. Dusri date chuniye." : "No slots on this date. Choose another date.";
+              push({ role: "bot", text: none });
+              return;
+            }
+            setBookingStep("slot");
+            const slotList = list.map((s: any, i: number) => `${i + 1}. ${s.start} – ${s.end} (${s.availableProviderCount})`).join("\n");
+            const slotText = hi ? `Slot choose kijiye:\n${slotList}` : `Choose a slot:\n${slotList}`;
+            push({ role: "bot", text: slotText });
+            if (viaVoice) speakOut(slotText, responseLang as "en" | "hi");
+          } catch {
+            const errText = hi ? "Slots load nahi ho sake." : "Could not load slots.";
+            push({ role: "bot", text: errText });
+          } finally {
+            setBookingBusy(false);
+          }
+          return;
+        }
+
+        if (bookingStep === "slot") {
+          const num = Number(text.trim());
+          const selected = !Number.isNaN(num) && num >= 1 && num <= bookingSlots.length
+            ? bookingSlots[num - 1]
+            : bookingSlots.find((s: any) => s.start === text.trim());
+          if (!selected) {
+            const retry = hi ? "Valid slot number chuniye." : "Choose a valid slot number.";
+            push({ role: "bot", text: retry });
+            return;
+          }
+          setBookingSlot(selected.start);
+          setBookingStep("confirm");
+          const review = buildReview(bookingAddress, services.find((s) => s.id === bookingServiceId), bookingMode, bookingDate, selected.start, hi);
+          push({ role: "bot", text: review });
+          if (viaVoice) speakOut(review, responseLang as "en" | "hi");
+          return;
+        }
+
+        if (bookingStep === "confirm") {
+          if (/yes|confirm|haan|ha|ok|theek/i.test(text)) {
+            setBookingBusy(true);
+            try {
+              const payload = {
+                serviceId: bookingServiceId,
+                address: bookingAddress,
+                mode: bookingMode,
+                date: bookingMode === "instant" ? new Date().toISOString().slice(0, 10) : bookingDate,
+                slot: bookingMode === "instant" ? "ASAP" : bookingSlot,
+                originPoint: bookingAddress?.lat != null && bookingAddress?.lng != null ? { lat: bookingAddress.lat, lng: bookingAddress.lng } : undefined,
+              };
+              const response = await fetch("/api/bookings", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+              });
+              const data = await response.json();
+              if (!response.ok) throw new Error(data.error || "Booking failed");
+              const bookingId = String(data.booking?.id ?? "");
+              const successText = hi
+                ? `Booking confirm ho gayi! ID: ${bookingId}. Provider assignment ka wait kijiye.`
+                : `Booking confirmed! ID: ${bookingId}. Please wait for provider assignment.`;
+              push({ role: "bot", text: successText });
+              if (viaVoice) speakOut(successText, responseLang as "en" | "hi");
+              resetBooking();
+            } catch (e) {
+              const failText = e instanceof Error ? e.message : (hi ? "Booking fail ho gayi." : "Booking failed.");
+              push({ role: "bot", text: failText });
+            } finally {
+              setBookingBusy(false);
+            }
+            return;
+          }
+          if (/no|cancel|nahi/i.test(text)) {
+            resetBooking();
+            const cancelText = hi ? "Booking cancel kar di." : "Booking cancelled.";
+            push({ role: "bot", text: cancelText });
+            return;
+          }
+          const confirmAsk = hi ? "Confirm karne ke liye 'yes' ya cancel ke liye 'no' bataiye." : "Reply 'yes' to confirm or 'no' to cancel.";
+          push({ role: "bot", text: confirmAsk });
+          return;
+        }
+
+        return;
+      }
+
+      if (/naam|name/i.test(text) && /kya|what|your|aapka|tumhara|batao/i.test(text)) {
+        const reply = hi ? "Mera naam Kaamdaar Bot hai." : "My name is Kaamdaar Bot.";
+        push({ role: "bot", text: reply });
+        if (viaVoice) speakOut(reply, responseLang as "en" | "hi");
+        return;
+      }
+      if (/kisne banaya|who (made|created|built)|made you|banaya/i.test(text)) {
+        const reply = hi ? "Mujhe Unique IT Solutions ki team ne banaya hai." : "I was created by the Unique IT Solutions team.";
+        push({ role: "bot", text: reply });
+        if (viaVoice) speakOut(reply, responseLang as "en" | "hi");
+        return;
+      }
+
       const local = localAnswer(text, messageCtx, known);
       if (local) {
         push({ role: "bot", ...local });
@@ -156,7 +494,7 @@ export default function Assistant() {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ctx/msgs captured intentionally
-    [lang, location, msgs, push, services, providers],
+    [lang, location, msgs, push, services, providers, chatLang, bookingStep, bookingServiceId, bookingMode, bookingDate, bookingSlot, bookingAddress, bookingAddresses, bookingSlots],
   );
 
   /** Quick chips: built-in replies for the most common asks. */
@@ -252,16 +590,31 @@ export default function Assistant() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- startListening follows lang/user via re-registration
   }, [lang, user]);
 
-  // first open → greet
+  // restore chosen chat language
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("kaamdaar.assistant.lang");
+      if (saved === "hi" || saved === "en") setChatLang(saved);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  // first open → ask language, then greet
   useEffect(() => {
     if (!open || msgs.length > 0 || busy) return;
+    if (!chatLang) {
+      const ask = "Please choose your language first: Hindi or English. Type or say 'Hindi' or 'English'. / Pehle language chuniye: Hindi ya English.";
+      push({ role: "bot", text: ask });
+      return;
+    }
     const text = user
       ? fill(s.assistant.userGreeting, { name: user.firstName || user.phone.slice(-4) })
       : s.assistant.guestGreeting;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot greeting when the panel first opens
     push({ role: "bot", text });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- greet once per open
-  }, [open]);
+  }, [open, chatLang]);
 
   // after login: auto-open once and guide the user
   useEffect(() => {
@@ -317,6 +670,24 @@ export default function Assistant() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [msgs, busy, open]);
 
+  // hide the chat panel when clicking outside it
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      const panel = document.querySelector("[data-assistant-panel]");
+      const trigger = document.querySelector("[data-assistant-trigger]");
+      const target = e.target as Node;
+      if (panel && !panel.contains(target) && !(trigger && trigger.contains(target))) {
+        const rect = (panel as HTMLElement).getBoundingClientRect();
+        setPanelPos({ left: rect.left, top: rect.top });
+        closeTimeRef.current = Date.now();
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [open]);
+
   function runAction(action: AssistantAction) {
     if (action.type === "search") {
       router.push(`/services${action.q ? `?q=${encodeURIComponent(action.q)}` : ""}`);
@@ -354,18 +725,24 @@ export default function Assistant() {
         onPointerUp={() => { dragOffset.current = null; dragStart.current = null; }}
         onPointerCancel={() => { dragOffset.current = null; dragStart.current = null; }}
         style={launcher ? { left: launcher.left, top: launcher.top, right: "auto", bottom: "auto", touchAction: "none" } : { touchAction: "none" }}
+        data-assistant-trigger
+        onMouseEnter={() => { if (!open && Date.now() - closeTimeRef.current > 400) setOpen(true); }}
         title={s.assistant.openLabel + " · drag to move"}
         aria-label={s.assistant.openLabel}
         className={`fixed bottom-5 right-5 z-[70] grid h-14 w-14 cursor-grab place-items-center rounded-full bg-gradient-to-br from-flame via-amber-300 to-flame-600 text-navy shadow-xl shadow-black/30 ring-4 ring-flame/15 transition duration-300 hover:scale-110 active:cursor-grabbing active:scale-95 ${
           open ? "hidden" : "block"
         }`}
       >
-        {listening ? <Mic className="h-6 w-6 animate-pulse" /> : <span className="relative grid place-items-center"><Bot className="h-7 w-7 drop-shadow-sm" /><Sparkles className="absolute -right-2 -top-2 h-3.5 w-3.5 animate-pulse text-white" /></span>}
+        {listening ? <Mic className="h-6 w-6 animate-pulse" /> : <BotFace />}
       </button>
 
       {/* panel */}
       {open && (
-        <div className="fixed bottom-5 right-5 z-[70] flex w-[min(92vw,24rem)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-black/30">
+        <div
+          data-assistant-panel
+          style={panelPos ? { left: panelPos.left, top: panelPos.top, right: "auto", bottom: "auto" } : undefined}
+          className={`fixed z-[70] flex w-[min(92vw,26rem)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-black/30 ${panelPos ? "" : "bottom-5 right-5"}`}
+        >
           {/* header */}
           <div className="flex items-center gap-3 bg-navy px-4 py-3.5 text-white">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-flame text-navy">
@@ -377,7 +754,15 @@ export default function Assistant() {
             </div>
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                const panel = document.querySelector("[data-assistant-panel]");
+                if (panel) {
+                  const rect = (panel as HTMLElement).getBoundingClientRect();
+                  setPanelPos({ left: rect.left, top: rect.top });
+                }
+                closeTimeRef.current = Date.now();
+                setOpen(false);
+              }}
               className="rounded-full p-1.5 text-blue-200 transition hover:bg-white/10 hover:text-white"
               aria-label={s.assistant.close}
             >
@@ -437,7 +822,6 @@ export default function Assistant() {
             )}
           </div>
 
-          <KaamdaarBookingFlow user={user} services={services} location={location} lang={lang} />
 
           {/* quick chips */}
           <div className="flex flex-wrap gap-1.5 border-t border-slate-100 bg-white px-3 pt-2.5">

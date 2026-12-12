@@ -134,7 +134,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
     <div>
       <div className="grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">
       {/* ── filters sidebar ─────────────────────────────── */}
-      <aside className="card sticky top-20 h-[calc(100vh-5rem)] max-h-[calc(100vh-5rem)] overflow-y-auto self-start p-5">
+      <aside className="card sticky top-20 h-[calc(100vh-5rem)] max-h-[calc(100vh-5rem)] overflow-y-auto no-scrollbar self-start p-5">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-base font-extrabold uppercase tracking-wide text-slate-700">
             {s.services.filters}

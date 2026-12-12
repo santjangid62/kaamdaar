@@ -212,10 +212,10 @@ export async function POST(req: Request) {
   if (body.mode === "scheduled") {
     const date = String(body.date ?? "");
     const slot = String(body.slot ?? "");
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !slot || slot === "ASAP") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !slot || slot === "ASAP") {
       return NextResponse.json({ error: "A valid date and scheduled time slot are required" }, { status: 422 });
     }
-    const slotMatch = slot.match(/(\\d{1,2})(?::(\\d{2}))?\\s*(AM|PM)?/i);
+    const slotMatch = slot.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i);
     if (!slotMatch) return NextResponse.json({ error: "Invalid scheduled time slot" }, { status: 422 });
     let hour = Number(slotMatch[1]);
     const minute = Number(slotMatch[2] ?? 0);
