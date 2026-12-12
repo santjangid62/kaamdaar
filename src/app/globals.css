@@ -98,15 +98,17 @@
   --font-hindi: "Noto Sans Devanagari", sans-serif;
 }
 
-body {
-  font-family: var(--font-body);
-  color: var(--text-body);
-  background: var(--background);
-}
+@layer base {
+  body {
+    font-family: var(--font-body);
+    color: var(--text-body);
+    background: var(--background);
+  }
 
-h1, h2, h3, h4 {
-  font-family: var(--font-heading);
-  color: var(--primary-dark);
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    color: var(--primary-dark);
+  }
 }
 
 /* Hide scrollbar but keep scrolling (admin sidebar, etc.) */
