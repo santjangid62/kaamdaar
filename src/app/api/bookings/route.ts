@@ -136,13 +136,6 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const started = Date.now();
-  const res = await handleBookingPost(req);
-  console.log(`[timing] bookings POST ${Date.now() - started}ms`);
-  return res;
-}
-
-async function handleBookingPost(req: Request) {
   await ready();
   const identity = await firebaseIdentityFromRequest(req);
   if (!identity) return NextResponse.json({ error: "Firebase sign-in is required" }, { status: 401 });

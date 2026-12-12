@@ -38,7 +38,7 @@ export default function HowItWorksPage() {
             const Icon = icons[i] ?? CheckCircle2;
             return (
               <article key={step.title} className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-7 shadow-[0_18px_55px_-35px_rgba(15,35,65,.35)] transition duration-300 hover:-translate-y-2 hover:shadow-xl">
-                <div className="absolute right-4 top-3 text-6xl font-black tracking-tighter text-slate-100 transition group-hover:text-orange-50">{String(i + 1).padStart(2, "0")}</div>
+                <div className="absolute right-4 top-3 text-6xl font-black tracking-tighter text-slate-500 transition group-hover:text-orange-50">{String(i + 1).padStart(2, "0")}</div>
                 <div className={`relative grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br ${tones[i] ?? tones[0]} text-white shadow-lg`}>
                   <Icon className="h-7 w-7" />
                 </div>
