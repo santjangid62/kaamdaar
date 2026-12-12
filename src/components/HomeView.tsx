@@ -147,7 +147,7 @@ export default function HomeView() {
 
             <h1 className="mt-6 max-w-3xl text-[2.7rem] font-black leading-[1.04] tracking-[-0.045em] text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.3)] sm:text-6xl lg:text-7xl xl:text-[5.15rem]">
               {heroLead}{" "}
-              <span className="text-flame drop-shadow-[0_0_24px_rgba(255,122,0,0.45)]">
+              <span className="text-flame drop-shadow-[0_0_24px_rgba(242,138,27,0.45)]">
                 {heroAccent}
               </span>
             </h1>

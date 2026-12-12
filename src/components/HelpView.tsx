@@ -23,7 +23,7 @@ export default function HelpView() {
     <div>
       {/* hero */}
       <section className="relative isolate overflow-hidden bg-navy py-16 text-white sm:py-20">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,.28),transparent_32%),radial-gradient(circle_at_85%_80%,rgba(255,122,0,.22),transparent_30%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,.28),transparent_32%),radial-gradient(circle_at_85%_80%,rgba(242,138,27,.22),transparent_30%)]" />
         <div className="section-shell relative text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.18em] text-orange-200">
             <LifeBuoy className="h-3.5 w-3.5 text-flame-400" /> {s.help.supportBadge}

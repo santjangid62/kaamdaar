@@ -168,7 +168,7 @@ export default function Navbar() {
             href="/login"
             aria-label={s.nav.login}
             title={s.nav.login}
-            className="relative hidden h-10 w-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-flame to-amber-500 text-navy shadow-[0_6px_16px_-6px_rgba(255,122,0,0.7)] ring-2 ring-white/70 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_9px_20px_-6px_rgba(255,122,0,0.85)] focus-visible:outline-none focus-visible:ring-flame-300 sm:grid"
+            className="relative hidden h-10 w-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-flame to-amber-500 text-navy shadow-[0_6px_16px_-6px_rgba(242,138,27,0.7)] ring-2 ring-white/70 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_9px_20px_-6px_rgba(242,138,27,0.85)] focus-visible:outline-none focus-visible:ring-flame-300 sm:grid"
           >
             <LogIn
               className="h-5 w-5 transition-transform duration-200 group-hover:-translate-x-0.5"
@@ -250,7 +250,7 @@ export default function Navbar() {
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="rounded-lg bg-linear-to-br from-flame to-amber-500 px-2 py-2.5 text-center text-sm font-bold text-navy shadow-[0_6px_16px_-6px_rgba(255,122,0,0.7)]"
+                className="rounded-lg bg-linear-to-br from-flame to-amber-500 px-2 py-2.5 text-center text-sm font-bold text-navy shadow-[0_6px_16px_-6px_rgba(242,138,27,0.7)]"
               >
                 {s.nav.login}
               </Link>
