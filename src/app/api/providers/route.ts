@@ -85,7 +85,7 @@ export async function GET(req: Request) {
       id,
       platformAvailable.filter((provider) => (provider.services ?? []).includes(id)).length,
     ]));
-    return NextResponse.json({ serviceCounts, radiusKm: null, countScope: "platform", serviceCity: "Jaipur" });
+    return NextResponse.json({ serviceCounts, radiusKm: null, countScope: "platform", serviceCity: "Jaipur" }, { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60" } });
   }
 
   const [providerRows, bookingRows, walletRows] = await Promise.all([

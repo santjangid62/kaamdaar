@@ -925,12 +925,23 @@ async function ensureIndexes(): Promise<void> {
 }
 
 /** Every API route calls this first — cheap once the flag exists. */
+let readyPromise: Promise<void> | null = null;
 export async function ready(): Promise<void> {
-  if (process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build" && !MONGODB_URI) {
-    throw new Error("[db] MONGODB_URI is required in production; refusing ephemeral file storage.");
+  if (readyPromise) return readyPromise;
+  readyPromise = (async () => {
+    if (process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build" && !MONGODB_URI) {
+      throw new Error("[db] MONGODB_URI is required in production; refusing ephemeral file storage.");
+    }
+    await engine.seed();
+    await ensureIndexes();
+  })();
+  try {
+    await readyPromise;
+  } catch (e) {
+    readyPromise = null;
+    throw e;
   }
-  await engine.seed();
-  await ensureIndexes();
+  return readyPromise;
 }
 
 /**
