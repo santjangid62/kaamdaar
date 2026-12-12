@@ -14,7 +14,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   BookOpenText,
-  Bot,
   Loader2,
   LogIn,
   MapPin,
@@ -692,7 +691,7 @@ export default function Assistant() {
           open ? "hidden" : "block"
         }`}
       >
-        {listening ? <Mic className="h-6 w-6 animate-pulse" /> : <Bot className="h-7 w-7 drop-shadow-sm" />}
+        {listening ? <Mic className="h-6 w-6 animate-pulse" /> : <img src="/bot-avatar.jpg" alt="Kaamdaar Bot" className="h-12 w-12 rounded-full object-cover" />}
       </button>
 
       {/* panel */}
