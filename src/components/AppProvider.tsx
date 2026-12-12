@@ -22,7 +22,7 @@ const LOCATION_PROMPT_DISMISSED_KEY = "kaamdaar.location-prompt-dismissed";
 // Staff workspaces show the location verification gate on every visit. Their
 // paths do not use the customer "Not now" session flag.
 const STAFF_PATH_PREFIXES = ["/admin", "/provider", "/kaamdaar", "/super-admin"];
-const isStaffPath = (pathname: string | null) =>
+export const isStaffPath = (pathname: string | null) =>
   !!pathname && STAFF_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
 interface AppContextValue {

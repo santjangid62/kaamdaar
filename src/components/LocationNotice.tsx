@@ -2,13 +2,14 @@
 
 import { LoaderCircle, MapPin, Navigation, ShieldCheck, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useApp } from "./AppProvider";
+import { isStaffPath, useApp } from "./AppProvider";
 
 /** Blocking device-location verification gate shared by customer and staff web workspaces. */
 export default function LocationNotice() {
   const { locating, locationError, locationPromptVisible, detectLocation, dismissLocationPrompt } = useApp();
   const pathname = usePathname();
-  const isStaff = pathname?.startsWith("/provider") || pathname?.startsWith("/admin") || pathname?.startsWith("/super-admin");
+  // Same list as the gate decision: /kaamdaar also opens the provider portal.
+  const isStaff = isStaffPath(pathname);
   const heading = isStaff ? "Verify your current location" : "Find help near you";
   const intro = isStaff
     ? "Confirm this device’s current location before opening the Kaamdaar workspace. This helps keep location-based operations accurate."
