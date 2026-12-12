@@ -65,15 +65,22 @@ export async function GET(req: Request) {
   // even when no matching Pro is nearby; POST /api/bookings still dispatches
   // only to eligible matching Pros inside the configured 5 km radius. The
   // cards call this without a point, so a distance or GPS-freshness filter
-  // here would report 0 for every service. Only the provider roster is read,
-  // so the batched call stays fast.
+  // here would report 0 for every service. Providers and wallets are read, so
+  // the count stays equal to POST /api/bookings dispatch eligibility: a Pro
+  // below the minimum wallet balance cannot receive an offer and is not counted.
   if (serviceIds.length > 0) {
-    const providerRows = await all<Provider & { activeBookingId?: string }>("providers");
+    const [providerRows, walletRows, minimumWallet] = await Promise.all([
+      all<Provider & { activeBookingId?: string }>("providers"),
+      all<{ providerId: string; balance?: number }>("wallets"),
+      minWallet(),
+    ]);
+    const walletById = new Map(walletRows.map((wallet) => [wallet.providerId, wallet.balance ?? 0]));
     const platformAvailable = providerRows
       .filter(inTier)
       .filter((provider) => isInsideJaipur(provider))
       .filter((provider) => provider.verified === true && provider.availabilityStatus === "available")
-      .filter((provider) => !provider.activeBookingId);
+      .filter((provider) => !provider.activeBookingId)
+      .filter((provider) => (walletById.get(provider.id) ?? 0) >= minimumWallet);
     const serviceCounts = Object.fromEntries(serviceIds.map((id) => [
       id,
       platformAvailable.filter((provider) => (provider.services ?? []).includes(id)).length,
