@@ -4,7 +4,8 @@
  */
 import { get, insert, upsert, uid } from "./db";
 
-export const MIN_WALLET_BALANCE = 200;
+import { MIN_WALLET_BALANCE } from "../lib/wallet-policy";
+export { MIN_WALLET_BALANCE };
 // Every provider receives a one-time ₹500 opening credit when their wallet is first initialized.
 export const DEFAULT_WALLET_BALANCE = 500;
 

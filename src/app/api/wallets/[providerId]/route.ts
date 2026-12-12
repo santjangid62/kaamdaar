@@ -5,6 +5,7 @@
 import { NextResponse } from "next/server";
 import { all, ready } from "../../../../server/db";
 import { getWallet, rechargeWallet, type WalletTxn } from "../../../../server/wallet";
+import { minWallet } from "../../../../server/settings";
 import { isAuthed } from "../../../../lib/admin/auth";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../server/firebase-auth";
 import type { Provider } from "../../../../lib/types";
@@ -28,7 +29,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ providerId: str
   const txns = (await all<WalletTxn>("walletTxns"))
     .filter((t) => t.providerId === providerId)
     .sort((a, b) => b.createdAt - a.createdAt);
-  return NextResponse.json({ wallet, txns });
+  const minimum = await minWallet();
+  return NextResponse.json({ wallet: { ...wallet, minimum }, txns, minimum });
 }
 
 export async function POST(req: Request, ctx: { params: Promise<{ providerId: string }> }) {

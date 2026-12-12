@@ -8,10 +8,16 @@ type Payment = {
   amount: number; method: "cash" | "upi"; status: "pending" | "verified" | "rejected";
   otp: string; demo: true; upiId: string; createdAt: number;
 };
+type Topup = {
+  id: string; providerId: string; providerName: string; phone: string;
+  amount: number; method: "cash" | "upi"; reference: string;
+  status: "pending" | "approved" | "rejected"; createdAt: number; processedAt?: number;
+};
 
 export default function ProviderPaymentsClient() {
   const [providers, setProviders] = useState<Provider[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [topups, setTopups] = useState<Topup[]>([]);
   const [providerId, setProviderId] = useState("");
   const [method, setMethod] = useState<"cash" | "upi">("cash");
   const [otp, setOtp] = useState<Record<string, string>>({});
@@ -19,12 +25,14 @@ export default function ProviderPaymentsClient() {
   const [message, setMessage] = useState("");
 
   async function load() {
-    const [p, pay] = await Promise.all([
+    const [p, pay, top] = await Promise.all([
       fetch("/api/admin/data/providers", { cache: "no-store" }),
       fetch("/api/admin/provider-payments", { cache: "no-store" }),
+      fetch("/api/wallet-topups", { cache: "no-store" }),
     ]);
     if (p.ok) setProviders(((await p.json()).rows ?? []) as Provider[]);
     if (pay.ok) setPayments(((await pay.json()).payments ?? []) as Payment[]);
+    if (top.ok) setTopups(((await top.json()).requests ?? []) as Topup[]);
   }
   useEffect(() => {
     // Load after mount; state updates must not run inside the effect body.
@@ -62,6 +70,26 @@ export default function ProviderPaymentsClient() {
     } catch (e) { setMessage(e instanceof Error ? e.message : "Request failed"); }
     finally { setBusy(false); }
   }
+
+  async function actTopup(request: Topup, action: "approve" | "reject") {
+    setBusy(true); setMessage("");
+    try {
+      const res = await fetch("/api/wallet-topups", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId: request.id, action }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Could not update top-up request");
+      setMessage(action === "approve"
+        ? `₹${request.amount} top-up approved and credited to ${request.providerName}.`
+        : `Top-up request of ₹${request.amount} rejected.`);
+      await load();
+    } catch (e) { setMessage(e instanceof Error ? e.message : "Request failed"); }
+    finally { setBusy(false); }
+  }
+
+  const pendingTopups = topups.filter((t) => t.status === "pending");
+  const closedTopups = topups.filter((t) => t.status !== "pending");
 
   return <div className="space-y-5">
     <div>
@@ -101,6 +129,29 @@ export default function ProviderPaymentsClient() {
         </tr>)}</tbody>
       </table>
       {payments.length === 0 && <p className="p-8 text-center text-sm text-slate-400">No provider payment requests yet.</p>}
+    </div>
+
+    <div>
+      <h2 className="text-xl font-extrabold text-navy">Provider wallet top-up requests</h2>
+      <p className="mt-1 text-sm text-slate-500">Approve only after you receive the payment. Approving credits the provider wallet once.</p>
+    </div>
+    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+      <table className="w-full min-w-[760px] text-left text-sm">
+        <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{["Provider","Amount","Method","Reference","Requested","Status","Action"].map(x=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
+        <tbody>{[...pendingTopups, ...closedTopups].map(t=><tr key={t.id} className="border-t border-slate-100">
+          <td className="px-4 py-3"><b>{t.providerName}</b><div className="text-xs text-slate-400">{t.phone}</div></td>
+          <td className="px-4 py-3 font-bold">₹{t.amount}</td>
+          <td className="px-4 py-3 uppercase">{t.method}</td>
+          <td className="px-4 py-3">{t.reference || "—"}</td>
+          <td className="px-4 py-3 text-xs text-slate-500">{new Date(t.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
+          <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${t.status === "pending" ? "bg-amber-100 text-amber-800" : t.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}`}>{t.status}</span></td>
+          <td className="px-4 py-3">{t.status === "pending" ? <div className="flex items-center gap-2">
+            <button disabled={busy} onClick={()=>void actTopup(t,"approve")} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Approve & credit</button>
+            <button disabled={busy} onClick={()=>void actTopup(t,"reject")} className="rounded-lg border px-3 py-2 text-xs disabled:opacity-50">Reject</button>
+          </div> : "—"}</td>
+        </tr>)}</tbody>
+      </table>
+      {topups.length === 0 && <p className="p-8 text-center text-sm text-slate-400">No wallet top-up requests yet.</p>}
     </div>
   </div>;
 }

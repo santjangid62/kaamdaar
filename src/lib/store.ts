@@ -239,7 +239,7 @@ export interface Wallet {
 }
 
 /** Every Pro must keep at least this much in the wallet (company rule). */
-export const MIN_WALLET_BALANCE = 200;
+export { MIN_WALLET_BALANCE } from "./wallet-policy";
 export const DEFAULT_WALLET_BALANCE = 500;
 
 export async function getWallet(providerId: string): Promise<Wallet> {

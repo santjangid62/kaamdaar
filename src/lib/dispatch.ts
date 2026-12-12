@@ -4,13 +4,15 @@
  *
  * Company rules live here:
  *   • 10% commission is debited from the Pro's wallet on every paid service.
- *   • A Pro must keep at least ₹500 in the wallet to keep receiving requests.
+ *   • A Pro must keep the minimum wallet balance (lib/wallet-policy.ts) to
+ *     keep receiving requests.
  */
 import { haversineKm } from "./geo";
 import type { GeoPoint, Provider, ProviderProfile } from "./types";
 
 export const COMMISSION_PCT = 10;
-export const MIN_WALLET_BALANCE = 500;
+// One shared number for the whole app: see lib/wallet-policy.ts.
+export { MIN_WALLET_BALANCE } from "./wallet-policy";
 
 /** ₹10 of commission for every ₹100 collected — rounded to whole rupees. */
 export function commissionOf(amount: number): number {

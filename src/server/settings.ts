@@ -1,5 +1,6 @@
 /** Settings lookups used by API routes (defaults match DB_DESIGN.md). */
 import { get, ready } from "./db";
+import { MIN_WALLET_BALANCE } from "../lib/wallet-policy";
 
 export async function commissionRate(): Promise<number> {
   await ready();
@@ -12,6 +13,7 @@ export async function minWallet(): Promise<number> {
   await ready();
   const row = await get<{ value: string }>("settings", "min_wallet");
   // Keep the fallback aligned with the agreed minimum wallet policy.
-  const value = Number(row?.value ?? "200");
-  return Number.isFinite(value) && value >= 0 ? value : 200;
+  const fallback = String(MIN_WALLET_BALANCE);
+  const value = Number(row?.value ?? fallback);
+  return Number.isFinite(value) && value >= 0 ? value : MIN_WALLET_BALANCE;
 }

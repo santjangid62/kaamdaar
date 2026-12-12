@@ -9,9 +9,11 @@ import {
 import type { Booking, Provider } from "../../lib/types";
 import { getDevOtp, isDevPhoneAuth, sendOtp, verifyProviderOtp, resetOtpFlow } from "../../lib/auth-service";
 
-type WalletData = { wallet: { balance: number }; txns: Array<{
+type WalletData = { wallet: { balance: number; minimum?: number }; txns: Array<{
   id: string; amount: number; kind: string; note: string; balanceAfter: number; createdAt: number;
 }> };
+
+type TopupRequest = { id: string; amount: number; method: string; reference: string; status: string; createdAt: number };
 
 const ACTIVE = ["accepted", "scheduled", "enroute", "arrived", "in_progress", "pending_confirm"];
 const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n || 0);
@@ -40,6 +42,12 @@ export default function ProviderPortalPage() {
   const [provider, setProvider] = useState<Provider | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [walletData, setWalletData] = useState<WalletData | null>(null);
+  const [topupRequests, setTopupRequests] = useState<TopupRequest[]>([]);
+  const [topupAmount, setTopupAmount] = useState("");
+  const [topupMethod, setTopupMethod] = useState<"upi" | "cash">("upi");
+  const [topupRef, setTopupRef] = useState("");
+  const [topupBusy, setTopupBusy] = useState(false);
+  const [topupMessage, setTopupMessage] = useState("");
   const [tab, setTab] = useState<"overview" | "bookings" | "missed" | "wallet" | "reviews">("overview");
   const [missedPeriod, setMissedPeriod] = useState("today");
   const [missedOutcome, setMissedOutcome] = useState("all");
@@ -58,12 +66,14 @@ export default function ProviderPortalPage() {
   const seenOffersRef = useRef<Set<string>>(new Set());
 
   const refresh = useCallback(async (p: Provider) => {
-    const [b, w] = await Promise.all([
+    const [b, w, t] = await Promise.all([
       api<{ bookings: Booking[] }>(`/api/bookings?providerId=${encodeURIComponent(p.id)}`),
       api<WalletData>(`/api/wallets/${encodeURIComponent(p.id)}`),
+      api<{ requests: TopupRequest[] }>("/api/wallet-topups"),
     ]);
     setBookings(b.bookings || []);
     setWalletData(w);
+    setTopupRequests(t.requests || []);
   }, []);
 
   const playOfferTone = useCallback(() => {
@@ -198,6 +208,8 @@ export default function ProviderPortalPage() {
   const completed = useMemo(() => bookings.filter(b => b.providerId === provider?.id && b.status === "completed"), [bookings, provider]);
   const earnings = completed.filter(b => b.paymentStatus === "verified" || b.paidAt).reduce((sum, b) => sum + (b.amount || 0) - (b.commission || 0), 0);
   const reviews = provider?.reviews || [];
+  const minimumWallet = walletData?.wallet.minimum ?? 0;
+  const lowBalance = Boolean(walletData && minimumWallet > 0 && walletData.wallet.balance < minimumWallet);
   const missedRecords = useMemo(() => bookings
     .map((booking) => {
       const history = (booking.providerOfferHistory ?? []).find((row) => row.providerId === (provider?.id || ""));
@@ -298,6 +310,22 @@ export default function ProviderPortalPage() {
     finally { setBusy(false); }
   }
 
+  async function submitTopup(e: React.FormEvent) {
+    e.preventDefault();
+    if (!provider) return;
+    setTopupBusy(true); setError(""); setTopupMessage("");
+    try {
+      await api<{ request: TopupRequest }>("/api/wallet-topups", {
+        method: "POST",
+        body: JSON.stringify({ amount: Number(topupAmount), method: topupMethod, reference: topupRef.trim() }),
+      });
+      setTopupMessage("Top-up request bhej di. Admin payment check karke approve karega, phir balance update hoga.");
+      setTopupAmount(""); setTopupRef("");
+      await refresh(provider);
+    } catch (err) { setError(err instanceof Error ? err.message : "Top-up request failed."); }
+    finally { setTopupBusy(false); }
+  }
+
   async function logout() {
     await fetch("/api/auth/session", { method: "DELETE", credentials: "same-origin" });
     setProvider(null); setBookings([]); setWalletData(null); setStep("login"); setOtp(""); setOtpSent(false); setTab("overview");
@@ -378,6 +406,7 @@ export default function ProviderPortalPage() {
       <section className="min-w-0 space-y-6">
         {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}
         {notice && <div className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</div>}
+        {lowBalance && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><p className="font-black">Wallet balance low</p><p className="mt-1">Aapka balance minimum {money(minimumWallet)} se kam hai. Jab tak top-up approve nahi hota, aapko naye service requests nahi milenge. Wallet tab se top-up request bhejein.</p></div>}
         {incoming.length>0 && <div className="rounded-2xl border border-orange-200 bg-orange-50 p-5"><div className="mb-3 flex items-center gap-2 font-black text-orange-900"><Bell/> New service requests <span className="rounded-full bg-orange-600 px-2 py-0.5 text-xs text-white">{incoming.length}</span></div><div className="grid gap-3 md:grid-cols-2">{incoming.map(b=><article key={b.id} className="rounded-xl bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><h3 className="font-bold">{b.serviceName}</h3><span className="rounded-full bg-orange-100 px-2 py-1 text-xs font-bold text-orange-700">New</span></div><p className="mt-2 text-sm text-slate-600">{b.address?.label || b.address?.line1 || "Jaipur"} · {b.date} · {b.slot}</p><p className="mt-2 text-lg font-black">{money(b.amount)}</p><p className="mt-1 text-xs text-slate-400">Offer expires: {date(b.offerExpiresAt || 0)}</p><div className="mt-4 grid grid-cols-2 gap-2"><button disabled={busy} onClick={()=>void respondToOffer(b,true)} className="flex items-center justify-center gap-2 rounded-lg bg-flame p-2.5 text-sm font-bold text-navy transition hover:bg-flame-400 disabled:opacity-50"><CheckCircle2 size={16}/> Accept</button><button disabled={busy} onClick={()=>void respondToOffer(b,false)} className="flex items-center justify-center gap-2 rounded-lg border border-red-200 p-2.5 text-sm font-bold text-red-700 disabled:opacity-50"><XCircle size={16}/> Reject</button></div></article>)}</div></div>}
         {active && <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5"><p className="font-black text-blue-900">Booking accepted · Continue in Provider App</p><p className="mt-1 text-sm text-blue-800">{active.serviceName} — {active.status.replaceAll("_"," ")}. Web controls are locked for this booking. Open the Provider App for navigation, arrival, OTP, work completion and payment steps.</p></div>}
         {tab==="overview" && <>
@@ -421,7 +450,41 @@ export default function ProviderPortalPage() {
             </div>
           </div>
         </div>}
-        {tab==="wallet" && <div className="space-y-4"><div className="rounded-2xl bg-slate-900 p-6 text-white"><p className="text-sm text-slate-300">Available wallet balance</p><p className="mt-2 text-4xl font-black">{money(walletData?.wallet.balance || 0)}</p><p className="mt-2 text-xs text-slate-300">Wallet recharge online abhi configured nahi hai. Recharge ke liye admin/support se contact karein.</p></div><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-3 font-black">Payment & wallet history</h2>{(walletData?.txns||[]).map(t=><div key={t.id} className="flex justify-between gap-3 border-t py-3 text-sm"><div><p className="font-semibold">{t.note || t.kind}</p><p className="text-xs text-slate-400">{date(t.createdAt)} · Balance {money(t.balanceAfter)}</p></div><b className={t.amount<0?"text-red-600":"text-green-700"}>{t.amount<0?"−":"+"}{money(Math.abs(t.amount))}</b></div>)}{!walletData?.txns?.length&&<p className="text-sm text-slate-400">No wallet transactions.</p>}</div></div>}
+        {tab==="wallet" && <div className="space-y-4">
+          <div className={`rounded-2xl p-6 text-white ${lowBalance ? "bg-red-900" : "bg-slate-900"}`}>
+            <p className="text-sm text-slate-200">Available wallet balance</p>
+            <p className="mt-2 text-4xl font-black">{money(walletData?.wallet.balance || 0)}</p>
+            <p className="mt-3 text-xs text-slate-200">Minimum required balance: <b>{money(minimumWallet)}</b>. {lowBalance ? `Aapko ${money(Math.max(0, minimumWallet - (walletData?.wallet.balance || 0)))} aur chahiye.` : "Aap naye service requests receive kar sakte hain."}</p>
+          </div>
+          <div className="rounded-2xl bg-white p-5 shadow-sm">
+            <h2 className="font-black">Request a wallet top-up</h2>
+            <p className="mt-1 text-sm text-slate-500">Payment UPI ya cash se karein, phir yahan request bhejein. Admin payment check karke approve karega, tab balance badhega.</p>
+            <form onSubmit={submitTopup} className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-slate-700">Amount (₹)
+                <input type="number" min={100} max={100000} step={50} required value={topupAmount} onChange={e=>setTopupAmount(e.target.value)} placeholder="1000" className="mt-1 w-full rounded-xl border p-3 font-normal"/>
+              </label>
+              <label className="text-sm font-semibold text-slate-700">Payment method
+                <select value={topupMethod} onChange={e=>setTopupMethod(e.target.value as "upi" | "cash")} className="mt-1 w-full rounded-xl border p-3 font-normal">
+                  <option value="upi">UPI</option><option value="cash">Cash</option>
+                </select>
+              </label>
+              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">UPI / receipt reference (optional)
+                <input value={topupRef} onChange={e=>setTopupRef(e.target.value)} placeholder="UTR ya receipt number" className="mt-1 w-full rounded-xl border p-3 font-normal"/>
+              </label>
+              <button disabled={topupBusy} className="rounded-xl bg-[#FF7A00] p-3 font-bold text-[#0B1F3A] disabled:opacity-50 sm:col-span-2">{topupBusy ? "Sending request…" : "Send top-up request"}</button>
+            </form>
+            {topupMessage && <p className="mt-3 rounded-xl bg-green-50 p-3 text-sm text-green-800">{topupMessage}</p>}
+          </div>
+          <div className="rounded-2xl bg-white p-5 shadow-sm">
+            <h2 className="mb-3 font-black">My top-up requests</h2>
+            {topupRequests.map(r=><div key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-3 text-sm">
+              <div><p className="font-semibold">{money(r.amount)} · {r.method.toUpperCase()}{r.reference ? ` · ${r.reference}` : ""}</p><p className="text-xs text-slate-400">{date(r.createdAt)}</p></div>
+              <span className={`rounded-full px-3 py-1 text-xs font-bold ${r.status === "pending" ? "bg-amber-50 text-amber-700" : r.status === "approved" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>{r.status}</span>
+            </div>)}
+            {topupRequests.length === 0 && <p className="text-sm text-slate-400">No top-up request yet.</p>}
+          </div>
+          <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-3 font-black">Payment & wallet history</h2>{(walletData?.txns||[]).map(t=><div key={t.id} className="flex justify-between gap-3 border-t py-3 text-sm"><div><p className="font-semibold">{t.note || t.kind}</p><p className="text-xs text-slate-400">{date(t.createdAt)} · Balance {money(t.balanceAfter)}</p></div><b className={t.amount<0?"text-red-600":"text-green-700"}>{t.amount<0?"−":"+"}{money(Math.abs(t.amount))}</b></div>)}{!walletData?.txns?.length&&<p className="text-sm text-slate-400">No wallet transactions.</p>}</div>
+        </div>}
         {tab==="reviews" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-black">Customer reviews</h2>{reviews.map((r,i)=><article key={i} className="border-t py-4"><div className="flex items-center justify-between"><b>{r.author}</b><span className="flex items-center gap-1 text-amber-600"><Star size={15} fill="currentColor"/>{r.rating}/5</span></div><p className="mt-2 text-sm text-slate-600">{r.text || "No written comment."}</p></article>)}{reviews.length===0&&<p className="text-sm text-slate-400">No reviews received yet.</p>}</div>}
         <p className="flex items-center gap-2 text-xs text-slate-400"><Smartphone size={14}/> Work start, navigation, arrival OTP, completion and customer verification are Provider App only. Dashboard refreshes automatically.</p>
       </section>

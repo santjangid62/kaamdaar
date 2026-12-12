@@ -38,7 +38,7 @@ registerSeeder((store) => {
   if (!store.settings || Object.keys(store.settings).length === 0) {
     store.settings = {
       commission_rate: { id: "commission_rate", key: "Company commission", value: "10", scope: "Billing", updatedAt: 0 },
-      min_wallet: { id: "min_wallet", key: "Minimum provider wallet", value: "500", scope: "Billing", updatedAt: 0 },
+      min_wallet: { id: "min_wallet", key: "Minimum provider wallet", value: "200", scope: "Billing", updatedAt: 0 },
       provider_radius_km: { id: "provider_radius_km", key: "Provider match radius", value: "3", scope: "Discovery", updatedAt: 0 },
       area_radius_km: { id: "area_radius_km", key: "Areas-we-serve radius", value: "10", scope: "Discovery", updatedAt: 0 },
       payment_modes: { id: "payment_modes", key: "Payment modes", value: "Cash, UPI", scope: "Checkout", updatedAt: 0 },
