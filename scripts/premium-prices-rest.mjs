@@ -1,9 +1,9 @@
 /**
- * Adds the `premiumPrice` rate to every service that does not have one yet.
+ * Sets the `premiumPrice` rate on every service from its Regular price.
  *
- * Rule matches the first rollout in premium-tiers.mjs: Premium is 1.5x the
- * Regular rate, rounded to the nearest ₹10 and ending in 9 (349 -> 519).
- * Existing premiumPrice values are left untouched. Pass --dry to only print.
+ * Rule: Premium is 1.5x the Regular rate, rounded to the exact nearest ₹10
+ * (349 -> 520). The script recomputes existing values too, so a change to the
+ * rule repairs rows written by an older run. Pass --dry to only print.
  */
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -28,7 +28,7 @@ const uri = (await fs.readFile(path.join(process.cwd(), "atlas-uri.txt"), "utf8"
 if (!uri) throw new Error("atlas-uri.txt is empty");
 
 function premiumPriceFor(regular) {
-  return Math.round((regular * 1.5) / 10) * 10 - 1;
+  return Math.round((regular * 1.5) / 10) * 10;
 }
 
 const dbName = (() => {
@@ -57,20 +57,20 @@ const services = await db
 console.log(`database: ${dbName} | services: ${services.length} | mode: ${dry ? "dry run" : "apply"}`);
 
 let updated = 0;
-let skipped = 0;
+let unchanged = 0;
 for (const service of services) {
   const id = service._id ?? service.id;
-  if (service.premiumPrice != null) {
-    skipped += 1;
-    continue;
-  }
   const regular = Number(service.price);
   if (!Number.isFinite(regular) || regular <= 0) {
     console.log(`  ${id}: no usable price (${service.price ?? "missing"}) - skipped`);
     continue;
   }
   const premiumPrice = premiumPriceFor(regular);
-  console.log(`  ${id}: ${regular} -> ${premiumPrice}${dry ? " (dry)" : ""}`);
+  if (service.premiumPrice === premiumPrice) {
+    unchanged += 1;
+    continue;
+  }
+  console.log(`  ${id}: ${regular} -> ${premiumPrice} (was ${service.premiumPrice ?? "unset"})${dry ? " (dry)" : ""}`);
   if (!dry) {
     await db.collection("services").updateOne(
       { _id: id },
@@ -80,6 +80,13 @@ for (const service of services) {
   updated += 1;
 }
 
-const remaining = await db.collection("services").countDocuments({ premiumPrice: { $exists: false } });
-console.log(`${dry ? "would update" : "updated"}: ${updated} | already set: ${skipped} | still missing: ${remaining}`);
+const rows = await db
+  .collection("services")
+  .find({}, { projection: { price: 1, premiumPrice: 1 } })
+  .toArray();
+const oddEnding = rows.filter((row) => Number(row.premiumPrice) % 10 !== 0).length;
+const wrong = rows.filter((row) => row.premiumPrice !== premiumPriceFor(Number(row.price))).length;
+console.log(
+  `${dry ? "would update" : "updated"}: ${updated} | unchanged: ${unchanged} | services: ${rows.length} | not ending in 0: ${oddEnding} | not 1.5x-rounded: ${wrong}`,
+);
 await client.close();

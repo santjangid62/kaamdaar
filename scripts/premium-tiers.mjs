@@ -49,16 +49,16 @@ const now = Date.now();
 /** Branded Premium rates; Regular Pros keep the base catalogue price. */
 const PREMIUM_PRICES = {
   // Production catalogue (cleaning services, covered by the Premium Pros below).
-  // Premium is 1.5x the base rate, rounded to the nearest ₹10 and ending in 9.
-  "clean-kitchen-basic": 519,
-  "clean-kitchen-deep": 1199,
-  "clean-chimney-filter": 449,
-  "clean-bathroom-basic": 369,
-  "clean-bathroom-deep": 749,
-  "clean-toilet-sanitize": 299,
-  "clean-home-1bhk": 1499,
-  "clean-home-2bhk": 2249,
-  "clean-sofa-5seat": 1049,
+  // Premium is 1.5x the base rate, rounded to the nearest ₹10.
+  "clean-kitchen-basic": 520,
+  "clean-kitchen-deep": 1200,
+  "clean-chimney-filter": 450,
+  "clean-bathroom-basic": 370,
+  "clean-bathroom-deep": 750,
+  "clean-toilet-sanitize": 300,
+  "clean-home-1bhk": 1500,
+  "clean-home-2bhk": 2250,
+  "clean-sofa-5seat": 1050,
   // Legacy ids used by the local file store.
   "kitchen-cleaning": 699,
   "bathroom-cleaning": 499,
