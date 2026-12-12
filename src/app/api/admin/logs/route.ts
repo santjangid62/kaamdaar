@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { all, ready } from "../../../../server/db";
-import { isAuthed } from "../../../../lib/admin/auth";
+import { isAuthed, getAdminSession } from "../../../../lib/admin/auth";
+import { hasPermission } from "../../../../lib/admin/permissions";
 import type { Booking, BookingEvent, Provider, User } from "../../../../lib/types";
 
 type LogRow = {
@@ -12,6 +13,8 @@ const agoSafe = (value: unknown) => typeof value === "number" && Number.isFinite
 
 export async function GET(req: Request) {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "reports")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   await ready();
   const url = new URL(req.url);
   const limit = Math.min(1000, Math.max(50, Number(url.searchParams.get("limit") || 500)));

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { all, get, insert, patch, ready, uid } from "../../../../server/db";
-import { isAuthed } from "../../../../lib/admin/auth";
+import { isAuthed, getAdminSession } from "../../../../lib/admin/auth";
+import { hasPermission } from "../../../../lib/admin/permissions";
 
 type Complaint = {
   id: string; customerId?: string; customer?: string; customerPhone?: string;
@@ -11,6 +12,8 @@ type Complaint = {
 
 export async function GET() {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "complaints")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   await ready();
   const rows = await all<Complaint>("complaints");
   return NextResponse.json({
@@ -27,6 +30,8 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "complaints")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   await ready();
   let body: { complaintId?: string; status?: string; response?: string };
   try { body = await req.json() as typeof body; }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { all, get, insert, patch, ready, uid } from "../../../../server/db";
-import { isAuthed } from "../../../../lib/admin/auth";
+import { isAuthed, getAdminSession } from "../../../../lib/admin/auth";
+import { hasPermission } from "../../../../lib/admin/permissions";
 import { getWallet, rechargeWallet, type WalletTxn } from "../../../../server/wallet";
 
 type ProviderPayment = {
@@ -23,6 +24,8 @@ const DEMO_UPI_ID = "kaamdaar.demo@upi";
 
 export async function GET() {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "finance")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   await ready();
   const payments = await all<ProviderPayment>("providerPayments");
   return NextResponse.json({
@@ -34,6 +37,8 @@ export async function GET() {
 
 export async function POST(req: Request) {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "finance")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   await ready();
   let body: { providerId?: string; method?: "cash" | "upi" };
   try { body = await req.json() as typeof body; }
@@ -72,6 +77,8 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "finance")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   await ready();
   let body: { paymentId?: string; otp?: string; action?: "verify" | "reject" };
   try { body = await req.json() as typeof body; }

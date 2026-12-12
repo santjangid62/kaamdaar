@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { get, patch, ready } from "../../../../../../server/db";
-import { isAuthed } from "../../../../../../lib/admin/auth";
+import { isAuthed, getAdminSession } from "../../../../../../lib/admin/auth";
+import { hasPermission } from "../../../../../../lib/admin/permissions";
 import { recordAudit } from "../../../../../../server/audit";
 import type { Provider } from "../../../../../../lib/types";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "providers")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   await ready();
   const { id } = await ctx.params;
   let body: { status?: string };

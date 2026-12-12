@@ -33,6 +33,12 @@ export async function GET(_req: Request, ctx: { params: Promise<{ collection: st
   if (!isCollection(collection)) {
     return NextResponse.json({ error: `Unknown collection: ${collection}` }, { status: 404 });
   }
+  // permission gate for reads
+  const session = await getAdminSession();
+  const perm = COLLECTION_PERMISSION[collection];
+  if (perm && !hasPermission(session?.permissions ?? null, perm)) {
+    return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
+  }
   const rows = await all(collection);
   return NextResponse.json({ collection, rows, total: rows.length });
 }

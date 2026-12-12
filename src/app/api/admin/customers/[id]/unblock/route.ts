@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { get, insert, patch, ready, uid } from "../../../../../../server/db";
-import { isAuthed } from "../../../../../../lib/admin/auth";
+import { isAuthed, getAdminSession } from "../../../../../../lib/admin/auth";
+import { hasPermission } from "../../../../../../lib/admin/permissions";
 import { recordAudit } from "../../../../../../server/audit";
 import type { User } from "../../../../../../lib/types";
 
@@ -12,6 +13,8 @@ function escapeHtml(value: string): string {
 
 export async function POST(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "customers")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   await ready();
   const { id } = await ctx.params;
   const user = await get<User>("users", id);

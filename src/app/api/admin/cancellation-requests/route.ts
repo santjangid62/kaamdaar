@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { all, get, patch, ready, releaseProviderBooking, insert } from "../../../../server/db";
-import { isAuthed } from "../../../../lib/admin/auth";
+import { isAuthed, getAdminSession } from "../../../../lib/admin/auth";
+import { hasPermission } from "../../../../lib/admin/permissions";
 import { recordAudit } from "../../../../server/audit";
 import type { Booking, User } from "../../../../lib/types";
 
 export async function GET() {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "bookings")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   await ready();
   const [bookings, users] = await Promise.all([all<Booking>("bookings"), all<User>("users")]);
   const pending = bookings.filter((b) => b.cancellationRequest?.status === "pending");
@@ -17,6 +20,8 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "bookings")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   await ready();
   let body: { bookingId?: string; decision?: string; note?: string };
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid request body" }, { status: 400 }); }

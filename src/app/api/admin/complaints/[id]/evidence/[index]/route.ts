@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { get, ready } from "../../../../../../../server/db";
-import { isAuthed } from "../../../../../../../lib/admin/auth";
+import { isAuthed, getAdminSession } from "../../../../../../../lib/admin/auth";
+import { hasPermission } from "../../../../../../../lib/admin/permissions";
 
 type Complaint = { id: string; attachments?: Array<{ name: string; mimeType: string; data: string }> };
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string; index: string }> }) {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "complaints")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   await ready();
   const { id, index } = await ctx.params;
   const position = Number(index);

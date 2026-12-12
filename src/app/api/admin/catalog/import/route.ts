@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { isAuthed } from "../../../../../lib/admin/auth";
+import { isAuthed, getAdminSession } from "../../../../../lib/admin/auth";
+import { hasPermission } from "../../../../../lib/admin/permissions";
 import { ready, upsert } from "../../../../../server/db";
 import { categoryIconKey } from "../../../../../lib/service-icons";
 
@@ -35,6 +36,8 @@ function duration(value: string) {
 
 export async function POST(req: Request) {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "services")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   await ready();
   const form = await req.formData(); const file = form.get("file");
   if (!(file instanceof File) || !file.name.toLowerCase().endsWith(".csv")) {

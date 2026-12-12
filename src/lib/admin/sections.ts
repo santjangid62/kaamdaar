@@ -98,6 +98,10 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    section: "Testing",
+    items: [{ slug: "booking-test", label: "Dispatch Test Page", icon: "ClipboardCheck" }],
+  },
+  {
     section: "Settings",
     items: [
       { slug: "admin-users", label: "Admin Users", icon: "Users" },

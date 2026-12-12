@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { isAuthed } from "../../../../lib/admin/auth";
+import { isAuthed, getAdminSession } from "../../../../lib/admin/auth";
+import { hasPermission } from "../../../../lib/admin/permissions";
 import { count, upsertPostalLocations, usingMongo } from "../../../../server/db";
 
 export const maxDuration = 60;
@@ -42,12 +43,16 @@ function validateRows(input: unknown): PostalRow[] | null {
 
 export async function GET() {
   if (!(await isAuthed())) return NextResponse.json({ error: "Admin login required" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "settings")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   if (!usingMongo()) return NextResponse.json({ error: "Production MongoDB is not configured" }, { status: 503 });
   return NextResponse.json({ collection: "postalLocations", count: await count("postalLocations"), batchSize: 300 });
 }
 
 export async function POST(request: Request) {
   if (!(await isAuthed())) return NextResponse.json({ error: "Admin login required" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "settings")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   if (!usingMongo()) return NextResponse.json({ error: "Production MongoDB is not configured" }, { status: 503 });
   let body: { rows?: unknown };
   try { body = await request.json() as { rows?: unknown }; }

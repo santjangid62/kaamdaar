@@ -3,13 +3,18 @@
  * first: who did what, on which job, and when. Read-only by design — the log
  * is written by the booking API, never by the panel.
  */
+import { redirect } from "next/navigation";
 import { getOverview } from "../../../../server/adminStats";
+import { getAdminSession } from "../../../../lib/admin/auth";
+import { hasPermission } from "../../../../lib/admin/permissions";
 import { ActivityLog } from "../../../../components/admin/tracking";
 import { AutoRefresh, StatStrip, WidgetCard } from "../../../../components/admin/widgets";
 
 export const instant = false;
 
 export default async function ActivityLogPage() {
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "reports")) redirect("/admin");
   const data = await getOverview();
   const rows = data.activity;
   const count = (actor: string) => rows.filter((r) => r.actor === actor).length;

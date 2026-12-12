@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { all, remove, ready } from "../../../../../server/db";
-import { isAuthed } from "../../../../../lib/admin/auth";
+import { isAuthed, getAdminSession } from "../../../../../lib/admin/auth";
+import { hasPermission } from "../../../../../lib/admin/permissions";
 import { recordAudit } from "../../../../../server/audit";
 
 type Scope = "categories" | "services" | "sub-services" | "all";
@@ -8,6 +9,8 @@ type Scope = "categories" | "services" | "sub-services" | "all";
 /** Bulk catalogue cleanup only. Booking snapshots, customers, providers and finance history are never touched. */
 export async function POST(req: Request) {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "services")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   await ready();
   let body: { scope?: Scope; confirm?: string };
   try { body = await req.json() as typeof body; }

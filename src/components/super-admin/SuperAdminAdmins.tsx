@@ -15,7 +15,7 @@ type AdminRow = {
 };
 
 const ROLES = ["Super Admin", "Operations", "Finance", "Support"];
-const PERMISSIONS = ["bookings", "customers", "providers", "services", "finance", "cms", "reports", "settings", "admins", "complaints"];
+const PERMISSIONS = ["bookings", "customers", "providers", "services", "finance", "cms", "reports", "settings", "admins", "complaints", "operations"];
 
 export default function SuperAdminAdmins() {
   const [rows, setRows] = useState<AdminRow[]>([]);

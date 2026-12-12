@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { all, insert, patch, ready } from "../../../../server/db";
-import { isAuthed } from "../../../../lib/admin/auth";
+import { isAuthed, getAdminSession } from "../../../../lib/admin/auth";
+import { hasPermission } from "../../../../lib/admin/permissions";
 import type { Booking, GeoPoint, Provider, Service, TierPreference } from "../../../../lib/types";
 import { matchProvidersInRings } from "../../../../lib/match";
 import { amountForTier, priceForTier } from "../../../../lib/pricing";
@@ -16,6 +17,8 @@ const TEST_CUSTOMER_PHONE = "+919999999999";
 export async function POST(req: Request) {
   await ready();
   if (!(await isAuthed())) return NextResponse.json({ error: "Admin authentication required" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "bookings")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   let body: { serviceId?: string; lat?: number; lng?: number; tierPreference?: string };
   try { body = await req.json(); } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
@@ -136,6 +139,8 @@ async function describeNotified(booking: Booking) {
 
 async function describeAllProviders(booking: Booking, serviceId: string) {
   const providers = await all<Provider & { lat?: number; lng?: number; phone?: string; status?: string; services?: string[]; tier?: string; verified?: boolean }>("providers");
+  const catalogue = await all<{ id: string; name?: string }>("services");
+  const nameById = new Map(catalogue.map((s) => [s.id, s.name ?? s.id]));
   const origin = booking.originPoint as GeoPoint | undefined;
   const notified = new Set(booking.notifiedIds ?? []);
   const missed = new Set(booking.missedProviderIds ?? []);
@@ -144,7 +149,7 @@ async function describeAllProviders(booking: Booking, serviceId: string) {
     id: p.id,
     name: p.name,
     phone: p.phone ?? "",
-    services: (p.services ?? []).slice(),
+    services: (p.services ?? []).map((id) => nameById.get(id) ?? id),
     offersService: (p.services ?? []).includes(serviceId),
     lat: p.lat ?? null,
     lng: p.lng ?? null,
@@ -168,6 +173,8 @@ async function describeAllProviders(booking: Booking, serviceId: string) {
 export async function GET(req: Request) {
   await ready();
   if (!(await isAuthed())) return NextResponse.json({ error: "Admin authentication required" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "bookings")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
   await advanceProviderDispatch(id);

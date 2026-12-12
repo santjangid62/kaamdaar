@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { all, ready } from "../../../../server/db";
-import { isAuthed } from "../../../../lib/admin/auth";
+import { isAuthed, getAdminSession } from "../../../../lib/admin/auth";
+import { hasPermission } from "../../../../lib/admin/permissions";
 import type { Booking, Provider } from "../../../../lib/types";
 import { isInsideJaipur } from "../../../../lib/areas";
 
 export async function GET() {
   await ready();
   if (!(await isAuthed())) return NextResponse.json({ error: "Admin authentication required" }, { status: 401 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, "bookings")) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   const [bookingRows, providerRows] = await Promise.all([
     all<Booking>("bookings"),
     all<Provider & { locationUpdatedAt?: number; currentLocation?: { accuracy?: number; capturedAt?: number } }>("providers"),
