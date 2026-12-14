@@ -82,13 +82,13 @@ export default function ServiceCard({
             height={56}
             unoptimized
             onError={() => setImgFailed(true)}
-            className="h-14 w-14 rounded-2xl bg-slate-50 object-contain p-1.5 shadow-md shadow-black/10 transition duration-300 group-hover:scale-105"
+            className="h-16 w-16 rounded-2xl bg-slate-50 object-contain p-2 shadow-md shadow-black/10 transition duration-300 group-hover:scale-105"
           />
         ) : (
           <span
             className={`grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br ${serviceTone(service.category)} text-white shadow-lg shadow-black/10 transition duration-300 group-hover:scale-105`}
           >
-            <Icon className="h-7 w-7" strokeWidth={2} />
+            <Icon className="h-8 w-8" strokeWidth={2} />
           </span>
         )}
         {isPremium ? (

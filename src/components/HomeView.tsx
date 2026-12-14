@@ -92,7 +92,7 @@ export default function HomeView() {
       const pool = [...services];
       const selected: typeof services = [];
       const remaining = [...pool];
-      while (remaining.length && selected.length < 8) {
+      while (remaining.length && selected.length < 10) {
         const weights = remaining.map((service) => 1 + (service.popular ? 4 : 0) + Math.min(8, Math.log2(1 + Number((service as typeof service & { bookingCount?: number }).bookingCount ?? 0))));
         const total = weights.reduce((sum, weight) => sum + weight, 0);
         let pick = Math.random() * total;
@@ -357,15 +357,15 @@ export default function HomeView() {
                   <Image
                     src={t.image}
                     alt={t.name}
-                    width={48}
-                    height={48}
+                    width={64}
+                    height={64}
                     unoptimized
                     onError={() => setFailedImages((prev) => new Set(prev).add(t.id))}
-                    className="h-11 w-11 rounded-xl bg-slate-50 object-contain p-1 transition group-hover:scale-105 sm:h-12 sm:w-12"
+                    className="h-14 w-14 rounded-xl bg-slate-50 object-contain p-1.5 transition group-hover:scale-105 sm:h-16 sm:w-16"
                   />
                 ) : (
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-50 to-sky-100 text-blue-700 shadow-sm ring-1 ring-blue-100 transition group-hover:scale-105 group-hover:from-orange-50 group-hover:to-orange-100 group-hover:text-orange-600 sm:h-12 sm:w-12">
-                    <Icon className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
+                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-50 to-sky-100 text-blue-700 shadow-sm ring-1 ring-blue-100 transition group-hover:scale-105 group-hover:from-orange-50 group-hover:to-orange-100 group-hover:text-orange-600 sm:h-16 sm:w-16">
+                    <Icon className="h-7 w-7 sm:h-8 sm:w-8" />
                   </span>
                 )}
                 <span title={t.name}
