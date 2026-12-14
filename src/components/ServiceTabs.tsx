@@ -284,7 +284,7 @@ export function PriceMeta({
         {isPremium ? premium : service.price}
       </span>
       <span className="pb-1.5 text-sm text-slate-500">
-        {isPremium ? "premium rate" : s.detail.startingPriceLabel}
+        {isPremium ? s.services.premiumRate : s.detail.startingPriceLabel}
       </span>
     </div>
   );

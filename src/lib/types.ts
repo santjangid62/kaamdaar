@@ -10,6 +10,7 @@ export interface Service {
   categoryHi?: string;
   tagline: string;
   description: string;
+  descriptionHi?: string;
   includes: string[];
   excludes: string[];
   duration: string;

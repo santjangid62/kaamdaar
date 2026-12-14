@@ -16,8 +16,10 @@ import {
 import {
   en,
   hi,
+  EXCLUDE_HI,
   INCLUDE_HI,
   SERVICE_HI,
+  SERVICE_TAGLINE_HI,
   SERVICE_DETAIL_HI,
   type Dict,
   type Lang,
@@ -110,22 +112,23 @@ export function useServiceLabels() {
         };
         if (lang !== "hi") return enLabels;
         const detail = SERVICE_DETAIL_HI[service.id];
-        const includes = detail?.includes ?? enLabels.includes.map((item) => INCLUDE_HI[item] ?? item);
+        const includes = (detail?.includes ?? enLabels.includes).map((item) => INCLUDE_HI[item] ?? item);
+        const excludes = (detail?.excludes ?? enLabels.excludes).map((item) => EXCLUDE_HI[item] ?? item);
         const duration = (detail?.duration ?? enLabels.duration)
           .replace(/(\d+)\s*min\b/gi, "$1 मिनट")
           .replace(/(\d+)\s*hr(s)?\b/gi, "$1 घंटे");
-        if (!hindiName && !detail) return { ...enLabels, includes, duration };
-        const tagline = SERVICE_HI[service.id]?.tagline
-          || (/[^\x00-\x7F]/.test(enLabels.tagline)
-            ? enLabels.tagline
-            : hindiName
-              ? `जयपुर में भरोसेमंद ${hindiName} सेवा।`
-              : enLabels.tagline);
+        const tagline = SERVICE_TAGLINE_HI[service.id]
+          || SERVICE_HI[service.id]?.tagline
+          || (/[^\x00-\x7F]/.test(enLabels.tagline) ? enLabels.tagline : hindiName ? `${hindiName} की भरोसेमंद सेवा` : enLabels.tagline);
+        const description = detail?.description || service.descriptionHi || enLabels.description;
         return {
           ...enLabels,
-          ...(hindiName ? { name: hindiName, tagline } : {}),
+          ...(hindiName ? { name: hindiName } : {}),
           ...detail,
+          description,
+          tagline,
           includes,
+          excludes,
           duration,
         };
       },

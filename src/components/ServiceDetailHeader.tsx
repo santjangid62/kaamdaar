@@ -40,7 +40,7 @@ export default function ServiceDetailHeader({
       </span>
       {tier === "premium" && (
         <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-flame-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-flame-600">
-          Premium service · ₹{service.premiumPrice}
+          {s.services.premiumService} · ₹{service.premiumPrice}
         </span>
       )}
       <div className="mt-4 flex items-center gap-4">

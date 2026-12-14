@@ -15,11 +15,13 @@ export default function InfoPage({
   intro,
   blocks,
   updated,
+  updatedLabel,
 }: {
   title: string;
   intro: string;
   blocks: InfoBlock[];
   updated?: string;
+  updatedLabel?: string;
 }) {
   return (
     <main className="min-h-screen bg-slate-50">
@@ -29,7 +31,7 @@ export default function InfoPage({
           <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.18em] text-orange-200">✦ KAAMDAAR</span>
           <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">{title}</h1>
           <p className="mx-auto mt-4 max-w-3xl text-base leading-8 text-blue-100 sm:text-lg">{intro}</p>
-          {updated && <p className="mt-3 text-xs text-blue-200/70">Last updated: {updated}</p>}
+          {updated && <p className="mt-3 text-xs text-blue-200/70">{updatedLabel ?? "Last updated"}: {updated}</p>}
         </div>
       </section>
       <section className="section-shell -mt-8 relative z-10 grid gap-5 pb-20">

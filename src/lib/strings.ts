@@ -137,6 +137,43 @@ export const en = {
     cta: "Open voice assistant",
     worksIn: "Works in Hindi & English",
   },
+  legal: {
+    updatedLabel: "Last updated",
+    terms: {
+      title: "Terms of Service",
+      intro: "These terms govern your use of the Kaamdaar website, your account and every booking you place with us.",
+      updated: "24 October 2026",
+      blocks: [
+        { heading: "Accounts and login", paragraphs: ["Login is tied to your mobile number. You are responsible for activity that happens from your verified number and should log out on shared devices.", "You agree to provide accurate profile details. We store your name, mobile number, and — only if you choose to add it — your email address and profile photo."] },
+        { heading: "Bookings, pricing and payment", bullets: ["The price shown at confirmation is the price you pay for the selected scope.", "Rates may vary with location, service complexity, demand and time of booking.", "Additional work outside the published scope is quoted separately before it is started.", "Instant bookings depend on provider availability; we may offer a different slot if no professional is free."] },
+        { heading: "Cancellation and refunds", paragraphs: ["Cancellation terms depend on the booking mode — instant, scheduled or recurring — and on how close to the slot you cancel. Refunds, where applicable, are returned to the original payment method."] },
+        { heading: "Your conduct", bullets: ["Provide a safe working environment for the professional.", "Do not engage professionals outside the platform for bookings made through Kaamdaar.", "Report issues through Help & Support instead of resolving disputes directly."] },
+        { heading: "Termination", paragraphs: ["We may suspend or close accounts that violate these terms. You can request deletion of your account at any time from your profile."] },
+      ],
+    },
+    privacy: {
+      title: "Privacy Policy",
+      intro: "This policy explains what we collect, why we collect it, and the control you have over your information.",
+      updated: "24 October 2026",
+      blocks: [
+        { heading: "Information we collect", bullets: ["Mobile number — required for login and OTP verification.", "First name, last name and email — optional, added by you on your profile.", "Profile photo — optional, uploaded by you.", "Addresses — as many as you add, including label and pincode.", "Device location — only when you allow it, used to show your area in the navbar and to find nearby professionals.", "Bookings — service, provider, slot, address and amount."] },
+        { heading: "How we use it", paragraphs: ["To verify your identity, personalise your experience, match you with nearby professionals, and to provide booking history and support.", "We do not sell your personal information."] },
+        { heading: "Location data", paragraphs: ["Location is read from your browser only when you grant permission, and it is used to show your area and to calculate provider distance. You can deny permission and still browse the site; you would then pick a saved address manually."] },
+        { heading: "Data retention and deletion", paragraphs: ["You can request account deletion from your profile at any time. Deletion removes your profile details, addresses and booking history associated with your number, subject to records we are legally required to keep."] },
+        { heading: "Security", paragraphs: ["Access to production data is restricted to authorised personnel, transmitted over HTTPS, and stored in access-controlled systems."] },
+        { heading: "Contact", paragraphs: ["Questions about this policy can be raised through the Help & Support page."] },
+      ],
+    },
+    deleteAccount: {
+      title: "Request account deletion",
+      intro: "You can delete your account and the personal data attached to it at any time.",
+      blocks: [
+        { heading: "How to request", bullets: ["Sign in and open My profile.", "Tap Request account deletion in the menu.", "Confirm the request — your registered number is used to verify it."], paragraphs: ["Alternatively write to support@kaamdaar.in from your registered number with the subject “Account deletion request”."] },
+        { heading: "What gets removed", bullets: ["Profile details — name, email, profile photo.", "Saved addresses.", "Active bookings are cancelled first; completed bookings may be retained where law requires it."] },
+        { heading: "Timeline", paragraphs: ["Deletion is processed within 7 days of a verified request. Once deleted, the account cannot be restored — you would sign up again as a new user."] },
+      ],
+    },
+  },
   about: {
     title: "About us",
     intro: "Kaamdaar connects households with trained, verified professionals for everyday chores — cleaning, laundry, kitchen work and flexible hourly help.",
@@ -207,6 +244,7 @@ export const en = {
     serviceType: "Service type",
     regular: "Regular",
     premium: "Premium",
+    premiumService: "Premium service",
     regularNote: "Regular Pros charge the base rate shown on each service.",
     premiumNote: "Premium Pros charge the branded rate shown on each service.",
     available: "{count} available",
@@ -826,6 +864,43 @@ export const hi: Dict = {
     cta: "वॉइस असिस्टेंट खोलें",
     worksIn: "हिंदी और अंग्रेज़ी में",
   },
+  legal: {
+    updatedLabel: "अंतिम अपडेट",
+    terms: {
+      title: "सेवा की शर्तें",
+      intro: "ये शर्तें Kaamdaar वेबसाइट, आपके अकाउंट और आपकी हर बुकिंग पर लागू होती हैं।",
+      updated: "24 अक्टूबर 2026",
+      blocks: [
+        { heading: "अकाउंट और लॉगिन", paragraphs: ["लॉगिन आपके मोबाइल नंबर से जुड़ा है। आपके सत्यापित नंबर से होने वाली गतिविधि की ज़िम्मेदारी आपकी है। साझा डिवाइस पर लॉगआउट करना न भूलें।", "आप सही प्रोफाइल जानकारी देने के लिए सहमत हैं। हम आपका नाम, मोबाइल नंबर और — सिर्फ आपकी मर्ज़ी से — ईमेल और प्रोफाइल फोटो सेव करते हैं।"] },
+        { heading: "बुकिंग, कीमत और भुगतान", bullets: ["कन्फर्म करते समय दिखाई गई कीमत चुने गए काम की कीमत है।", "लोकेशन, काम की जटिलता, मांग और बुकिंग के समय से रेट बदल सकते हैं।", "तय दायरे से बाहर का अतिरिक्त काम शुरू होने से पहले अलग से बताया और तय किया जाता है।", "तुरंत बुकिंग प्रोवाइडर की उपलब्धता पर निर्भर है; कोई प्रो खाली न हो तो हम दूसरा स्लॉट दे सकते हैं।"] },
+        { heading: "रद्दीकरण और रिफंड", paragraphs: ["रद्दीकरण की शर्तें बुकिंग के प्रकार — तुरंत, शेड्यूल या रिकरिंग — और स्लॉट से कितना पहले रद्द कर रहे हैं, पर निर्भर करती हैं। जहाँ रिफंड लागू हो, वह उसी भुगतान तरीके में लौटाया जाता है।"] },
+        { heading: "आपका व्यवहार", bullets: ["प्रोफेशनल के लिए सुरक्षित काम करने की जगह दें।", "Kaamdaar से की गई बुकिंग के लिए प्रोफेशनल को प्लेटफ़ॉर्म के बाहर बुक न करें।", "विवाद खुद निपटाने के बजाय मदद और सहायता से शिकायत करें।"] },
+        { heading: "खाता बंद होना", paragraphs: ["इन शर्तों का उल्लंघन करने वाले अकाउंट हम रोक या बंद कर सकते हैं। आप अपनी प्रोफाइल से कभी भी अकाउंट हटाने का अनुरोध कर सकते हैं।"] },
+      ],
+    },
+    privacy: {
+      title: "गोपनीयता नीति",
+      intro: "यह नीति बताती है कि हम क्या जानकारी लेते हैं, क्यों लेते हैं, और उस पर आपका कितना नियंत्रण है।",
+      updated: "24 अक्टूबर 2026",
+      blocks: [
+        { heading: "हम कौन सी जानकारी लेते हैं", bullets: ["मोबाइल नंबर — लॉगिन और OTP सत्यापन के लिए ज़रूरी।", "पहला नाम, अंतिम नाम और ईमेल — वैकल्पिक, आप प्रोफाइल में जोड़ते हैं।", "प्रोफाइल फोटो — वैकल्पिक, आप अपलोड करते हैं।", "पते — आप जितने जोड़ें, लेबल और पिन कोड के साथ।", "डिवाइस लोकेशन — सिर्फ अनुमति देने पर, नेवबार में आपका इलाका दिखाने और पास के प्रोफेशनल खोजने के लिए।", "बुकिंग — सेवा, प्रोवाइडर, स्लॉट, पता और राशि।"] },
+        { heading: "हम इसका उपयोग कैसे करते हैं", paragraphs: ["आपकी पहचान जाँचने, अनुभव आपके हिसाब से बनाने, पास के प्रोफेशनल से जोड़ने और बुकिंग इतिहास व सहायता देने के लिए।", "हम आपकी निजी जानकारी नहीं बेचते।"] },
+        { heading: "लोकेशन डेटा", paragraphs: ["लोकेशन आपके ब्राउज़र से सिर्फ अनुमति देने पर पढ़ी जाती है। इससे आपका इलाका दिखता है और प्रोवाइडर की दूरी निकलती है। आप अनुमति न दें तो भी साइट देख सकते हैं; तब सहेजा हुआ पता खुद चुनना होगा।"] },
+        { heading: "डेटा रखना और हटाना", paragraphs: ["आप अपनी प्रोफाइल से कभी भी अकाउंट हटाने का अनुरोध कर सकते हैं। हटाने पर आपकी प्रोफाइल जानकारी, पते और आपके नंबर से जुड़ा बुकिंग इतिहास हट जाता है, सिवाय उन रिकॉर्ड के जो कानून से रखना ज़रूरी है।"] },
+        { heading: "सुरक्षा", paragraphs: ["प्रोडक्शन डेटा सिर्फ अधिकृत लोगों को मिलता है, HTTPS से भेजा जाता है और नियंत्रित सिस्टम में रखा जाता है।"] },
+        { heading: "संपर्क", paragraphs: ["इस नीति के बारे में सवाल मदद और सहायता पेज से पूछ सकते हैं।"] },
+      ],
+    },
+    deleteAccount: {
+      title: "अकाउंट हटाने का अनुरोध",
+      intro: "आप अपना अकाउंट और उससे जुड़ी निजी जानकारी कभी भी हटा सकते हैं।",
+      blocks: [
+        { heading: "अनुरोध कैसे करें", bullets: ["लॉगिन करें और मेरी प्रोफाइल खोलें।", "मेन्यू में अकाउंट हटाने का अनुरोध पर टैप करें।", "अनुरोध कन्फर्म करें — सत्यापन के लिए आपका रजिस्टर्ड नंबर इस्तेमाल होता है।"], paragraphs: ["या अपने रजिस्टर्ड नंबर से support@kaamdaar.in पर “Account deletion request” विषय के साथ लिखें।"] },
+        { heading: "क्या हटता है", bullets: ["प्रोफाइल जानकारी — नाम, ईमेल, प्रोफाइल फोटो।", "सहेजे गए पते।", "चालू बुकिंग पहले रद्द होती हैं; पूरी हुई बुकिंग कानून के अनुसार रखी जा सकती हैं।"] },
+        { heading: "समय", paragraphs: ["सत्यापित अनुरोध के 7 दिन के अंदर हटाना पूरा होता है। हटने के बाद अकाउंट वापस नहीं आ सकता — आपको नए यूज़र के रूप में फिर साइन अप करना होगा।"] },
+      ],
+    },
+  },
   about: {
     title: "हमारे बारे में",
     intro: "Kaamdaar घरों को रोज़ के कामों के लिए प्रशिक्षित और सत्यापित प्रोफेशनल से जोड़ता है — सफाई, कपड़े, रसोई का काम और घंटे के हिसाब से लचीली मदद।",
@@ -896,6 +971,7 @@ export const hi: Dict = {
     serviceType: "सेवा प्रकार",
     regular: "रेगुलर",
     premium: "प्रीमियम",
+    premiumService: "प्रीमियम सेवा",
     regularNote: "रेगुलर प्रो हर सेवा पर दिखाया गया बेस रेट लेते हैं।",
     premiumNote: "प्रीमियम प्रो हर सेवा पर दिखाया गया ब्रांडेड रेट लेते हैं।",
     available: "{count} उपलब्ध",
@@ -1387,6 +1463,61 @@ export const hi: Dict = {
  * Hindi names for catalogue entries — data lives in English (seed.ts), so the
  * Hindi label is looked up by id when the UI language is Hindi.
  */
+/** Real Hindi taglines for every catalogue service. */
+export const SERVICE_TAGLINE_HI: Record<string, string> = {
+  "clean-kitchen-basic": "काउंटर, सिंक और फ़र्श की चमकदार सफाई",
+  "clean-kitchen-deep": "चिमनी, टाइल्स और कैबिनेट की गहरी सफाई",
+  "clean-chimney-filter": "चिमनी फिल्टर से चिकनाई और गंध हटाएँ",
+  "clean-bathroom-basic": "टॉयलेट, बेसिन और फ़र्श की रोज़ की सफाई",
+  "clean-bathroom-deep": "बाथरूम के कोने-कोने की गहरी सफाई",
+  "clean-toilet-sanitize": "टॉयलेट की पूरी सैनिटाइजिंग",
+  "clean-home-1bhk": "1 BHK घर की पूरी सफाई एक विज़िट में",
+  "clean-home-2bhk": "2 BHK घर के हर कमरे की सफाई",
+  "clean-sofa-5seat": "5 सीट तक सोफे की शैम्पू सफाई",
+  "plumb-tap-repair": "टपकते नल की तुरंत मरम्मत",
+  "plumb-tap-install": "नया नल सही तरीके से लगवाएँ",
+  "plumb-mixer-repair": "मिक्सर की लीकेज और फ्लो ठीक करें",
+  "plumb-pipe-leak": "पाइप लीकेज जल्दी ढूँढकर ठीक करें",
+  "plumb-drain-unclog": "बंद ड्रेन और सिंक जल्दी खोलें",
+  "plumb-pipe-install": "नई पाइप फिटिंग का साफ़ काम",
+  "plumb-washbasin-install": "वॉशबेसिन मज़बूती से लगवाएँ",
+  "plumb-flush-repair": "फ्लश टैंक और बटन की मरम्मत",
+  "plumb-shower-install": "शॉवर और फिटिंग का सही इंस्टॉलेशन",
+  "elec-fan-install": "पंखा सुरक्षित तरीके से लगवाएँ",
+  "elec-light-install": "लाइट और फिटिंग की फिटिंग",
+  "elec-switch-install": "नए स्विच और सॉकेट लगवाएँ",
+  "elec-switch-repair": "खराब स्विच और सॉकेट ठीक करें",
+  "elec-fan-repair": "पंखे की आवाज़ और स्पीड ठीक करें",
+  "elec-inverter-check": "इन्वर्टर और बैटरी की जाँच",
+  "elec-wiring-inspect": "घर की वायरिंग की सुरक्षा जाँच",
+  "elec-mcb-repair": "MCB और फ्यूज की मरम्मत",
+  "elec-earthing-check": "अर्थिंग की सुरक्षा जाँच",
+  "ac-service-basic": "AC की जनरल सर्विस और सफाई",
+  "ac-install": "AC सही जगह पर लगवाएँ",
+  "ac-gas-inspect": "AC गैस और कूलिंग की जाँच",
+  "appl-microwave-repair": "माइक्रोवेव की मरम्मत घर पर",
+  "appl-chimney-repair": "चिमनी की सक्शन और मोटर मरम्मत",
+  "appl-hob-repair": "गैस हॉब की आग और नॉब मरम्मत",
+  "appl-fridge-repair": "फ्रिज की कूलिंग मरम्मत",
+  "appl-washer-repair": "वॉशिंग मशीन की मरम्मत",
+  "appl-geyser-repair": "गीजर की हीटिंग मरम्मत",
+  "paint-room": "एक कमरे की साफ़ पेंटिंग",
+  "paint-touchup": "दीवार के दाग-धब्बे छिपाएँ",
+  "paint-door": "दरवाजे पर नया पेंट",
+  "carp-furniture-repair": "फर्नीचर की मज़बूती वापस लाएँ",
+  "carp-shelf-install": "शेल्फ मज़बूती से लगवाएँ",
+  "carp-door-repair": "दरवाजा और कब्जा ठीक करें",
+  "fit-curtain-rod": "कर्टेन रॉड सीधा और मज़बूत लगवाएँ",
+  "fit-lock-install": "डोर लॉक सुरक्षित तरीके से लगवाएँ",
+  "fit-tv-wall-mount": "टीवी वॉल माउंट सुरक्षित फिटिंग",
+};
+
+/** Common exclude lines used by catalogue rows that have no Hindi detail. */
+export const EXCLUDE_HI: Record<string, string> = {
+  "Replacement parts and materials unless quoted": "कोटेशन के बिना बदले जाने वाले पार्ट्स और सामग्री",
+  "Major civil or structural work": "बड़ा सिविल या स्ट्रक्चरल काम",
+};
+
 /** Common include lines used by catalogue rows that have no Hindi detail. */
 export const INCLUDE_HI: Record<string, string> = {
   "Basic inspection": "बेसिक जाँच",
