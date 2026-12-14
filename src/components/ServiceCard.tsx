@@ -26,6 +26,7 @@ export default function ServiceCard({
   const { s } = useLang();
   const { providers } = useApp();
   const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => { setImgFailed(false); }, [service.id]);
   const [availableCount, setAvailableCount] = useState(() => countProp ?? providers.filter((provider) =>
     provider.verified === true && provider.availabilityStatus === "available" &&
     !provider.activeBookingId && (provider.services ?? []).includes(service.id)

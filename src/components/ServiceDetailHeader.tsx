@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Service } from "../lib/types";
 import { useCatLabel, useLang, useServiceLabels } from "../lib/i18n";
 import { FALLBACK_ICON, ICONS, SERVICE_ICONS, serviceTone } from "../lib/service-icons";
@@ -20,6 +20,7 @@ export default function ServiceDetailHeader({
   const { s } = useLang();
   const labels = useServiceLabels();
   const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => { setImgFailed(false); }, [service.id]);
   const cat = useCatLabel();
   const { name, tagline } = labels(service);
 
