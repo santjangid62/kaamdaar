@@ -51,7 +51,7 @@ export default function HelpView() {
             return (
               <div
                 key={c.title}
-                className="group flex items-start gap-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[var(--shadow-card)] transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+                className="group flex items-start gap-4 rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white to-blue-50/70 p-6 shadow-[var(--shadow-card)] transition duration-300 hover:-translate-y-1 hover:shadow-xl"
               >
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-flame-50 text-flame-600">
                   <Icon className="h-5 w-5" />
@@ -72,7 +72,7 @@ export default function HelpView() {
           <h2 className="text-xl font-extrabold text-navy">{s.help.popular}</h2>
           <div className="mt-4 space-y-3">
             {s.help.articles.map((art) => (
-              <details key={art.q} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
+              <details key={art.q} className="group rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-blue-50/70 p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
                 <summary className="cursor-pointer font-bold text-navy">
                   {art.q}
                 </summary>
