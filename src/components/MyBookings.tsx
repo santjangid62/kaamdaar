@@ -246,7 +246,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
   if (!ready || !user) return null;
 
   return (
-    <section className="card p-6" id="bookings">
+    <section className="card p-6 sm:p-7" id="bookings">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-bold text-slate-900">{s.bookings.title}</h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -289,7 +289,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
 
       <div className="mt-4 space-y-3">
         {grouped[active].length === 0 && (
-          <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center">
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-8 text-center">
             <p className="font-semibold text-slate-700">
               {fill(s.bookings.none, { tab: TAB_LABEL[active] })}
             </p>
@@ -302,7 +302,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
         {grouped[active].map((b) => {
           const canTrack = (active === "current" || (active === "upcoming" && b.mode === "scheduled")) && ((Boolean(b.providerId) && LIVE_STATUSES.has(b.status)) || (b.status === "dispatched" && !b.dispatchFailedAt));
           const card = (
-            <div className={`rounded-xl border border-slate-200 p-4 transition ${canTrack ? "hover:border-blue-400 hover:bg-blue-50/40" : "hover:border-blue-300"}`}>
+            <div className={`rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 ${canTrack ? "hover:border-blue-400 hover:bg-blue-50/40" : "hover:border-blue-300"}`}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600">

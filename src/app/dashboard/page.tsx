@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   CalendarCheck,
-  ChevronRight,
   Clock,
   Gift,
   LifeBuoy,
@@ -22,19 +21,12 @@ import type { Booking } from "../../lib/types";
 const QUICK_HREFS = ["/profile", "/services", "/refer", "/help"];
 const QUICK_ICONS = [UserRound, CalendarCheck, Gift, LifeBuoy];
 
-/**
- * Signed-in landing page: returning users come here after OTP verification
- * (new users go to /profile to complete their details instead).
- */
 export default function DashboardPage() {
   const router = useRouter();
   const { user, ready, location } = useApp();
   const { s } = useLang();
   const [bookings, setBookings] = useState<Booking[]>([]);
 
-  // A visitor who deep-links here while signed out goes to login; a visitor
-  // who was signed in and then logged out goes home (never bounced back to
-  // the login screen they just left).
   const hadUser = useRef(false);
 
   useEffect(() => {
@@ -60,9 +52,9 @@ export default function DashboardPage() {
   ).length;
 
   const stats = [
-    { value: active, label: s.dashboard.active, icon: Clock, tone: "bg-blue-50 text-blue-700" },
-    { value: upcoming, label: s.dashboard.upcoming, icon: CalendarCheck, tone: "bg-amber-50 text-amber-700" },
-    { value: done, label: s.dashboard.completed, icon: ArrowRight, tone: "bg-green-50 text-green-700" },
+    { value: active, label: s.dashboard.active, icon: Clock, tone: "from-blue-500 to-blue-700", bg: "bg-blue-50 text-blue-700" },
+    { value: upcoming, label: s.dashboard.upcoming, icon: CalendarCheck, tone: "from-amber-500 to-orange-600", bg: "bg-amber-50 text-amber-700" },
+    { value: done, label: s.dashboard.completed, icon: ArrowRight, tone: "from-emerald-500 to-green-700", bg: "bg-green-50 text-green-700" },
   ];
 
   const displayName = user.firstName || user.phone.slice(-4);
@@ -71,17 +63,15 @@ export default function DashboardPage() {
     <div className="bg-offwhite">
       <div className="section-shell py-6 sm:py-8">
         {/* welcome banner */}
-        <section className="relative overflow-hidden rounded-3xl bg-navy px-5 py-6 text-white shadow-[var(--shadow-card)] sm:px-7 sm:py-8">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-flame/20 blur-2xl"
-          />
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy via-blue-800 to-blue-900 px-5 py-7 text-white shadow-[0_20px_50px_-24px_rgba(6,47,88,0.55)] sm:px-8 sm:py-9">
+          <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-flame/25 blur-3xl" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-blue-400/20 blur-3xl" />
           <div className="relative flex flex-wrap items-end justify-between gap-5">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-200">
                 {s.dashboard.welcome}
               </p>
-              <h1 className="mt-1 truncate text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+              <h1 className="mt-1 truncate text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl">
                 {displayName}
               </h1>
               <p className="mt-2 flex items-center gap-1.5 text-sm text-blue-100">
@@ -89,27 +79,27 @@ export default function DashboardPage() {
                 {location?.label ?? s.dashboard.setLoc}
               </p>
             </div>
-            <Link href="/services" className="btn-accent">
+            <Link href="/services" className="btn-accent shadow-lg shadow-orange-950/20">
               {s.dashboard.bookCta} <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </section>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+        <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
           {/* main column */}
           <div className="min-w-0 space-y-5">
             {/* stats */}
-            <div className="grid grid-cols-3 gap-3 sm:gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
               {stats.map((stat) => {
                 const Icon = stat.icon;
                 return (
-                  <div key={stat.label} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5">
-                    <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${stat.tone}`}>
+                  <div key={stat.label} className="card group flex items-center gap-4 p-5 transition hover:-translate-y-0.5">
+                    <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${stat.tone} text-white shadow-md`}>
                       <Icon className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-xl font-extrabold leading-none text-slate-900 sm:text-2xl">{stat.value}</p>
-                      <p className="mt-1 truncate text-xs text-slate-500 sm:text-sm">{stat.label}</p>
+                      <p className="text-2xl font-extrabold leading-none text-navy">{stat.value}</p>
+                      <p className="mt-1 truncate text-sm text-slate-500">{stat.label}</p>
                     </div>
                   </div>
                 );
@@ -117,21 +107,21 @@ export default function DashboardPage() {
             </div>
 
             {/* quick actions */}
-            <section className="card p-4 sm:p-5">
+            <section className="card p-5 sm:p-6">
               <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">
                 {s.dashboard.actions}
               </h2>
-              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {s.dashboard.quick.map((label, i) => {
                   const Icon = QUICK_ICONS[i];
                   return (
                     <Link
                       key={label}
                       href={QUICK_HREFS[i]}
-                      className="group flex flex-col items-start gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-700"
+                      className="group flex flex-col items-start gap-3 rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white to-slate-50/60 px-4 py-4 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
                     >
-                      <span className="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-blue-700 group-hover:bg-white">
-                        <Icon className="h-4 w-4" />
+                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-700 transition group-hover:bg-blue-600 group-hover:text-white">
+                        <Icon className="h-5 w-5" />
                       </span>
                       <span className="leading-5">{label}</span>
                     </Link>
@@ -146,30 +136,34 @@ export default function DashboardPage() {
 
           {/* side column */}
           <aside className="space-y-4">
-            <section className="card p-5">
-              <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-flame/15 text-base font-extrabold text-flame-700">
-                  {displayName.slice(0, 1).toUpperCase()}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate font-bold text-slate-900">{displayName}</p>
-                  <p className="truncate text-xs text-slate-500">+91 {user.phone.replace(/^\+?91/, "")}</p>
+            <section className="card overflow-hidden p-0">
+              <div className="bg-gradient-to-br from-blue-50 to-white p-5">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-flame to-orange-600 text-base font-extrabold text-white shadow-md">
+                    {displayName.slice(0, 1).toUpperCase()}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-navy">{displayName}</p>
+                    <p className="truncate text-xs text-slate-500">+91 {user.phone.replace(/^\+?91/, "")}</p>
+                  </div>
                 </div>
               </div>
-              <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {s.dashboard.yourProfile}
-              </p>
-              <Link
-                href="/profile"
-                className="mt-2 flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700"
-              >
-                {s.dashboard.viewProfile}
-                <ChevronRight className="h-4 w-4" />
-              </Link>
+              <div className="border-t border-slate-100 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {s.dashboard.yourProfile}
+                </p>
+                <Link
+                  href="/profile"
+                  className="mt-2 flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700"
+                >
+                  {s.dashboard.viewProfile}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
             </section>
 
-            <section className="rounded-2xl border border-blue-100 bg-blue-50 p-5">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-blue-700">
+            <section className="overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-5 shadow-[var(--shadow-card)]">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-blue-700 shadow-sm">
                 <LifeBuoy className="h-5 w-5" />
               </span>
               <h2 className="mt-3 font-bold text-navy">{s.dashboard.helpTitle}</h2>
@@ -179,7 +173,7 @@ export default function DashboardPage() {
                 className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:underline"
               >
                 {s.dashboard.support}
-                <ChevronRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" />
               </Link>
             </section>
           </aside>

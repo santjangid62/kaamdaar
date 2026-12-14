@@ -37,9 +37,9 @@ export const instant = false;
 
 function PageHeader() {
   return (
-    <div className="relative mb-1 flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-white via-white to-blue-50/80 p-5 shadow-[var(--shadow-card)] sm:p-6">
+    <div className="relative mb-1 flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50/80 p-6 shadow-[var(--shadow-card)] sm:p-8">
       <div>
-        <h1 className="text-2xl font-black tracking-tight text-navy sm:text-[1.7rem]">Dashboard</h1>
+        <h1 className="text-2xl font-black tracking-tight text-navy sm:text-3xl">Dashboard</h1>
         <p className="mt-1 text-sm text-slate-500">
           Welcome back! Here&apos;s what&apos;s happening with Kaamdaar today.
         </p>
