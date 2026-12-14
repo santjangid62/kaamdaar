@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Loader2, Plus, ShieldCheck, Trash2, UserCog } from "lucide-react";
+import { ArrowLeft, Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
 type AdminRow = {
   id: string;

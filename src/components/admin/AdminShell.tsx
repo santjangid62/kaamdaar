@@ -64,7 +64,7 @@ function SidebarBody({ activeSlug, onNavigate, nav }: { activeSlug: string; onNa
 
 function Sidebar({ activeSlug, nav, siteName }: { activeSlug: string; nav: typeof NAV; siteName: string }) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-[#062F58] text-slate-300 shadow-[12px_0_40px_-28px_rgba(6,47,88,0.65)] lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-navy text-slate-300 shadow-[12px_0_40px_-28px_rgba(0,28,60,0.65)] lg:flex">
       <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/kaamdaar-icon.png" alt={siteName} className="h-9 w-9 rounded-lg ring-1 ring-white/20" />
@@ -130,7 +130,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <div className="no-scrollbar absolute inset-y-0 left-0 flex w-72 flex-col bg-[#062F58] shadow-2xl">
+          <div className="no-scrollbar absolute inset-y-0 left-0 flex w-72 flex-col bg-navy shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
               <div className="flex items-center gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

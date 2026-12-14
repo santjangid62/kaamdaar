@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronRight, MapPin, Search, X } from "lucide-react";
+import { MapPin, Search, X } from "lucide-react";
 import ServiceCard from "./ServiceCard";
-import { FALLBACK_ICON, ICONS, categoryIconKey, serviceTone } from "../lib/service-icons";
+import { FALLBACK_ICON, ICONS, categoryIconKey } from "../lib/service-icons";
 import { useApp } from "./AppProvider";
-import { fill, useCatLabel, useLang } from "../lib/i18n";
+import { fill, useLang } from "../lib/i18n";
 import type { Service } from "../lib/types";
 
 type ServiceTier = "regular" | "premium";
@@ -34,7 +34,6 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
   const router = useRouter();
   const { location } = useApp();
   const { s, lang } = useLang();
-  const catLabel = useCatLabel();
   const [q, setQ] = useState(initialQuery);
   const [cat, setCat] = useState(initialCategory);
   const [tier, setTier] = useState<ServiceTier>(initialTier);

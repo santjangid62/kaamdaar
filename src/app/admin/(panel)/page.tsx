@@ -251,7 +251,7 @@ export default async function AdminDashboardPage() {
         <WidgetCard title="Bookings Overview" right={<RangePill />}>
           <ChartLegend
             items={[
-              { label: "Total Bookings", color: "#1E6BB8" },
+              { label: "Total Bookings", color: "#0050BB" },
               { label: "Completed", color: "#22c55e" },
               { label: "Cancelled", color: "#ef4444" },
             ]}
@@ -260,7 +260,7 @@ export default async function AdminDashboardPage() {
             <LineChart
               labels={data.bookingsSeries.labels}
               series={[
-                { name: "Total", color: "#1E6BB8", values: data.bookingsSeries.total },
+                { name: "Total", color: "#0050BB", values: data.bookingsSeries.total },
                 { name: "Completed", color: "#22c55e", values: data.bookingsSeries.completed },
                 { name: "Cancelled", color: "#ef4444", values: data.bookingsSeries.cancelled },
               ]}
@@ -277,8 +277,8 @@ export default async function AdminDashboardPage() {
           <div className="mt-1">
             <ChartLegend
               items={[
-                { label: "Commission (10%)", color: "#1E6BB8" },
-                { label: "Provider Payout", color: "#FF8A1A" },
+                { label: "Commission (10%)", color: "#0050BB" },
+                { label: "Provider Payout", color: "#FF7D00" },
               ]}
             />
           </div>
@@ -286,8 +286,8 @@ export default async function AdminDashboardPage() {
             <BarChart
               labels={data.revenueSeries.labels}
               series={[
-                { name: "Commission", color: "#1E6BB8", values: data.revenueSeries.commission },
-                { name: "Payout", color: "#FF8A1A", values: data.revenueSeries.payout },
+                { name: "Commission", color: "#0050BB", values: data.revenueSeries.commission },
+                { name: "Payout", color: "#FF7D00", values: data.revenueSeries.payout },
               ]}
             />
           </div>

@@ -244,7 +244,6 @@ export default function Assistant() {
   const [bookingAddress, setBookingAddress] = useState<any>(null);
   const [bookingAddresses, setBookingAddresses] = useState<any[]>([]);
   const [bookingSlots, setBookingSlots] = useState<any[]>([]);
-  const [bookingBusy, setBookingBusy] = useState(false);
   const [launcher, setLauncher] = useState<{ left: number; top: number } | null>(null);
   const dragOffset = useRef<{ x: number; y: number } | null>(null);
   const dragStart = useRef<{ x: number; y: number } | null>(null);
@@ -438,7 +437,6 @@ export default function Assistant() {
           }
           const nextMode: "instant" | "scheduled" = instant ? "instant" : "scheduled";
           setBookingMode(nextMode);
-          setBookingBusy(true);
           try {
             const res = await fetch(`/api/users/${encodeURIComponent(user.id)}/addresses`, { credentials: "same-origin", cache: "no-store" });
             const data = await res.json();
@@ -458,8 +456,6 @@ export default function Assistant() {
           } catch {
             const errText = hi ? "Address load nahi ho sake." : "Addresses could not be loaded.";
             push({ role: "bot", text: errText });
-          } finally {
-            setBookingBusy(false);
           }
           return;
         }
@@ -511,7 +507,6 @@ export default function Assistant() {
             return;
           }
           setBookingDate(date);
-          setBookingBusy(true);
           try {
             const point = bookingAddress?.lat != null && bookingAddress?.lng != null ? bookingAddress : location;
             if (!point) {
@@ -537,8 +532,6 @@ export default function Assistant() {
           } catch {
             const errText = hi ? "Slots load nahi ho sake." : "Slots could not be loaded.";
             push({ role: "bot", text: errText });
-          } finally {
-            setBookingBusy(false);
           }
           return;
         }
@@ -563,7 +556,6 @@ export default function Assistant() {
 
         if (bookingStep === "confirm") {
           if (/yes|confirm|haan|ha|ok|theek/i.test(text)) {
-            setBookingBusy(true);
             try {
               const payload = {
                 serviceId: bookingServiceId,
@@ -591,8 +583,6 @@ export default function Assistant() {
             } catch (e) {
               const failText = e instanceof Error ? e.message : (hi ? "Booking fail ho gayi." : "Booking failed.");
               push({ role: "bot", text: failText });
-            } finally {
-              setBookingBusy(false);
             }
             return;
           }
@@ -767,7 +757,6 @@ export default function Assistant() {
     detachRec();
     const heard = finalText || (mode === "any" ? partialText : "");
     if (mode !== "none" && heard) {
-      // eslint-disable-next-line no-console -- helps debug speech recognition on a real device
       console.log("[voice] heard:", JSON.stringify(heard));
       void answer(heard, true);
     }

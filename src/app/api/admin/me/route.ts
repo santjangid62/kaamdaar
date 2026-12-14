@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAdminSession, hasPermission } from "../../../../lib/admin/auth";
+import { getAdminSession } from "../../../../lib/admin/auth";
 
 export async function GET() {
   const session = await getAdminSession();

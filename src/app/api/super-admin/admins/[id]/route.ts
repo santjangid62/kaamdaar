@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { get, patch, remove, ready, all } from "../../../../../server/db";
+import { get, patch, remove, ready } from "../../../../../server/db";
 import { isSuperAuthed } from "../../../../../lib/super-admin/auth";
 import { hashPassword } from "../../../../../lib/admin/password";
 import { recordAudit } from "../../../../../server/audit";
