@@ -310,6 +310,31 @@ export default function Assistant() {
       viaVoiceRef.current = viaVoice;
       push({ role: "user", text });
 
+      // A greeting wakes the bot up and shows the greeting first.
+      const isGreeting = /^(hi|hello|hey|hallo|halo|helo|hii+|namaste|namaskar)\b/i.test(text.trim()) || /^(नमस्ते|नमस्कार|हाय|हैलो)\b/.test(text.trim());
+      if (isGreeting) {
+        if (chatLang === null) {
+          if (!awaitingLang) {
+            askLanguage();
+            return;
+          }
+          pickChatLang(/^[\u0900-\u097F]/.test(text) ? "hi" : "en");
+          setAwaitingLang(false);
+        }
+        const langNow = (chatLang ?? (/^[\u0900-\u097F]/.test(text) ? "hi" : "en")) as "en" | "hi";
+        const greetReply =
+          langNow === "hi"
+            ? "Namaste! 👋 Kaamdaar Bot mein aapka swagat hai. Batayein, main aapki kya madad kar sakta hoon?"
+            : "Hello! 👋 Welcome to Kaamdaar. I’m Kaamdaar Bot. How can I help you today?";
+        push({
+          role: "bot",
+          text: greetReply,
+          suggestions: ["Book kitchen cleaning", "What are the rates?", "How do I book?"],
+        });
+        if (viaVoice) speakOut(greetReply, langNow);
+        return;
+      }
+
       // Language choice first, then follow the language the user writes in.
       let activeLang = chatLang;
       if (awaitingLang) {
