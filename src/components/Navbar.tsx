@@ -36,7 +36,7 @@ function LanguageSwitcher() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-600 transition hover:border-blue-300 hover:text-blue-600"
+        className="flex items-center gap-1 rounded-full border border-blue-200 bg-white/80 px-3 py-1.5 text-xs font-bold text-blue-700 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600"
         title={s.nav.language}
         aria-expanded={open}
       >
@@ -44,7 +44,7 @@ function LanguageSwitcher() {
         {lang === "en" ? "EN" : "हि"}
       </button>
       {open && (
-        <div className="absolute right-0 top-10 z-50 w-36 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+        <div className="absolute right-0 top-10 z-50 w-36 overflow-hidden rounded-xl border border-blue-100 bg-white shadow-xl">
           {(["en", "hi"] as const).map((l) => (
             <button
               key={l}
@@ -53,7 +53,7 @@ function LanguageSwitcher() {
                 setLang(l);
                 setOpen(false);
               }}
-              className={`flex w-full items-center justify-between px-3.5 py-2.5 text-sm transition hover:bg-slate-50 ${
+              className={`flex w-full items-center justify-between px-3.5 py-2.5 text-sm transition hover:bg-blue-50 ${
                 lang === l ? "font-bold text-blue-700" : "font-medium text-slate-700"
               }`}
             >
@@ -83,7 +83,7 @@ export default function Navbar() {
   const siteName = settings.site_name?.trim() || "Kaamdaar";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 shadow-sm backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-blue-100/80 bg-gradient-to-r from-white via-blue-50/60 to-white shadow-[0_6px_24px_-20px_rgba(30,107,184,0.35)] backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-4 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2">
           <Image
@@ -91,7 +91,7 @@ export default function Navbar() {
             alt={siteName}
             width={36}
             height={36}
-            className="h-9 w-9 rounded-xl"
+            className="h-9 w-9 rounded-xl ring-2 ring-blue-100"
             priority
           />
           <span className="text-lg font-extrabold tracking-tight text-navy">{siteName}</span>
@@ -105,7 +105,7 @@ export default function Navbar() {
             <Link
               key={l.href}
               href={l.href}
-              className="text-sm font-semibold text-slate-600 transition hover:text-blue-700"
+              className="relative text-sm font-semibold text-slate-600 transition hover:text-blue-700 after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-0 after:rounded-full after:bg-flame after:transition-all hover:after:w-full"
             >
               {l.label}
             </Link>
@@ -118,7 +118,7 @@ export default function Navbar() {
           onClick={() => openVoiceAssistant(true)}
           title={s.nav.voice}
           aria-label={s.nav.voice}
-          className="ml-auto hidden rounded-full border border-slate-200 p-2 text-slate-600 transition hover:border-flame-400 hover:bg-flame-50 hover:text-flame-600 sm:grid"
+          className="ml-auto hidden rounded-full border border-blue-200 bg-blue-50 p-2 text-blue-700 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600 sm:grid"
         >
           <Mic className="h-4 w-4" />
         </button>
@@ -131,17 +131,17 @@ export default function Navbar() {
           <div className="flex items-center gap-2">
             <Link
               href="/dashboard"
-              className="hidden items-center gap-2 rounded-full border border-slate-200 py-1.5 pl-1.5 pr-3.5 text-sm font-semibold text-slate-800 transition hover:border-blue-300 hover:bg-blue-50 sm:flex"
+              className="hidden items-center gap-2 rounded-full border border-blue-200 bg-white/80 py-1.5 pl-1.5 pr-3.5 text-sm font-semibold text-slate-800 transition hover:border-blue-400 hover:bg-blue-50 sm:flex"
             >
               {user.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={user.photo}
                   alt=""
-                  className="h-7 w-7 rounded-full object-cover"
+                  className="h-7 w-7 rounded-full object-cover ring-2 ring-blue-100"
                 />
               ) : (
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-blue-800 text-xs font-bold text-white">
                   {(user.firstName || user.phone).slice(0, 1).toUpperCase()}
                 </span>
               )}
@@ -155,20 +155,18 @@ export default function Navbar() {
                 logout();
                 router.push("/");
               }}
-              className="hidden rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-red-600 xl:grid"
+              className="hidden rounded-full p-2 text-slate-500 hover:bg-red-50 hover:text-red-600 xl:grid"
               title={s.nav.logout}
             >
               <LogOut className="h-4 w-4" />
             </button>
           </div>
         ) : (
-          // icon-only CTA: the label lives in aria-label/title so screen readers
-          // and tooltips keep it, while the bar stays clean at every width
           <Link
             href="/login"
             aria-label={s.nav.login}
             title={s.nav.login}
-            className="relative hidden h-10 w-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-flame to-amber-500 text-navy shadow-[0_6px_16px_-6px_rgba(242,138,27,0.7)] ring-2 ring-white/70 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_9px_20px_-6px_rgba(242,138,27,0.85)] focus-visible:outline-none focus-visible:ring-flame-300 sm:grid"
+            className="relative hidden h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-flame to-orange-600 text-white shadow-[0_6px_16px_-6px_rgba(255,138,26,0.7)] ring-2 ring-white/70 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_9px_20px_-6px_rgba(255,138,26,0.85)] focus-visible:outline-none focus-visible:ring-flame-300 sm:grid"
           >
             <LogIn
               className="h-5 w-5 transition-transform duration-200 group-hover:-translate-x-0.5"
@@ -179,7 +177,7 @@ export default function Navbar() {
 
         <button
           type="button"
-          className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+          className="rounded-lg p-2 text-slate-600 hover:bg-blue-50 lg:hidden"
           onClick={() => setMenuOpen((v) => !v)}
           aria-label="Menu"
         >
@@ -188,12 +186,12 @@ export default function Navbar() {
       </div>
 
       {/* mobile location row */}
-      <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-2 md:hidden">
+      <div className="flex items-center gap-2 border-t border-blue-100/80 bg-blue-50/40 px-4 py-2 md:hidden">
         <LocationButton variant="inline" className="min-w-0 flex-1 md:hidden" />
         <button
           type="button"
           onClick={() => openVoiceAssistant(true)}
-          className="flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600"
+          className="flex items-center gap-1 rounded-full border border-blue-200 bg-white px-2.5 py-1 text-xs font-semibold text-blue-700"
         >
           <Mic className="h-3.5 w-3.5" /> {s.nav.voice}
         </button>
@@ -213,14 +211,14 @@ export default function Navbar() {
       </div>
 
       {menuOpen && (
-        <div className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden">
+        <div className="border-t border-blue-100 bg-white px-4 py-3 lg:hidden">
           <div className="flex flex-col gap-1">
             {links.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
                 onClick={() => setMenuOpen(false)}
-                className="rounded-lg px-2 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-lg px-2 py-2 text-sm font-medium text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
               >
                 {l.label}
               </Link>
@@ -230,7 +228,7 @@ export default function Navbar() {
                 <Link
                   href="/dashboard"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
                 >
                   <UserIcon className="h-4 w-4" /> {s.nav.myProfile}
                 </Link>
@@ -250,7 +248,7 @@ export default function Navbar() {
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="rounded-lg bg-linear-to-br from-flame to-amber-500 px-2 py-2.5 text-center text-sm font-bold text-navy shadow-[0_6px_16px_-6px_rgba(242,138,27,0.7)]"
+                className="rounded-lg bg-gradient-to-br from-flame to-orange-600 px-2 py-2.5 text-center text-sm font-bold text-white shadow-[0_6px_16px_-6px_rgba(255,138,26,0.7)]"
               >
                 {s.nav.login}
               </Link>

@@ -10,8 +10,8 @@
 /*
  * Kaamdaar brand palette (brand kit):
  *   Primary Navy   #062F58 — brand, headings, navbar
- *   Primary Blue   #034D8B — buttons, links, active states
- *   Accent Orange  #F28A1B — CTA, icons, highlights
+ *   Primary Blue   #1E6BB8 — buttons, links, active states
+ *   Accent Orange  #FF8A1A — CTA, icons, highlights
  *   Light Orange   #FFB15C — hover, secondary highlights
  *   Off White      #F5F8FC — backgrounds, cards
  */
@@ -21,15 +21,15 @@
   --color-navy-800: #062F58;
   --color-navy-700: #062F58;
 
-  --color-primary: #034D8B;       /* primary blue */
-  --color-primary-dark: #062F58;
-  --color-primary-light: #EAF4FC;
+  --color-primary: #1E6BB8;       /* vibrant primary blue */
+  --color-primary-dark: #0A4A8A;
+  --color-primary-light: #E3F0FA;
 
-  --color-flame: #F28A1B;         /* action orange */
-  --color-flame-600: #D97706;
-  --color-flame-400: #F28A1B;
-  --color-flame-100: #FFF1DF;
-  --color-flame-50: #FFF1DF;
+  --color-flame: #FF8A1A;         /* vibrant action orange */
+  --color-flame-600: #E67A10;
+  --color-flame-400: #FFA040;
+  --color-flame-100: #FFF0E0;
+  --color-flame-50: #FFF5EC;
 
   --color-offwhite: #F5F8FC;      /* app background */
   --color-surface: #FFFFFF;
@@ -41,15 +41,15 @@
   --color-slate: #64748B;
 
   /* Primary blue scale */
-  --color-blue-50: #EAF4FC;
-  --color-blue-100: #D6E9F8;
-  --color-blue-200: #b6d2ec;
-  --color-blue-300: #8ab6e0;
-  --color-blue-400: #5894d1;
-  --color-blue-500: #287BC1;
-  --color-blue-600: #034D8B;
-  --color-blue-700: #034D8B;
-  --color-blue-800: #062F58;
+  --color-blue-50: #E3F0FA;
+  --color-blue-100: #C9E2F5;
+  --color-blue-200: #9FC9EE;
+  --color-blue-300: #6EADE3;
+  --color-blue-400: #3D8FD6;
+  --color-blue-500: #1E6BB8;
+  --color-blue-600: #1E6BB8;
+  --color-blue-700: #155A9E;
+  --color-blue-800: #0A4A8A;
   --color-blue-900: #062F58;
 
   /* Text */
@@ -59,7 +59,7 @@
 
   /* Status */
   --color-green-600: #16A36A;
-  --color-amber-600: #D97706;
+  --color-amber-600: #E67A10;
   --color-red-600: #DC4545;
   --color-amber-50: #FFF1DF;
   --color-amber-100: #FFF1DF;
@@ -69,11 +69,11 @@
   color-scheme: light;
   scroll-behavior: smooth;
 
-  --primary: #034D8B;
-  --primary-dark: #062F58;
-  --primary-light: #EAF4FC;
-  --accent: #F28A1B;
-  --accent-light: #FFF1DF;
+  --primary: #1E6BB8;
+  --primary-dark: #0A4A8A;
+  --primary-light: #E3F0FA;
+  --accent: #FF8A1A;
+  --accent-light: #FFF0E0;
   --background: #F5F8FC;
   --surface: #FFFFFF;
   --text-primary: #172B3A;
@@ -82,7 +82,7 @@
   --text-muted: #94A3B8;
   --border: #E2E8F0;
   --success: #16A36A;
-  --warning: #D97706;
+  --warning: #E67A10;
   --danger: #DC4545;
   --info: #287BC1;
   --disabled: #94A3B8;
