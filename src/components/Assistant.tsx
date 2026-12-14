@@ -695,7 +695,9 @@ export default function Assistant() {
     void answer(text, false);
   }
 
-  const quickChips = user ? s.assistant.quick : s.assistant.quickGuest;
+  // Chip labels follow the chat language, like the replies do.
+  const chipDict = (chatLang ?? lang) === "hi" ? HI : EN;
+  const quickChips = user ? chipDict.assistant.quick : chipDict.assistant.quickGuest;
   const quickKinds = user ? ["search", "track", "how", "help"] : ["search", "rates", "help", "login"];
 
   return (
