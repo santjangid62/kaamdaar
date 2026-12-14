@@ -105,6 +105,7 @@
     color: var(--text-body);
     background: linear-gradient(180deg, #F0F7FE 0%, #FFFFFF 40%);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   h1, h2, h3, h4 {
@@ -157,12 +158,6 @@
   .hero-float {
     animation: none;
   }
-}
-
-body {
-  font-family: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 
 @utility section-shell {

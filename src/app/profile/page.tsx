@@ -45,9 +45,9 @@ function ProfileContent() {
 
   const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ") || "Kaamdaar Customer";
   const shortcuts = [
-    { title: "Personal details", description: "Manage your name, phone and email", href: "#profile", icon: UserRound, tone: "blue" },
-    { title: "Saved addresses", description: "Manage your service locations", href: "#addresses", icon: MapPin, tone: "orange" },
-    { title: "My bookings", description: "Track current and previous services", href: "#bookings", icon: CalendarDays, tone: "green" },
+    { title: "Personal details", description: "Manage your name, phone and email", href: "#profile", icon: UserRound, iconClass: "bg-blue-50 text-blue-600" },
+    { title: "Saved addresses", description: "Manage your service locations", href: "#addresses", icon: MapPin, iconClass: "bg-orange-50 text-orange-600" },
+    { title: "My bookings", description: "Track current and previous services", href: "#bookings", icon: CalendarDays, iconClass: "bg-emerald-50 text-emerald-600" },
   ];
 
   return (
@@ -88,10 +88,9 @@ function ProfileContent() {
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           {shortcuts.map((item) => {
             const Icon = item.icon;
-            const iconTone = item.tone === "orange" ? "bg-orange-50 text-orange-600" : item.tone === "green" ? "bg-emerald-50 text-emerald-600" : "bg-blue-50 text-blue-600";
             return (
               <Link key={item.href} href={item.href} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card)] transition hover:-translate-y-1 hover:border-blue-300 hover:shadow-[var(--shadow-card-hover)]">
-                <div className="flex items-start justify-between"><span className={`grid h-11 w-11 place-items-center rounded-xl ${iconTone}`}><Icon className="h-5 w-5" /></span><ArrowUpRight className="h-4 w-4 text-slate-300 transition group-hover:text-blue-600" /></div>
+                <div className="flex items-start justify-between"><span className={`grid h-11 w-11 place-items-center rounded-xl ${item.iconClass}`}><Icon className="h-5 w-5" /></span><ArrowUpRight className="h-4 w-4 text-slate-300 transition group-hover:text-blue-600" /></div>
                 <h2 className="mt-4 font-bold text-navy">{item.title}</h2>
                 <p className="mt-1 text-sm text-slate-500">{item.description}</p>
               </Link>
