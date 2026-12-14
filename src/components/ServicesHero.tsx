@@ -7,9 +7,9 @@ export default function ServicesHero() {
   const { s } = useLang();
   return (
     <section className="relative isolate overflow-hidden bg-navy py-16 text-white sm:py-20">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,.28),transparent_32%),radial-gradient(circle_at_85%_80%,rgba(242,138,27,.22),transparent_30%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(59,130,246,.22),transparent_38%),radial-gradient(circle_at_80%_80%,rgba(242,138,27,.18),transparent_34%)]" />
       <div className="section-shell relative text-center">
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.18em] text-orange-200">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.18em] text-flame-300 backdrop-blur">
           ✦ {s.services.heroBadge}
         </span>
         <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">

@@ -161,7 +161,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
               <button
                 type="button"
                 onClick={() => go(q, "All")}
-                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold transition ${cat === "All" ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}
+                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold transition ${cat === "All" ? "bg-primary-light text-primary" : "text-slate hover:bg-slate-50"}`}
               >
                 <span className="flex-1 text-left">{lang === "hi" ? "सभी" : "All"}</span>
                 <span className="text-xs text-slate-400">({services.length})</span>
@@ -177,7 +177,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
                   <button
                     type="button"
                     onClick={() => go(q, record.name)}
-                    className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold transition ${selected ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-50"}`}
+                    className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold transition ${selected ? "bg-primary-light text-primary" : "text-slate-700 hover:bg-offwhite"}`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     <span className="flex-1 text-left">{lang === "hi" ? (record.nameHi || record.name) : record.name}</span>
@@ -194,7 +194,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
                             <button
                               type="button"
                               onClick={() => go(q, sc.id)}
-                              className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-xs font-semibold transition ${subSelected ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:bg-slate-50"}`}
+                              className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-xs font-semibold transition ${subSelected ? "bg-primary-light text-primary" : "text-slate-500 hover:bg-offwhite"}`}
                             >
                               <SubIcon className="h-3.5 w-3.5 shrink-0" />
                               <span className="flex-1 text-left">{lang === "hi" ? (sc.nameHi || sc.name) : sc.name}</span>
@@ -226,7 +226,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
                 className={`rounded-xl border px-3 py-2 text-sm font-bold transition ${
                   tier === option
                     ? "border-flame bg-flame text-navy"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-flame-400"
+                    : "border-slate-200 bg-white text-slate hover:border-flame-400"
                 }`}
               >
                 {option === "premium" ? s.services.premium : s.services.regular}
@@ -278,7 +278,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
           />
         </form>
 
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">          <p className="text-sm text-slate-600">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">          <p className="text-sm text-slate">
             <span className="font-extrabold text-slate-900">
               {results.length}
             </span>{" "}

@@ -67,7 +67,7 @@ export default function ServiceCard({
   return (
     <Link
       href={`/services/${service.id}${isPremium ? "?tier=premium" : ""}`}
-      className="group relative flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.35)] transition-all duration-300 hover:-translate-y-1.5 hover:border-blue-300 hover:shadow-[0_24px_50px_-24px_rgba(37,99,235,0.35)]"
+      className="group relative flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-[var(--shadow-card-hover)]"
     >
       <span className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${serviceTone(service.category)}`} />
 

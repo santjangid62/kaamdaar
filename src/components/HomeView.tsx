@@ -265,10 +265,10 @@ export default function HomeView() {
       </section>
 
       {/* ── all categories ─────────────────────────────────── */}
-      <section className="section-shell py-14">
+      <section className="section-shell bg-offwhite py-14">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
+            <h2 className="text-2xl font-bold tracking-tight text-navy sm:text-3xl">
               {lang === "hi" ? "सभी कैटेगरी" : "All Categories"}
             </h2>
             <p className="mt-1.5 text-slate-500">
@@ -298,7 +298,7 @@ export default function HomeView() {
               <Link
                 key={record.id}
                 href={`/services?cat=${encodeURIComponent(record.name)}`}
-                className="group card flex flex-col gap-3 p-4 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg"
+                className="group card flex flex-col gap-3 p-4 transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[var(--shadow-card-hover)]"
               >
                 <span className={`grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br ${serviceTone(record.name)} text-white shadow-md shadow-black/10 transition group-hover:scale-105`}>
                   <Icon className="h-5 w-5" strokeWidth={2} />
@@ -318,7 +318,7 @@ export default function HomeView() {
       <section className="section-shell py-14">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
+            <h2 className="text-2xl font-bold tracking-tight text-navy sm:text-3xl">
               {s.popular.heading}
             </h2>
             <p className="mt-1.5 text-slate-500">
@@ -345,7 +345,7 @@ export default function HomeView() {
               <Link
                 key={t.id}
                 href={`/services/${t.id}`}
-                className="card group relative flex min-h-[148px] flex-col items-center justify-start gap-2.5 overflow-hidden rounded-2xl p-3.5 text-center transition duration-200 hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl sm:min-h-[156px] sm:p-4"
+                className="card group relative flex min-h-[148px] flex-col items-center justify-start gap-2.5 overflow-hidden rounded-2xl p-3.5 text-center transition duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-[var(--shadow-card-hover)] sm:min-h-[156px] sm:p-4"
               >
                 {Number(t.premiumPrice) > 0 && (
                   <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-flame-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-flame-600 shadow-sm">
@@ -393,7 +393,7 @@ export default function HomeView() {
           })}
           <Link
             href="/services"
-            className="card group flex min-h-[148px] flex-col items-center justify-center gap-2.5 rounded-2xl p-3.5 text-center transition hover:-translate-y-1 hover:border-flame-400 hover:shadow-xl sm:min-h-[156px] sm:p-4"
+            className="card group flex min-h-[148px] flex-col items-center justify-center gap-2.5 rounded-2xl p-3.5 text-center transition hover:-translate-y-1 hover:border-flame-400 hover:shadow-[var(--shadow-card-hover)] sm:min-h-[156px] sm:p-4"
           >
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-flame-50 text-flame-600 transition group-hover:bg-flame group-hover:text-white sm:h-12 sm:w-12">
               <LayoutGrid className="h-5 w-5" />
@@ -416,7 +416,7 @@ export default function HomeView() {
               <Sparkles className="h-3.5 w-3.5 text-flame" />
               {lang === "hi" ? "बस चार आसान कदम" : "JUST 4 SIMPLE STEPS"}
             </span>
-            <h2 className="mt-4 text-2xl font-extrabold text-slate-900 sm:text-3xl">
+            <h2 className="mt-4 text-2xl font-bold tracking-tight text-navy sm:text-3xl">
               {s.how.heading}
             </h2>
             <p className="mx-auto mt-3 max-w-2xl leading-7 text-slate-600">{s.how.sub}</p>
@@ -432,7 +432,7 @@ export default function HomeView() {
                 "from-emerald-600 to-teal-500",
               ];
               return (
-                <article key={step.title} className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_18px_55px_-35px_rgba(15,35,65,.35)] transition duration-300 hover:-translate-y-1.5 hover:shadow-xl sm:p-7">
+                <article key={step.title} className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_18px_55px_-35px_rgba(15,35,65,.35)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[var(--shadow-card-hover)] sm:p-7">
                   <div className="absolute right-4 top-2 text-6xl font-black tracking-tighter text-slate-500 transition group-hover:text-orange-50">{String(i + 1).padStart(2, "0")}</div>
                   <div className={`relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br ${tones[i] ?? tones[0]} text-white shadow-lg`}>
                     <Icon className="h-6 w-6" />
@@ -538,7 +538,7 @@ export default function HomeView() {
       </section>
 
       {/* ── verified professionals ─────────────────────────── */}
-      <section className="section-shell py-14">
+      <section className="section-shell bg-offwhite py-14">
         <div className="grid items-center gap-8 lg:grid-cols-2">
           <div className="card relative overflow-hidden bg-navy p-8 text-white">
             <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-flame/25 blur-2xl" />
@@ -573,7 +573,7 @@ export default function HomeView() {
           </div>
 
           <div>
-            <h2 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
+            <h2 className="text-2xl font-bold tracking-tight text-navy sm:text-3xl">
               {s.verified.heading}
             </h2>
             <p className="mt-2 text-slate-500">{s.verified.sub}</p>
@@ -603,7 +603,7 @@ export default function HomeView() {
       {/* ── testimonials ───────────────────────────────────── */}
       <section className="section-shell py-14">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
+          <h2 className="text-2xl font-bold tracking-tight text-navy sm:text-3xl">
             {s.testimonials.heading}
           </h2>
           <Link
