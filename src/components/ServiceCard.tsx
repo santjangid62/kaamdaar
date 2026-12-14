@@ -4,7 +4,7 @@ import type { Service } from "../lib/types";
 import { Clock, IndianRupee, Crown, Check } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { useEffect, useState } from "react";
-import { useCatLabel, useLang, useServiceLabels } from "../lib/i18n";
+import { fill, useCatLabel, useLang, useServiceLabels } from "../lib/i18n";
 import { FALLBACK_ICON, ICONS, SERVICE_ICONS, serviceTone } from "../lib/service-icons";
 
 export default function ServiceCard({
@@ -90,13 +90,13 @@ export default function ServiceCard({
         )}
         {isPremium ? (
           <span className="rounded-full bg-flame-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-navy shadow-sm">
-            Premium
+            {s.services.premium}
           </span>
         ) : (
           <>
             {premiumRate > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full bg-flame-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-navy shadow-sm">
-                <Crown className="h-3 w-3" /> Premium
+                <Crown className="h-3 w-3" /> {s.services.premium}
               </span>
             )}
             {service.popular && (
@@ -117,16 +117,16 @@ export default function ServiceCard({
       </h3>
       <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-slate-500">{tagline}</p>
 
-      {service.includes && service.includes.length > 0 && (
+      {labels(service).includes.length > 0 && (
         <ul className="mt-3 space-y-1">
-          {service.includes.slice(0, 3).map((item, i) => (
+          {labels(service).includes.slice(0, 3).map((item, i) => (
             <li key={i} className="flex items-start gap-1.5 text-xs leading-5 text-slate-600">
               <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
               <span className="line-clamp-1">{item}</span>
             </li>
           ))}
-          {service.includes.length > 3 && (
-            <li className="text-xs font-semibold text-slate-400">+{service.includes.length - 3} more</li>
+          {labels(service).includes.length > 3 && (
+            <li className="text-xs font-semibold text-slate-400">{fill(s.services.more, { count: labels(service).includes.length - 3 })}</li>
           )}
         </ul>
       )}
@@ -139,7 +139,7 @@ export default function ServiceCard({
             <span className="text-sm font-medium text-slate-500">/{unitLabel}</span>
           </div>
           {isPremium && (
-            <span className="mt-1 inline-block text-[11px] font-bold text-navy">premium rate</span>
+            <span className="mt-1 inline-block text-[11px] font-bold text-navy">{s.services.premiumRate}</span>
           )}
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">
@@ -151,14 +151,14 @@ export default function ServiceCard({
       <div className="mt-4 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
           <span className="h-2 w-2 rounded-full bg-emerald-500" />
-          {availableCount} available
+          {fill(s.services.available, { count: availableCount })}
         </span>
-        <span className="text-xs font-semibold text-slate-400">in Jaipur</span>
+        <span className="text-xs font-semibold text-slate-400">{s.services.inJaipur}</span>
       </div>
 
       <div className="mt-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
         <span className="inline-flex w-full items-center justify-center rounded-full bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-md shadow-blue-600/30">
-          Book Now
+          {s.providers.bookNow}
         </span>
       </div>
     </Link>

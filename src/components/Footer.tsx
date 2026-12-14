@@ -103,7 +103,7 @@ export default function Footer() {
           </p>
 
           <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-medium text-blue-100/90">
-            <span>Made with Love &amp; Care by</span>
+            <span>{s.footer.madeWith}</span>
             <span className="font-extrabold text-white">
               Unique IT Solutions - A Unit of Unique Computers, The Best One
             </span>

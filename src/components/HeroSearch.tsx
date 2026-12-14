@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Search } from "lucide-react";
+import { useLang } from "../lib/i18n";
 
 /**
  * Big hero search bar — plain query field plus the orange Search CTA.
@@ -10,6 +11,7 @@ import { Search } from "lucide-react";
  */
 export default function HeroSearch() {
   const router = useRouter();
+  const { s } = useLang();
   const [q, setQ] = useState("");
 
   function submit(e: React.FormEvent) {
@@ -27,8 +29,8 @@ export default function HeroSearch() {
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="What service do you need?"
-        aria-label="Search a service"
+        placeholder={s.hero.searchPlaceholder}
+        aria-label={s.hero.searchAria}
         // size=1 keeps the field's intrinsic width tiny, so on phones the hero
         // grid track never grows past the viewport (flex-basis 0 still stretches it)
         size={1}
@@ -38,7 +40,7 @@ export default function HeroSearch() {
         type="submit"
         className="btn-accent shrink-0 px-6 py-2.5 text-sm sm:rounded-full"
       >
-        <Search className="h-4 w-4" /> Search
+        <Search className="h-4 w-4" /> {s.hero.search}
       </button>
     </form>
   );

@@ -41,8 +41,8 @@ import {
 import HeroSearch from "./HeroSearch";
 import AreasWeServe from "./AreasWeServe";
 import LiveStats from "./LiveStats";
-import { fill, useLang } from "../lib/i18n";
-import { SERVICE_HI } from "../lib/strings";
+import { fill, useCatLabel, useLang } from "../lib/i18n";
+import { INCLUDE_HI, SERVICE_DETAIL_HI, SERVICE_HI } from "../lib/strings";
 import { openVoiceAssistant } from "../lib/assistant";
 import { FALLBACK_ICON, ICONS, SERVICE_ICONS, categoryIconKey, serviceTone } from "../lib/service-icons";
 import { useApp } from "./AppProvider";
@@ -80,6 +80,7 @@ const VOICE_CARD_ICONS = [Mic, CalendarCheck, MapPin];
 
 export default function HomeView() {
   const { lang, s } = useLang();
+  const catLabel = useCatLabel();
   const { services, providers, settings, categoryRecords, location } = useApp();
   const [tiles, setTiles] = useState<typeof services>([]);
   useEffect(() => {
@@ -112,6 +113,11 @@ export default function HomeView() {
   const heroLead = heroWords.slice(0, -1).join(" ");
   const heroAccent = heroWords.at(-1) ?? "";
   const heroSubtitle = settings[`home_hero_subtitle_${lang}`]?.trim() || s.hero.sub;
+
+  function itemLabel(serviceId: string, item: string, index: number): string {
+    if (lang !== "hi") return item;
+    return SERVICE_DETAIL_HI[serviceId]?.includes?.[index] ?? INCLUDE_HI[item] ?? item;
+  }
 
   function tileLabel(id: string, fallback: string): string {
     const service = services.find((item) => item.id === id);
@@ -224,7 +230,7 @@ export default function HomeView() {
                           {service.includes.slice(0, 2).map((item, i) => (
                             <li key={i} className="flex items-start gap-1 text-[11px] leading-4 text-white/80">
                               <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-300" />
-                              <span className="line-clamp-1">{item}</span>
+                              <span className="line-clamp-1">{itemLabel(service.id, item, i)}</span>
                             </li>
                           ))}
                         </ul>
@@ -234,7 +240,7 @@ export default function HomeView() {
                       </span>
                       <span className="mt-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                         <span className="inline-flex items-center justify-center rounded-full bg-flame px-3 py-1 text-[10px] font-bold text-navy shadow-md">
-                          Book Now
+                          {s.providers.bookNow}
                         </span>
                       </span>
                     </Link>
@@ -298,7 +304,7 @@ export default function HomeView() {
                   <Icon className="h-5 w-5" strokeWidth={2} />
                 </span>
                 <div>
-                  <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-blue-700">{record.name}</h3>
+                  <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-blue-700">{catLabel(record.name)}</h3>
                   <p className="mt-1 text-xs text-slate-500">{catServices.length} {lang === "hi" ? "सेवाएं" : "services"}</p>
                   <p className="text-xs font-semibold text-emerald-700">{pros} {lang === "hi" ? "प्रो उपलब्ध" : "pros available"}</p>
                 </div>
@@ -343,7 +349,7 @@ export default function HomeView() {
               >
                 {Number(t.premiumPrice) > 0 && (
                   <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-flame-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-flame-600 shadow-sm">
-                    <Crown className="h-3 w-3" /> Premium
+                    <Crown className="h-3 w-3" /> {s.services.premium}
                   </span>
                 )}
                 {t.image ? (
@@ -369,7 +375,7 @@ export default function HomeView() {
                     {t.includes.slice(0, 2).map((item, i) => (
                       <li key={i} className="flex items-start gap-1 text-[10px] leading-4 text-slate-600">
                         <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-500" />
-                        <span className="line-clamp-1">{item}</span>
+                        <span className="line-clamp-1">{itemLabel(t.id, item, i)}</span>
                       </li>
                     ))}
                   </ul>
@@ -379,7 +385,7 @@ export default function HomeView() {
                 </span>
                 <span className="mt-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                   <span className="inline-flex items-center justify-center rounded-full bg-blue-600 px-3 py-1 text-[10px] font-bold text-white shadow-md shadow-blue-600/30">
-                    Book Now
+                    {s.providers.bookNow}
                   </span>
                 </span>
               </Link>

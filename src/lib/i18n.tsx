@@ -16,6 +16,7 @@ import {
 import {
   en,
   hi,
+  INCLUDE_HI,
   SERVICE_HI,
   SERVICE_DETAIL_HI,
   type Dict,
@@ -109,11 +110,23 @@ export function useServiceLabels() {
         };
         if (lang !== "hi") return enLabels;
         const detail = SERVICE_DETAIL_HI[service.id];
-        if (!hindiName && !detail) return enLabels;
+        const includes = detail?.includes ?? enLabels.includes.map((item) => INCLUDE_HI[item] ?? item);
+        const duration = (detail?.duration ?? enLabels.duration)
+          .replace(/(\d+)\s*min\b/gi, "$1 मिनट")
+          .replace(/(\d+)\s*hr(s)?\b/gi, "$1 घंटे");
+        if (!hindiName && !detail) return { ...enLabels, includes, duration };
+        const tagline = SERVICE_HI[service.id]?.tagline
+          || (/[^\x00-\x7F]/.test(enLabels.tagline)
+            ? enLabels.tagline
+            : hindiName
+              ? `जयपुर में भरोसेमंद ${hindiName} सेवा।`
+              : enLabels.tagline);
         return {
           ...enLabels,
-          ...(hindiName ? { name: hindiName } : {}),
+          ...(hindiName ? { name: hindiName, tagline } : {}),
           ...detail,
+          includes,
+          duration,
         };
       },
     [lang],

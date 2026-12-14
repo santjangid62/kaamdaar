@@ -212,7 +212,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
         </fieldset>
 
         <fieldset className="mt-6">
-          <legend className="text-sm font-bold text-slate-900">Service type</legend>
+          <legend className="text-sm font-bold text-slate-900">{s.services.serviceType}</legend>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {((["regular", "premium"] as const)).map((option) => (
               <button
@@ -229,14 +229,12 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
                     : "border-slate-200 bg-white text-slate-600 hover:border-flame-400"
                 }`}
               >
-                {option === "premium" ? "Premium" : "Regular"}
+                {option === "premium" ? s.services.premium : s.services.regular}
               </button>
             ))}
           </div>
           <p className="mt-2 text-xs leading-5 text-slate-500">
-            {tier === "premium"
-              ? "Premium Pros charge the branded rate shown on each service."
-              : "Regular Pros charge the base rate shown on each service."}
+            {tier === "premium" ? s.services.premiumNote : s.services.regularNote}
           </p>
         </fieldset>
 

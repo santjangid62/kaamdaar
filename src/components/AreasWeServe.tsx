@@ -318,11 +318,11 @@ export default function AreasWeServe() {
 
             {pageCount > 1 && (
               <nav aria-label="Service areas pagination" className="mt-6 flex items-center justify-center gap-2">
-                <button type="button" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))} className="rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-40">Previous</button>
+                <button type="button" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))} className="rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-40">{s.areas.prev}</button>
                 {Array.from({ length: pageCount }, (_, index) => (
                   <button key={index} type="button" aria-current={page === index ? "page" : undefined} onClick={() => setPage(index)} className={`h-9 min-w-9 rounded-lg px-3 text-xs font-bold ${page === index ? "bg-blue-600 text-white" : "border border-slate-200 text-slate-600 hover:bg-blue-50"}`}>{index + 1}</button>
                 ))}
-                <button type="button" disabled={page >= pageCount - 1} onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))} className="rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-40">Next</button>
+                <button type="button" disabled={page >= pageCount - 1} onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))} className="rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-40">{s.areas.next}</button>
               </nav>
             )}
 

@@ -60,7 +60,7 @@ export default function BookingBox({
       if (!location) {
         setSlots([]);
         setTime("");
-        setSlotsError("Please select your Jaipur service location first.");
+        setSlotsError(s.booking.selectLocation);
         return;
       }
       setSlotsLoading(true);
@@ -69,7 +69,7 @@ export default function BookingBox({
       void fetch(`/api/booking-slots?${query.toString()}`)
         .then(async (response) => {
           const data = await response.json();
-          if (!response.ok) throw new Error(data.error ?? "Unable to load available time slots");
+          if (!response.ok) throw new Error(data.error ?? s.booking.slotsApiFail);
           return data as { slots?: Array<{ start: string; end: string; availableProviderCount: number }> };
         })
         .then((data) => {
@@ -77,13 +77,13 @@ export default function BookingBox({
           const nextSlots = data.slots ?? [];
           setSlots(nextSlots);
           setTime((current) => nextSlots.some((slot) => slot.start === current) ? current : (nextSlots[0]?.start ?? ""));
-          if (!nextSlots.length) setSlotsError("No provider time slots are available for this date.");
+          if (!nextSlots.length) setSlotsError(s.booking.noSlots);
         })
         .catch((error: unknown) => {
           if (cancelled) return;
           setSlots([]);
           setTime("");
-          setSlotsError(error instanceof Error ? error.message : "Unable to load available slots");
+          setSlotsError(error instanceof Error ? error.message : s.booking.slotsLoadFail);
         })
         .finally(() => { if (!cancelled) setSlotsLoading(false); });
     }, 0);
@@ -100,8 +100,8 @@ export default function BookingBox({
       <PriceMeta service={service} tier={tier} />
 
       <div className="mt-5 grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => setMode("instant")} className={`rounded-xl border px-3 py-2 text-sm font-bold transition ${mode === "instant" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>Instant booking</button>
-        <button type="button" onClick={() => setMode("scheduled")} className={`rounded-xl border px-3 py-2 text-sm font-bold transition ${mode === "scheduled" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>Scheduled booking</button>
+        <button type="button" onClick={() => setMode("instant")} className={`rounded-xl border px-3 py-2 text-sm font-bold transition ${mode === "instant" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>{s.booking.instantCta}</button>
+        <button type="button" onClick={() => setMode("scheduled")} className={`rounded-xl border px-3 py-2 text-sm font-bold transition ${mode === "scheduled" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>{s.booking.scheduledCta}</button>
       </div>
 
       <div className="mt-5">
