@@ -631,6 +631,19 @@ export default function Assistant() {
         return;
       }
 
+      // Short or greeting-like input the offline engine could not answer:
+      // greet the user instead of escalating to the AI (which may refuse).
+      if (isGreetingText(text) || text.trim().split(/\s+/).filter(Boolean).length <= 2) {
+        const langNow = responseLang as "en" | "hi";
+        const greetReply =
+          langNow === "hi"
+            ? "Namaste! 👋 Kaamdaar Bot mein aapka swagat hai. Batayein, main aapki kya madad kar sakta hoon?"
+            : "Hello! 👋 Welcome to Kaamdaar. I’m Kaamdaar Bot. How can I help you today?";
+        push({ role: "bot", text: greetReply, suggestions: ["Book kitchen cleaning", "What are the rates?", "How do I book?"] });
+        if (viaVoice) speakOut(greetReply, langNow);
+        return;
+      }
+
       setBusy(true);
       try {
         const res = await fetch("/api/assistant", {

@@ -141,6 +141,9 @@ function isGreetingQuery(q: string): boolean {
 export function isKaamdaarTopic(query: string): boolean {
   const q = norm(query);
   if (!q) return false;
+  // A very short utterance (often a misheard greeting) must not trigger
+  // the "I can only help with Kaamdaar" refusal.
+  if (q.split(/\s+/).filter(Boolean).length <= 2) return true;
   if (matchService(q) || matchCategory(q)) return true;
   if (isGreetingQuery(q)) return true;
   if (/(your name|what is your name|who are you|who made you|who created you|who built you|who developed you|who is your developer|who trained you|your creator|what can you do|how can you help|tum mere liye kya|aap kya kar sakte|aapka naam|naam kya|aap kaun|kisne banaya|kisne banaya hai|kisne develop|kisne developed|kisne train|aapko kisne|आपका नाम|तुम्हारा नाम|कौन हो|कौन हैं|किसने बनाया|किसने डेवलप|किसने विकसित|आपको किसने डेवलप|आपके डेवलपर|किसने प्रशिक्षित|आपके निर्माता)/i.test(query)) return true;
