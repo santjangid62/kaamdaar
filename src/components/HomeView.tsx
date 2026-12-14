@@ -92,7 +92,7 @@ export default function HomeView() {
       const pool = [...services];
       const selected: typeof services = [];
       const remaining = [...pool];
-      while (remaining.length && selected.length < 11) {
+      while (remaining.length && selected.length < 8) {
         const weights = remaining.map((service) => 1 + (service.popular ? 4 : 0) + Math.min(8, Math.log2(1 + Number((service as typeof service & { bookingCount?: number }).bookingCount ?? 0))));
         const total = weights.reduce((sum, weight) => sum + weight, 0);
         let pick = Math.random() * total;
