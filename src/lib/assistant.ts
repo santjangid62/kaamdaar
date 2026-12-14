@@ -54,14 +54,14 @@ function norm(s: string): string {
 }
 
 /** Best-matching service for a free-text query, or null. */
-export function matchService(query: string): (typeof SERVICES)[number] | null {
+export function matchService(query: string, catalog: Service[] = SERVICES): (typeof SERVICES)[number] | null {
   const q = norm(query);
   if (!q) return null;
 
   // 1. direct id / name / Hindi name match
   let best: (typeof SERVICES)[number] | null = null;
   let bestScore = 0;
-  for (const s of SERVICES) {
+  for (const s of catalog) {
     const hi = SERVICE_HI[s.id];
     const names = [s.name, s.category, hi?.name ?? ""].map(norm);
     for (const name of names) {
@@ -87,7 +87,7 @@ export function matchService(query: string): (typeof SERVICES)[number] | null {
   ]);
   const words = norm(query).split(" ").filter((w) => w.length >= 2 && !skip.has(w));
   const wordSet = new Set(words);
-  for (const s of SERVICES) {
+  for (const s of catalog) {
     const hi = SERVICE_HI[s.id];
     const hay = norm(`${s.name} ${s.category} ${hi?.name ?? ""}`);
     const hayWords = hay.split(" ");

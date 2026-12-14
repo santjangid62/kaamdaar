@@ -166,8 +166,18 @@ export async function POST(req: Request) {
   }
 
   const catalogue = await all<Service & { parent?: string; active?: boolean; durationMinutes?: number }>("services");
-  const parentService = catalogue.find((s) => s.id === body.serviceId && !s.parent && s.active !== false);
-  if (!parentService) return NextResponse.json({ error: "Selected main service is unavailable" }, { status: 422 });
+  const requestedId = String(body.serviceId ?? "").trim();
+  let parentService = catalogue.find((s) => s.id === requestedId && !s.parent && s.active !== false);
+  // Fall back: a sub-service or a slightly different id (whitespace/case) should
+  // still resolve to its main service instead of failing the booking.
+  if (!parentService) {
+    const anyMatch = catalogue.find((s) => s.id.toLowerCase() === requestedId.toLowerCase());
+    if (anyMatch) {
+      const mainId = anyMatch.parent ? String(anyMatch.parent).trim() : anyMatch.id;
+      parentService = catalogue.find((s) => s.id === mainId && s.active !== false) ?? anyMatch;
+    }
+  }
+  if (!parentService || parentService.active === false) return NextResponse.json({ error: "Selected main service is unavailable" }, { status: 422 });
   const requestedIds = Array.isArray(body.selectedSubServiceIds) ? [...new Set(body.selectedSubServiceIds)] : [];
   const selectedSubs = requestedIds.map((sid) => catalogue.find((s) => s.id === sid && s.parent === parentService.id && s.active !== false));
   if (selectedSubs.some((s) => !s)) return NextResponse.json({ error: "One or more selected add-on services are invalid" }, { status: 422 });

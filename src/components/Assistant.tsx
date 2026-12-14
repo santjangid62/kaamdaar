@@ -408,7 +408,7 @@ export default function Assistant() {
           const available = services.filter((s) => s.availableInArea !== false);
           const num = Number(text.trim());
           const byNumber = !Number.isNaN(num) && num >= 1 && num <= available.length ? available[num - 1] : null;
-          const selected = byNumber || matchService(text);
+          const selected = byNumber || matchService(text, services.length ? services : undefined);
           if (!selected) {
             const retry = hi ? "Service nahi mili. List me se naam ya number chuniye." : "Service not found. Kindly choose a name or number from the list.";
             push({ role: "bot", text: retry });
