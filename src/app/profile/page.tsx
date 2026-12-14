@@ -36,7 +36,7 @@ function ProfileContent() {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50"><UserRound className="h-7 w-7 text-blue-600" /></span>
-        <h1 className="mt-4 text-2xl font-extrabold text-slate-900">{s.profile.noProfile}</h1>
+        <h1 className="mt-4 text-2xl font-extrabold text-navy">{s.profile.noProfile}</h1>
         <p className="mt-2 text-sm text-slate-500">{s.profile.loginNote}</p>
         <Link href="/login?next=/profile" className="btn-primary mt-6">{s.profile.loginCta}</Link>
       </div>
@@ -51,9 +51,9 @@ function ProfileContent() {
   ];
 
   return (
-    <div className="min-h-[calc(100vh-80px)] bg-slate-50/80">
+    <div className="min-h-[calc(100vh-80px)] bg-offwhite">
       <div className="section-shell py-8 sm:py-10">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0d3157] via-[#125b91] to-[#1475ad] p-6 text-white shadow-xl shadow-blue-900/10 sm:p-8">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-navy via-blue-700 to-blue-600 p-6 text-white shadow-[0_20px_50px_-24px_rgba(6,47,88,0.55)] sm:p-8">
           <div className="pointer-events-none absolute -right-12 -top-24 h-64 w-64 rounded-full border-[34px] border-white/5" />
           <div className="relative flex flex-wrap items-center justify-between gap-5">
             <div className="flex items-center gap-4">
@@ -90,9 +90,9 @@ function ProfileContent() {
             const Icon = item.icon;
             const iconTone = item.tone === "orange" ? "bg-orange-50 text-orange-600" : item.tone === "green" ? "bg-emerald-50 text-emerald-600" : "bg-blue-50 text-blue-600";
             return (
-              <Link key={item.href} href={item.href} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-900/5">
+              <Link key={item.href} href={item.href} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card)] transition hover:-translate-y-1 hover:border-blue-300 hover:shadow-[var(--shadow-card-hover)]">
                 <div className="flex items-start justify-between"><span className={`grid h-11 w-11 place-items-center rounded-xl ${iconTone}`}><Icon className="h-5 w-5" /></span><ArrowUpRight className="h-4 w-4 text-slate-300 transition group-hover:text-blue-600" /></div>
-                <h2 className="mt-4 font-bold text-slate-900">{item.title}</h2>
+                <h2 className="mt-4 font-bold text-navy">{item.title}</h2>
                 <p className="mt-1 text-sm text-slate-500">{item.description}</p>
               </Link>
             );
@@ -101,7 +101,7 @@ function ProfileContent() {
 
         <div className="mt-7 grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
           <aside className="space-y-4 lg:sticky lg:top-24">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[var(--shadow-card)]">
               <p className="px-2 pb-3 text-xs font-bold uppercase tracking-wider text-slate-400">Account menu</p>
               <ProfileMenu />
             </div>

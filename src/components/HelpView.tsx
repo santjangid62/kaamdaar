@@ -51,13 +51,13 @@ export default function HelpView() {
             return (
               <div
                 key={c.title}
-                className="group flex items-start gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_18px_55px_-35px_rgba(15,35,65,.35)] transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+                className="group flex items-start gap-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[var(--shadow-card)] transition duration-300 hover:-translate-y-1 hover:shadow-xl"
               >
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-flame-50 text-flame-600">
                   <Icon className="h-5 w-5" />
                 </span>
                 <div>
-                  <h2 className="font-bold text-slate-900">{c.title}</h2>
+                  <h2 className="font-bold text-navy">{c.title}</h2>
                   <p className="mt-0.5 text-sm text-slate-500">{c.body}</p>
                 </div>
               </div>
@@ -69,11 +69,11 @@ export default function HelpView() {
       {/* popular articles */}
       <section className="section-shell grid gap-8 py-14 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <h2 className="text-xl font-extrabold text-slate-900">{s.help.popular}</h2>
+          <h2 className="text-xl font-extrabold text-navy">{s.help.popular}</h2>
           <div className="mt-4 space-y-3">
             {s.help.articles.map((art) => (
               <details key={art.q} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
-                <summary className="cursor-pointer font-bold text-slate-900">
+                <summary className="cursor-pointer font-bold text-navy">
                   {art.q}
                 </summary>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{art.a}</p>

@@ -178,7 +178,7 @@ function TrackView() {
   if (!user) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <h1 className="text-2xl font-extrabold text-slate-900">{d.loginToBook}</h1>
+        <h1 className="text-2xl font-extrabold text-navy">{d.loginToBook}</h1>
         <Link href={`/login?next=/track/${params.bookingId}`} className="btn-primary mt-6">
           {s.nav.login}
         </Link>
@@ -223,9 +223,9 @@ function TrackView() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="service-otp-title">
           <section className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl">
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-orange-50 text-orange-600"><ShieldCheck className="h-6 w-6" /></div>
-            <h2 id="service-otp-title" className="mt-3 text-lg font-extrabold text-slate-900">{status === "arrived" ? "Service start OTP" : "Work completion OTP"}</h2>
+            <h2 id="service-otp-title" className="mt-3 text-lg font-extrabold text-navy">{status === "arrived" ? "Service start OTP" : "Work completion OTP"}</h2>
             <p className="mt-1 text-sm text-slate-500">{status === "arrived" ? "Provider ke pahunchne par ye code share karein." : "Kaam verify karne ke liye ye code provider ko batayein."}</p>
-            <p className="mt-5 rounded-2xl bg-slate-50 py-4 font-mono text-4xl font-black tracking-[0.35em] text-slate-900">{otpValue}</p>
+            <p className="mt-5 rounded-2xl bg-offwhite py-4 font-mono text-4xl font-black tracking-[0.35em] text-slate-900">{otpValue}</p>
             <p className="mt-3 text-xs font-semibold text-orange-700">OTP expires in {mmss(otpRemaining)}</p>
             <p className="mt-1 text-[11px] text-slate-400">Expired hone par naya OTP automatically generate hoga.</p>
           </section>
@@ -237,7 +237,7 @@ function TrackView() {
           <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
             {s.bookings.title}
           </p>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-extrabold tracking-tight text-navy">
             {booking.serviceName}
           </h1>
           <p className="mt-0.5 text-sm text-slate-500">
@@ -350,7 +350,7 @@ function TrackView() {
           {/* what actually happened on this job (server-written events) */}
           {recentEvents.length > 0 && (
             <div className="card p-4">
-              <h2 className="text-sm font-extrabold text-slate-900">Activity</h2>
+              <h2 className="text-sm font-extrabold text-navy">Activity</h2>
               <ol className="mt-2 space-y-2">
                 {recentEvents.map((ev) => (
                   <li key={ev.id} className="flex items-start gap-2 text-xs text-slate-600">
@@ -469,7 +469,7 @@ function TrackView() {
           {/* provider-specific service cart: available until work starts */}
           {pro && ["accepted", "scheduled", "enroute", "arrived"].includes(status) && (
             <div className="card p-5">
-              <h2 className="flex items-center gap-2 font-extrabold text-slate-900">
+              <h2 className="flex items-center gap-2 font-extrabold text-navy">
                 <ShoppingCart className="h-5 w-5 text-flame-600" /> Add services from this Provider
               </h2>
               <p className="mt-1 text-sm text-slate-500">
@@ -552,7 +552,7 @@ function TrackView() {
           {/* scheduled for later */}
           {status === "scheduled" && (
             <div className="card p-5 text-center">
-              <p className="font-extrabold text-slate-900">{s.bookings.status.scheduled}</p>
+              <p className="font-extrabold text-navy">{s.bookings.status.scheduled}</p>
               <p className="mt-1 text-sm text-slate-500">
                 {fill(d.scheduleNote, { date: booking.date, time: booking.slot })}
               </p>
@@ -563,7 +563,7 @@ function TrackView() {
           {status === "dispatched" && (
             <div className="card p-5 text-center">
               <Loader2 className="mx-auto h-6 w-6 animate-spin text-flame-600" />
-              <p className="mt-2 font-extrabold text-slate-900">{d.searching}</p>
+              <p className="mt-2 font-extrabold text-navy">{d.searching}</p>
               <p className="mt-1 text-sm text-slate-500">{d.searchingNote}</p>
               <Link
                 href={`/services/${booking.serviceId}/providers?date=${booking.date}&time=${encodeURIComponent(booking.slot)}`}
