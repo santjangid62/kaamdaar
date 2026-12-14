@@ -83,7 +83,7 @@ export default function Navbar() {
   const siteName = settings.site_name?.trim() || "Kaamdaar";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 shadow-sm backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-4 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2">
           <Image
@@ -105,7 +105,7 @@ export default function Navbar() {
             <Link
               key={l.href}
               href={l.href}
-              className="text-sm font-medium text-slate-600 transition hover:text-blue-600"
+              className="text-sm font-semibold text-slate-600 transition hover:text-blue-700"
             >
               {l.label}
             </Link>

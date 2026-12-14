@@ -44,7 +44,7 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="mt-16 bg-navy text-white">
+    <footer className="mt-20 border-t border-slate-200/60 bg-navy text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-4">
         <div className="lg:col-span-2">
           <Link href="/" className="inline-block">
