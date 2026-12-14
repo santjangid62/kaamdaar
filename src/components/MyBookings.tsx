@@ -37,7 +37,7 @@ function tabLabels(s: (typeof import("../lib/strings").en)["bookings"]): Record<
     current: s.tabs[0],
     upcoming: s.tabs[1],
     previous: s.tabs[2],
-    cancelled: "Cancelled",
+    cancelled: s.cancelledTab,
   };
 }
 
@@ -248,14 +248,14 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
     <section className="card p-6" id="bookings">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-bold text-slate-900">{s.bookings.title}</h2>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {notificationPermission === "default" && (
             <button type="button" onClick={() => void enableNotifications()} className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50">
-              <Bell className="h-3.5 w-3.5" /> Enable notifications
+              <Bell className="h-3.5 w-3.5" /> {s.bookings.enableNotifications}
             </button>
           )}
           {notificationPermission === "granted" && (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700"><Bell className="h-3.5 w-3.5" /> Notifications on</span>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700"><Bell className="h-3.5 w-3.5" /> {s.bookings.notificationsOn}</span>
           )}
           <Link href="/services" className="text-sm font-semibold text-orange-700 hover:underline">
             {s.bookings.newBooking}
@@ -269,7 +269,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
         </div>
       )}
 
-      <div className="mt-4 flex gap-2 border-b border-slate-100 pb-3">
+      <div className="mt-4 flex gap-1.5 border-b border-slate-100 pb-3">
         {(Object.keys(TAB_LABEL) as CustomerBookingTab[]).map((t) => (
           <button
             key={t}
@@ -277,8 +277,8 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
             onClick={() => setTab(t)}
             className={
               active === t
-                ? "rounded-full bg-blue-600 px-4 py-1.5 text-sm font-semibold text-white"
-                : "rounded-full px-4 py-1.5 text-sm font-medium text-slate-500 hover:bg-slate-100"
+                ? "whitespace-nowrap rounded-full bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white sm:text-sm"
+                : "whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 sm:text-sm"
             }
           >
             {TAB_LABEL[t]} ({grouped[t].length})
