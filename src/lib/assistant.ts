@@ -120,8 +120,8 @@ export function isKaamdaarTopic(query: string): boolean {
 }
 
 const GUIDE = [
-  "1. Search a service — type or speak its name",
-  "2. Pick a Pro near you, choose date & time",
+  "1. Search the service — type or speak the name",
+  "2. Pick a Pro near you, fix the date and time",
   "3. Confirm the booking, pay after the service",
   "4. Track it live from your dashboard",
 ];
@@ -150,8 +150,8 @@ export function localAnswer(
   const greeting = /^(hi|hello|hey|namaste|namaskar|नमस्ते|हैलो|हाय)\b/.test(q);
   const asksIdentity = /(your name|what is your name|who are you|aapka naam|naam kya|aap kaun|आपका नाम|तुम्हारा नाम|कौन हो|कौन हैं)/i.test(query);
   const asksCapabilities = /(what can you do|what can you help|how can you help|what do you do|tum mere liye kya|mere liye kya kar|aap kya kar sakte|आप मेरे लिए क्या|मेरे लिए क्या कर|आप क्या कर सकते|क्या मदद कर सकते)/i.test(query);
-  if (asksIdentity) return { text: hi ? "मेरा नाम Kaamdaar Bot है। मैं Kaamdaar का आपका डिजिटल साथी हूँ। आप मुझसे चैट या बोलकर बात कर सकते हैं।" : "My name is Kaamdaar Bot. I'm your digital companion for Kaamdaar. You can chat with me or speak to me.", suggestions: hi ? ["तुम मेरे लिए क्या कर सकते हो?", "सेवाएँ कौन-कौन सी हैं?"] : ["What can you do for me?", "What services do you offer?"] };
-  if (asksCapabilities) return { text: hi ? "मैं Kaamdaar की सेवाएँ और कीमतें बताने, पास के प्रो खोजने, बुकिंग शुरू कराने, बुकिंग ट्रैक करने और लॉगिन, भुगतान, रद्दीकरण व सहायता संबंधी सवालों के जवाब देने में मदद कर सकता हूँ। आप हिंदी या English में टाइप करके या बोलकर बात कर सकते हैं। बताइए, किस काम में मदद चाहिए?" : "I can explain Kaamdaar services and prices, help find nearby Pros, start bookings, track bookings, and answer login, payment, cancellation and support questions. You can chat or speak in Hindi or English. What would you like help with?", suggestions: hi ? ["सेवाएँ दिखाओ", "बुकिंग कैसे करें?", "मेरी बुकिंग ट्रैक करो"] : ["Show services", "How do I book?", "Track my booking"] };
+  if (asksIdentity) return { text: hi ? "मेरा नाम Kaamdaar Bot है। मैं Kaamdaar का आपका डिजिटल साथी हूँ। आप मुझसे चैट या बोलकर बात कर सकते हैं।" : "My name is Kaamdaar Bot. I am your digital saathi for Kaamdaar. You can chat or speak with me, whichever is comfortable.", suggestions: hi ? ["तुम मेरे लिए क्या कर सकते हो?", "सेवाएँ कौन-कौन सी हैं?"] : ["What can you do for me?", "What services do you offer?"] };
+  if (asksCapabilities) return { text: hi ? "मैं Kaamdaar की सेवाएँ और कीमतें बताने, पास के प्रो खोजने, बुकिंग शुरू कराने, बुकिंग ट्रैक करने और लॉगिन, भुगतान, रद्दीकरण व सहायता संबंधी सवालों के जवाब देने में मदद कर सकता हूँ। आप हिंदी या English में टाइप करके या बोलकर बात कर सकते हैं। बताइए, किस काम में मदद चाहिए?" : "I can tell you about Kaamdaar services and prices, help you find nearby Pros, start a booking, track your booking, and answer your questions on login, payment, cancellation and support. You can type or speak in Hindi or English. Please tell me, what help do you need?", suggestions: hi ? ["सेवाएँ दिखाओ", "बुकिंग कैसे करें?", "मेरी बुकिंग ट्रैक करो"] : ["Show services", "How do I book?", "Track my booking"] };
 
 
   if (greeting) {
@@ -159,10 +159,10 @@ export function localAnswer(
       text: ctx.loggedIn && ctx.name
         ? hi
           ? `नमस्ते ${ctx.name}! सेवा खोजनी हो, बुक करनी हो या ट्रैक करना हो — बताइए।`
-          : `Hi ${ctx.name}! Want to search a service, book one, or track a booking?`
+          : `Namaste ${ctx.name}! Do you want to search a service, book one, or track a booking? Please tell me.`
         : hi
           ? "नमस्ते! मैं कामदार असिस्टेंट हूँ — सेवा, रेट, बुकिंग या ट्रैकिंग पूछिए।"
-          : "Hi! I'm the Kaamdaar Assistant — ask me about services, rates, booking or tracking.",
+          : "Namaste! I am the Kaamdaar Assistant. Please ask me about services, rates, booking or tracking.",
       suggestions: hi
         ? ["किचन सफाई बुक करें", "रेट कितने हैं?", "बुकिंग कैसे करें?"]
         : ["Book kitchen cleaning", "What are the rates?", "How do I book?"],
@@ -174,7 +174,7 @@ export function localAnswer(
       return {
         text: hi
           ? "बुकिंग ट्रैक करने के लिए लॉगिन करना होगा — आपका फ़ोन नंबर OTP से वेरिफाई होगा।"
-          : "You need to log in (phone + OTP) to track your bookings.",
+          : "For tracking your booking, kindly log in with your phone number and OTP.",
         action: { type: "login" },
         suggestions: hi ? ["सेवा खोजें", "रेट देखें"] : ["Search services", "View rates"],
       };
@@ -182,7 +182,7 @@ export function localAnswer(
     return {
       text: hi
         ? "आपकी बुकिंग डैशबोर्ड के “मेरी बुकिंग” सेक्शन में है — वहाँ चालू, आगामी और पिछली तीनों दिखती हैं। खोलूँ?"
-        : "Your bookings are in the dashboard under “My bookings” — current, upcoming and previous. Open it?",
+        : "Your bookings are there in the dashboard under “My bookings” — current, upcoming and previous, all will show. Shall I open it?",
       action: { type: "track" },
     };
   }
@@ -191,7 +191,7 @@ export function localAnswer(
     return {
       text: hi
         ? "हेल्प एंड सपोर्ट पेज पर बिलिंग, रिफंड, बुकिंग और शिकायत के विकल्प मिल जाएँगे। खोलूँ?"
-        : "The Help & Support page covers billing, refunds, bookings and complaints. Open it?",
+        : "On the Help & Support page, you will get options for billing, refunds, bookings and complaints. Shall I open it?",
       action: { type: "page", href: "/help" },
     };
   }
@@ -200,7 +200,7 @@ export function localAnswer(
     return {
       text: hi
         ? "लॉगिन सिर्फ फ़ोन नंबर से होता है — OTP डालते ही लॉगिन।"
-        : "Login only needs your phone number — enter the OTP and you're in.",
+        : "Login is with phone number only — kindly enter the OTP and you are in.",
       action: { type: "login" },
     };
   }
@@ -209,7 +209,7 @@ export function localAnswer(
     return {
       text: hi
         ? `आपके 10 किमी के अंदर ये इलाके कवर हो रहे हैं: ${known.areas.slice(0, 6).join(", ")}. पूरी सूची होम पेज पर है।`
-        : `Areas covered within 10 km of you: ${known.areas.slice(0, 6).join(", ")}. The full list is on the home page.`,
+        : `These areas are covered within 10 km of you: ${known.areas.slice(0, 6).join(", ")}. The full list is there on the home page.`,
       action: { type: "page", href: "/#areas" },
     };
   }
@@ -228,7 +228,7 @@ export function localAnswer(
       return {
         text: hi
           ? `${name} की शुरुआत ₹${service.price} प्रति ${unitHi} से होती है (${dur}).`
-          : `${name} starts at ₹${service.price} per ${unitWord} (${service.duration}).`,
+          : `For ${name}, the starting rate is ₹${service.price} per ${unitWord} (${service.duration}).`,
         action: { type: "service", id: service.id },
         suggestions: hi ? ["पास के प्रो दिखाएं", "बुकिंग कैसे करें?"] : ["Show nearby Pros", "How to book?"],
       };
@@ -237,14 +237,14 @@ export function localAnswer(
       return {
         text: hi
           ? `${name} के लिए पास के वेरिफाइड प्रो दिखा रहा हूँ — तारीख और समय चुनकर बुक कर लीजिए।`
-          : `Showing verified Pros near you for ${name} — pick a date and time to book.`,
+          : `I am showing verified Pros near you for ${name} — kindly pick a date and time and book.`,
         action: { type: "service", id: service.id },
       };
     }
     return {
       text: hi
         ? `${name} मिल गया — शुरुआत ₹${service.price} से, अवधि ${dur}. पास के प्रो देखें?`
-        : `Found ${name} — from ₹${service.price}, takes ${service.duration}. See nearby Pros?`,
+        : `${name} is available — starting from ₹${service.price}, it takes ${service.duration}. Do you want to see nearby Pros?`,
       action: { type: "service", id: service.id },
     };
   }
@@ -254,7 +254,7 @@ export function localAnswer(
     return {
       text: hi
         ? `${cat} की सेवाएं खोल रहा हूँ — रेट और विवरण साथ दिखेगा।`
-        : `Opening ${cat} services with rates and details.`,
+        : `I am opening ${cat} services — you will see the rates and details also.`,
       action: { type: "search", q: cat },
     };
   }
@@ -282,7 +282,7 @@ export function fallbackReply(lang: Lang): AssistantReply {
     text:
       lang === "hi"
         ? "इसे समझ नहीं पाया। आप सेवा का नाम बोल सकते हैं (जैसे “किचन सफाई”), या नीचे से चुन लीजिए।"
-        : "I couldn't get that. Say a service name (like “kitchen cleaning”) or pick one below.",
+        : "I could not understand that. You can say the service name (like “kitchen cleaning”), or kindly pick one below.",
     suggestions:
       lang === "hi"
         ? ["किचन सफाई बुक करें", "रेट कितने हैं?", "मेरी बुकिंग ट्रैक करें", "बुकिंग कैसे करें?"]
