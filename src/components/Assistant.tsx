@@ -475,11 +475,13 @@ export default function Assistant() {
 
   /** Quick chips: built-in replies for the most common asks. */
   function quick(kind: string) {
+    // Reply in the language chosen in the chat, not the page language.
+    const replyLang = chatLang ?? lang;
     if (kind === "search") {
       push({
         role: "bot",
         text:
-          lang === "hi"
+          replyLang === "hi"
             ? "सभी सेवाएं श्रेणी और रेट के साथ खोल रहा हूँ।"
             : "Opening all services with categories and rates.",
         action: { type: "page", href: "/services" },
@@ -491,19 +493,19 @@ export default function Assistant() {
       if (top.length === 0) {
         push({
           role: "bot",
-          text: lang === "hi" ? "रेट पेज खोल रहा हूँ।" : "Opening the rates page.",
+          text: replyLang === "hi" ? "रेट पेज खोल रहा हूँ।" : "Opening the rates page.",
           action: { type: "page", href: "/services" },
         });
         return;
       }
       const named = top.map((x) => {
-        const name = lang === "hi" && SERVICE_HI[x.id] ? SERVICE_HI[x.id].name : x.name;
+        const name = replyLang === "hi" && SERVICE_HI[x.id] ? SERVICE_HI[x.id].name : x.name;
         return `${name} ₹${x.price}`;
       });
       push({
         role: "bot",
         text:
-          (lang === "hi" ? "शुरुआती रेट: " : "Starting rates: ") + named.join(" · "),
+          (replyLang === "hi" ? "शुरुआती रेट: " : "Starting rates: ") + named.join(" · "),
         action: { type: "page", href: "/services" },
       });
       return;
@@ -514,8 +516,8 @@ export default function Assistant() {
       help: "help",
       login: "login",
     };
-    const local = localAnswer(queries[kind] ?? kind, ctx);
-    const reply = local ?? fallbackReply(lang);
+    const local = localAnswer(queries[kind] ?? kind, { ...ctx, lang: replyLang });
+    const reply = local ?? fallbackReply(replyLang);
     push({ role: "bot", ...reply });
   }
 
@@ -527,17 +529,19 @@ export default function Assistant() {
     }
     recRef.current?.stop();
     const rec = new SR();
-    rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
+    const voiceLang = chatLang ?? lang;
+    rec.lang = voiceLang === "hi" ? "hi-IN" : "en-IN";
     rec.interimResults = false;
     rec.continuous = false;
     rec.onresult = (e) => {
       const transcript = e.results[0]?.[0]?.transcript?.trim() ?? "";
       if (!transcript) return;
       if (/\b(hallo|hello|halo)\s+kaamdaar\b/i.test(transcript)) {
-        const greeting = lang === "hi" ? "मैं आपका Kaamdaar साथी हूँ। मैं आपकी क्या मदद कर सकता हूँ?" : "I am your Kaamdaar saathi. Please tell me, how can I help you?";
+        const greetLang = chatLang ?? lang;
+        const greeting = greetLang === "hi" ? "मैं आपका Kaamdaar साथी हूँ। मैं आपकी क्या मदद कर सकता हूँ?" : "I am your Kaamdaar saathi. Please tell me, how can I help you?";
         setOpen(true);
         push({ role: "bot", text: greeting });
-        speakOut(greeting, lang);
+        speakOut(greeting, greetLang);
         return;
       }
       void answer(transcript, true);
@@ -563,8 +567,8 @@ export default function Assistant() {
     }
     window.addEventListener("kaamdaar:assistant", onOpen);
     return () => window.removeEventListener("kaamdaar:assistant", onOpen);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- startListening follows lang/user via re-registration
-  }, [lang, user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- startListening follows lang/chatLang/user via re-registration
+  }, [lang, chatLang, user]);
 
   // first open → ask language, then greet
   useEffect(() => {
