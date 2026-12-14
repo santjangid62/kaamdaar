@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     const postal = await nearestPostalLocation(lat, lng, 2000);
     if (postal) {
       const locality = postal.locality.replace(/\s+(B\.O\.|S\.O\.|H\.O\.)$/i, "").trim();
-      const label = [locality, postal.district, postal.state, postal.pinCode].filter(Boolean).join(", ");
+      const label = [locality, postal.district].filter(Boolean).join(", ");
       return NextResponse.json({
         label, locality, city: postal.district, district: postal.district,
         state: postal.state, pincode: postal.pinCode, source: "india-post",
@@ -55,8 +55,7 @@ export async function GET(request: Request) {
     const district = a.state_district || a.county || "";
     const city = a.city || a.town || a.village || district || a.state || "";
     const pincode = a.postcode || "";
-    const street = [a.house_number, a.road].filter(Boolean).join(" ");
-    const label = [street, locality, city, pincode].filter(Boolean).join(", ") || data.display_name || "Current location";
+    const label = [locality, city].filter(Boolean).join(", ") || data.display_name || "Current location";
     return NextResponse.json({
       label, locality, city, district, state: a.state || "", pincode,
       source: "openstreetmap", coordinates: { latitude: lat, longitude: lng },

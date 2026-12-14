@@ -124,8 +124,7 @@ export async function reverseGeocode(point: GeoPoint): Promise<GeoResult> {
     const locality = a.suburb || a.neighbourhood || a.quarter || a.residential || a.village || a.town || a.city_district || a.city || data.name || "";
     const city = a.city || a.town || a.village || a.state_district || a.state || "";
     const pincode = a.postcode || "";
-    const street = [a.house_number, a.road].filter(Boolean).join(" ");
-    const label = [...new Set([street, locality, city, pincode].filter(Boolean))].join(", ") || data.display_name || "Current location";
+    const label = [locality, city].filter(Boolean).join(", ") || data.display_name || "Current location";
     return { ...point, label, city, pincode };
   } catch {
     return { ...point, label: "Current location", city: "" };
