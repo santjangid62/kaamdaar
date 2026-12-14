@@ -83,6 +83,7 @@ export default function HomeView() {
   const catLabel = useCatLabel();
   const { services, providers, settings, categoryRecords, location } = useApp();
   const [tiles, setTiles] = useState<typeof services>([]);
+  const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   useEffect(() => {
     // Pick the tiles after mount; the update must not run inside the effect body.
     const timer = window.setTimeout(() => {
@@ -352,14 +353,15 @@ export default function HomeView() {
                     <Crown className="h-3 w-3" /> {s.services.premium}
                   </span>
                 )}
-                {t.image ? (
+                {t.image && !failedImages.has(t.id) ? (
                   <Image
                     src={t.image}
                     alt={t.name}
                     width={48}
                     height={48}
                     unoptimized
-                    className="h-11 w-11 rounded-xl object-cover transition group-hover:scale-105 sm:h-12 sm:w-12"
+                    onError={() => setFailedImages((prev) => new Set(prev).add(t.id))}
+                    className="h-11 w-11 rounded-xl bg-slate-50 object-contain p-1 transition group-hover:scale-105 sm:h-12 sm:w-12"
                   />
                 ) : (
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-50 to-sky-100 text-blue-700 shadow-sm ring-1 ring-blue-100 transition group-hover:scale-105 group-hover:from-orange-50 group-hover:to-orange-100 group-hover:text-orange-600 sm:h-12 sm:w-12">

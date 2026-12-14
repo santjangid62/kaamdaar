@@ -25,6 +25,7 @@ export default function ServiceCard({
     FALLBACK_ICON;
   const { s } = useLang();
   const { providers } = useApp();
+  const [imgFailed, setImgFailed] = useState(false);
   const [availableCount, setAvailableCount] = useState(() => countProp ?? providers.filter((provider) =>
     provider.verified === true && provider.availabilityStatus === "available" &&
     !provider.activeBookingId && (provider.services ?? []).includes(service.id)
@@ -72,14 +73,15 @@ export default function ServiceCard({
       <span className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${serviceTone(service.category)}`} />
 
       <div className="flex items-start justify-between gap-3">
-        {service.image ? (
+        {service.image && !imgFailed ? (
           <Image
             src={service.image}
             alt={name}
             width={56}
             height={56}
             unoptimized
-            className="h-14 w-14 rounded-2xl object-cover shadow-md shadow-black/10 transition duration-300 group-hover:scale-105"
+            onError={() => setImgFailed(true)}
+            className="h-14 w-14 rounded-2xl bg-slate-50 object-contain p-1.5 shadow-md shadow-black/10 transition duration-300 group-hover:scale-105"
           />
         ) : (
           <span

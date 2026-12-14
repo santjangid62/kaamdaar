@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ChevronRight } from "lucide-react";
+import { useState } from "react";
 import type { Service } from "../lib/types";
 import { useCatLabel, useLang, useServiceLabels } from "../lib/i18n";
 import { FALLBACK_ICON, ICONS, SERVICE_ICONS, serviceTone } from "../lib/service-icons";
@@ -18,6 +19,7 @@ export default function ServiceDetailHeader({
 }) {
   const { s } = useLang();
   const labels = useServiceLabels();
+  const [imgFailed, setImgFailed] = useState(false);
   const cat = useCatLabel();
   const { name, tagline } = labels(service);
 
@@ -44,14 +46,15 @@ export default function ServiceDetailHeader({
         </span>
       )}
       <div className="mt-4 flex items-center gap-4">
-        {service.image ? (
+        {service.image && !imgFailed ? (
           <Image
             src={service.image}
             alt={name}
             width={72}
             height={72}
             unoptimized
-            className="h-18 w-18 rounded-2xl object-cover shadow-md shadow-black/10"
+            onError={() => setImgFailed(true)}
+            className="h-18 w-18 rounded-2xl bg-slate-50 object-contain p-2 shadow-md shadow-black/10"
           />
         ) : (
           <span
