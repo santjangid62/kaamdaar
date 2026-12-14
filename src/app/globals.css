@@ -31,7 +31,7 @@
   --color-flame-100: #FFF0E0;
   --color-flame-50: #FFF5EC;
 
-  --color-offwhite: #F5F8FC;      /* app background */
+  --color-offwhite: #EEF5FC;      /* app background */
   --color-surface: #FFFFFF;
 
   --color-sky: #EAF4FC;
@@ -74,11 +74,11 @@
   --primary-light: #E3F0FA;
   --accent: #FF8A1A;
   --accent-light: #FFF0E0;
-  --background: #F5F8FC;
+  --background: #EEF5FC;
   --surface: #FFFFFF;
   --text-primary: #172B3A;
   --text-body: #334155;
-  --text-secondary: #64748B;
+  --text-secondary: #475569;
   --text-muted: #94A3B8;
   --border: #E2E8F0;
   --success: #16A36A;
@@ -91,8 +91,8 @@
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
-  --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.08), 0 16px 40px rgba(15, 23, 42, 0.08);
+  --shadow-card: 0 4px 12px rgba(30, 107, 184, 0.10), 0 12px 32px rgba(15, 23, 42, 0.08);
+  --shadow-card-hover: 0 8px 20px rgba(30, 107, 184, 0.16), 0 24px 56px rgba(15, 23, 42, 0.12);
 
   --font-heading: "Manrope", sans-serif;
   --font-body: "Inter", sans-serif;
@@ -103,7 +103,7 @@
   body {
     font-family: var(--font-body);
     color: var(--text-body);
-    background: var(--background);
+    background: linear-gradient(180deg, #F0F7FE 0%, #FFFFFF 40%);
     -webkit-font-smoothing: antialiased;
   }
 
