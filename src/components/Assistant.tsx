@@ -813,7 +813,7 @@ export default function Assistant() {
                     ) : m.action.type === "login" ? (
                       <LogIn className="h-3.5 w-3.5" />
                     ) : null}
-                    {ACTION_LABEL[m.action.type][lang]}
+                    {ACTION_LABEL[m.action.type][chatLang ?? lang]}
                   </button>
                 )}
                 {m.suggestions && m.suggestions.length > 0 && (
