@@ -736,8 +736,8 @@ export default function Assistant() {
       push({ role: "bot", text: s.assistant.notSupported });
       return;
     }
-    endSession("none");
-    detachRec();
+    if (listeningRef.current) endSession("none");
+    else detachRec();
 
     const rec = new SR();
     const voiceLang = chatLang ?? lang;
