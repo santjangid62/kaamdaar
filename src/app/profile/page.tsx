@@ -89,7 +89,7 @@ function ProfileContent() {
           {shortcuts.map((item) => {
             const Icon = item.icon;
             return (
-              <Link key={item.href} href={item.href} className="group rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-blue-50/70 p-5 shadow-[var(--shadow-card)] transition hover:-translate-y-1 hover:border-blue-300 hover:shadow-[var(--shadow-card-hover)]">
+              <Link key={item.href} href={item.href} className="group rounded-2xl border border-slate-200 bg-gradient-to-br from-blue-50/80 via-white to-orange-50/80 p-5 shadow-[var(--shadow-card)] transition hover:-translate-y-1 hover:border-blue-300 hover:shadow-[var(--shadow-card-hover)]">
                 <div className="flex items-start justify-between"><span className={`grid h-11 w-11 place-items-center rounded-xl ${item.iconClass}`}><Icon className="h-5 w-5" /></span><ArrowUpRight className="h-4 w-4 text-slate-300 transition group-hover:text-blue-600" /></div>
                 <h2 className="mt-4 font-bold text-navy">{item.title}</h2>
                 <p className="mt-1 text-sm text-slate-500">{item.description}</p>
@@ -100,7 +100,7 @@ function ProfileContent() {
 
         <div className="mt-7 grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
           <aside className="space-y-4 lg:sticky lg:top-24">
-            <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white to-blue-50/70 p-4 shadow-[var(--shadow-card)]">
+            <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-blue-50/80 via-white to-orange-50/80 p-4 shadow-[var(--shadow-card)]">
               <p className="px-2 pb-3 text-xs font-bold uppercase tracking-wider text-slate-400">Account menu</p>
               <ProfileMenu />
             </div>

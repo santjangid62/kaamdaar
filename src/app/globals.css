@@ -165,7 +165,7 @@
 }
 
 @utility card {
-  @apply rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-blue-50/70 shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200;
+  @apply rounded-2xl border border-slate-200/80 bg-gradient-to-br from-blue-50/80 via-white to-orange-50/80 shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200;
 }
 
 @utility btn-primary {
