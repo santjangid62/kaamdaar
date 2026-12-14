@@ -76,6 +76,7 @@ function speakOut(text: string, lang: "en" | "hi") {
 }
 
 const LANG_ASK = "Namaste! Aap kis language mein baat karna chahte hain — Hindi ya English?";
+const CHAT_LANG_KEY = "kaamdaar.assistant.lang";
 
 const ACTION_LABEL: Record<AssistantAction["type"], { en: string; hi: string }> = {
   search: { en: "View results", hi: "परिणाम देखें" },
@@ -146,6 +147,28 @@ export default function Assistant() {
 
   const push = useCallback((m: Msg) => setMsgs((prev) => [...prev, m]), []);
 
+  // Remember the chat language across page loads.
+  function pickChatLang(next: "hi" | "en") {
+    setChatLang(next);
+    try {
+      window.localStorage.setItem(CHAT_LANG_KEY, next);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(CHAT_LANG_KEY);
+      if (saved === "hi" || saved === "en") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- restore the saved chat language once
+        setChatLang(saved);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   const answer = useCallback(
     async (text: string, viaVoice: boolean) => {
       viaVoiceRef.current = viaVoice;
@@ -155,7 +178,7 @@ export default function Assistant() {
       if (awaitingLang) {
         const choice = text.trim().toLowerCase();
         if (/hindi|हिंदी|हिन्दी/i.test(choice)) {
-          setChatLang("hi");
+          pickChatLang("hi");
           setAwaitingLang(false);
           const greet = user ? `Namaste ${user.firstName || user.phone.slice(-4)}! Hindi mein baat karte hain. Bataiye, kya help chahiye?` : "Namaste! Hindi mein baat karte hain. Bataiye, kya help chahiye?";
           push({ role: "bot", text: greet });
@@ -163,7 +186,7 @@ export default function Assistant() {
           return;
         }
         if (/english|अंग्रेज़ी|angrezi/i.test(choice)) {
-          setChatLang("en");
+          pickChatLang("en");
           setAwaitingLang(false);
           const greet = user ? `Namaste ${user.firstName || user.phone.slice(-4)}! We will talk in English. Please tell me, how can I help you?` : "Namaste! We will talk in English. Please tell me, how can I help you?";
           push({ role: "bot", text: greet });
