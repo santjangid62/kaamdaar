@@ -216,7 +216,8 @@ export default function Assistant() {
       };
 
       const hi = (chatLang ?? responseLang) === "hi";
-      const wantsBookingStart = /book(ing)?/i.test(text) && !/how to book|how do i book|booking process|kaise book|kaise booking/i.test(text) && bookingStep === null;
+      const bookingInfo = /(how|kaise|what|kya|matlab|meaning|status|cancel|notification|confirmed|pending|track|refund|payment|why|kyun|kab|kahan|process|help|problem|issue)/i.test(text);
+      const wantsBookingStart = /book(ing)?/i.test(text) && !bookingInfo && bookingStep === null;
       if (bookingStep === null && wantsBookingStart) {
         setBookingStep("service");
         const available = services.filter((s) => s.availableInArea !== false);

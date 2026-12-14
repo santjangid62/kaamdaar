@@ -83,12 +83,10 @@ function parseKnowledge(): KnowledgeEntry[] {
 
 const ENTRIES = parseKnowledge();
 
-function stem(word: string): string {
-  if (/^[a-z]+$/.test(word) && word.length > 4) {
-    if (word.endsWith("ing")) return word.slice(0, -3);
-    if (word.endsWith("es")) return word.slice(0, -2);
-    if (word.endsWith("s")) return word.slice(0, -1);
-  }
+function baseWord(word: string): string {
+  if (!/^[a-z]+$/.test(word)) return word;
+  if (word.length > 5 && word.endsWith("ed")) return word.slice(0, -2);
+  if (word.length > 4 && word.endsWith("s") && !word.endsWith("ss")) return word.slice(0, -1);
   return word;
 }
 
@@ -96,19 +94,20 @@ function tokens(text: string): string[] {
   return text
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word.length >= 2 && !STOP.has(word) && !/^\d+$/.test(word))
-    .map(stem);
+    .filter((word) => word.length >= 2 && !STOP.has(word) && !/^\d+$/.test(word));
 }
 
 function hasToken(haystack: string, token: string): boolean {
-  if (haystack.includes(token)) return true;
   const devanagari = /[\u0900-\u097F]/.test(token);
-  if (devanagari || token.length >= 5) {
-    const prefix = token.slice(0, Math.max(4, token.length - 2));
-    for (const word of haystack.split(/[^\p{L}\p{N}]+/u)) {
-      if (word.length >= prefix.length && (word.startsWith(prefix) || token.startsWith(word.slice(0, prefix.length)))) {
-        return true;
-      }
+  const words = haystack.split(/[^\p{L}\p{N}]+/u);
+  if (!devanagari) {
+    const target = baseWord(token);
+    return words.some((word) => baseWord(word) === target);
+  }
+  for (const word of words) {
+    if (word === token) return true;
+    if (token.length >= 3 && (word.startsWith(token) || token.startsWith(word.slice(0, Math.min(4, word.length))))) {
+      return true;
     }
   }
   return false;
@@ -127,6 +126,11 @@ const SYNONYMS: Record<string, string[]> = {
   cost: ["price", "rate"],
   reschedule: ["change", "date", "time"],
   charge: ["charge", "price"],
+  instantly: ["turant", "immediately"],
+  immediately: ["turant", "instantly"],
+  rate: ["rating", "review", "feedback"],
+  rating: ["rating", "review", "feedback"],
+  review: ["rating", "review", "feedback"],
 };
 
 function scoreEntry(entry: KnowledgeEntry, query: string, qTokens: string[]): number {
@@ -134,10 +138,11 @@ function scoreEntry(entry: KnowledgeEntry, query: string, qTokens: string[]): nu
   const answers = `${entry.hi} ${entry.en}`.toLowerCase();
   let score = 0;
   if (query.length >= 4 && question.includes(query)) score += 8;
+  const questionWords = question.split(/[^\p{L}\p{N}]+/u);
   for (const token of qTokens) {
-    if (question.includes(token)) score += 3;
-    else if (hasToken(question, token)) score += 2;
-    else if (answers.includes(token)) score += 1;
+    if (questionWords.includes(token)) score += 4;
+    else if (hasToken(question, token)) score += 3;
+    else if (hasToken(answers, token)) score += 1;
     const extra = SYNONYMS[token];
     if (extra) {
       for (const alt of extra) {

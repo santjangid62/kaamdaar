@@ -76,16 +76,24 @@ export function matchService(query: string): (typeof SERVICES)[number] | null {
   if (best) return best;
 
   // 2. loose word overlap (handles "kitchen ki safai", "AC jaise extras")
-  const skip = new Set(["kya", "kaise", "karun", "karo", "kar", "hai", "hain", "ho", "rahi", "raha", "mein", "meri", "mere", "mujhe", "kaam", "the", "and", "for", "with", "you", "your", "please"]);
-  const words = norm(query).split(" ").filter((w) => w.length >= 3 && !skip.has(w));
+  const skip = new Set([
+    "kya", "kaise", "karun", "karo", "kar", "karein", "hai", "hain", "ho", "rahi", "raha", "mein", "meri", "mere", "mujhe", "kaam",
+    "what", "how", "why", "when", "where", "who", "which", "is", "are", "was", "were", "can", "could", "should", "would",
+    "do", "does", "did", "my", "me", "we", "our", "the", "and", "for", "with", "you", "your", "please", "tell", "give", "know",
+    "this", "that", "these", "those", "from", "about", "any", "some", "there", "here", "today", "not", "no", "yes", "aap", "aapka",
+  ]);
+  const words = norm(query).split(" ").filter((w) => w.length >= 2 && !skip.has(w));
+  const wordSet = new Set(words);
   for (const s of SERVICES) {
     const hi = SERVICE_HI[s.id];
-    const hay = norm(`${s.name} ${s.category} ${s.tagline} ${hi?.name ?? ""}`);
+    const hay = norm(`${s.name} ${s.category} ${hi?.name ?? ""}`);
     const hayWords = hay.split(" ");
-    const hits = words.filter((w) =>
-      hayWords.some((h) => h === w || (h.length >= 4 && w.length >= 4 && (h.startsWith(w) || w.startsWith(h)))),
+    const nameWords = norm(`${s.name} ${hi?.name ?? ""}`).split(" ").filter(Boolean);
+    let hits = nameWords.filter((nw) => wordSet.has(nw)).length * 2;
+    hits += words.filter((w) =>
+      hayWords.some((h) => h === w || (/[\u0900-\u097F]/.test(w) && w.length >= 3 && (h.startsWith(w) || w.startsWith(h)))),
     ).length;
-    if (hits > 0 && hits >= bestScore) {
+    if (hits > 0 && hits > bestScore) {
       best = s;
       bestScore = hits;
     }
@@ -144,7 +152,7 @@ export function localAnswer(
   const hi = ctx.lang === "hi";
   const service = matchService(q);
   const wantsBook = /(book|buk|lagwa|karwa|kervana|booking|बुक|लगव|करवा)/i.test(query);
-  const wantsTrack = /(track|status|kahan|kab pahunch|meri booking|my booking|ट्रैक|स्टेटस|मेरी बुकिंग|कहाँ)/i.test(query);
+  const wantsTrack = /(track|kahan|kab pahunch|meri booking|my booking|booking status|status of my booking|ट्रैक|मेरी बुकिंग|कहाँ)/i.test(query);
   const wantsPrice = /(rate|price|kitne|cost|दाम|कीमत|कितने|रेट|भाव)/i.test(query);
   const wantsHelp = /(help|madad|support|complain|shikayat|मदद|सहायता|शिकायत|सपोर्ट)/i.test(query);
   const wantsLogin = /(login|log in|signin|sign in|laut|लॉगिन|लॉग इन|साइन)/i.test(query);
@@ -192,15 +200,6 @@ export function localAnswer(
     };
   }
 
-  if (wantsHelp) {
-    return {
-      text: hi
-        ? "हेल्प एंड सपोर्ट पेज पर बिलिंग, रिफंड, बुकिंग और शिकायत के विकल्प मिल जाएँगे। खोलूँ?"
-        : "On the Help & Support page, you will get options for billing, refunds, bookings and complaints. Shall I open it?",
-      action: { type: "page", href: "/help" },
-    };
-  }
-
   if (wantsLogin && !ctx.loggedIn) {
     return {
       text: hi
@@ -219,7 +218,7 @@ export function localAnswer(
     };
   }
 
-  if (service && (wantsBook || wantsPrice || !wantsHow)) {
+  if (!wantsBookingHow && service && (wantsBook || wantsPrice || !wantsHow)) {
     const name = ctx.lang === "hi" && SERVICE_HI[service.id] ? SERVICE_HI[service.id].name : service.name;
     const dur =
       hi && SERVICE_DETAIL_HI[service.id]
@@ -280,6 +279,23 @@ export function localAnswer(
 
   const kb = knowledgeReply(query, hi ? "hi" : "en");
   if (kb) return { text: kb };
+
+  if (/(ac repair|air conditioner|washing machine|microwave|geyser|tv repair|fridge repair)/i.test(query)) {
+    return {
+      text: hi
+        ? "यह सेवा अभी हमारी सूची में नहीं दिख रही है। मिलती-जुलती सेवा ऐप में देखें, या आधिकारिक सहायता को सुझाव भेजें।"
+        : "This service does not appear in our current list. Check for a similar listed service in the app, or send a suggestion through official support.",
+    };
+  }
+
+  if (wantsHelp) {
+    return {
+      text: hi
+        ? "हेल्प एंड सपोर्ट पेज पर बिलिंग, रिफंड, बुकिंग और शिकायत के विकल्प मिल जाएँगे। खोलूँ?"
+        : "On the Help & Support page, you will get options for billing, refunds, bookings and complaints. Shall I open it?",
+      action: { type: "page", href: "/help" },
+    };
+  }
 
   if (!isKaamdaarTopic(query)) {
     return { text: hi ? OUT_OF_SCOPE_HI : OUT_OF_SCOPE_EN };
