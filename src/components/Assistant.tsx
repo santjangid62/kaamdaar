@@ -312,25 +312,15 @@ export default function Assistant() {
 
       // A greeting wakes the bot up and shows the greeting first.
       const isGreeting = /^(hi|hello|hey|hallo|halo|helo|hii+|namaste|namaskar)\b/i.test(text.trim()) || /^(नमस्ते|नमस्कार|हाय|हैलो)\b/.test(text.trim());
+      const textLang: "hi" | "en" = /^[\u0900-\u097F]/.test(text) || ROMAN_HINDI.test(text) ? "hi" : lang === "hi" ? "hi" : "en";
       if (isGreeting) {
-        if (chatLang === null) {
-          if (!awaitingLang) {
-            askLanguage();
-            return;
-          }
-          pickChatLang(/^[\u0900-\u097F]/.test(text) ? "hi" : "en");
-          setAwaitingLang(false);
-        }
-        const langNow = (chatLang ?? (/^[\u0900-\u097F]/.test(text) ? "hi" : "en")) as "en" | "hi";
-        const greetReply =
-          langNow === "hi"
-            ? "Namaste! 👋 Kaamdaar Bot mein aapka swagat hai. Batayein, main aapki kya madad kar sakta hoon?"
-            : "Hello! 👋 Welcome to Kaamdaar. I’m Kaamdaar Bot. How can I help you today?";
-        push({
-          role: "bot",
-          text: greetReply,
-          suggestions: ["Book kitchen cleaning", "What are the rates?", "How do I book?"],
-        });
+        if (chatLang === null && !awaitingLang) { askLanguage(); return; }
+        if (chatLang === null) { pickChatLang(textLang); setAwaitingLang(false); }
+        const langNow = (chatLang ?? textLang) as "en" | "hi";
+        const greetReply = langNow === "hi"
+          ? "Namaste! 👋 Kaamdaar Bot mein aapka swagat hai. Batayein, main aapki kya madad kar sakta hoon?"
+          : "Hello! 👋 Welcome to Kaamdaar. I’m Kaamdaar Bot. How can I help you today?";
+        push({ role: "bot", text: greetReply, suggestions: ["Book kitchen cleaning", "What are the rates?", "How do I book?"] });
         if (viaVoice) speakOut(greetReply, langNow);
         return;
       }
@@ -342,28 +332,22 @@ export default function Assistant() {
         const greet = timeGreeting();
         const name = user ? ` ${user.firstName || user.phone.slice(-4)}` : "";
         if (/hindi|हिंदी|हिन्दी/.test(choice)) {
-          pickChatLang("hi");
-          setAwaitingLang(false);
+          pickChatLang("hi"); setAwaitingLang(false);
           const reply = `${greet.hi}${name}! मैं Kaamdaar Bot हूँ। बताइए, किस काम में मदद चाहिए?`;
-          push({ role: "bot", text: reply });
-          if (viaVoice) speakOut(reply, "hi");
-          return;
+          push({ role: "bot", text: reply }); if (viaVoice) speakOut(reply, "hi"); return;
         }
         if (/english|अंग्रेज़ी|angrezi/.test(choice)) {
-          pickChatLang("en");
-          setAwaitingLang(false);
+          pickChatLang("en"); setAwaitingLang(false);
           const reply = `${greet.en}${name}! I am Kaamdaar Bot. What can I help you with?`;
-          push({ role: "bot", text: reply });
-          if (viaVoice) speakOut(reply, "en");
-          return;
+          push({ role: "bot", text: reply }); if (viaVoice) speakOut(reply, "en"); return;
         }
         // No language named: answer in the language of this message, never loop.
-        activeLang = /[\u0900-\u097F]/.test(text) || ROMAN_HINDI.test(text) ? "hi" : lang;
+        activeLang = textLang;
         pickChatLang(activeLang);
         setAwaitingLang(false);
       }
 
-      const responseLang = activeLang ?? (/^[\u0900-\u097F]/.test(text) || ROMAN_HINDI.test(text) ? "hi" : lang);
+      const responseLang = (activeLang ?? textLang) as "en" | "hi";
       const messageCtx = { ...ctx, lang: responseLang };
 
       const known = {
