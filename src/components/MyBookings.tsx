@@ -65,6 +65,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
   const { user, ready } = useApp();
   const { s } = useLang();
   const d = s.dispatch;
+  const b = s.bookings;
   const TAB_LABEL = tabLabels(s.bookings);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [tab, setTab] = useState<CustomerBookingTab>(initialTab ?? "current");
@@ -99,20 +100,20 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
             const completionOtpChanged = Boolean(old && booking.status === "pending_confirm" && booking.completeOtp && old.completeOtp !== booking.completeOtp);
             if (newlyFailed || statusChanged || startOtpChanged || completionOtpChanged) {
               const message = startOtpChanged
-                ? "Service start OTP for " + booking.serviceName + ": " + booking.startOtp + ". Valid for 5 minutes."
+                ? fill(b.notifStartOtp, { name: booking.serviceName, otp: booking.startOtp ?? "" })
                 : completionOtpChanged
-                  ? "Work completion OTP for " + booking.serviceName + ": " + booking.completeOtp + ". Valid for 5 minutes."
+                  ? fill(b.notifCompleteOtp, { name: booking.serviceName, otp: booking.completeOtp ?? "" })
                   : newlyFailed
                     ? booking.mode === "scheduled"
-                      ? "Your Scheduled booking is Cancelled due to Unavailability of Providers."
-                      : "No provider is accepting your request right now. Please try again after some time."
-                    : `${booking.serviceName}: ${s.bookings.status[booking.status]}`;
+                      ? b.notifScheduledCancelled
+                      : b.notifNoProvider
+                    : `${booking.serviceName}: ${b.status[booking.status]}`;
               setNotice(message);
               if (noticeTimer.current) clearTimeout(noticeTimer.current);
               noticeTimer.current = setTimeout(() => setNotice(null), 7000);
               if ("Notification" in window && Notification.permission === "granted") {
                 try {
-                  new Notification("Kaamdaar booking update", {
+                  new Notification(b.notifTitle, {
                     body: message,
                     tag: `kaamdaar-booking-${booking.id}`,
                   });
@@ -137,7 +138,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
       window.clearInterval(timer);
       if (noticeTimer.current) clearTimeout(noticeTimer.current);
     };
-  }, [user, s.bookings.status]);
+  }, [user, b.status]);
 
   async function enableNotifications() {
     if (!("Notification" in window)) {
@@ -147,7 +148,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
     const permission = await Notification.requestPermission();
     setNotificationPermission(permission);
     if (permission === "granted") {
-      setNotice("Browser notifications enabled. Booking updates will appear here and as browser alerts.");
+      setNotice(b.notificationsEnabled);
       if (noticeTimer.current) clearTimeout(noticeTimer.current);
       noticeTimer.current = setTimeout(() => setNotice(null), 7000);
     }
@@ -155,7 +156,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
 
   async function loadRescheduleSlots(booking: Booking, date: string) {
     if (!user || !booking.originPoint || !date) {
-      setRescheduleError("Booking location is missing. Please contact support.");
+      setRescheduleError(b.missingLocation);
       return;
     }
     setRescheduleBusy(true);
@@ -171,19 +172,19 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
       });
       const response = await fetch(`/api/booking-slots?${params.toString()}`, { cache: "no-store" });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not load available slots");
+      if (!response.ok) throw new Error(data.error || b.slotsLoadError);
       const slots = (data.slots ?? []) as Array<{ start: string; end: string; availableProviderCount: number }>;
       setRescheduleSlots(slots);
-      if (!slots.length) setRescheduleError("No available provider slots for this date. Please choose another date.");
+      if (!slots.length) setRescheduleError(b.noSlots);
     } catch (error) {
-      setRescheduleError(error instanceof Error ? error.message : "Could not load slots.");
+      setRescheduleError(error instanceof Error ? error.message : b.slotsGenericError);
     } finally {
       setRescheduleBusy(false);
     }
   }
 
   async function cancelScheduledBooking(booking: Booking) {
-    if (!user || !window.confirm("Cancel this scheduled booking? You can cancel only until 2 hours before the selected slot.")) return;
+    if (!user || !window.confirm(b.cancelConfirm)) return;
     setRescheduleBusy(true);
     setRescheduleError("");
     try {
@@ -191,14 +192,14 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
         status: "cancelled",
         cancellationReason: "Cancelled by customer",
       });
-      if (!updated) throw new Error("Cancellation failed. Refresh the page and try again.");
+      if (!updated) throw new Error(b.cancelFailedRefresh);
       setBookings((current) => current.map((row) => row.id === updated.id ? updated : row));
       setRescheduleId(null);
-      setNotice("Your scheduled booking has been cancelled.");
+      setNotice(b.cancelledNotice);
       if (noticeTimer.current) clearTimeout(noticeTimer.current);
       noticeTimer.current = setTimeout(() => setNotice(null), 7000);
     } catch (error) {
-      setRescheduleError(error instanceof Error ? error.message : "Cancellation failed.");
+      setRescheduleError(error instanceof Error ? error.message : b.cancelFailed);
     } finally {
       setRescheduleBusy(false);
     }
@@ -210,16 +211,16 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
     setRescheduleError("");
     try {
       const updated = await updateBooking(user.id, booking.id, { date: rescheduleDate, slot: rescheduleSlot });
-      if (!updated) throw new Error("Reschedule failed. Refresh the page and try again.");
+      if (!updated) throw new Error(b.rescheduleFailedRefresh);
       setBookings((current) => current.map((row) => row.id === updated.id ? updated : row));
       setRescheduleId(null);
       setRescheduleSlots([]);
       setRescheduleSlot("");
-      setNotice("Your scheduled booking has been rescheduled. Provider assignment will restart 5 hours before the new slot.");
+      setNotice(b.rescheduledNotice);
       if (noticeTimer.current) clearTimeout(noticeTimer.current);
       noticeTimer.current = setTimeout(() => setNotice(null), 7000);
     } catch (error) {
-      setRescheduleError(error instanceof Error ? error.message : "Reschedule failed.");
+      setRescheduleError(error instanceof Error ? error.message : b.rescheduleFailed);
     } finally {
       setRescheduleBusy(false);
     }
@@ -265,7 +266,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
       {notice && (
         <div role="status" aria-live="polite" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-900">
           <span className="flex items-center gap-2"><Bell className="h-4 w-4 shrink-0" />{notice}</span>
-          <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss notification" className="rounded p-1 hover:bg-blue-100"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={() => setNotice(null)} aria-label={b.dismiss} className="rounded p-1 hover:bg-blue-100"><X className="h-4 w-4" /></button>
         </div>
       )}
 
@@ -313,7 +314,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase ${STATUS_STYLE[b.status]}`}
                   >
-                    {b.dispatchFailedAt ? "No provider available" : s.bookings.status[b.status]}
+                    {b.dispatchFailedAt ? s.bookings.noProvider : s.bookings.status[b.status]}
                   </span>
                   {b.mode === "instant" && <Zap className="h-3.5 w-3.5 text-amber-500" />}
                   {b.mode === "recurring" && <Repeat className="h-3.5 w-3.5 text-indigo-500" />}
@@ -323,7 +324,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                     {s.bookings.pro} {b.providerName}
                   </p>
                 ) : (
-                  <p className="mt-1 text-sm text-slate-500">{b.dispatchFailedAt ? (b.mode === "scheduled" ? "Your Scheduled booking is Cancelled due to Unavailability of Providers." : "No provider is accepting your request right now. Please try again after some time.") : d.searching}</p>
+                  <p className="mt-1 text-sm text-slate-500">{b.dispatchFailedAt ? (b.mode === "scheduled" ? s.bookings.notifScheduledCancelled : s.bookings.notifNoProvider) : d.searching}</p>
                 )}
                 </div>
               </div>
@@ -355,41 +356,41 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                       setRescheduleError("");
                       void loadRescheduleSlots(b, new Date().toLocaleDateString("en-CA"));
                     }} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">
-                      Reschedule booking
+                      {s.bookings.reschedule}
                     </button>
                     <button type="button" disabled={rescheduleBusy} onClick={() => void cancelScheduledBooking(b)}
                       className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50">
-                      Cancel booking
+                      {s.bookings.cancelBooking}
                     </button>
                   </div>
                 ) : (
                   <div className="space-y-2 rounded-xl bg-slate-50 p-3">
-                    <label className="block text-xs font-semibold text-slate-700">Choose a new date (at least 2 hours before the current slot)</label>
+                    <label className="block text-xs font-semibold text-slate-700">{s.bookings.chooseNewDate}</label>
                     <input type="date" min={new Date().toLocaleDateString("en-CA")} value={rescheduleDate}
                       onChange={(event) => {
                         const next = event.target.value;
                         setRescheduleDate(next);
                         void loadRescheduleSlots(b, next);
                       }} className="w-full rounded-lg border border-slate-200 bg-white p-2 text-sm" />
-                    {rescheduleBusy && <p className="text-xs text-slate-500">Loading available slots…</p>}
+                    {rescheduleBusy && <p className="text-xs text-slate-500">{s.bookings.loadingSlots}</p>}
                     {rescheduleSlots.length > 0 && (
                       <div className="grid grid-cols-2 gap-2">
                         {rescheduleSlots.map((available) => (
                           <button key={available.start} type="button" onClick={() => setRescheduleSlot(available.start)}
                             className={`rounded-lg border p-2 text-left text-xs ${rescheduleSlot === available.start ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-200 bg-white"}`}>
                             <span className="block font-semibold">{available.start} – {available.end}</span>
-                            <span className="text-slate-500">{available.availableProviderCount} providers</span>
+                            <span className="text-slate-500">{fill(s.bookings.providersCount, { count: available.availableProviderCount })}</span>
                           </button>
                         ))}
                       </div>
                     )}
                     {rescheduleError && <p role="alert" className="text-xs text-amber-700">{rescheduleError}</p>}
                     <div className="flex flex-wrap gap-2">
-                      {canTrack && <Link href={`/track/${b.id}`} className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-semibold text-blue-700">Track booking</Link>}
+                      {canTrack && <Link href={`/track/${b.id}`} className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-semibold text-blue-700">{s.bookings.trackBooking}</Link>}
                       <button type="button" disabled={!rescheduleSlot || rescheduleBusy} onClick={() => void confirmReschedule(b)}
-                        className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Confirm new slot</button>
+                        className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{s.bookings.confirmNewSlot}</button>
                       <button type="button" disabled={rescheduleBusy} onClick={() => setRescheduleId(null)}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">Cancel</button>
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">{s.bookings.cancelAction}</button>
                     </div>
                   </div>
                 )}
