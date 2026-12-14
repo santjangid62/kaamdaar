@@ -188,6 +188,32 @@ function timeGreeting(now = new Date()): { en: string; hi: string } {
 const ROMAN_HINDI =
   /\b(kya|kyun|kaise|kab|kahan|kidhar|mujhe|mere|meri|mera|aap|tum|hai|hain|ho|karna|kar do|batao|chahiye|abhi|aaj|kal|kitna|kitne|kitni|dikhao|samjhao)\b/i;
 
+/** Words that count as a greeting, including common speech mishearings. */
+const GREETING_WORDS = new Set([
+  "hi", "hello", "hey", "hallo", "halo", "helo", "hii", "hiii", "hiiii", "hiiiii",
+  "namaste", "namaskar", "namaskaram", "hollow", "hallow", "hullo", "hiya", "howdy",
+  "greetings", "hela", "hillo", "helo", "hii", "yo", "sup",
+]);
+
+/** True when the message is a greeting, even if speech misheard it a little. */
+function isGreetingText(text: string): boolean {
+  const t = text.toLowerCase().replace(/[^a-z\u0900-\u097F\s]/g, " ").trim();
+  if (!t) return false;
+  const words = t.split(/\s+/).filter(Boolean);
+  if (!words.length) return false;
+  // A single greeting word.
+  if (words.length === 1 && GREETING_WORDS.has(words[0])) return true;
+  // "good morning / afternoon / evening / night / day".
+  if (/^good\s+(morning|afternoon|evening|night|day)$/.test(t)) return true;
+  // A short utterance that contains a greeting word.
+  if (words.length <= 3 && words.some((w) => GREETING_WORDS.has(w))) return true;
+  // Mishearing fallback: sounds like hello/hi/hey/namaste.
+  if (words.length <= 2 && /\b(h[aeiou]l\w*|hi\b|hey\b|namaste\w*)/i.test(t)) return true;
+  // Hindi greetings.
+  if (/^(नमस्ते|नमस्कार|हाय|हैलो|हेलो)/.test(t)) return true;
+  return false;
+}
+
 const LANG_ASK = "Please choose your language · कृपया अपनी भाषा चुनें";
 const LANG_BUTTONS = ["English", "हिंदी"];
 const CHAT_LANG_KEY = "kaamdaar.assistant.lang";
@@ -311,7 +337,7 @@ export default function Assistant() {
       push({ role: "user", text });
 
       // A greeting wakes the bot up and shows the greeting first.
-      const isGreeting = /^(hi|hello|hey|hallo|halo|helo|hii+|namaste|namaskar)\b/i.test(text.trim()) || /^(नमस्ते|नमस्कार|हाय|हैलो)\b/.test(text.trim());
+      const isGreeting = isGreetingText(text);
       const textLang: "hi" | "en" = /^[\u0900-\u097F]/.test(text) || ROMAN_HINDI.test(text) ? "hi" : lang === "hi" ? "hi" : "en";
       if (isGreeting) {
         if (chatLang === null && !awaitingLang) { askLanguage(); return; }
@@ -727,7 +753,11 @@ export default function Assistant() {
     setListening(false);
     detachRec();
     const heard = finalText || (mode === "any" ? partialText : "");
-    if (mode !== "none" && heard) void answer(heard, true);
+    if (mode !== "none" && heard) {
+      // eslint-disable-next-line no-console -- helps debug speech recognition on a real device
+      console.log("[voice] heard:", JSON.stringify(heard));
+      void answer(heard, true);
+    }
   }
 
   function startListening() {

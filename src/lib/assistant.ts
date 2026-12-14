@@ -125,12 +125,24 @@ function matchCategory(query: string): string | null {
   return null;
 }
 
+/** True when the (normalized) query is a greeting, including speech mishearings. */
+function isGreetingQuery(q: string): boolean {
+  if (!q) return false;
+  const t = q.toLowerCase().trim();
+  if (/^(hi|hello|hey|hallo|halo|helo|hii+|namaste|namaskar|namaskaram|hollow|hallow|hullo|hiya|howdy|greetings)(\s|$)/.test(t)) return true;
+  if (/^good\s+(morning|afternoon|evening|night|day)(\s|$)/.test(t)) return true;
+  const words = t.split(/\s+/).filter(Boolean);
+  if (words.length <= 2 && /\b(h[aeiou]l\w*|hi\b|hey\b|namaste\w*)/i.test(t)) return true;
+  if (/^(नमस्ते|नमस्कार|हाय|हैलो|हेलो)/.test(t)) return true;
+  return false;
+}
+
 /** Keep the local/offline assistant within the Kaamdaar product domain. */
 export function isKaamdaarTopic(query: string): boolean {
   const q = norm(query);
   if (!q) return false;
   if (matchService(q) || matchCategory(q)) return true;
-  if (/^(hi|hello|hey|namaste|namaskar|नमस्ते|हैलो|हाय)$/.test(q)) return true;
+  if (isGreetingQuery(q)) return true;
   if (/(your name|what is your name|who are you|who made you|who created you|who built you|who developed you|who is your developer|who trained you|your creator|what can you do|how can you help|tum mere liye kya|aap kya kar sakte|aapka naam|naam kya|aap kaun|kisne banaya|kisne banaya hai|kisne develop|kisne developed|kisne train|aapko kisne|आपका नाम|तुम्हारा नाम|कौन हो|कौन हैं|किसने बनाया|किसने डेवलप|किसने विकसित|आपको किसने डेवलप|आपके डेवलपर|किसने प्रशिक्षित|आपके निर्माता)/i.test(query)) return true;
   return /(kaamdaar|service|services|clean|cleaning|kitchen|bathroom|car wash|vehicle|plumb|electric|air condition|pest|salon|repair|book|booking|reserve|schedule|appointment|reschedule|provider|professional|partner|address|location|jaipur|slot|available|availability|price|rate|cost|payment|pay|refund|invoice|coupon|discount|cancel|track|status|account|profile|login|logout|otp|password|wallet|kyc|commission|payout|complaint|rating|review|onboarding|support|privacy|security|fraud|scam|notification|crash|error|delete|सेवा|बुक|बुकिंग|सफाई|किचन|रसोई|बाथरूम|गाड़ी|कार|प्लंबर|बिजली|इलेक्ट्रिशियन|एसी|मरम्मत|पता|लोकेशन|जयपुर|रेट|कीमत|भुगतान|प्रोवाइडर|ट्रैक|स्टेटस|रद्द|लॉगिन|मदद|सहायता|शिकायत|वॉलेट|कमीशन|इनवॉइस|कूपन|छूट|रेटिंग|समीक्षा|साझेदार|सुरक्षा|गोपनीयता|धोखा|नोटिफिकेशन|क्रैश|एरर|अकाउंट|खाता|पासवर्ड|ओटीपी|KYC|केवाईसी)/i.test(query);
 }
@@ -172,7 +184,7 @@ export function localAnswer(
   const wantsExplore = /(show|list|services|options|dikhao|batao|kaun kaun|kya kya|browse|available|दिखाओ|बताओ|कौन कौन|क्या क्या|सेवाएं|सेवाएँ)/i.test(query);
   const wantsAreas = /(area|ilake|nearby area|इलाके|क्षेत्र|एरिया)/i.test(query);
   // \b does not work after Devanagari, so end the greeting on a space or the end.
-  const greeting = /^(hi|hello|hey|namaste|namaskar|नमस्ते|हैलो|हाय)(?:\s|$)/.test(q);
+  const greeting = isGreetingQuery(q);
   const asksIdentity = /(your name|what is your name|who are you|aapka naam|naam kya|aap kaun|आपका नाम|तुम्हारा नाम|कौन हो|कौन हैं)/i.test(query);
   const asksCapabilities = /(what can you do|what can you help|how can you help|what do you do|tum mere liye kya|mere liye kya kar|aap kya kar sakte|आप मेरे लिए क्या|मेरे लिए क्या कर|आप क्या कर सकते|क्या मदद कर सकते)/i.test(query);
   if (asksIdentity) return { text: hi ? "मेरा नाम Kaamdaar Bot है। मैं Kaamdaar का आपका डिजिटल साथी हूँ। आप मुझसे चैट या बोलकर बात कर सकते हैं।" : "My name is Kaamdaar Bot. I am your digital saathi for Kaamdaar. You can chat or speak with me, whichever is comfortable.", suggestions: hi ? ["तुम मेरे लिए क्या कर सकते हो?", "सेवाएँ कौन-कौन सी हैं?"] : ["What can you do for me?", "What services do you offer?"] };

@@ -35,7 +35,7 @@ export const BOT_KNOWLEDGE = `# Kaamdaar Bot — Bilingual Training Knowledge Ba
 
 | User message | Hindi/Hinglish response | English response |
 |---|---|---|
-| Hi / Hello / Hey / Hallo / Halo / Helo / Hii | Namaste! 👋 Kaamdaar Bot mein aapka swagat hai. Batayein, main aapki kya madad kar sakta hoon? | Hello! 👋 Welcome to Kaamdaar. I’m Kaamdaar Bot. How can I help you today? |
+| Hi / Hello / Hey / Hallo / Halo / Helo / Hii / Hiii / Hollow / Hallow / Hullo / Hiya / Howdy / Good morning / Good afternoon / Good evening / Good night / Namaste / Namaskar | Namaste! 👋 Kaamdaar Bot mein aapka swagat hai. Batayein, main aapki kya madad kar sakta hoon? | Hello! 👋 Welcome to Kaamdaar. I’m Kaamdaar Bot. How can I help you today? |
 | Namaste / Namaskar | Namaste! 🙏 Aapko service, booking ya app se judi kis jaankari ki zaroorat hai? | Hello! Welcome to Kaamdaar. What can I help you with? |
 | Good morning | Suprabhat! ☀️ Kaamdaar mein aapka swagat hai. | Good morning! ☀️ Welcome to Kaamdaar. How may I help? |
 | Good afternoon | Namaste! Aapka din achha rahe. Kaamdaar se judi kya help chahiye? | Good afternoon! Welcome to Kaamdaar. What can I help you with? |
