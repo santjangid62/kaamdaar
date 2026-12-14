@@ -71,7 +71,7 @@ export default function DashboardPage() {
     <div className="bg-offwhite">
       <div className="section-shell py-6 sm:py-8">
         {/* welcome banner */}
-        <section className="relative overflow-hidden rounded-3xl bg-navy px-5 py-6 text-white sm:px-7 sm:py-8">
+        <section className="relative overflow-hidden rounded-3xl bg-navy px-5 py-6 text-white shadow-[var(--shadow-card)] sm:px-7 sm:py-8">
           <div
             aria-hidden
             className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-flame/20 blur-2xl"

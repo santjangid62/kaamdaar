@@ -115,7 +115,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] text-navy">
+    <div className="min-h-screen bg-offwhite text-navy">
       <Sidebar activeSlug={activeSlug} nav={visibleNav} />
 
       {/* mobile slide-over */}

@@ -67,7 +67,7 @@ export default function ServiceDetailHeader({
           </span>
         )}
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+          <h1 className="text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">
             {name}
           </h1>
           <p className="mt-2 text-lg text-slate-500">{tagline}</p>
