@@ -188,6 +188,23 @@ export async function editMyReview(input: {
   return data.review;
 }
 
+/** Fetch the invoice PDF for a completed & verified booking. */
+export async function fetchBookingInvoice(bookingId: string): Promise<Blob> {
+  let authorization: Record<string, string> = {};
+  if (isFirebaseConfigured) {
+    try {
+      const token = await getFirebaseAuth().currentUser?.getIdToken();
+      if (token) authorization = { Authorization: `Bearer ${token}` };
+    } catch { /* fall through */ }
+  }
+  const res = await fetch(`/api/bookings/${encodeURIComponent(bookingId)}/invoice`, { headers: authorization });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({})) as { error?: string };
+    throw new Error(data.error ?? `Invoice unavailable (${res.status})`);
+  }
+  return res.blob();
+}
+
 /** Patch a booking through the dispatch lifecycle (server-validated). */
 export async function updateBooking(
   userId: string,
