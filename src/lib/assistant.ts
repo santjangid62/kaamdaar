@@ -18,6 +18,7 @@ export function setCatalog(services: Service[]) {
   if (services.length > 0) SERVICES = services;
 }
 import { SERVICE_HI, SERVICE_DETAIL_HI, type Lang } from "./strings";
+import { knowledgeReply, OUT_OF_SCOPE_EN, OUT_OF_SCOPE_HI } from "./botKnowledge";
 
 export type AssistantAction =
   | { type: "search"; q: string }
@@ -75,11 +76,15 @@ export function matchService(query: string): (typeof SERVICES)[number] | null {
   if (best) return best;
 
   // 2. loose word overlap (handles "kitchen ki safai", "AC jaise extras")
-  const words = norm(query).split(" ").filter((w) => w.length >= 3);
+  const skip = new Set(["kya", "kaise", "karun", "karo", "kar", "hai", "hain", "ho", "rahi", "raha", "mein", "meri", "mere", "mujhe", "kaam", "the", "and", "for", "with", "you", "your", "please"]);
+  const words = norm(query).split(" ").filter((w) => w.length >= 3 && !skip.has(w));
   for (const s of SERVICES) {
     const hi = SERVICE_HI[s.id];
     const hay = norm(`${s.name} ${s.category} ${s.tagline} ${hi?.name ?? ""}`);
-    const hits = words.filter((w) => hay.includes(w)).length;
+    const hayWords = hay.split(" ");
+    const hits = words.filter((w) =>
+      hayWords.some((h) => h === w || (h.length >= 4 && w.length >= 4 && (h.startsWith(w) || w.startsWith(h)))),
+    ).length;
     if (hits > 0 && hits >= bestScore) {
       best = s;
       bestScore = hits;
@@ -116,7 +121,7 @@ export function isKaamdaarTopic(query: string): boolean {
   if (matchService(q) || matchCategory(q)) return true;
   if (/^(hi|hello|hey|namaste|namaskar|नमस्ते|हैलो|हाय)$/.test(q)) return true;
   if (/(your name|what is your name|who are you|who made you|who created you|who built you|who developed you|who is your developer|who trained you|your creator|what can you do|how can you help|tum mere liye kya|aap kya kar sakte|aapka naam|naam kya|aap kaun|kisne banaya|kisne banaya hai|kisne develop|kisne developed|kisne train|aapko kisne|आपका नाम|तुम्हारा नाम|कौन हो|कौन हैं|किसने बनाया|किसने डेवलप|किसने विकसित|आपको किसने डेवलप|आपके डेवलपर|किसने प्रशिक्षित|आपके निर्माता)/i.test(query)) return true;
-  return /(kaamdaar|service|services|clean|cleaning|kitchen|bathroom|car wash|vehicle|plumb|electric|air condition|pest|salon|repair|book|booking|reserve|schedule|appointment|provider|professional|address|location|jaipur|slot|available|availability|price|rate|cost|payment|pay|refund|cancel|track|status|account|profile|login|otp|wallet|सेवा|बुक|बुकिंग|सफाई|किचन|रसोई|बाथरूम|गाड़ी|कार|प्लंबर|बिजली|इलेक्ट्रिशियन|एसी|मरम्मत|पता|लोकेशन|जयपुर|रेट|कीमत|भुगतान|प्रोवाइडर|ट्रैक|स्टेटस|रद्द|लॉगिन|मदद|सहायता|शिकायत)/i.test(query);
+  return /(kaamdaar|service|services|clean|cleaning|kitchen|bathroom|car wash|vehicle|plumb|electric|air condition|pest|salon|repair|book|booking|reserve|schedule|appointment|reschedule|provider|professional|partner|address|location|jaipur|slot|available|availability|price|rate|cost|payment|pay|refund|invoice|coupon|discount|cancel|track|status|account|profile|login|logout|otp|password|wallet|kyc|commission|payout|complaint|rating|review|onboarding|support|privacy|security|fraud|scam|notification|crash|error|delete|सेवा|बुक|बुकिंग|सफाई|किचन|रसोई|बाथरूम|गाड़ी|कार|प्लंबर|बिजली|इलेक्ट्रिशियन|एसी|मरम्मत|पता|लोकेशन|जयपुर|रेट|कीमत|भुगतान|प्रोवाइडर|ट्रैक|स्टेटस|रद्द|लॉगिन|मदद|सहायता|शिकायत|वॉलेट|कमीशन|इनवॉइस|कूपन|छूट|रेटिंग|समीक्षा|साझेदार|सुरक्षा|गोपनीयता|धोखा|नोटिफिकेशन|क्रैश|एरर|अकाउंट|खाता|पासवर्ड|ओटीपी|KYC|केवाईसी)/i.test(query);
 }
 
 const GUIDE = [
@@ -271,6 +276,13 @@ export function localAnswer(
         : `Booking is simple:\n${GUIDE.join("\n")}`,
       suggestions: hi ? ["सेवा खोजें", "अभी लॉगिन करें"] : ["Search services", "Login now"],
     };
+  }
+
+  const kb = knowledgeReply(query, hi ? "hi" : "en");
+  if (kb) return { text: kb };
+
+  if (!isKaamdaarTopic(query)) {
+    return { text: hi ? OUT_OF_SCOPE_HI : OUT_OF_SCOPE_EN };
   }
 
   return null; // escalate to AI
