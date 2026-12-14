@@ -40,6 +40,12 @@ interface Msg extends AssistantReply {
   booking?: boolean;
 }
 
+interface SpeechResultLike {
+  isFinal?: boolean;
+  [index: number]: { transcript: string } | undefined;
+  length?: number;
+}
+
 interface SpeechRecognitionLike {
   lang: string;
   interimResults: boolean;
@@ -47,9 +53,9 @@ interface SpeechRecognitionLike {
   start(): void;
   stop(): void;
   onresult:
-    | ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void)
+    | ((e: { results: ArrayLike<SpeechResultLike> }) => void)
     | null;
-  onerror: (() => void) | null;
+  onerror: ((e?: { error?: string }) => void) | null;
   onend: (() => void) | null;
 }
 type SRCtor = new () => SpeechRecognitionLike;
@@ -59,6 +65,12 @@ function getSR(): SRCtor | null {
   const w = window as unknown as { SpeechRecognition?: SRCtor; webkitSpeechRecognition?: SRCtor };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
+
+/** One minute at most; answer 2s after the last words; 0.9s to flush on Stop. */
+const LISTEN_MS = 60_000;
+const SILENCE_MS = 2_000;
+const STOP_FLUSH_MS = 900;
+const MAX_RESTARTS = 15;
 
 function speakOut(text: string, lang: "en" | "hi") {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -118,6 +130,20 @@ export default function Assistant() {
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const viaVoiceRef = useRef(false);
   const guidedRef = useRef(false);
+  // Counts rude messages in a row so the calm boundary reply escalates once.
+  const abuseCountRef = useRef(0);
+  // Voice session: listen up to one minute, finish shortly after the user stops.
+  const [voiceText, setVoiceText] = useState("");
+  const [listenLeft, setListenLeft] = useState(60);
+  const listenTimerRef = useRef<number | null>(null);
+  const resultTimerRef = useRef<number | null>(null);
+  const stopTimerRef = useRef<number | null>(null);
+  const listenDeadlineRef = useRef(0);
+  const listeningRef = useRef(false);
+  const stoppingRef = useRef(false);
+  const restartsRef = useRef(0);
+  const voiceFinalRef = useRef("");
+  const voicePartialRef = useRef("");
 
   const ctx = {
     lang,
@@ -458,8 +484,9 @@ export default function Assistant() {
         return;
       }
 
-      const local = localAnswer(text, messageCtx, known);
+      const local = localAnswer(text, messageCtx, known, abuseCountRef.current);
       if (local) {
+        abuseCountRef.current = local.intent ? abuseCountRef.current + 1 : 0;
         push({ role: "bot", ...local });
         if (viaVoice) speakOut(local.text, responseLang);
         return;
@@ -545,41 +572,172 @@ export default function Assistant() {
     push({ role: "bot", ...reply });
   }
 
+  function clearListenTimers() {
+    if (listenTimerRef.current !== null) window.clearInterval(listenTimerRef.current);
+    if (resultTimerRef.current !== null) window.clearTimeout(resultTimerRef.current);
+    if (stopTimerRef.current !== null) window.clearTimeout(stopTimerRef.current);
+    listenTimerRef.current = null;
+    resultTimerRef.current = null;
+    stopTimerRef.current = null;
+  }
+
+  /** Drop the engine and its callbacks, so a late event cannot act on a new session. */
+  function detachRec() {
+    const rec = recRef.current;
+    if (!rec) return;
+    rec.onresult = null;
+    rec.onerror = null;
+    rec.onend = null;
+    try {
+      rec.stop();
+    } catch {
+      /* already stopped */
+    }
+    recRef.current = null;
+  }
+
+  /**
+   * End the voice session.
+   * "none" sends nothing, "final" sends finished words only,
+   * "any" sends the live words when nothing finished.
+   */
+  function endSession(mode: "none" | "final" | "any") {
+    if (!listeningRef.current) return;
+    listeningRef.current = false;
+    stoppingRef.current = false;
+    clearListenTimers();
+    const finalText = voiceFinalRef.current.trim();
+    const partialText = voicePartialRef.current.trim();
+    voiceFinalRef.current = "";
+    voicePartialRef.current = "";
+    setVoiceText("");
+    setListening(false);
+    detachRec();
+    const heard = finalText || (mode === "any" ? partialText : "");
+    if (mode !== "none" && heard) void answer(heard, true);
+  }
+
   function startListening() {
     const SR = getSR();
     if (!SR) {
       push({ role: "bot", text: s.assistant.notSupported });
       return;
     }
-    recRef.current?.stop();
+    endSession("none");
+    detachRec();
+
     const rec = new SR();
     const voiceLang = chatLang ?? lang;
     rec.lang = voiceLang === "hi" ? "hi-IN" : "en-IN";
-    rec.interimResults = false;
-    rec.continuous = false;
+    rec.interimResults = true;
+    rec.continuous = true;
+
+    listeningRef.current = true;
+    stoppingRef.current = false;
+    restartsRef.current = 0;
+    voiceFinalRef.current = "";
+    voicePartialRef.current = "";
+    setVoiceText("");
+    setListenLeft(LISTEN_MS / 1000);
+    listenDeadlineRef.current = Date.now() + LISTEN_MS;
+    recRef.current = rec;
+    setListening(true);
+
     rec.onresult = (e) => {
-      const transcript = e.results[0]?.[0]?.transcript?.trim() ?? "";
-      if (!transcript) return;
-      if (/\b(hallo|hello|halo)\s+kaamdaar\b/i.test(transcript)) {
+      if (!listeningRef.current) return;
+      let finalText = voiceFinalRef.current;
+      let interim = "";
+      for (let i = 0; i < e.results.length; i += 1) {
+        const result = e.results[i];
+        const text = result?.[0]?.transcript?.trim() ?? "";
+        if (!text) continue;
+        if (result.isFinal) finalText = `${finalText} ${text}`.trim();
+        else interim = `${interim} ${text}`.trim();
+      }
+      voiceFinalRef.current = finalText;
+      voicePartialRef.current = interim;
+      setVoiceText(interim || finalText);
+      if (!finalText) return;
+
+      if (/\b(hallo|hello|halo)\s+kaamdaar\b/i.test(finalText)) {
         const greetLang = chatLang ?? lang;
         const greeting = greetLang === "hi" ? "मैं आपका Kaamdaar साथी हूँ। मैं आपकी क्या मदद कर सकता हूँ?" : "I am your Kaamdaar saathi. Please tell me, how can I help you?";
+        endSession("none");
         setOpen(true);
         push({ role: "bot", text: greeting });
         speakOut(greeting, greetLang);
         return;
       }
-      void answer(transcript, true);
+      // The user tapped Stop and the engine has now finished the last words.
+      if (stoppingRef.current) {
+        endSession("final");
+        return;
+      }
+      // The user stopped talking: wait a moment for the last words, then answer.
+      if (resultTimerRef.current !== null) window.clearTimeout(resultTimerRef.current);
+      resultTimerRef.current = window.setTimeout(() => endSession("final"), SILENCE_MS);
     };
-    rec.onerror = () => { setListening(false); push({ role: "bot", text: lang === "hi" ? "माइक की अनुमति या आवाज़ पहचान में समस्या आई। कृपया माइक्रोफोन अनुमति जाँचें और फिर बोलें।" : "Microphone access or voice recognition failed. Kindly check the permission and try again." }); };
-    rec.onend = () => setListening(false);
-    recRef.current = rec;
-    setListening(true);
-    rec.start();
+    rec.onerror = (e) => {
+      const code = e?.error ?? "";
+      // Silence and manual stops are normal; a real error stops the session.
+      if (code === "no-speech" || code === "aborted") return;
+      endSession("none");
+      push({ role: "bot", text: lang === "hi" ? "माइक की अनुमति या आवाज़ पहचान में समस्या आई। कृपया माइक्रोफोन अनुमति जाँचें और फिर बोलें।" : "Microphone access or voice recognition failed. Kindly check the permission and try again." });
+    };
+    rec.onend = () => {
+      if (!listeningRef.current) return;
+      if (voiceFinalRef.current) {
+        endSession("final");
+        return;
+      }
+      // Stop was pressed; some engines never send a final result after stop.
+      if (stoppingRef.current) {
+        endSession("any");
+        return;
+      }
+      // Silence: hold the session open until the minute is over.
+      if (Date.now() < listenDeadlineRef.current && restartsRef.current < MAX_RESTARTS) {
+        restartsRef.current += 1;
+        try {
+          rec.start();
+          return;
+        } catch {
+          /* fall through and end the session */
+        }
+      }
+      endSession("final");
+    };
+
+    listenTimerRef.current = window.setInterval(() => {
+      const msLeft = listenDeadlineRef.current - Date.now();
+      setListenLeft(Math.max(0, Math.ceil(msLeft / 1000)));
+      if (msLeft <= 0) endSession("final");
+    }, 500);
+
+    try {
+      rec.start();
+    } catch {
+      endSession("none");
+    }
   }
 
+  /** User taps Stop: let the engine finish the last words, then send them. */
   function stopListening() {
-    recRef.current?.stop();
-    setListening(false);
+    if (!listeningRef.current) return;
+    const rec = recRef.current;
+    if (!rec || voiceFinalRef.current) {
+      endSession("final");
+      return;
+    }
+    stoppingRef.current = true;
+    try {
+      rec.stop();
+    } catch {
+      endSession("any");
+      return;
+    }
+    if (stopTimerRef.current !== null) window.clearTimeout(stopTimerRef.current);
+    stopTimerRef.current = window.setTimeout(() => endSession("any"), STOP_FLUSH_MS);
   }
 
   // open via navbar mic / home CTAs
@@ -593,6 +751,24 @@ export default function Assistant() {
     return () => window.removeEventListener("kaamdaar:assistant", onOpen);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- startListening follows lang/chatLang/user via re-registration
   }, [lang, chatLang, user]);
+
+  // Closing the panel ends a running voice session.
+  useEffect(() => {
+    if (open) return;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot voice cleanup on close
+    endSession("none");
+  }, [open]);
+
+  // Leaving the page must not leave the microphone on.
+  useEffect(
+    () => () => {
+      listeningRef.current = false;
+      clearListenTimers();
+      detachRec();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- unmount cleanup only
+    [],
+  );
 
   // first open → ask language, then greet
   useEffect(() => {
@@ -838,6 +1014,27 @@ export default function Assistant() {
                 <Loader2 className="h-4 w-4 animate-spin" /> {s.assistant.thinking}
               </div>
             )}
+            {listening && (
+              <div className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+                <Mic className="mt-0.5 h-4 w-4 shrink-0 animate-pulse" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    {s.assistant.listening} · {listenLeft}s
+                  </p>
+                  {voiceText && <p className="mt-0.5 text-xs text-red-600">{voiceText}</p>}
+                  <p className="mt-0.5 text-[11px] text-red-500">
+                    {(chatLang ?? lang) === "hi" ? "बोलना बंद करेंगे तो सुनना रुक जाएगा।" : "It stops when you stop speaking."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={stopListening}
+                  className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-red-600 shadow-sm transition hover:bg-red-100"
+                >
+                  {(chatLang ?? lang) === "hi" ? "रोकें" : "Stop"}
+                </button>
+              </div>
+            )}
           </div>
 
 
@@ -860,8 +1057,8 @@ export default function Assistant() {
             <button
               type="button"
               onClick={() => (listening ? stopListening() : startListening())}
-              title={s.assistant.tapToSpeak}
-              aria-label={s.assistant.tapToSpeak}
+              title={listening ? s.assistant.listening : s.assistant.tapToSpeak}
+              aria-label={listening ? s.assistant.listening : s.assistant.tapToSpeak}
               className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition ${
                 listening
                   ? "animate-pulse bg-red-500 text-white"
@@ -873,7 +1070,9 @@ export default function Assistant() {
             <input
               value={listening ? s.assistant.listening : input}
               onChange={(e) => setInput(e.target.value)}
-              onFocus={() => setListening(false)}
+              onFocus={() => {
+                if (listening) stopListening();
+              }}
               placeholder={listening ? s.assistant.listening : s.assistant.placeholder}
               disabled={listening}
               className="min-w-0 flex-1 rounded-full border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"

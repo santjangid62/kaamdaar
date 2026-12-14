@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "lib": ["ES2022", "DOM"],
+    "outDir": "node_modules/.cache/bot-test",
+    "rootDir": "src/lib",
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "noEmitOnError": false,
+    "types": ["node"]
+  },
+  "include": ["src/lib/assistant.ts"]
+}

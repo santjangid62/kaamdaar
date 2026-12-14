@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test",
-    "bot:knowledge": "node scripts/build-bot-knowledge.mjs"
+    "bot:knowledge": "node scripts/build-bot-knowledge.mjs",
+    "bot:test": "node scripts/test-bot.mjs"
   },
   "dependencies": {
     "firebase": "^13.1.0",

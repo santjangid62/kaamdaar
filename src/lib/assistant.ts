@@ -18,7 +18,7 @@ export function setCatalog(services: Service[]) {
   if (services.length > 0) SERVICES = services;
 }
 import { SERVICE_HI, SERVICE_DETAIL_HI, type Lang } from "./strings";
-import { knowledgeReply, OUT_OF_SCOPE_EN, OUT_OF_SCOPE_HI } from "./botKnowledge";
+import { knowledgeReply, OUT_OF_SCOPE_EN, OUT_OF_SCOPE_HI, abusiveReply } from "./botKnowledge";
 
 export type AssistantAction =
   | { type: "search"; q: string }
@@ -31,6 +31,8 @@ export interface AssistantReply {
   text: string;
   suggestions?: string[];
   action?: AssistantAction;
+  /** Set when the reply answers abuse or a threat, so the chat can track repeats. */
+  intent?: "abuse" | "threat";
 }
 
 export interface AssistantContext {
@@ -47,7 +49,8 @@ export function openVoiceAssistant(listen = true) {
 }
 
 function norm(s: string): string {
-  return s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  // \p{M} keeps Hindi vowel marks, so "नमस्ते" is not split apart.
+  return s.toLowerCase().replace(/[^\p{L}\p{N}\p{M}\s]/gu, " ").replace(/\s+/g, " ").trim();
 }
 
 /** Best-matching service for a free-text query, or null. */
@@ -146,12 +149,20 @@ export function localAnswer(
   query: string,
   ctx: AssistantContext,
   known?: { areas?: string[] },
+  abuseCount = 0,
 ): AssistantReply | null {
   const q = norm(query);
   if (!q) return null;
   const hi = ctx.lang === "hi";
+
+  // Rude or threatening messages get the approved calm reply, not a service match.
+  const abuse = abusiveReply(query, ctx.lang, abuseCount);
+  if (abuse) return { text: abuse.text, intent: abuse.kind };
+
   const service = matchService(q);
-  const wantsBook = /(book|buk|lagwa|karwa|kervana|booking|बुक|लगव|करवा)/i.test(query);
+  const providerTrouble = /(not getting booking|no booking|booking nahi aa|online hoon|online but|not receiving booking)/i.test(query);
+  const wantsBook =
+    !providerTrouble && /(book|buk|lagwa|karwa|kervana|booking|बुक|लगव|करवा)/i.test(query);
   const wantsTrack = /(track|kahan|kab pahunch|meri booking|my booking|booking status|status of my booking|ट्रैक|मेरी बुकिंग|कहाँ)/i.test(query);
   const wantsPrice = /(rate|price|kitne|cost|दाम|कीमत|कितने|रेट|भाव)/i.test(query);
   const wantsHelp = /(help|madad|support|complain|shikayat|मदद|सहायता|शिकायत|सपोर्ट)/i.test(query);
@@ -160,7 +171,8 @@ export function localAnswer(
   const wantsBookingHow = /(how to book|how do i book|booking process|book kaise|booking kaise|kaise book|kaise booking|बुकिंग कैसे|कैसे बुक)/i.test(query);
   const wantsExplore = /(show|list|services|options|dikhao|batao|kaun kaun|kya kya|browse|available|दिखाओ|बताओ|कौन कौन|क्या क्या|सेवाएं|सेवाएँ)/i.test(query);
   const wantsAreas = /(area|ilake|nearby area|इलाके|क्षेत्र|एरिया)/i.test(query);
-  const greeting = /^(hi|hello|hey|namaste|namaskar|नमस्ते|हैलो|हाय)\b/.test(q);
+  // \b does not work after Devanagari, so end the greeting on a space or the end.
+  const greeting = /^(hi|hello|hey|namaste|namaskar|नमस्ते|हैलो|हाय)(?:\s|$)/.test(q);
   const asksIdentity = /(your name|what is your name|who are you|aapka naam|naam kya|aap kaun|आपका नाम|तुम्हारा नाम|कौन हो|कौन हैं)/i.test(query);
   const asksCapabilities = /(what can you do|what can you help|how can you help|what do you do|tum mere liye kya|mere liye kya kar|aap kya kar sakte|आप मेरे लिए क्या|मेरे लिए क्या कर|आप क्या कर सकते|क्या मदद कर सकते)/i.test(query);
   if (asksIdentity) return { text: hi ? "मेरा नाम Kaamdaar Bot है। मैं Kaamdaar का आपका डिजिटल साथी हूँ। आप मुझसे चैट या बोलकर बात कर सकते हैं।" : "My name is Kaamdaar Bot. I am your digital saathi for Kaamdaar. You can chat or speak with me, whichever is comfortable.", suggestions: hi ? ["तुम मेरे लिए क्या कर सकते हो?", "सेवाएँ कौन-कौन सी हैं?"] : ["What can you do for me?", "What services do you offer?"] };
@@ -218,7 +230,7 @@ export function localAnswer(
     };
   }
 
-  if (!wantsBookingHow && service && (wantsBook || wantsPrice || !wantsHow)) {
+  if (!providerTrouble && !wantsBookingHow && service && (wantsBook || wantsPrice || !wantsHow)) {
     const name = ctx.lang === "hi" && SERVICE_HI[service.id] ? SERVICE_HI[service.id].name : service.name;
     const dur =
       hi && SERVICE_DETAIL_HI[service.id]
