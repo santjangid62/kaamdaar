@@ -72,22 +72,124 @@ const SILENCE_MS = 2_000;
 const STOP_FLUSH_MS = 900;
 const MAX_RESTARTS = 15;
 
-function speakOut(text: string, lang: "en" | "hi") {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  const u = new SpeechSynthesisUtterance(text.replace(/\n+/g, ". "));
-  const preferredLocale = lang === "hi" ? "hi-IN" : "en-IN";
-  const voices = window.speechSynthesis.getVoices();
-  const indian = voices.filter((voice) => voice.lang.toLowerCase().replace("_", "-").startsWith(lang === "hi" ? "hi" : "en") && voice.lang.toLowerCase().includes("in"));
-  const maleVoice = indian.find((voice) => /male|man|ravi|amit|arjun|rahul|hemant|google.*hindi|hindi.*india/i.test(voice.name));
-  const selected = maleVoice ?? indian[0] ?? voices.find((voice) => voice.lang.toLowerCase().startsWith(lang === "hi" ? "hi" : "en"));
-  u.lang = selected?.lang ?? preferredLocale;
-  if (selected) u.voice = selected;
-  u.rate = 0.94;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(u);
+/**
+ * Clean written chat text so the voice sounds spoken, not read from a page.
+ * Drops emoji and markup, spells out rupees, units and "yes/no".
+ */
+/** Chat buttons and links are not spoken; only the answer is. */
+const SPOKEN_SKIP = [
+  "Search services", "View rates", "Help & Support", "Login", "Book now",
+  "See Pros & book", "Show nearby Pros", "How to book?", "View All →", "Explore all services",
+  "प्रो देखें और बुक करें", "पास के प्रो दिखाएं", "बुकिंग कैसे करें?",
+  "सेवा खोजें", "रेट देखें", "मदद और सहायता", "लॉगिन",
+];
+
+function spokenText(text: string, lang: "en" | "hi"): string {
+  // Drop UI buttons and links before anything else.
+  const lines = text.split(/\n+/).filter((line) => !SPOKEN_SKIP.includes(line.trim()));
+  text = lines.join(". ");
+  const spoken = text
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/[*_`~#>|]/g, " ")
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, " ")
+    .replace(/₹\s?([\d,]+)/g, lang === "hi" ? "$1 रुपये" : "$1 rupees")
+    .replace(/\bkm\/h\b/gi, lang === "hi" ? "किलोमीटर प्रति घंटा" : "kilometres per hour")
+    .replace(/\bkm\b/gi, lang === "hi" ? "किलोमीटर" : "kilometres")
+    .replace(/\bhrs?\b/gi, lang === "hi" ? "घंटे" : "hours")
+    .replace(/\bmins?\b/gi, lang === "hi" ? "मिनट" : "minutes")
+    .replace(/(\d)\s?%/g, "$1 percent")
+    .replace(/\s*&\s*/g, " and ")
+    .replace(/\s*[·•]\s*/g, ", ")
+    .replace(/\s*[—–]\s*/g, ", ")
+    .replace(/\s*\/\s*/g, " or ")
+    .replace(/(?<!\d):(?!\d)\s*/g, ", ")
+    .replace(/\s*\n+\s*/g, ". ")
+    .replace(/\.{2,}/g, ".")
+    .replace(/\s+/g, " ")
+    .replace(/\s+([,.!?])/g, "$1")
+    .trim();
+
+  // A person summarizes long answers instead of reading a whole list.
+  if (/\d\.\s/.test(spoken)) {
+    const intro = spoken.split(/\.\s/)[0].replace(/,\s*$/, "").trim();
+    const tail = lang === "hi" ? " Baaki steps screen pe hain." : " The steps are on your screen.";
+    return (intro + "." + tail).replace(/\s+/g, " ").trim();
+  }
+  const sentences = spoken.match(/[^.!?]+[.!?]*/g) ?? [spoken];
+  if (sentences.length > 2 || spoken.length > 150) {
+    const short = sentences.slice(0, 2).join(" ").trim().replace(/,\s*$/, "");
+    const tail = lang === "hi" ? " Baaki details screen pe hain." : " The rest is on your screen.";
+    return (short + tail).replace(/\s+/g, " ").trim();
+  }
+  return spoken;
 }
 
-const LANG_ASK = "Namaste! Aap kis language mein baat karna chahte hain — Hindi ya English?";
+/** Best installed voice for the reply language, Indian English first. */
+function pickVoice(voices: SpeechSynthesisVoice[], lang: "en" | "hi"): SpeechSynthesisVoice | null {
+  const prefix = lang === "hi" ? "hi" : "en";
+  const normalized = (voice: SpeechSynthesisVoice) => voice.lang.toLowerCase().replace("_", "-");
+  const indian = voices.filter((voice) => normalized(voice).startsWith(`${prefix}-in`));
+  const quality = (voice: SpeechSynthesisVoice) =>
+    (/neural|natural/i.test(voice.name) ? 4 : 0) +
+    (/google/i.test(voice.name) ? 3 : 0) +
+    (/microsoft/i.test(voice.name) ? 2 : 0) +
+    (/female|heera|kalpana|swara|priya|neerja|ravi|arjun|amit/i.test(voice.name) ? 1 : 0);
+  const best = [...indian].sort((a, b) => quality(b) - quality(a))[0];
+  if (best) return best;
+  const sameLang = voices.filter((voice) => normalized(voice).startsWith(prefix));
+  return sameLang.find((voice) => /google/i.test(voice.name)) ?? sameLang[0] ?? null;
+}
+
+function speakOut(text: string, lang: "en" | "hi") {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const spoken = spokenText(text, lang);
+  if (!spoken) return;
+
+  const speakNow = () => {
+    const synth = window.speechSynthesis;
+    const voice = pickVoice(synth.getVoices(), lang);
+    const u = new SpeechSynthesisUtterance(spoken);
+    u.lang = voice?.lang ?? (lang === "hi" ? "hi-IN" : "en-IN");
+    if (voice) u.voice = voice;
+    // Indian English pace, with a small pause between sentences.
+    u.rate = lang === "hi" ? 0.95 : 0.98;
+    u.pitch = 1;
+    u.volume = 1;
+    synth.cancel();
+    synth.speak(u);
+  };
+
+  const synth = window.speechSynthesis;
+  synth.cancel();
+  // Chrome returns an empty voice list until it has loaded them.
+  if (synth.getVoices().length > 0) {
+    speakNow();
+    return;
+  }
+  let spokenOnce = false;
+  const once = () => {
+    if (spokenOnce) return;
+    spokenOnce = true;
+    speakNow();
+  };
+  synth.addEventListener("voiceschanged", once, { once: true });
+  window.setTimeout(once, 700);
+}
+
+/** Greeting that fits the user's local time. */
+function timeGreeting(now = new Date()): { en: string; hi: string } {
+  const hour = now.getHours();
+  if (hour >= 5 && hour < 12) return { en: "Good morning", hi: "सुप्रभात" };
+  if (hour >= 12 && hour < 17) return { en: "Good afternoon", hi: "नमस्कार" };
+  if (hour >= 17 && hour < 21) return { en: "Good evening", hi: "शुभ संध्या" };
+  return { en: "Good night", hi: "शुभ रात्रि" };
+}
+
+const ROMAN_HINDI =
+  /\b(kya|kyun|kaise|kab|kahan|kidhar|mujhe|mere|meri|mera|aap|tum|hai|hain|ho|karna|kar do|batao|chahiye|abhi|aaj|kal|kitna|kitne|kitni|dikhao|samjhao)\b/i;
+
+const LANG_ASK = "Please choose your language · कृपया अपनी भाषा चुनें";
+const LANG_BUTTONS = ["English", "हिंदी"];
 const CHAT_LANG_KEY = "kaamdaar.assistant.lang";
 
 const ACTION_LABEL: Record<AssistantAction["type"], { en: string; hi: string }> = {
@@ -195,53 +297,55 @@ export default function Assistant() {
     }
   }, []);
 
+  /** Namaste + time greeting, then the language choice. Used at every fresh start. */
+  function askLanguage() {
+    const greet = timeGreeting();
+    push({ role: "bot", text: `Namaste! 👋 ${greet.en}` });
+    push({ role: "bot", text: LANG_ASK, suggestions: LANG_BUTTONS });
+    setAwaitingLang(true);
+  }
+
   const answer = useCallback(
     async (text: string, viaVoice: boolean) => {
       viaVoiceRef.current = viaVoice;
       push({ role: "user", text });
 
-      // Language selection flow: first ask which language the user prefers.
+      // Language choice first, then follow the language the user writes in.
+      let activeLang = chatLang;
       if (awaitingLang) {
         const choice = text.trim().toLowerCase();
-        if (/hindi|हिंदी|हिन्दी/i.test(choice)) {
+        const greet = timeGreeting();
+        const name = user ? ` ${user.firstName || user.phone.slice(-4)}` : "";
+        if (/hindi|हिंदी|हिन्दी/.test(choice)) {
           pickChatLang("hi");
           setAwaitingLang(false);
-          const greet = user ? `Namaste ${user.firstName || user.phone.slice(-4)}! Hindi mein baat karte hain. Bataiye, kya help chahiye?` : "Namaste! Hindi mein baat karte hain. Bataiye, kya help chahiye?";
-          push({ role: "bot", text: greet });
-          if (viaVoice) speakOut(greet, "hi");
+          const reply = `${greet.hi}${name}! मैं Kaamdaar Bot हूँ। बताइए, किस काम में मदद चाहिए?`;
+          push({ role: "bot", text: reply });
+          if (viaVoice) speakOut(reply, "hi");
           return;
         }
-        if (/english|अंग्रेज़ी|angrezi/i.test(choice)) {
+        if (/english|अंग्रेज़ी|angrezi/.test(choice)) {
           pickChatLang("en");
           setAwaitingLang(false);
-          const greet = user ? `Namaste ${user.firstName || user.phone.slice(-4)}! We will talk in English. Please tell me, how can I help you?` : "Namaste! We will talk in English. Please tell me, how can I help you?";
-          push({ role: "bot", text: greet });
-          if (viaVoice) speakOut(greet, "en");
+          const reply = `${greet.en}${name}! I am Kaamdaar Bot. What can I help you with?`;
+          push({ role: "bot", text: reply });
+          if (viaVoice) speakOut(reply, "en");
           return;
         }
-        const ask = "Kindly choose a language: Hindi ya English?";
-        push({ role: "bot", text: ask });
-        if (viaVoice) speakOut(ask, "en");
-        return;
+        // No language named: answer in the language of this message, never loop.
+        activeLang = /[\u0900-\u097F]/.test(text) || ROMAN_HINDI.test(text) ? "hi" : lang;
+        pickChatLang(activeLang);
+        setAwaitingLang(false);
       }
 
-      const isGreeting = /^(hi|hello|hey|namaste|namaskar|हाय|हैलो|नमस्ते)\b/i.test(text.trim());
-      if (isGreeting && chatLang === null) {
-        setAwaitingLang(true);
-        push({ role: "bot", text: LANG_ASK });
-        if (viaVoice) speakOut(LANG_ASK, "hi");
-        return;
-      }
-
-      const romanHindi = /\b(kya|kyun|kaise|kab|kahan|kidhar|mujhe|mere|meri|mera|aap|tum|hai|hain|ho|karna|kar do|batao|chahiye|abhi|aaj|kal|kitna|kitne|kitni|dikhao|samjhao)\b/i.test(text);
-      const responseLang = chatLang ?? (/^[\u0900-\u097F]/.test(text) || romanHindi ? "hi" : lang);
+      const responseLang = activeLang ?? (/^[\u0900-\u097F]/.test(text) || ROMAN_HINDI.test(text) ? "hi" : lang);
       const messageCtx = { ...ctx, lang: responseLang };
 
       const known = {
         areas: location ? nearbyAreaNames(location, 10, providers) : undefined,
       };
 
-      const hi = (chatLang ?? responseLang) === "hi";
+      const hi = (activeLang ?? responseLang) === "hi";
       const bookingInfo = /(how|kaise|what|kya|matlab|meaning|status|cancel|notification|confirmed|pending|track|refund|payment|why|kyun|kab|kahan|process|help|problem|issue)/i.test(text);
       const wantsBookingStart = /book(ing)?/i.test(text) && !bookingInfo && bookingStep === null;
       if (bookingStep === null && wantsBookingStart) {
@@ -770,24 +874,13 @@ export default function Assistant() {
     [],
   );
 
-  // first open → ask language, then greet
+  // Every fresh chat starts with Namaste, a time greeting, then the language choice.
   useEffect(() => {
     if (!open || msgs.length > 0 || busy) return;
-    if (chatLang === null) {
-      if (!awaitingLang) {
-        setAwaitingLang(true);
-        push({ role: "bot", text: LANG_ASK });
-      }
-      return;
-    }
-    const dict = chatLang === "hi" ? HI : EN;
-    const text = user
-      ? fill(dict.assistant.userGreeting, { name: user.firstName || user.phone.slice(-4) })
-      : dict.assistant.guestGreeting;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot greeting when the panel first opens
-    push({ role: "bot", text });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- greet once per open
-  }, [open, chatLang, awaitingLang]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot greeting on first open
+    if (!awaitingLang) askLanguage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- greet once per fresh chat
+  }, [open, awaitingLang]);
 
   // after login: auto-open once and guide the user
   useEffect(() => {
@@ -805,9 +898,15 @@ export default function Assistant() {
 
     // The after-login greeting follows the same language selection flow.
     if (chatLang === null) {
+      const greet = timeGreeting();
       setAwaitingLang(true);
       setMsgs((prev) =>
-        prev.length > 0 ? prev : [{ role: "bot", text: LANG_ASK }],
+        prev.length > 0
+          ? prev
+          : [
+              { role: "bot", text: `Namaste! 👋 ${greet.en}` },
+              { role: "bot", text: LANG_ASK, suggestions: LANG_BUTTONS },
+            ],
       );
       return;
     }

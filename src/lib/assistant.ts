@@ -164,7 +164,7 @@ export function localAnswer(
   const wantsBook =
     !providerTrouble && /(book|buk|lagwa|karwa|kervana|booking|बुक|लगव|करवा)/i.test(query);
   const wantsTrack = /(track|kahan|kab pahunch|meri booking|my booking|booking status|status of my booking|ट्रैक|मेरी बुकिंग|कहाँ)/i.test(query);
-  const wantsPrice = /(rate|price|kitne|cost|दाम|कीमत|कितने|रेट|भाव)/i.test(query);
+  const wantsPrice = /(rate|price|kitna|kitne|cost|how much|दाम|कीमत|कितना|कितने|रेट|भाव)/i.test(query);
   const wantsHelp = /(help|madad|support|complain|shikayat|मदद|सहायता|शिकायत|सपोर्ट)/i.test(query);
   const wantsLogin = /(login|log in|signin|sign in|laut|लॉगिन|लॉग इन|साइन)/i.test(query);
   const wantsHow = /(kaise|how|कैसे|तरीका)/i.test(query);
