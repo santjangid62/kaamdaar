@@ -1,101 +1,101 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-inter);
-  --font-heading: var(--font-manrope);
+  --font-sans: var(--font-noto-sans);
+  --font-heading: var(--font-noto-sans);
   --font-hindi: var(--font-noto-devanagari);
   --font-mono: var(--font-jetbrains-mono);
 }
 
 /*
- * Kaamdaar brand palette (brand kit):
- *   Primary Navy   #062F58 — brand, headings, navbar
- *   Primary Blue   #1E6BB8 — buttons, links, active states
- *   Accent Orange  #FF8A1A — CTA, icons, highlights
- *   Light Orange   #FFB15C — hover, secondary highlights
- *   Off White      #F5F8FC — backgrounds, cards
+ * Kaamdaar brand palette (dbolympiad-inspired):
+ *   Navy       #001C3C — brand, headings, navbar
+ *   Blue       #0050BB — buttons, links, active states
+ *   Gold       #FFCD38 — CTA, primary action
+ *   Orange     #FF7D00 — highlights, emphasis
+ *   Off White  #F5FAFF — backgrounds, cards
  */
 @theme {
   /* Kaamdaar brand tokens (design system) */
-  --color-navy: #062F58;          /* dark navy */
-  --color-navy-800: #062F58;
-  --color-navy-700: #062F58;
+  --color-navy: #001C3C;
+  --color-navy-800: #001C3C;
+  --color-navy-700: #00172C;
 
-  --color-primary: #1E6BB8;       /* vibrant primary blue */
-  --color-primary-dark: #0A4A8A;
-  --color-primary-light: #E3F0FA;
+  --color-primary: #0050BB;
+  --color-primary-dark: #0043AD;
+  --color-primary-light: #E8F1FB;
 
-  --color-flame: #FF8A1A;         /* vibrant action orange */
-  --color-flame-600: #E67A10;
-  --color-flame-400: #FFA040;
-  --color-flame-100: #FFF0E0;
-  --color-flame-50: #FFF5EC;
+  --color-flame: #FFCD38;
+  --color-flame-600: #EDB222;
+  --color-flame-400: #FFE888;
+  --color-flame-100: #FFF6D9;
+  --color-flame-50: #FFFDF2;
 
-  --color-offwhite: #EEF5FC;      /* app background */
+  --color-offwhite: #F5FAFF;
   --color-surface: #FFFFFF;
 
-  --color-sky: #EAF4FC;
-  --color-lightblue: #D6E9F8;
-  --color-softorange: #FFF1DF;
-  --color-border: #E2E8F0;
-  --color-slate: #64748B;
+  --color-sky: #EDF7FF;
+  --color-lightblue: #DCEAF7;
+  --color-softorange: #FFF1E6;
+  --color-border: #C9D9EC;
+  --color-slate: #5A687B;
 
   /* Primary blue scale */
-  --color-blue-50: #E3F0FA;
-  --color-blue-100: #C9E2F5;
-  --color-blue-200: #9FC9EE;
-  --color-blue-300: #6EADE3;
-  --color-blue-400: #3D8FD6;
-  --color-blue-500: #1E6BB8;
-  --color-blue-600: #1E6BB8;
-  --color-blue-700: #155A9E;
-  --color-blue-800: #0A4A8A;
-  --color-blue-900: #062F58;
+  --color-blue-50: #EDF7FF;
+  --color-blue-100: #DCEAF7;
+  --color-blue-200: #B8D4F0;
+  --color-blue-300: #8FB9E8;
+  --color-blue-400: #5A96DC;
+  --color-blue-500: #0050BB;
+  --color-blue-600: #0050BB;
+  --color-blue-700: #0043AD;
+  --color-blue-800: #003590;
+  --color-blue-900: #001C3C;
 
   /* Text */
   --color-slate-700: #334155;
   --color-slate-800: #1E293B;
-  --color-slate-900: #172B3A;
+  --color-slate-900: #071B30;
 
   /* Status */
-  --color-green-600: #16A36A;
-  --color-amber-600: #E67A10;
+  --color-green-600: #03A878;
+  --color-amber-600: #FF7D00;
   --color-red-600: #DC4545;
-  --color-amber-50: #FFF1DF;
-  --color-amber-100: #FFF1DF;
+  --color-amber-50: #FFF1E6;
+  --color-amber-100: #FFF1E6;
 }
 
 :root {
   color-scheme: light;
   scroll-behavior: smooth;
 
-  --primary: #1E6BB8;
-  --primary-dark: #0A4A8A;
-  --primary-light: #E3F0FA;
-  --accent: #FF8A1A;
-  --accent-light: #FFF0E0;
-  --background: #EEF5FC;
+  --primary: #0050BB;
+  --primary-dark: #0043AD;
+  --primary-light: #EDF7FF;
+  --accent: #FFCD38;
+  --accent-light: #FFF6D9;
+  --background: #F5FAFF;
   --surface: #FFFFFF;
-  --text-primary: #172B3A;
+  --text-primary: #071B30;
   --text-body: #334155;
   --text-secondary: #475569;
-  --text-muted: #94A3B8;
-  --border: #E2E8F0;
-  --success: #16A36A;
-  --warning: #E67A10;
+  --text-muted: #5A687B;
+  --border: #C9D9EC;
+  --success: #03A878;
+  --warning: #FF7D00;
   --danger: #DC4545;
-  --info: #287BC1;
+  --info: #0050BB;
   --disabled: #94A3B8;
   --radius-xs: 6px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;
-  --shadow-card: 0 4px 12px rgba(30, 107, 184, 0.10), 0 12px 32px rgba(15, 23, 42, 0.08);
-  --shadow-card-hover: 0 8px 20px rgba(30, 107, 184, 0.16), 0 24px 56px rgba(15, 23, 42, 0.12);
+  --shadow-card: 0 4px 12px rgba(0, 28, 60, 0.08), 0 12px 32px rgba(0, 28, 60, 0.06);
+  --shadow-card-hover: 0 8px 20px rgba(0, 28, 60, 0.12), 0 24px 56px rgba(0, 28, 60, 0.10);
 
-  --font-heading: "Manrope", sans-serif;
-  --font-body: "Inter", sans-serif;
+  --font-heading: "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --font-body: "Noto Sans", "Noto Sans Devanagari", sans-serif;
   --font-hindi: "Noto Sans Devanagari", sans-serif;
 }
 
@@ -103,7 +103,7 @@
   body {
     font-family: var(--font-body);
     color: var(--text-body);
-    background: linear-gradient(180deg, #F0F7FE 0%, #FFFFFF 40%);
+    background: linear-gradient(180deg, #EDF7FF 0%, #FFFFFF 40%);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -111,7 +111,7 @@
   h1, h2, h3, h4 {
     font-family: var(--font-heading);
     color: var(--primary-dark);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
   }
 }
 
@@ -143,10 +143,10 @@
 @keyframes bot-glow {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(242, 138, 27, 0.45);
+    box-shadow: 0 0 0 0 rgba(255, 205, 56, 0.45);
   }
   50% {
-    box-shadow: 0 0 0 10px rgba(242, 138, 27, 0);
+    box-shadow: 0 0 0 10px rgba(255, 205, 56, 0);
   }
 }
 
@@ -165,24 +165,24 @@
 }
 
 @utility card {
-  @apply rounded-2xl border border-slate-200/80 bg-gradient-to-br from-blue-50/80 via-white to-orange-50/80 shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200;
+  @apply rounded-2xl border border-blue-100/80 bg-gradient-to-br from-blue-50/60 via-white to-sky-50/60 shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200;
 }
 
 @utility btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-[12px] bg-flame px-5 py-3 text-sm font-extrabold text-navy shadow-sm transition hover:bg-flame-400 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-[12px] bg-flame px-5 py-3 text-sm font-extrabold text-navy shadow-sm transition hover:bg-flame-600 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50;
 }
 
-/* Orange CTA — brand accent, navy text keeps it readable */
+/* Gold CTA — dbolympiad style, navy text keeps it readable */
 @utility btn-accent {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-flame px-5 py-2.5 text-sm font-semibold text-navy transition hover:bg-flame-400 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-flame px-5 py-2.5 text-sm font-semibold text-navy transition hover:bg-flame-600 disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-blue-200 bg-white px-5 py-2.5 text-sm font-semibold text-blue-700 transition hover:border-blue-400 hover:bg-blue-50;
 }
 
 @utility field {
-  @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-flame focus:ring-4 focus:ring-flame-100;
+  @apply w-full rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-primary focus:ring-4 focus:ring-primary-light;
 }
 
 :where(a, button, input, select, textarea):focus-visible {

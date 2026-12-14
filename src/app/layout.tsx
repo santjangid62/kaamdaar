@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Manrope, Noto_Sans_Devanagari } from "next/font/google";
+import { JetBrains_Mono, Noto_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { AppProvider } from "../components/AppProvider";
@@ -11,8 +11,7 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import SiteOnly from "../components/SiteOnly";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
+const notoSans = Noto_Sans({ variable: "--font-noto-sans", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 const notoDevanagari = Noto_Sans_Devanagari({ variable: "--font-noto-devanagari", subsets: ["devanagari"], weight: ["400", "500", "600", "700"] });
 const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
 
@@ -28,7 +27,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${manrope.variable} ${notoDevanagari.variable} ${jetbrainsMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${notoSans.variable} ${notoDevanagari.variable} ${jetbrainsMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-offwhite text-slate-700">
         <AppProvider>
           <LangProvider>
