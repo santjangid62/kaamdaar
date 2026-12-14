@@ -393,17 +393,6 @@ export default function HomeView() {
               </Link>
             );
           })}
-          <Link
-            href="/services"
-            className="card group flex min-h-[148px] flex-col items-center justify-center gap-2.5 rounded-2xl p-3.5 text-center transition hover:-translate-y-1 hover:border-flame-400 hover:shadow-[var(--shadow-card-hover)] sm:min-h-[156px] sm:p-4"
-          >
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-flame-50 text-flame-600 transition group-hover:bg-flame group-hover:text-white sm:h-12 sm:w-12">
-              <LayoutGrid className="h-5 w-5" />
-            </span>
-            <span className="text-sm font-semibold leading-5 text-slate-800 sm:text-[15px]">
-              {lang === "hi" ? "और सेवाएं" : "More Services"}
-            </span>
-          </Link>
         </div>
       </section>
 
