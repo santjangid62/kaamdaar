@@ -56,9 +56,9 @@ export default function DashboardPage() {
         method: "POST",
         credentials: "same-origin",
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; emailStatus?: string };
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(data.error || "Could not send your request");
-      setSuspendMessage(data.emailStatus || "Your request has been sent to Admin.");
+      setSuspendMessage("Your request has been sent to Admin.");
       await refreshUser();
     } catch (e) {
       setSuspendError(e instanceof Error ? e.message : "Could not send your request");
