@@ -242,7 +242,7 @@ export default function HomeView({
                       {service.includes && service.includes.length > 0 && (
                         <ul className="mt-2 space-y-0.5 text-left">
                           {service.includes.slice(0, 2).map((item, i) => (
-                            <li key={i} className="flex items-start gap-1 text-[11px] leading-4 text-white/80">
+                            <li key={i} className="flex items-start gap-1 text-xs leading-5 text-blue-100">
                               <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-300" />
                               <span className="line-clamp-1">{itemLabel(service.id, item, i)}</span>
                             </li>
@@ -285,7 +285,7 @@ export default function HomeView({
             <h2 className="text-2xl font-bold tracking-tight text-navy sm:text-3xl">
               {lang === "hi" ? "सभी कैटेगरी" : "All Categories"}
             </h2>
-            <p className="mt-1.5 text-slate-500">
+            <p className="mt-1.5 text-slate-600">
               {lang === "hi" ? "अपनी ज़रूरत के हिसाब से चुनें" : "Choose what your home needs today"}
             </p>
           </div>
@@ -318,9 +318,9 @@ export default function HomeView({
                   <Icon className="h-5 w-5" strokeWidth={2} />
                 </span>
                 <div>
-                  <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-blue-700">{catLabel(record.name)}</h3>
-                  <p className="mt-1 text-xs text-slate-600">{catServices.length} {lang === "hi" ? "सेवाएं" : "services"}</p>
-                  <p className="text-xs font-semibold text-emerald-700">{pros} {lang === "hi" ? "प्रो उपलब्ध" : "pros available"}</p>
+                  <h3 className="text-[15px] font-extrabold leading-snug text-slate-900 group-hover:text-blue-700">{catLabel(record.name)}</h3>
+                  <p className="mt-1 text-[13px] text-slate-600">{catServices.length} {lang === "hi" ? "सेवाएं" : "services"}</p>
+                  <p className="text-[13px] font-semibold text-emerald-700">{pros} {lang === "hi" ? "प्रो उपलब्ध" : "pros available"}</p>
                 </div>
               </Link>
             );
@@ -335,7 +335,7 @@ export default function HomeView({
             <h2 className="text-2xl font-bold tracking-tight text-navy sm:text-3xl">
               {s.popular.heading}
             </h2>
-            <p className="mt-1.5 text-slate-500">
+            <p className="mt-1.5 text-slate-600">
               {fill(s.popular.sub, { n: liveServices.length })}
             </p>
           </div>
@@ -362,7 +362,7 @@ export default function HomeView({
                 className="card group relative flex min-h-[148px] flex-col items-center justify-start gap-2.5 overflow-hidden rounded-2xl p-3.5 text-center transition duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-[var(--shadow-card-hover)] sm:min-h-[156px] sm:p-4"
               >
                 {Number(t.premiumPrice) > 0 && (
-                  <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-flame-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-flame-600 shadow-sm">
+                  <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-flame-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-flame-600 shadow-sm">
                     <Crown className="h-3 w-3" /> {s.services.premium}
                   </span>
                 )}
@@ -382,21 +382,21 @@ export default function HomeView({
                   </span>
                 )}
                 <span title={t.name}
-                  className="line-clamp-3 text-[13px] font-semibold leading-[1.15rem] text-slate-800 sm:text-sm sm:leading-5">
+                  className="line-clamp-3 text-sm font-bold leading-5 text-slate-900 sm:text-[15px]">
                   {tileLabel(t.id, t.name)}
                 </span>
                 {t.includes && t.includes.length > 0 && (
                   <ul className="mt-1 space-y-0.5 text-left">
                     {t.includes.slice(0, 2).map((item, i) => (
-                      <li key={i} className="flex items-start gap-1 text-[11px] leading-4 text-slate-700">
+                      <li key={i} className="flex items-start gap-1 text-xs leading-5 text-slate-700">
                         <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-500" />
                         <span className="line-clamp-1">{itemLabel(t.id, item, i)}</span>
                       </li>
                     ))}
                   </ul>
                 )}
-                <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-slate-900">
-                  <IndianRupee className="h-3 w-3" />{t.price}
+                <span className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-slate-900">
+                  <IndianRupee className="h-3.5 w-3.5" />{t.price}
                 </span>
                 <span className="mt-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                   <span className="inline-flex items-center justify-center rounded-full bg-blue-600 px-3 py-1 text-[10px] font-bold text-white shadow-md shadow-blue-600/30">
