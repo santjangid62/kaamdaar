@@ -1063,7 +1063,7 @@ export default function Assistant() {
         data-assistant-trigger
         title={s.assistant.openLabel + " · drag to move"}
         aria-label={s.assistant.openLabel}
-        className={`fixed bottom-5 right-5 z-[70] grid h-14 w-14 cursor-grab place-items-center rounded-full bg-gradient-to-br from-flame via-amber-300 to-flame-600 text-navy shadow-xl shadow-black/30 ring-4 ring-flame/15 transition duration-300 hover:scale-110 active:cursor-grabbing active:scale-95 bot-glow ${
+        className={`keep-round fixed bottom-5 right-5 z-[70] grid h-14 w-14 cursor-grab place-items-center rounded-full bg-gradient-to-br from-flame via-amber-300 to-flame-600 text-navy shadow-xl shadow-black/30 ring-4 ring-flame/15 transition duration-300 hover:scale-110 active:cursor-grabbing active:scale-95 bot-glow ${
           open ? "hidden" : "block"
         }`}
       >
@@ -1074,6 +1074,7 @@ export default function Assistant() {
       {open && (
         <div
           data-assistant-panel
+          data-bot-panel
           style={panelPos ? { left: panelPos.left, top: panelPos.top, right: "auto", bottom: "auto" } : undefined}
           className={`fixed z-[70] flex w-[min(92vw,26rem)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-black/30 ${panelPos ? "" : "bottom-5 right-5"}`}
         >

@@ -143,52 +143,58 @@ export default function HomeView({
   return (
     <div>
       {/* ── hero ───────────────────────────────────────────── */}
-      <section className="relative isolate min-h-[650px] overflow-hidden bg-navy sm:min-h-[700px]">
-        {/* Lightweight CSS hero background: no autoplay video download or decode. */}
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,24,46,0.98)_0%,rgba(7,24,46,0.90)_42%,rgba(7,24,46,0.58)_72%,rgba(7,24,46,0.52)_100%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(7,24,46,0.9)_0%,transparent_35%,rgba(7,24,46,0.22)_100%)]" />
-        <div className="absolute -right-40 -top-40 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl" />
-        <div className="absolute -bottom-32 left-1/4 h-72 w-72 rounded-full bg-flame/15 blur-3xl" />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.12] mask-[linear-gradient(to_bottom,black,transparent_75%)]"
-          style={{
-            backgroundImage: "radial-gradient(circle, #b9d7f2 1px, transparent 1px)",
-            backgroundSize: "28px 28px",
-          }}
+      <section className="relative isolate overflow-hidden bg-[#EDF7FF]">
+        <Image
+          src="/hero-home.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[72%_center]"
         />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,#F5FAFF_0%,#F5FAFF_34%,rgba(245,250,255,0.86)_52%,rgba(245,250,255,0.18)_78%,rgba(245,250,255,0.05)_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#F5FAFF] to-transparent" />
 
-        <div className="section-shell relative grid min-h-[650px] items-center gap-12 py-16 sm:min-h-[700px] sm:py-20 lg:grid-cols-[minmax(0,1.08fr)_minmax(340px,0.82fr)] lg:gap-10 lg:py-24">
-          <div className="w-full max-w-3xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-flame-400/50 bg-white/[0.09] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white shadow-lg shadow-black/10 backdrop-blur-md sm:text-xs">
-              <BadgeCheck className="h-3.5 w-3.5 text-flame-400" />
+        <div className="section-shell relative grid min-h-[620px] items-center gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.02fr)_minmax(340px,0.78fr)] lg:py-20">
+          <div className="w-full max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#FFCD38] bg-white/90 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-navy shadow-sm backdrop-blur sm:text-xs">
+              <BadgeCheck className="h-3.5 w-3.5 text-[#B75000]" />
               {s.hero.badge}
             </span>
 
-            <h1 className="mt-6 max-w-3xl text-[2.7rem] font-black leading-[1.04] tracking-[-0.045em] text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.3)] sm:text-6xl lg:text-7xl xl:text-[5.15rem]">
+            <h1 className="mt-5 max-w-2xl text-[2.5rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-navy sm:text-5xl lg:text-6xl">
               {heroLead}{" "}
-              <span className="text-flame drop-shadow-[0_0_24px_rgba(242,138,27,0.45)]">
+              <span className="text-[#B75000]">
                 {heroAccent}
               </span>
             </h1>
 
-            <p className="mt-6 max-w-2xl text-base leading-8 text-blue-100/95 drop-shadow sm:text-xl sm:leading-9">
+            <p className="mt-4 max-w-xl text-base leading-7 text-slate-700 sm:text-lg sm:leading-8">
               {heroSubtitle}
             </p>
 
-            <div className="mt-8 max-w-2xl">
+            <div className="mt-6 max-w-xl">
               <HeroSearch />
             </div>
 
-            <ul className="mt-10 grid max-w-3xl grid-cols-2 gap-x-6 gap-y-4 border-t border-white/15 pt-6 sm:grid-cols-4">
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Link href="/services" className="btn-primary px-6 py-3 text-sm">
+                {lang === "hi" ? "सेवा बुक करें" : "Book a service"} <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link href="/how-it-works" className="inline-flex items-center gap-2 border border-[#C9D9EC] bg-white px-6 py-3 text-sm font-bold text-navy transition hover:border-[#1749AA] hover:bg-[#EDF7FF]">
+                {lang === "hi" ? "कैसे काम करता है" : "How it works"}
+              </Link>
+            </div>
+
+            <ul className="mt-8 grid max-w-xl grid-cols-2 gap-2.5 sm:grid-cols-4">
               {s.hero.trust.map((label, i) => {
                 const Icon = [BadgeCheck, LayoutGrid, MapPin, ShieldCheck][i];
                 return (
                   <li
                     key={label}
-                    className="flex items-center gap-2 text-xs font-semibold text-blue-100 sm:text-sm"
+                    className="flex items-center gap-2 border border-[#DCE3ED] bg-white/90 px-2.5 py-2 text-[11px] font-semibold leading-4 text-navy shadow-sm backdrop-blur sm:text-xs"
                   >
-                    <Icon className="h-4 w-4 shrink-0 text-flame-400" />
+                    <Icon className="h-4 w-4 shrink-0 text-[#B75000]" />
                     {label}
                   </li>
                 );
@@ -198,21 +204,20 @@ export default function HomeView({
 
           {/* Real catalogue preview balances the hero and gives visitors a clear next step. */}
           <div className="relative mx-auto w-full max-w-xl lg:ml-auto">
-            <div className="absolute -inset-5 rounded-[2.5rem] bg-blue-400/15 blur-2xl" />
-            <div className="relative overflow-hidden rounded-[2rem] border border-white/20 bg-slate-950/35 p-5 shadow-2xl shadow-black/25 backdrop-blur-xl sm:p-7">
+            <div className="relative overflow-hidden rounded-2xl border border-[#DCE3ED] bg-white/95 p-5 shadow-[0_24px_60px_-30px_rgba(0,28,60,0.35)] backdrop-blur sm:p-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-flame-300">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#B75000]">
                     {lang === "hi" ? "आपकी जरूरत के लिए" : "MADE FOR YOUR EVERYDAY"}
                   </span>
-                  <h2 className="mt-2 text-xl font-extrabold text-white sm:text-2xl">
+                  <h2 className="mt-2 text-xl font-extrabold text-navy sm:text-2xl">
                     {lang === "hi" ? "घर की हर सेवा, एक जगह" : "The right help, right at home"}
                   </h2>
-                  <p className="mt-1.5 max-w-xs text-sm leading-6 text-blue-100/75">
+                  <p className="mt-1.5 max-w-xs text-sm leading-6 text-slate-600">
                     {lang === "hi" ? "अपनी जरूरत की सेवा चुनें और बुकिंग शुरू करें।" : "Explore services and find the help you need."}
                   </p>
                 </div>
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-white/15 bg-white/10 text-flame-300">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-[#FFCD38] bg-[#FFF6D9] text-[#B75000]">
                   <Sparkles className="h-5 w-5" />
                 </span>
               </div>
@@ -228,28 +233,28 @@ export default function HomeView({
                     <Link
                       key={service.id}
                       href={`/services/${service.id}`}
-                      className="group flex min-h-28 flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.08] p-4 transition duration-200 hover:-translate-y-1 hover:border-flame-300/60 hover:bg-white/[0.13]"
+                      className="group flex min-h-28 flex-col justify-between rounded-xl border border-[#DCE3ED] bg-[#F5FAFF] p-4 transition duration-200 hover:-translate-y-1 hover:border-[#FFCD38] hover:bg-white"
                     >
                       <span className="flex items-center justify-between">
-                        <span className={`grid h-10 w-10 place-items-center rounded-xl ${index % 2 === 0 ? "bg-flame text-navy" : "bg-blue-500/25 text-blue-100"}`}>
+                        <span className={`grid h-10 w-10 place-items-center rounded-xl ${index % 2 === 0 ? "bg-flame text-navy" : "bg-[#DCEAF7] text-[#1749AA]"}`}>
                           <ServiceIcon className="h-5 w-5" />
                         </span>
-                        <ArrowRight className="h-4 w-4 text-white/45 transition group-hover:translate-x-1 group-hover:text-flame-300" />
+                        <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-[#B75000]" />
                       </span>
-                      <span className="mt-4 line-clamp-2 text-sm font-bold leading-5 text-white">
+                      <span className="mt-4 line-clamp-2 text-sm font-bold leading-5 text-navy">
                         {tileLabel(service.id, service.name)}
                       </span>
                       {service.includes && service.includes.length > 0 && (
                         <ul className="mt-2 space-y-0.5 text-left">
                           {service.includes.slice(0, 2).map((item, i) => (
-                            <li key={i} className="flex items-start gap-1 text-xs leading-5 text-blue-100">
-                              <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-300" />
+                            <li key={i} className="flex items-start gap-1 text-xs leading-5 text-slate-600">
+                              <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />
                               <span className="line-clamp-1">{itemLabel(service.id, item, i)}</span>
                             </li>
                           ))}
                         </ul>
                       )}
-                      <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-white/90">
+                      <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-navy">
                         <IndianRupee className="h-3 w-3" />{service.price}
                       </span>
                       <span className="mt-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
@@ -270,8 +275,8 @@ export default function HomeView({
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="absolute -bottom-5 -left-4 hidden items-center gap-2 rounded-full border border-white/20 bg-navy/90 px-4 py-2.5 text-xs font-semibold text-blue-100 shadow-xl backdrop-blur sm:flex">
-              <ShieldCheck className="h-4 w-4 text-emerald-300" />
+            <div className="absolute -bottom-5 -left-4 hidden items-center gap-2 rounded-full border border-[#DCE3ED] bg-white/95 px-4 py-2.5 text-xs font-semibold text-navy shadow-xl backdrop-blur sm:flex">
+              <ShieldCheck className="h-4 w-4 text-emerald-600" />
               {lang === "hi" ? "आपकी सुविधा, आपकी पसंद" : "Convenience on your terms"}
             </div>
           </div>
@@ -416,43 +421,42 @@ export default function HomeView({
       {/* ── how it works: homepage preview mirrors the full guide ── */}
       <section
         id="how-it-works"
-        className="relative isolate overflow-hidden border-y border-slate-100 bg-white py-16 sm:py-20"
+        className="relative isolate overflow-hidden border-y border-[#E8E2D6] bg-[#F8F7F3] py-16 sm:py-20"
       >
         <div className="section-shell">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-[11px] font-bold uppercase tracking-[.16em] text-blue-700 shadow-sm">
-              <Sparkles className="h-3.5 w-3.5 text-flame" />
-              {lang === "hi" ? "बस चार आसान कदम" : "JUST 4 SIMPLE STEPS"}
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-2 border border-[#FFCD38] bg-white px-4 py-2 text-[11px] font-bold uppercase tracking-[.16em] text-navy shadow-sm">
+              <Sparkles className="h-3.5 w-3.5 text-[#B75000]" />
+              {lang === "hi" ? "आपका कामदार सफर" : "YOUR KAAMDAAR JOURNEY"}
             </span>
             <h2 className="mt-4 text-2xl font-bold tracking-tight text-navy sm:text-3xl">
-              {s.how.heading}
+              {lang === "hi" ? "आपका सफर, " : "Your journey in "}
+              <span className="text-[#B75000]">{lang === "hi" ? "4 आसान कदमों में" : "4 simple steps"}</span>
             </h2>
-            <p className="mx-auto mt-3 max-w-2xl leading-7 text-slate-600">{s.how.sub}</p>
+            <p className="mt-3 max-w-2xl leading-7 text-slate-600">{s.how.sub}</p>
           </div>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-10 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-4">
             {s.how.steps.map((step, i) => {
               const Icon = STEPS_ICONS[i] ?? ShieldCheck;
-              const tones = [
-                "bg-blue-600",
-                "bg-orange-500",
-                "bg-violet-600",
-                "bg-emerald-600",
-              ];
               return (
-                <article key={step.title} className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_18px_55px_-35px_rgba(15,35,65,.35)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[var(--shadow-card-hover)] sm:p-7">
-                  <div className="absolute right-4 top-2 text-6xl font-black tracking-tighter text-slate-500 transition group-hover:text-orange-50">{String(i + 1).padStart(2, "0")}</div>
-                  <div className={`relative grid h-14 w-14 place-items-center rounded-2xl ${tones[i] ?? tones[0]} text-white shadow-lg`}>
+                <div key={step.title} className="flex items-start gap-3 lg:flex-1 lg:flex-col lg:items-center lg:text-center">
+                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#1749AA] text-white shadow-md">
                     <Icon className="h-6 w-6" />
+                  </span>
+                  <div className="lg:mt-3">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#B75000]">
+                      {lang === "hi" ? `कदम 0${i + 1}` : `Step 0${i + 1}`}
+                    </p>
+                    <h3 className="mt-1 text-base font-extrabold text-navy">{step.title}</h3>
+                    <p className="mt-1 text-sm leading-6 text-slate-600">{step.body}</p>
                   </div>
-                  <h3 className="relative mt-6 text-lg font-extrabold text-slate-900">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">{step.body}</p>
-                </article>
+                </div>
               );
             })}
           </div>
 
-          <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-white/80 p-5 shadow-sm sm:flex-row sm:px-7">
+          <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-xl border border-[#E8E2D6] bg-white p-5 shadow-sm sm:flex-row sm:px-7">
             <p className="text-center text-sm font-semibold text-slate-700 sm:text-left">
               {lang === "hi" ? "पूरी प्रक्रिया और जरूरी जानकारी जानना चाहते हैं?" : "Want to see the complete process and helpful details?"}
             </p>
@@ -465,29 +469,20 @@ export default function HomeView({
       </section>
 
       {/* ── voice + AI assistant highlight ─────────────────── */}
-      <section className="relative overflow-hidden bg-navy py-16 text-white sm:py-20">
-        <div className="absolute inset-0 bg-navy" />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-20 mask-[linear-gradient(to_bottom,black,transparent_75%)]"
-          style={{
-            backgroundImage: "radial-gradient(circle, #8ab6e0 1px, transparent 1px)",
-            backgroundSize: "26px 26px",
-          }}
-        />
-        <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-flame/25 blur-3xl" />
-        <div className="absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-blue-500/30 blur-3xl" />
+      <section className="relative overflow-hidden bg-[#EDF7FF] py-16 text-navy sm:py-20">
+        <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#FFCD38]/20 blur-3xl" />
+        <div className="absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-[#1749AA]/10 blur-3xl" />
 
         <div className="section-shell relative grid items-center gap-10 lg:grid-cols-2">
           <div className="min-w-0">
-            <span className="inline-flex items-center gap-2 rounded-full border border-flame-400/40 bg-white/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white">
-              <Mic className="h-3.5 w-3.5 text-flame-400" />
+            <span className="inline-flex items-center gap-2 border border-[#FFCD38] bg-white px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-navy">
+              <Mic className="h-3.5 w-3.5 text-[#B75000]" />
               {s.voice.eyebrow}
             </span>
-            <h2 className="mt-5 text-3xl font-extrabold leading-tight text-white sm:text-4xl">
+            <h2 className="mt-5 text-3xl font-extrabold leading-tight text-navy sm:text-4xl">
               {s.voice.heading}
             </h2>
-            <p className="mt-4 max-w-xl text-base leading-7 text-blue-200">
+            <p className="mt-4 max-w-xl text-base leading-7 text-slate-600">
               {s.voice.sub}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -498,8 +493,8 @@ export default function HomeView({
               >
                 <Mic className="h-4 w-4" /> {s.voice.cta}
               </button>
-              <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-xs font-semibold text-blue-100">
-                <MessageCircleQuestion className="h-3.5 w-3.5 text-flame-400" />
+              <span className="flex items-center gap-1.5 border border-[#DCE3ED] bg-white px-3.5 py-2 text-xs font-semibold text-navy">
+                <MessageCircleQuestion className="h-3.5 w-3.5 text-[#B75000]" />
                 {s.voice.worksIn}
               </span>
             </div>
@@ -512,10 +507,10 @@ export default function HomeView({
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5 text-center backdrop-blur"
+                  className="rounded-xl border border-[#DCE3ED] bg-white px-3 py-2.5 text-center"
                 >
-                  <dt className="text-xl font-extrabold tabular-nums text-white">{item.value}</dt>
-                  <dd className="mt-0.5 text-[11px] font-semibold text-blue-200">{item.label}</dd>
+                  <dt className="text-xl font-extrabold tabular-nums text-navy">{item.value}</dt>
+                  <dd className="mt-0.5 text-[11px] font-semibold text-slate-500">{item.label}</dd>
                 </div>
               ))}
             </dl>
@@ -527,14 +522,14 @@ export default function HomeView({
               return (
                 <div
                   key={c.title}
-                  className="flex items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur transition hover:border-flame-400/40 hover:bg-white/10"
+                  className="flex items-start gap-4 rounded-xl border border-[#DCE3ED] bg-white p-5 transition hover:border-[#FFCD38]"
                 >
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-flame text-navy">
                     <Icon className="h-5 w-5" />
                   </span>
                   <div>
-                    <p className="font-bold">{c.title}</p>
-                    <p className="mt-1 text-sm leading-6 text-blue-200">
+                    <p className="font-bold text-navy">{c.title}</p>
+                    <p className="mt-1 text-sm leading-6 text-slate-600">
                       {c.body}
                     </p>
                   </div>
@@ -548,12 +543,12 @@ export default function HomeView({
       {/* ── verified professionals ─────────────────────────── */}
       <section className="section-shell bg-offwhite py-14">
         <div className="grid items-center gap-8 lg:grid-cols-2">
-          <div className="card relative overflow-hidden bg-navy p-8 text-white">
-            <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-flame/25 blur-2xl" />
-            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-flame text-white">
+          <div className="card relative overflow-hidden border-[#DCE3ED] bg-[#EDF7FF] p-8 text-navy">
+            <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#FFCD38]/30 blur-2xl" />
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-flame text-navy">
               <BadgeCheck className="h-7 w-7" />
             </span>
-            <p className="mt-5 text-3xl font-extrabold leading-tight">
+            <p className="mt-5 text-3xl font-extrabold leading-tight text-navy">
               {lang === "hi" ? (
                 <>
                   प्रशिक्षित, वेरिफाइड
@@ -572,7 +567,7 @@ export default function HomeView({
               {s.verified.checks.map((chip) => (
                 <span
                   key={chip}
-                  className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-blue-100"
+                  className="border border-[#DCE3ED] bg-white px-3 py-1.5 text-xs font-semibold text-navy"
                 >
                   {chip}
                 </span>

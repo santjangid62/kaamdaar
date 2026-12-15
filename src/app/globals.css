@@ -103,7 +103,7 @@
   body {
     font-family: var(--font-body);
     color: var(--text-body);
-    background: #FFFFFF;
+    background: #F5FAFF;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -165,7 +165,7 @@
 }
 
 @utility card {
-  @apply rounded-2xl border border-blue-100/80 bg-white shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200;
+  @apply rounded-xl border border-[#DCE3ED] bg-white shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200;
 }
 
 @utility btn-primary {
@@ -178,7 +178,7 @@
 }
 
 @utility btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-blue-200 bg-white px-5 py-2.5 text-sm font-semibold text-blue-700 transition hover:border-blue-400 hover:bg-blue-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#C9D9EC] bg-white px-5 py-2.5 text-sm font-semibold text-navy transition hover:border-[#1749AA] hover:bg-[#EDF7FF];
 }
 
 @utility field {
@@ -191,6 +191,12 @@ button,
 .btn-accent,
 .btn-ghost {
   border-radius: 0 !important;
+}
+
+/* Reference-style exceptions: the hero Search button and the bot stay rounded. */
+.keep-round,
+[data-bot-panel] button {
+  border-radius: 9999px !important;
 }
 
 :where(a, button, input, select, textarea):focus-visible {

@@ -143,7 +143,7 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="rounded-lg bg-flame px-4 py-2 text-sm font-bold text-navy transition hover:bg-flame-600"
+              className="rounded-none bg-navy px-4 py-2 text-sm font-bold text-white transition hover:bg-[#1749AA]"
             >
               {s.nav.login}
             </Link>
@@ -218,7 +218,7 @@ export default function Navbar() {
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="mt-1 rounded-lg bg-flame px-4 py-2.5 text-center text-sm font-bold text-navy transition hover:bg-flame-600"
+                className="mt-1 rounded-none bg-navy px-4 py-2.5 text-center text-sm font-bold text-white transition hover:bg-[#1749AA]"
               >
                 {s.nav.login}
               </Link>

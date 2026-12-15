@@ -38,7 +38,7 @@ export default function HeroSearch() {
       />
       <button
         type="submit"
-        className="btn-accent shrink-0 px-6 py-2.5 text-sm sm:rounded-full"
+        className="btn-accent keep-round shrink-0 px-6 py-2.5 text-sm"
       >
         <Search className="h-4 w-4" /> {s.hero.search}
       </button>
