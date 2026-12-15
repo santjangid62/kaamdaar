@@ -12,6 +12,7 @@ import { all, ready } from "./db";
 import { commissionRate } from "./settings";
 import type { ServiceRow } from "./catalog";
 import { ICON_NAMES } from "../lib/service-icons";
+import { migrateLegacyBlockedCustomers } from "./suspension";
 import type { Booking, Provider, User } from "../lib/types";
 import type { Column, Field, SectionDef } from "../lib/admin/types";
 
@@ -96,6 +97,8 @@ function bookingRows(bookings: Booking[], users: User[]) {
 
 export async function buildSection(slug: string): Promise<SectionDef | null> {
   await ready();
+  // Old-rule cancellation blocks show as 15-day suspensions in Admin lists.
+  await migrateLegacyBlockedCustomers().catch((error) => console.error("[suspension] legacy block migration failed", error));
   const [users, bookings, providers, wallets, serviceRows] = await Promise.all([
     all<User & { createdAt: number; status?: string }>("users"),
     all<Booking>("bookings"),

@@ -8,7 +8,7 @@ import { find, insert, ready } from "../../../../server/db";
 import type { User } from "../../../../lib/types";
 import { createUserRegisteredNotification } from "../../../../server/notifications";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../server/firebase-auth";
-import { refreshAccountStatus, type CustomerAccount } from "../../../../server/suspension";
+import { migrateLegacyBlockedIfNeeded, refreshAccountStatus, type CustomerAccount } from "../../../../server/suspension";
 
 function referralCode(phone: string): string {
   return `KDM${phone.replace(/\D/g, "").slice(-4)}`;
@@ -28,12 +28,17 @@ export async function GET(req: Request) {
   }
   const user = await find<User & { id: string; status?: string }>("users", (u) => u.phone === phone);
   if (!user[0]) return NextResponse.json({ user: null }, { status: 404 });
-  if (user[0].status === "deleted" || user[0].status === "blocked") {
+  if (user[0].status === "deleted") {
+    return NextResponse.json({ user: null, error: "This account is unavailable" }, { status: 403 });
+  }
+  // Old-rule cancellation blocks move to a 15-day suspension first.
+  const prepared = await migrateLegacyBlockedIfNeeded(user[0] as unknown as CustomerAccount);
+  if (prepared.status === "blocked") {
     return NextResponse.json({ user: null, error: "This account is unavailable" }, { status: 403 });
   }
   // Suspended accounts stay signed in so the customer can open the dashboard
   // and request reactivation; an expired suspension lifts here automatically.
-  const account = await refreshAccountStatus(user[0] as unknown as CustomerAccount);
+  const account = await refreshAccountStatus(prepared);
   return NextResponse.json({ user: account });
 }
 
@@ -61,10 +66,11 @@ export async function POST(req: Request) {
     if (existing[0].status === "deleted") {
       return NextResponse.json({ error: "This account has been deleted" }, { status: 403 });
     }
-    if (existing[0].status === "blocked") {
+    const prepared = await migrateLegacyBlockedIfNeeded(existing[0] as unknown as CustomerAccount);
+    if (prepared.status === "blocked") {
       return NextResponse.json({ error: "This account is blocked. Contact support." }, { status: 403 });
     }
-    const account = await refreshAccountStatus(existing[0] as unknown as CustomerAccount);
+    const account = await refreshAccountStatus(prepared);
     return NextResponse.json({ user: account, isNew: false });
   }
 

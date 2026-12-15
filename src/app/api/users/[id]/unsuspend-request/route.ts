@@ -7,7 +7,7 @@
 import { NextResponse } from "next/server";
 import { get, insert, patch, ready, uid } from "../../../../../server/db";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../../server/firebase-auth";
-import { isSuspended, refreshAccountStatus, type CustomerAccount } from "../../../../../server/suspension";
+import { isSuspended, migrateLegacyBlockedIfNeeded, refreshAccountStatus, type CustomerAccount } from "../../../../../server/suspension";
 import { recordAudit } from "../../../../../server/audit";
 
 function escapeHtml(value: string): string {
@@ -26,7 +26,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
   if (normalizeIndianPhone(user.phone ?? "") !== identity.phone) {
     return NextResponse.json({ error: "You can only request reactivation for your own account" }, { status: 403 });
   }
-  const account = await refreshAccountStatus(user);
+  const account = await refreshAccountStatus(await migrateLegacyBlockedIfNeeded(user));
   if (!isSuspended(account)) {
     return NextResponse.json({ error: "This account is not suspended" }, { status: 409 });
   }

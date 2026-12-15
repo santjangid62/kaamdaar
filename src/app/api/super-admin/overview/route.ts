@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { all, ready } from "../../../../server/db";
 import { isSuperAuthed } from "../../../../lib/super-admin/auth";
+import { migrateLegacyBlockedCustomers } from "../../../../server/suspension";
 
 type Row = Record<string, unknown>;
 const n = (v: unknown) => typeof v === "number" && Number.isFinite(v) ? v : 0;
@@ -9,6 +10,7 @@ const dateOf = (v: unknown) => n(v) || (typeof v === "string" ? Date.parse(v) ||
 export async function GET() {
   if (!(await isSuperAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   await ready();
+  await migrateLegacyBlockedCustomers().catch((error) => console.error("[suspension] legacy block migration failed", error));
   const names = ["users","providers","bookings","services","categories","adminUsers","reviews","complaints","payouts","wallets","walletTxns","providerPayments","notifications","auditLogs","banners","pages","faqs","campaigns"] as const;
   const values = await Promise.all(names.map((name) => all<Row>(name)));
   const data = Object.fromEntries(names.map((name, i) => [name, values[i]])) as Record<(typeof names)[number], Row[]>;

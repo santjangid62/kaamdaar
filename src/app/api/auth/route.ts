@@ -11,7 +11,7 @@ import { normalizeIndianPhone, verifyFirebasePhoneToken } from "../../../server/
 import { createDeviceSession, createWebSessionToken } from "../../../server/device-sessions";
 import { recordAudit } from "../../../server/audit";
 import { devOtpCode, devPhoneLoginError } from "../../../server/dev-auth";
-import { refreshAccountStatus, type CustomerAccount } from "../../../server/suspension";
+import { migrateLegacyBlockedIfNeeded, refreshAccountStatus, type CustomerAccount } from "../../../server/suspension";
 
 const PHONE_RE = /^\+91[6-9]\d{9}$/;
 
@@ -193,15 +193,18 @@ export async function POST(req: Request) {
     if (existing[0].status === "deleted") {
       return NextResponse.json({ error: "This account has been deleted" }, { status: 403 });
     }
-    if (existing[0].status === "blocked") {
+    // Customers blocked under the old cancellation rule move to a 15-day
+    // suspension, so they can sign in and request reactivation from the dashboard.
+    const prepared = await migrateLegacyBlockedIfNeeded(existing[0] as unknown as CustomerAccount);
+    if (prepared.status === "blocked") {
       return NextResponse.json({
-        error: "You have Blocked. Your Kaamdaar account is blocked after more than five booking cancellations. To request unblocking, email admin@kaamdaar.com with your full name, registered mobile number and booking details. If your appeal is approved, you will receive an email confirmation.",
+        error: "Your Kaamdaar account is blocked. To request a review, email admin@kaamdaar.com with your full name, registered mobile number and booking details. If your appeal is approved, you will receive an email confirmation.",
         code: "CUSTOMER_ACCOUNT_BLOCKED",
         supportEmail: "admin@kaamdaar.com",
       }, { status: 403 });
     }
     // An expired temporary suspension becomes active again automatically.
-    const account = await refreshAccountStatus(existing[0] as unknown as CustomerAccount);
+    const account = await refreshAccountStatus(prepared);
     const mobileSession = await issueMobileSession("customer", account.id);
     if (mobileSession.response) return mobileSession.response;
     try {
