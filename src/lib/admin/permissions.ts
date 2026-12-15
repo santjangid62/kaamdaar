@@ -33,6 +33,7 @@ export const SLUG_PERMISSION: Record<string, string> = {
   "cancelled-bookings": "bookings",
   "cancellation-requests": "bookings",
   customers: "customers",
+  "suspended-accounts": "customers",
   "customer-details": "customers",
   "customer-complaints": "complaints",
   "service-providers": "providers",

@@ -11,6 +11,7 @@ import { normalizeIndianPhone, verifyFirebasePhoneToken } from "../../../server/
 import { createDeviceSession, createWebSessionToken } from "../../../server/device-sessions";
 import { recordAudit } from "../../../server/audit";
 import { devOtpCode, devPhoneLoginError } from "../../../server/dev-auth";
+import { refreshAccountStatus, type CustomerAccount } from "../../../server/suspension";
 
 const PHONE_RE = /^\+91[6-9]\d{9}$/;
 
@@ -199,14 +200,16 @@ export async function POST(req: Request) {
         supportEmail: "admin@kaamdaar.com",
       }, { status: 403 });
     }
-    const mobileSession = await issueMobileSession("customer", existing[0].id);
+    // An expired temporary suspension becomes active again automatically.
+    const account = await refreshAccountStatus(existing[0] as unknown as CustomerAccount);
+    const mobileSession = await issueMobileSession("customer", account.id);
     if (mobileSession.response) return mobileSession.response;
     try {
-      await recordAudit({ actor: "customer", action: "login", module: "Authentication", title: "Customer login successful", description: `platform=${"mobile_app"}`, severity: "success" });
+      await recordAudit({ actor: "customer", action: "login", module: "Authentication", title: "Customer login successful", description: `platform=${"mobile_app"}${account.status === "suspended" ? "; suspended" : ""}`, severity: "success" });
     } catch (error) { console.error("[audit] customer login log could not be saved", error); }
-    const response = NextResponse.json({ user: existing[0], isNew: false, ...(mobileSession.sessionToken ? { sessionToken: mobileSession.sessionToken } : {}) });
+    const response = NextResponse.json({ user: account, isNew: false, ...(account.status === "suspended" ? { suspended: true } : {}), ...(mobileSession.sessionToken ? { sessionToken: mobileSession.sessionToken } : {}) });
     if (body.platform === "web") {
-      const token = createWebSessionToken({ phone, uid: verifiedUid, role: "customer", accountId: existing[0].id });
+      const token = createWebSessionToken({ phone, uid: verifiedUid, role: "customer", accountId: account.id });
       response.cookies.set({ name: "kaamdaar_session", value: token, httpOnly: true, secure: process.env.NODE_ENV !== "development", sameSite: "lax", path: "/", maxAge: 12 * 60 * 60 });
     }
     return response;

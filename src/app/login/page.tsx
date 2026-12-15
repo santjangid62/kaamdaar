@@ -110,7 +110,10 @@ function LoginFlow() {
       signIn(record);
       // Honour the page the user was on before login (e.g. a booking flow)
       // so they resume where they left off instead of restarting.
-      if (isNew) {
+      if (record.status === "suspended") {
+        // Suspended customers must open the dashboard to request reactivation.
+        router.replace("/dashboard");
+      } else if (isNew) {
         router.replace(`/profile?setup=1&next=${encodeURIComponent(next)}`);
       } else {
         router.replace(next || "/dashboard");

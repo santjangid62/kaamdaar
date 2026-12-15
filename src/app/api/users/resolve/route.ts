@@ -8,6 +8,7 @@ import { find, insert, ready } from "../../../../server/db";
 import type { User } from "../../../../lib/types";
 import { createUserRegisteredNotification } from "../../../../server/notifications";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../server/firebase-auth";
+import { refreshAccountStatus, type CustomerAccount } from "../../../../server/suspension";
 
 function referralCode(phone: string): string {
   return `KDM${phone.replace(/\D/g, "").slice(-4)}`;
@@ -30,7 +31,10 @@ export async function GET(req: Request) {
   if (user[0].status === "deleted" || user[0].status === "blocked") {
     return NextResponse.json({ user: null, error: "This account is unavailable" }, { status: 403 });
   }
-  return NextResponse.json({ user: user[0] });
+  // Suspended accounts stay signed in so the customer can open the dashboard
+  // and request reactivation; an expired suspension lifts here automatically.
+  const account = await refreshAccountStatus(user[0] as unknown as CustomerAccount);
+  return NextResponse.json({ user: account });
 }
 
 export async function POST(req: Request) {
@@ -60,7 +64,8 @@ export async function POST(req: Request) {
     if (existing[0].status === "blocked") {
       return NextResponse.json({ error: "This account is blocked. Contact support." }, { status: 403 });
     }
-    return NextResponse.json({ user: existing[0], isNew: false });
+    const account = await refreshAccountStatus(existing[0] as unknown as CustomerAccount);
+    return NextResponse.json({ user: account, isNew: false });
   }
 
   const user = await insert<User & Record<string, unknown>>("users", {

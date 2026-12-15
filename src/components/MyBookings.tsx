@@ -62,7 +62,7 @@ const LIVE_STATUSES = new Set<Booking["status"]>([
 ]);
 
 export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) {
-  const { user, ready } = useApp();
+  const { user, ready, refreshUser } = useApp();
   const { s } = useLang();
   const d = s.dispatch;
   const b = s.bookings;
@@ -199,6 +199,8 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
       setNotice(b.cancelledNotice);
       if (noticeTimer.current) clearTimeout(noticeTimer.current);
       noticeTimer.current = setTimeout(() => setNotice(null), 7000);
+      // Cancelling can suspend the account after repeated cancellations.
+      void refreshUser();
     } catch (error) {
       setRescheduleError(error instanceof Error ? error.message : b.cancelFailed);
     } finally {

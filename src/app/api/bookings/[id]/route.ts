@@ -12,6 +12,7 @@ import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../s
 import { advanceProviderDispatch } from "../../../../server/dispatch";
 import { inc } from "../../../../server/metrics";
 import { cancelProviderJobOffer, sendProviderBookingCancelled } from "../../../../server/fcm";
+import { recordCustomerCancellation } from "../../../../server/suspension";
 import type {
   Booking,
   BookingActor,
@@ -745,23 +746,11 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     }
   }
   if (changes.status === "cancelled" && actorRole === "customer") {
-    const customerBookings = await all<Booking>("bookings");
-    const customerCancellationCount = customerBookings.filter((row) =>
-      row.userId === booking.userId && row.status === "cancelled" && row.cancelledBy === "customer"
-    ).length;
-    if (customerCancellationCount > 3) {
-      const customers = await all<{ id: string; status?: string }>("users");
-      const account = customers.find((row) => row.id === booking.userId);
-      if (account && account.status !== "blocked") {
-        await patch("users", account.id, { status: "blocked", blockedAt: Date.now(), blockedReason: "More than three customer-initiated booking cancellations" });
-        await insert("notifications", {
-          id: uid("ntf"), type: "customer_account_blocked",
-          title: "Kaamdaar account temporarily blocked",
-          message: "Your account has been blocked after more than three booking cancellations. Contact admin@kaamdaar.com to request an account review.",
-          userId: booking.userId, userName: booking.phone || "Customer", phone: booking.phone || "",
-          platform: "Account policy", readAt: null, createdAt: Date.now(),
-        });
-      }
+    // More than three customer cancellations suspends the account for 15 days.
+    try {
+      await recordCustomerCancellation(booking.userId);
+    } catch (error) {
+      console.error("[suspension] could not update customer cancellation count", error);
     }
   }
 

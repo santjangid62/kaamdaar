@@ -41,6 +41,7 @@ export const NAV: NavGroup[] = [
     section: "Customers",
     items: [
       { slug: "customers", label: "Customers", icon: "User" },
+      { slug: "suspended-accounts", label: "Suspended Accounts", icon: "UserX" },
       { slug: "customer-details", label: "Customer Details", icon: "Contact" },
       { slug: "customer-complaints", label: "Customer Complaints", icon: "Headset" },
     ],

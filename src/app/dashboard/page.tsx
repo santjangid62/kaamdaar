@@ -23,9 +23,12 @@ const QUICK_ICONS = [UserRound, CalendarCheck, Gift, LifeBuoy];
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, ready, location } = useApp();
+  const { user, ready, location, refreshUser } = useApp();
   const { s } = useLang();
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [suspendBusy, setSuspendBusy] = useState(false);
+  const [suspendMessage, setSuspendMessage] = useState("");
+  const [suspendError, setSuspendError] = useState("");
 
   const hadUser = useRef(false);
 
@@ -42,6 +45,36 @@ export default function DashboardPage() {
   }, [user]);
 
   if (!ready || !user) return null;
+
+  async function requestUnsuspend() {
+    if (!user) return;
+    setSuspendBusy(true);
+    setSuspendError("");
+    setSuspendMessage("");
+    try {
+      const res = await fetch(`/api/users/${encodeURIComponent(user.id)}/unsuspend-request`, {
+        method: "POST",
+        credentials: "same-origin",
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; emailStatus?: string };
+      if (!res.ok) throw new Error(data.error || "Could not send your request");
+      setSuspendMessage(data.emailStatus || "Your request has been sent to Admin.");
+      await refreshUser();
+    } catch (e) {
+      setSuspendError(e instanceof Error ? e.message : "Could not send your request");
+    } finally {
+      setSuspendBusy(false);
+    }
+  }
+
+  const suspendedUntilTs = Number(user.suspendedUntil ?? 0);
+  const suspendedUntilText = suspendedUntilTs
+    ? new Date(suspendedUntilTs).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })
+    : "15 days";
+  const requestedTs = Number(user.unsuspendRequest?.requestedAt ?? 0);
+  const requestedText = requestedTs
+    ? new Date(requestedTs).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+    : "";
 
   const active = bookings.filter(
     (b) => b.status === "accepted" || b.status === "in_progress",
@@ -62,6 +95,39 @@ export default function DashboardPage() {
   return (
     <div className="bg-offwhite">
       <div className="section-shell py-6 sm:py-8">
+        {user.status === "suspended" && (
+          <section
+            role="alert"
+            className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-5 sm:p-6"
+          >
+            <h2 className="text-lg font-extrabold text-red-900">Account temporarily suspended</h2>
+            <p className="mt-1 text-sm leading-6 text-red-800">
+              Your account is suspended until {suspendedUntilText} because you cancelled more than 3 bookings. You cannot book new services until your account is active again.
+            </p>
+            {user.unsuspendRequest?.status === "pending" ? (
+              <p className="mt-3 text-sm font-semibold text-emerald-800">
+                Request sent to Admin{requestedText ? ` on ${requestedText}` : ""}. Admin will verify and unsuspend your account.
+              </p>
+            ) : (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={() => void requestUnsuspend()}
+                  disabled={suspendBusy}
+                  className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
+                >
+                  {suspendBusy ? "Sending request…" : "Unsuspend my account"}
+                </button>
+                <p className="mt-2 text-xs leading-5 text-red-700">
+                  This sends a reactivation request to Admin. You can book again as soon as Admin verifies and unsuspends your account.
+                </p>
+              </div>
+            )}
+            {suspendMessage && <p className="mt-2 text-sm font-semibold text-emerald-800">{suspendMessage}</p>}
+            {suspendError && <p className="mt-2 text-sm font-semibold text-red-700">{suspendError}</p>}
+          </section>
+        )}
+
         {/* welcome banner */}
         <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy via-blue-800 to-blue-900 px-5 py-7 text-white shadow-[0_20px_50px_-24px_rgba(6,47,88,0.55)] sm:px-8 sm:py-9">
           <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-flame/25 blur-3xl" />

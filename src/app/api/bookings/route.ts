@@ -18,6 +18,7 @@ import { newEvent } from "../../../server/events";
 import { advanceProviderDispatch } from "../../../server/dispatch";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../server/firebase-auth";
 import { generateOtp } from "../../../lib/dispatch";
+import { refreshAccountStatus, type CustomerAccount } from "../../../server/suspension";
 
 /** Booking location: the live point the customer is at, else the address pin. */
 function resolveOrigin(body: Partial<Booking>): GeoPoint | null {
@@ -147,9 +148,20 @@ export async function POST(req: Request) {
   }
 
   const users = await all<{ id: string; phone?: string; status?: string; firstName?: string; lastName?: string }>("users");
-  const user = users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
-  if (!user || user.status === "blocked" || user.status === "deleted") {
+  const found = users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
+  if (!found || found.status === "blocked" || found.status === "deleted") {
     return NextResponse.json({ error: "Customer account not available" }, { status: 403 });
+  }
+  // An expired suspension lifts automatically; an active one blocks new bookings.
+  const user = await refreshAccountStatus(found as unknown as CustomerAccount);
+  if (user.status === "suspended") {
+    const until = Number(user.suspendedUntil ?? 0);
+    const untilText = until ? new Date(until).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "";
+    return NextResponse.json({
+      error: `Your account is temporarily suspended${untilText ? ` until ${untilText}` : ""} because you cancelled more than three bookings. Open your dashboard and click "Unsuspend my account" to request reactivation.`,
+      code: "CUSTOMER_ACCOUNT_SUSPENDED",
+      suspendedUntil: until || undefined,
+    }, { status: 403 });
   }
   const userId = user.id;
   const idempotencyKey = String(req.headers.get("idempotency-key") ?? "").trim().slice(0, 128);

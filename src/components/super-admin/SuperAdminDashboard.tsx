@@ -4,11 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import LocationButton from "../LocationButton";
 import Link from "next/link";
-import { Activity, AlertTriangle, Banknote, Bell, BookOpen, BriefcaseBusiness, CalendarDays, CheckCircle2, ClipboardList, Download, FileBarChart, Headphones, LogOut, MapPin, Printer, RefreshCw, Search, Settings, Share2, ShieldCheck, Star, Users, Wallet } from "lucide-react";
+import { Activity, AlertTriangle, Banknote, Bell, BookOpen, BriefcaseBusiness, CalendarDays, CheckCircle2, ClipboardList, Download, FileBarChart, Headphones, LogOut, MapPin, Printer, RefreshCw, Search, Settings, Share2, ShieldCheck, Star, UserX, Users, Wallet } from "lucide-react";
 
 type DashboardData = {
   generatedAt:number;
-  metrics:{customers:number;providers:number;onlineProviders:number;bookings:number;completed:number;cancelled:number;revenue:number;commission:number;live:number;activeAdmins:number;completionRate:number;cancellationRate:number};
+  metrics:{customers:number;providers:number;onlineProviders:number;bookings:number;completed:number;cancelled:number;revenue:number;commission:number;live:number;activeAdmins:number;suspended:number;completionRate:number;cancellationRate:number};
+  suspendedAccounts:{id:string;name:string;phone:string;reason:string;cancellations:number;suspendedAt:number;suspendedUntil:number;unsuspendRequestedAt:number}[];
   queues:{pendingKyc:number;pendingPayments:number;pendingComplaints:number;pendingPayouts:number};
   charts:{daily:{day:string;total:number;completed:number;cancelled:number;revenue:number}[];services:{name:string;bookings:number;revenue:number}[];cities:{city:string;count:number}[]};
   recentBookings:Record<string,unknown>[];
@@ -18,7 +19,7 @@ type DashboardData = {
 const money=(v:number)=>"₹"+Math.round(v).toLocaleString("en-IN");
 const num=(v:number)=>v.toLocaleString("en-IN");
 const sections: {title:string;items:[string,string,typeof Users][]}[] = [
-  {title:"Platform Operations",items:[["Bookings","/admin/all-bookings",ClipboardList],["Live Operations","/admin/live-bookings",Activity],["Customers","/admin/customers",Users],["Providers","/admin/service-providers",BriefcaseBusiness],["Services Catalogue","/admin/services",BookOpen],["Pricing & Commission","/admin/pricing-commission",Banknote]]},
+  {title:"Platform Operations",items:[["Bookings","/admin/all-bookings",ClipboardList],["Live Operations","/admin/live-bookings",Activity],["Customers","/admin/customers",Users],["Suspended Accounts","/admin/suspended-accounts",UserX],["Providers","/admin/service-providers",BriefcaseBusiness],["Services Catalogue","/admin/services",BookOpen],["Pricing & Commission","/admin/pricing-commission",Banknote]]},
   {title:"Finance & Trust",items:[["Payments & Wallets","/admin/payments",Wallet],["Provider Payouts","/admin/provider-payouts",Banknote],["KYC Management","/admin/kyc-queue",ShieldCheck],["Reviews & Ratings","/admin/reviews",Star],["Complaints","/admin/customer-complaints",Headphones]]},
   {title:"Control Centre",items:[["Admin Users","/admin/admin-users",Users],["Roles & Permissions","/admin/roles-permissions",ShieldCheck],["Reports & Insights","/admin/reports",FileBarChart],["Notifications","/admin/notifications",Bell],["System Settings","/admin/system-settings",Settings],["Activity Logs","/admin/activity-log",Activity]]},
 ];
@@ -67,6 +68,20 @@ export default function SuperAdminDashboard(){
  const [loading,setLoading]=useState(true);
  const [range,setRange]=useState("30");
  const [query,setQuery]=useState("");
+ const [suspendBusy,setSuspendBusy]=useState<string|null>(null);
+ const [suspendNotice,setSuspendNotice]=useState("");
+ async function unsuspendCustomer(id:string,name:string){
+  if(!window.confirm(`Unsuspend ${name} and reactivate their account?`))return;
+  setSuspendBusy(id);setSuspendNotice("");setError("");
+  try{
+   const r=await fetch(`/api/super-admin/customers/${encodeURIComponent(id)}/unsuspend`,{method:"POST"});
+   const d=await r.json().catch(()=>({})) as {error?:string};
+   if(!r.ok)throw new Error(d.error||"Could not unsuspend customer");
+   setSuspendNotice(`${name} is active again.`);
+   await load();
+  }catch(e){setError(e instanceof Error?e.message:"Could not unsuspend customer");}
+  finally{setSuspendBusy(null);}
+ }
  async function logout(){ await fetch("/api/super-admin/logout",{method:"POST"}); router.replace("/super-admin/login"); }
  async function load(){setLoading(true);setError("");try{const r=await fetch("/api/super-admin/overview",{cache:"no-store"});if(!r.ok)throw new Error(r.status===401?"Session expired. Please sign in again.":"Could not load platform overview.");setData(await r.json());}catch(e){setError(e instanceof Error?e.message:"Something went wrong");}finally{setLoading(false);}}
  useEffect(()=>{const timer=window.setTimeout(()=>void load(),0);return()=>window.clearTimeout(timer);},[]);
@@ -117,6 +132,7 @@ export default function SuperAdminDashboard(){
     <Metric label="Total Bookings" value={num(m.bookings)} sub={`${num(m.live)} live / in progress`} icon={CalendarDays} tone="orange"/>
     <Metric label="Completed Bookings" value={num(m.completed)} sub={`${m.completionRate}% completion rate`} icon={CheckCircle2} tone="purple"/>
     <Metric label="Cancelled Bookings" value={num(m.cancelled)} sub={`${m.cancellationRate}% cancellation rate`} icon={AlertTriangle} tone="red"/>
+    <Metric label="Suspended Accounts" value={num(m.suspended)} sub="Temporary 15-day suspensions" icon={UserX} tone="red"/>
     <Metric label="Gross Service Revenue" value={money(m.revenue)} sub={`Commission ${money(m.commission)}`} icon={Banknote} tone="gold"/>
    </div>
    <div className="grid gap-4 xl:grid-cols-12">
@@ -146,6 +162,12 @@ export default function SuperAdminDashboard(){
     <div className="xl:col-span-4"><Panel title="Bookings by Location"><div className="space-y-3">{data.charts.cities.map((c)=><div key={c.city} className="flex items-center justify-between gap-2 text-xs"><span className="flex items-center gap-2 text-slate-600"><MapPin size={13}/>{c.city}</span><b className="text-navy">{num(c.count)}</b></div>)}{!data.charts.cities.length&&<p className="text-sm text-slate-400">No location data yet.</p>}</div></Panel></div>
     <div className="xl:col-span-4"><Panel title="Platform Health & Data"><div className="space-y-2">{Object.entries(data.counts).map(([name,count])=><div key={name} className="flex items-center justify-between border-b border-slate-50 pb-1.5 text-xs"><span className="capitalize text-slate-500">{name.replace(/([A-Z])/g," $1")}</span><b className="text-navy">{num(count)}</b></div>)}</div></Panel></div>
    </div>
+   <Panel title={`Suspended Accounts (${num(data.suspendedAccounts.length)})`} action={<Link href="/admin/suspended-accounts" className="text-xs font-semibold text-blue-600 hover:underline">Open in Admin</Link>}>
+    {suspendNotice&&<p className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">{suspendNotice}</p>}
+    {data.suspendedAccounts.length===0 ? <p className="text-sm text-slate-400">No customer account is suspended right now.</p> : (
+     <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-xs"><thead><tr className="border-b border-slate-100 text-slate-400"><th className="pb-2 font-semibold">Customer</th><th className="pb-2 font-semibold">Phone</th><th className="pb-2 font-semibold">Reason</th><th className="pb-2 font-semibold">Cancellations</th><th className="pb-2 font-semibold">Suspended until</th><th className="pb-2 font-semibold">Request</th><th className="pb-2 font-semibold"></th></tr></thead><tbody>{data.suspendedAccounts.map(a=><tr key={a.id} className="border-b border-slate-50"><td className="py-2 font-semibold text-navy">{a.name}</td><td>{a.phone||"—"}</td><td>{a.reason}</td><td>{num(a.cancellations)}</td><td>{a.suspendedUntil?new Date(a.suspendedUntil).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"—"}</td><td>{a.unsuspendRequestedAt?<span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">Requested</span>:"—"}</td><td className="py-2 text-right"><button type="button" disabled={suspendBusy===a.id} onClick={()=>void unsuspendCustomer(a.id,a.name)} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50">{suspendBusy===a.id?"Unsuspending…":"Unsuspend"}</button></td></tr>)}</tbody></table></div>
+    )}
+   </Panel>
    <Panel title="Global Management Shortcuts">
      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
        {sections.flatMap(g=>g.items).map(([label,href,Icon])=>

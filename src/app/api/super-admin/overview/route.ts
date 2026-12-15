@@ -54,6 +54,20 @@ export async function GET() {
   const pendingComplaints = data.complaints.filter((p) => !["resolved","Resolved","closed"].includes(String(p.status))).length;
   const pendingPayouts = data.payouts.filter((p) => !["paid","Paid"].includes(String(p.status))).length;
   const activeAdmins = data.adminUsers.filter((a) => String(a.status).toLowerCase() !== "blocked" && String(a.status).toLowerCase() !== "inactive").length;
+  const suspendedUsers = data.users.filter((u) => u.status === "suspended");
+  const suspendedAccounts = suspendedUsers.map((u) => {
+    const request = u.unsuspendRequest && typeof u.unsuspendRequest === "object" ? u.unsuspendRequest as Row : null;
+    return {
+      id: String(u.id ?? ""),
+      name: [u.firstName, u.lastName].filter(Boolean).join(" ").trim() || String(u.phone ?? "Customer"),
+      phone: String(u.phone ?? ""),
+      reason: String(u.suspensionReason ?? "Repeated booking cancellations"),
+      cancellations: n(u.cancellationCount),
+      suspendedAt: dateOf(u.suspendedAt),
+      suspendedUntil: dateOf(u.suspendedUntil),
+      unsuspendRequestedAt: request ? dateOf(request.requestedAt) : 0,
+    };
+  }).sort((a, b) => b.suspendedAt - a.suspendedAt);
   const recent = [...data.auditLogs].sort((a,b)=>dateOf(b.at)-dateOf(a.at)).slice(0,8);
   const recentBookings = [...bookings].sort((a,b)=>dateOf(b.createdAt)-dateOf(a.createdAt)).slice(0,8);
   return NextResponse.json({
@@ -61,13 +75,13 @@ export async function GET() {
     metrics: {
       customers:data.users.length, providers:data.providers.length, onlineProviders,
       bookings:bookings.length, completed:completed.length, cancelled:cancelled.length,
-      revenue, commission, live:live.length, activeAdmins,
+      revenue, commission, live:live.length, activeAdmins, suspended: suspendedAccounts.length,
       completionRate:bookings.length ? Math.round(completed.length/bookings.length*1000)/10 : 0,
       cancellationRate:bookings.length ? Math.round(cancelled.length/bookings.length*1000)/10 : 0,
     },
     queues:{pendingKyc,pendingPayments,pendingComplaints,pendingPayouts},
     charts:{daily:[...byDay.values()],services:[...byService.values()].sort((a,b)=>b.bookings-a.bookings).slice(0,8),cities:[...byCity.entries()].map(([city,count])=>({city,count})).sort((a,b)=>b.count-a.count).slice(0,8)},
-    recentBookings,recentActivity:recent,
+    recentBookings,recentActivity:recent,suspendedAccounts,
     counts:Object.fromEntries(names.map((name)=>[name,data[name].length])),
   });
 }

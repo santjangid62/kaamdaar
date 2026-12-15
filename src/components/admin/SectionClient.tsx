@@ -281,21 +281,26 @@ export default function SectionClient({ def }: { def: SectionDef }) {
 
   async function unblockCustomer(row: Record<string, string | number>) {
     const id = String(row.id ?? "");
-    if (!id || !window.confirm(`Unblock ${String(row.name ?? "this customer")} and restore booking access?`)) return;
+    const suspended = row.status === "suspended";
+    const action = suspended ? "Unsuspend" : "Unblock";
+    if (!id || !window.confirm(`${action} ${String(row.name ?? "this customer")} and restore booking access?`)) return;
     setBusy(true); setError(null); setNotice(null);
     try {
       const res = await fetch(`/api/admin/customers/${encodeURIComponent(id)}/unblock`, { method: "POST" });
       const data = await res.json() as { error?: string; emailStatus?: string };
-      if (!res.ok) throw new Error(data.error || "Could not unblock customer");
-      setNotice(data.emailStatus || "Customer account unblocked.");
+      if (!res.ok) throw new Error(data.error || `Could not ${action.toLowerCase()} customer`);
+      setNotice(data.emailStatus || (suspended ? "Customer account unsuspended." : "Customer account unblocked."));
       await refreshCustomers();
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not unblock customer");
+      setError(e instanceof Error ? e.message : `Could not ${action.toLowerCase()} customer`);
     } finally {
       setBusy(false);
     }
   }
+
+  const canReactivate = def.title === "Customers" || def.title === "Suspended Accounts";
+  const showActions = editable || canReactivate;
 
   const bulkScope =
     def.title === "Categories" ? "categories" :
@@ -400,39 +405,43 @@ export default function SectionClient({ def }: { def: SectionDef }) {
         ) : (
           <BookingTable
             rows={rows}
-            columns={[...def.columns, ...(editable ? [actionCol] : [])]}
+            columns={[...def.columns, ...(showActions ? [actionCol] : [])]}
             actions={
-              editable
+              showActions
                 ? (row) => (
                     <span className="flex items-center justify-end gap-1">
-                      {def.title === "Customers" && row.status === "blocked" && (
+                      {canReactivate && (row.status === "blocked" || row.status === "suspended") && (
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => void unblockCustomer(row)}
                           className="rounded-md p-1.5 text-emerald-600 hover:bg-emerald-50 disabled:opacity-50"
-                          title="Unblock customer"
+                          title={row.status === "suspended" ? "Unsuspend customer" : "Unblock customer"}
                         >
                           <UserCheck className="h-3.5 w-3.5" />
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => openEdit(row)}
-                        className="rounded-md p-1.5 text-slate-400 hover:bg-blue-50 hover:text-blue-600"
-                        title="Edit"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void removeRow(row)}
-                        style={canDelete ? undefined : { display: "none" }}
-                        className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                        title="Delete"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {editable && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEdit(row)}
+                            className="rounded-md p-1.5 text-slate-400 hover:bg-blue-50 hover:text-blue-600"
+                            title="Edit"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void removeRow(row)}
+                            style={canDelete ? undefined : { display: "none" }}
+                            className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                            title="Delete"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      )}
                     </span>
                   )
                 : undefined

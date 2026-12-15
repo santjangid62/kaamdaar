@@ -76,7 +76,7 @@ function ProvidersFlow() {
   const router = useRouter();
   const search = useSearchParams();
   const slug = params.slug;
-  const { location, user, locating, services, catalogReady } = useApp();
+  const { location, user, locating, services, catalogReady, refreshUser } = useApp();
   const service = services.find((x) => x.id === slug) ?? null;
   const { s } = useLang();
   const labels = useServiceLabels();
@@ -564,7 +564,7 @@ function ProvidersFlow() {
               <p className="text-sm text-slate-500">Ring {Math.max(1, dispatchProgress.ringKm)} / 5 km · {dispatchProgress.totalNotified} providers notified · {dispatchProgress.currentNotified} in this ring</p>
               <p className="text-xs font-semibold text-slate-500">Time remaining: {new Date(Math.max(0, dispatchProgress.deadlineAt - now)).toISOString().slice(14, 19)}</p>
             </div>
-            <button type="button" disabled={busy} onClick={() => void (async () => { if (!user || !bookingId) return; setBusy(true); try { await updateBooking(user.id, bookingId, { status: "cancelled" }); setPhase("idle"); setBookingId(null); } finally { setBusy(false); } })()} className="btn-ghost px-3 py-2 text-sm">
+            <button type="button" disabled={busy} onClick={() => void (async () => { if (!user || !bookingId) return; if (!window.confirm(s.bookings.cancelConfirmBooking)) return; setBusy(true); try { await updateBooking(user.id, bookingId, { status: "cancelled" }); setPhase("idle"); setBookingId(null); void refreshUser(); } finally { setBusy(false); } })()} className="btn-ghost px-3 py-2 text-sm">
               <X className="h-4 w-4" /> {s.dispatch.cancelRequest}
             </button>
           </div>

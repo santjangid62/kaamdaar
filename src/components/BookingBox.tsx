@@ -19,7 +19,7 @@ export default function BookingBox({
   tier?: "regular" | "premium";
 }) {
   const { lang, s } = useLang();
-  const { location } = useApp();
+  const { location, user } = useApp();
   const locale = lang === "hi" ? "hi-IN" : "en-IN";
   const labels = useServiceLabels();
   const includes = labels(service).includes;
@@ -91,9 +91,12 @@ export default function BookingBox({
   }, [service.id, date, location]);
 
   const instantDate = dates[0].value;
-  const href = mode === "instant"
+  const bookingHref = mode === "instant"
     ? `/services/${service.id}/providers?date=${encodeURIComponent(instantDate)}&time=${encodeURIComponent("ASAP")}${tier === "premium" ? "&tier=premium" : ""}`
     : `/services/${service.id}/providers?date=${encodeURIComponent(date)}&time=${encodeURIComponent(time)}${tier === "premium" ? "&tier=premium" : ""}`;
+  // Booking needs an account: send guests to login first and bring them back
+  // to this exact booking step after login.
+  const href = user ? bookingHref : `/login?next=${encodeURIComponent(bookingHref)}`;
 
   return (
     <div className="card sticky top-24 p-6">

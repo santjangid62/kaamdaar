@@ -124,12 +124,20 @@ export interface User {
   photo?: string; // data URL
   referralCode: string;
   createdAt: number;
-  /** account state managed from the Admin dashboard */
-  status?: "active" | "blocked" | "deleted";
+  /** account state managed from the Admin dashboard or by the cancellation policy */
+  status?: "active" | "blocked" | "suspended" | "deleted";
   role?: "customer" | "provider" | "admin";
   updatedAt?: number;
   /** Signup channel recorded by the server: web or mobile_app. */
   registrationPlatform?: "web" | "mobile_app";
+  /** Customer-initiated cancellations counted since the last reactivation. */
+  cancellationCount?: number;
+  /** Temporary suspension after more than three customer cancellations. */
+  suspendedAt?: number | null;
+  suspendedUntil?: number | null;
+  suspensionReason?: string | null;
+  /** Customer asked Admin to reactivate the suspended account. */
+  unsuspendRequest?: { requestedAt: number; status: "pending" } | null;
 }
 
 export type BookingMode = "instant" | "scheduled" | "recurring";

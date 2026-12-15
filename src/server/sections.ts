@@ -48,9 +48,9 @@ async function usersAsCustomers(details: boolean) {
         bookings: mine.length,
         spend: inr(mine.filter((b) => b.status === "completed").reduce((s, b) => s + b.amount, 0)),
         joined: dateFmt(u.createdAt),
-        statusLabel: u.status === "blocked" ? "Blocked" : "Active",
+        statusLabel: u.status === "blocked" ? "Blocked" : u.status === "suspended" ? "Suspended" : "Active",
         // raw values for the edit form (columns above drive what is displayed)
-        status: u.status === "blocked" ? "blocked" : "active",
+        status: u.status === "blocked" ? "blocked" : u.status === "suspended" ? "suspended" : "active",
         platform: u.registrationPlatform === "mobile_app" ? "Mobile App" : "Website",
         city: addresses.find((a) => a.userId === u.id)?.city ?? "—",
         address: addresses.find((a) => a.userId === u.id)?.line1 ?? "—",
@@ -190,7 +190,7 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           { key: "firstName", label: "First name", help: "Customer ka pehla naam — profile page par yahi dikhta hai. Phone OTP ke baad khud bhara ja sakta hai." },
           { key: "lastName", label: "Last name", help: "Apna naam. Optional hai — khaali chhoda ja sakta hai." },
           { key: "email", label: "Email", help: "Optional. Receipts / offers ke liye. Format: name@example.com" },
-          { key: "status", label: "Status", type: "select", options: ["active", "blocked"], help: "active = account chalu, booking kar sakta hai. blocked = login/book band (refund ya violation case me)." },
+          { key: "status", label: "Status", type: "select", options: ["active", "blocked", "suspended"], help: "active = account chalu, booking kar sakta hai. blocked = login/book band (refund ya violation case me). suspended = 3 se zyada cancellation par 15 din ka temporary suspension." },
         ],
         kpis: [
           { label: "Total customers", value: String(users.length) },
@@ -198,6 +198,46 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           { label: "Active", value: String(users.filter((u) => u.status !== "blocked").length) },
         ],
       };
+    case "suspended-accounts": {
+      const suspendedUsers = users.filter((u) => u.status === "suspended" && Number(u.suspendedUntil ?? 0) > Date.now());
+      const rows = suspendedUsers
+        .slice()
+        .sort((a, b) => Number(b.suspendedAt ?? 0) - Number(a.suspendedAt ?? 0))
+        .map((u) => ({
+          id: u.id,
+          name: fullName(u) || "(profile pending)",
+          phone: u.phone,
+          reason: u.suspensionReason ?? "Repeated booking cancellations",
+          cancellations: Number(u.cancellationCount ?? 0),
+          suspendedOn: u.suspendedAt ? dateFmt(Number(u.suspendedAt)) : "—",
+          suspendedUntil: u.suspendedUntil ? dateFmt(Number(u.suspendedUntil)) : "—",
+          request: u.unsuspendRequest?.status === "pending"
+            ? `Requested ${new Date(u.unsuspendRequest.requestedAt).toLocaleString("en-IN")}`
+            : "—",
+          status: "suspended",
+          _userId: u.id,
+        }));
+      return {
+        title: "Suspended Accounts",
+        description: "Customer accounts suspended for 15 days after more than three booking cancellations. Verify the request and unsuspend to reactivate the account.",
+        columns: [
+          { key: "name", label: "Customer" },
+          { key: "phone", label: "Phone" },
+          { key: "reason", label: "Suspended because" },
+          { key: "cancellations", label: "Cancellations", align: "right" },
+          { key: "suspendedOn", label: "Suspended on" },
+          { key: "suspendedUntil", label: "Suspended until" },
+          { key: "request", label: "Unsuspend request" },
+        ],
+        rows,
+        collection: "users",
+        readOnly: true,
+        kpis: [
+          { label: "Suspended accounts", value: String(rows.length) },
+          { label: "Unsuspend requests", value: String(suspendedUsers.filter((u) => u.unsuspendRequest?.status === "pending").length) },
+        ],
+      };
+    }
     case "customer-details":
       return {
         title: "Customer Details",

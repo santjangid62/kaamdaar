@@ -41,7 +41,7 @@ function mmss(ms: number): string {
 
 function TrackView() {
   const params = useParams<{ bookingId: string }>();
-  const { user, ready, location } = useApp();
+  const { user, ready, location, refreshUser } = useApp();
   const { s } = useLang();
   const d = s.dispatch;
 
@@ -122,10 +122,14 @@ function TrackView() {
 
   async function cancelBooking() {
     if (!booking) return;
+    if (!window.confirm(s.bookings.cancelConfirmBooking)) return;
     setBusy(true);
     try {
       await updateBooking(booking.userId, booking.id, { status: "cancelled" });
       await refresh();
+      // Cancelling can suspend the account after repeated cancellations; pull
+      // the fresh account status so the UI reflects it right away.
+      void refreshUser();
     } finally {
       setBusy(false);
     }
