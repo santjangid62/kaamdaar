@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Noto_Sans, Noto_Sans_Devanagari } from "next/font/google";
+import localFont from "next/font/local";
 import { Suspense } from "react";
 import "./globals.css";
 import { AppProvider } from "../components/AppProvider";
@@ -11,9 +11,41 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import SiteOnly from "../components/SiteOnly";
 
-const notoSans = Noto_Sans({ variable: "--font-noto-sans", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
-const notoDevanagari = Noto_Sans_Devanagari({ variable: "--font-noto-devanagari", subsets: ["devanagari"], weight: ["400", "500", "600", "700"] });
-const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
+// Fonts are self-hosted in src/app/fonts so the app builds and runs
+// without a request to fonts.gstatic.com.
+const notoSans = localFont({
+  variable: "--font-noto-sans",
+  display: "swap",
+  fallback: ["system-ui", "sans-serif"],
+  src: [
+    { path: "./fonts/noto-sans-latin-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/noto-sans-latin-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/noto-sans-latin-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/noto-sans-latin-700.woff2", weight: "700", style: "normal" },
+  ],
+});
+
+const notoDevanagari = localFont({
+  variable: "--font-noto-devanagari",
+  display: "swap",
+  fallback: ["system-ui", "sans-serif"],
+  src: [
+    { path: "./fonts/noto-sans-devanagari-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/noto-sans-devanagari-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/noto-sans-devanagari-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/noto-sans-devanagari-700.woff2", weight: "700", style: "normal" },
+  ],
+});
+
+const jetbrainsMono = localFont({
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+  fallback: ["ui-monospace", "monospace"],
+  src: [
+    { path: "./fonts/jetbrains-mono-latin-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/jetbrains-mono-latin-700.woff2", weight: "700", style: "normal" },
+  ],
+});
 
 export const metadata: Metadata = {
   title: {
