@@ -319,7 +319,9 @@ export default function HomeView({
                 </span>
                 <div>
                   <h3 className="text-[15px] font-extrabold leading-snug text-slate-900 group-hover:text-blue-700">{catLabel(record.name)}</h3>
-                  <p className="mt-1 text-[13px] text-slate-600">{catServices.length} {lang === "hi" ? "सेवाएं" : "services"}</p>
+                  <p className="mt-1 text-[13px] text-slate-600">
+                    {catServices.length} {lang === "hi" ? "सेवाएं" : catServices.length === 1 ? "service" : "services"}
+                  </p>
                   <p className="text-[13px] font-semibold text-emerald-700">
                     {pros} {lang === "hi" ? "प्रो उपलब्ध" : pros === 1 ? "pro available" : "pros available"}
                   </p>
