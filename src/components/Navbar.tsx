@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   Languages,
@@ -36,7 +36,7 @@ function LanguageSwitcher() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+        className="group relative flex items-center gap-1 px-2 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:text-[#1749AA] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:origin-left after:scale-x-0 after:bg-[#FFCD38] after:transition-transform after:duration-300 hover:after:scale-x-100"
         title={s.nav.language}
         aria-expanded={open}
       >
@@ -69,6 +69,7 @@ function LanguageSwitcher() {
 
 export default function Navbar() {
   const router = useRouter();
+  const pathname = usePathname();
   const { user, ready, logout, settings } = useApp();
   const { s } = useLang();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -83,31 +84,34 @@ export default function Navbar() {
   const siteName = settings.site_name?.trim() || "Kaamdaar";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
+    <header className="sticky top-0 z-50 border-b border-[#DCE3ED] bg-white/95 shadow-[0_10px_30px_-24px_rgba(0,28,60,0.45)] backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-2">
+        <Link href="/" className="group flex shrink-0 items-center gap-2">
           <Image
             src="/kaamdaar-icon.png"
             alt={siteName}
             width={36}
             height={36}
-            className="h-9 w-9 rounded-xl"
+            className="h-9 w-9 rounded-xl ring-1 ring-[#DCE3ED] transition duration-300 group-hover:scale-105 group-hover:ring-[#FFCD38]"
             priority
           />
-          <span className="text-lg font-extrabold tracking-tight text-navy">{siteName}</span>
+          <span className="text-lg font-extrabold tracking-tight text-navy transition-colors group-hover:text-[#1749AA]">{siteName}</span>
         </Link>
 
         {/* Desktop navigation — always visible on larger screens. */}
         <nav className="hidden items-center gap-6 md:flex">
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className="text-sm font-medium text-slate-700 transition hover:text-blue-700"
-            >
-              {l.label}
-            </Link>
-          ))}
+          {links.map((l) => {
+            const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                className={`relative py-1 text-sm font-semibold transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:origin-left after:rounded-full after:bg-[#FFCD38] after:transition-transform after:duration-300 hover:text-[#1749AA] hover:after:scale-x-100 ${active ? "text-[#0B4479] after:scale-x-100" : "text-slate-700 after:scale-x-0"}`}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
         </nav>
 
         {/* Desktop controls — visible on larger screens. */}
@@ -116,9 +120,9 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => openVoiceAssistant(true)}
-            className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
+            className="group relative flex items-center gap-1.5 px-2 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:text-[#1749AA] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:origin-left after:scale-x-0 after:bg-[#FFCD38] after:transition-transform after:duration-300 hover:after:scale-x-100"
           >
-            <Mic className="h-4 w-4 text-blue-600" /> {s.nav.voice}
+            <Mic className="h-4 w-4 text-[#B75000] transition-transform duration-300 group-hover:-rotate-12" /> {s.nav.voice}
           </button>
           <LanguageSwitcher />
           {ready && user ? (
@@ -143,7 +147,7 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="rounded-none bg-navy px-4 py-2 text-sm font-bold text-white transition hover:bg-[#1749AA]"
+              className="rounded-none bg-navy px-4 py-2 text-sm font-bold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#1749AA] hover:shadow-md"
             >
               {s.nav.login}
             </Link>
@@ -173,9 +177,9 @@ export default function Navbar() {
                   openVoiceAssistant(true);
                   setMenuOpen(false);
                 }}
-                className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
+                className="flex items-center gap-1.5 px-2 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:text-[#1749AA]"
               >
-                <Mic className="h-4 w-4 text-blue-600" /> {s.nav.voice}
+                <Mic className="h-4 w-4 text-[#B75000]" /> {s.nav.voice}
               </button>
               <LanguageSwitcher />
             </div>

@@ -145,15 +145,15 @@ export default function HomeView({
       {/* ── hero ───────────────────────────────────────────── */}
       <section className="relative isolate overflow-hidden bg-[#EDF7FF]">
         <Image
-          src="/hero-home.jpg"
+          src="/hero-home-vector.jpg"
           alt=""
           fill
           priority
           sizes="100vw"
-          className="object-cover object-[72%_center]"
+          className="object-cover object-[76%_center]"
         />
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,#F5FAFF_0%,#F5FAFF_34%,rgba(245,250,255,0.86)_52%,rgba(245,250,255,0.18)_78%,rgba(245,250,255,0.05)_100%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#F5FAFF] to-transparent" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,#F5FAFF_0%,#F5FAFF_28%,rgba(245,250,255,0.72)_46%,rgba(245,250,255,0.06)_70%,rgba(245,250,255,0)_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#F5FAFF] to-transparent" />
 
         <div className="section-shell relative grid min-h-[620px] items-center gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.02fr)_minmax(340px,0.78fr)] lg:py-20">
           <div className="w-full max-w-2xl">
@@ -204,7 +204,7 @@ export default function HomeView({
 
           {/* Real catalogue preview balances the hero and gives visitors a clear next step. */}
           <div className="relative mx-auto w-full max-w-xl lg:ml-auto">
-            <div className="relative overflow-hidden rounded-2xl border border-[#DCE3ED] bg-white/95 p-5 shadow-[0_24px_60px_-30px_rgba(0,28,60,0.35)] backdrop-blur sm:p-7">
+            <div className="relative overflow-hidden rounded-2xl p-5 sm:p-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#B75000]">
@@ -217,7 +217,7 @@ export default function HomeView({
                     {lang === "hi" ? "अपनी जरूरत की सेवा चुनें और बुकिंग शुरू करें।" : "Explore services and find the help you need."}
                   </p>
                 </div>
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-[#FFCD38] bg-[#FFF6D9] text-[#B75000]">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-[#FFCD38] bg-[#FFF6D9]/80 text-[#B75000]">
                   <Sparkles className="h-5 w-5" />
                 </span>
               </div>
@@ -233,7 +233,7 @@ export default function HomeView({
                     <Link
                       key={service.id}
                       href={`/services/${service.id}`}
-                      className="group flex min-h-28 flex-col justify-between rounded-xl border border-[#DCE3ED] bg-[#F5FAFF] p-4 transition duration-200 hover:-translate-y-1 hover:border-[#FFCD38] hover:bg-white"
+                      className="group flex min-h-28 flex-col justify-between rounded-xl border border-white/70 bg-white/70 p-4 backdrop-blur-sm transition duration-200 hover:-translate-y-1 hover:border-[#FFCD38] hover:bg-white/90"
                     >
                       <span className="flex items-center justify-between">
                         <span className={`grid h-10 w-10 place-items-center rounded-xl ${index % 2 === 0 ? "bg-flame text-navy" : "bg-[#DCEAF7] text-[#1749AA]"}`}>
@@ -275,7 +275,7 @@ export default function HomeView({
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="absolute -bottom-5 -left-4 hidden items-center gap-2 rounded-full border border-[#DCE3ED] bg-white/95 px-4 py-2.5 text-xs font-semibold text-navy shadow-xl backdrop-blur sm:flex">
+            <div className="absolute -bottom-5 -left-4 hidden items-center gap-2 rounded-full border border-white/70 bg-white/80 px-4 py-2.5 text-xs font-semibold text-navy shadow-lg backdrop-blur sm:flex">
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
               {lang === "hi" ? "आपकी सुविधा, आपकी पसंद" : "Convenience on your terms"}
             </div>
