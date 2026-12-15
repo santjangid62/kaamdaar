@@ -185,6 +185,14 @@
   @apply w-full rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-primary focus:ring-4 focus:ring-primary-light;
 }
 
+/* Buttons and button-styled links keep sharp corners everywhere. */
+button,
+.btn-primary,
+.btn-accent,
+.btn-ghost {
+  border-radius: 0 !important;
+}
+
 :where(a, button, input, select, textarea):focus-visible {
   outline: 2px solid var(--color-blue-600);
   outline-offset: 2px;
