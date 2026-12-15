@@ -47,6 +47,7 @@ import { openVoiceAssistant } from "../lib/assistant";
 import { FALLBACK_ICON, ICONS, SERVICE_ICONS, categoryIconKey, serviceTone } from "../lib/service-icons";
 import { useApp } from "./AppProvider";
 import { haversineKm } from "../lib/geo";
+import type { Provider, Service } from "../lib/types";
 
 /** Icons for the popular-services grid, keyed by service id (admin-managed). */
 const TILE_ICONS: Record<string, typeof Clock> = {
@@ -78,19 +79,31 @@ const testimonials = [
 
 const VOICE_CARD_ICONS = [Mic, CalendarCheck, MapPin];
 
-export default function HomeView() {
+export default function HomeView({
+  initialServices = [],
+  initialProviders = [],
+}: {
+  /** Catalogue rendered by the server, so the first HTML never shows 0 services. */
+  initialServices?: Service[];
+  /** Provider roster rendered by the server, so the first HTML never shows 0 Pros. */
+  initialProviders?: Provider[];
+}) {
   const { lang, s } = useLang();
   const catLabel = useCatLabel();
-  const { services, providers, settings, categoryRecords, location } = useApp();
-  const [tiles, setTiles] = useState<typeof services>([]);
+  const { services, providers, settings, categoryRecords, location, catalogReady } = useApp();
+  // Use the server data until the client catalogue fetch finishes.
+  const liveServices = catalogReady ? services : initialServices;
+  const liveProviders = providers.length > 0 ? providers : initialProviders;
+  // Start with the server catalogue so the first HTML already shows tiles.
+  const [tiles, setTiles] = useState<Service[]>(() => initialServices.slice(0, 10));
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   useEffect(() => {
     // Pick the tiles after mount; the update must not run inside the effect body.
     const timer = window.setTimeout(() => {
       // Weighted random sampling: admin-popular and most-booked services appear more often,
       // while the featured selection changes on each fresh page visit.
-      const pool = [...services];
-      const selected: typeof services = [];
+      const pool = [...liveServices];
+      const selected: Service[] = [];
       const remaining = [...pool];
       while (remaining.length && selected.length < 10) {
         const weights = remaining.map((service) => 1 + (service.popular ? 4 : 0) + Math.min(8, Math.log2(1 + Number((service as typeof service & { bookingCount?: number }).bookingCount ?? 0))));
@@ -103,11 +116,11 @@ export default function HomeView() {
       setTiles(selected);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [services]);
-  const onlinePros = providers.filter(
+  }, [liveServices]);
+  const onlinePros = liveProviders.filter(
     (p) => (p as { status?: string }).status === "Online",
   ).length;
-  const serviceAreas = new Set(providers.map((p) => (p.city ?? "").trim()).filter(Boolean)).size;
+  const serviceAreas = new Set(liveProviders.map((p) => (p.city ?? "").trim()).filter(Boolean)).size;
   const heroTitle = settings[`home_hero_title_${lang}`]?.trim() ||
     [s.hero.title1, s.hero.title2, s.hero.title3].join(" ");
   const heroWords = heroTitle.split(/\s+/);
@@ -121,7 +134,7 @@ export default function HomeView() {
   }
 
   function tileLabel(id: string, fallback: string): string {
-    const service = services.find((item) => item.id === id);
+    const service = liveServices.find((item) => item.id === id);
     const parts = fallback.split(/\s+\/\s+/);
     if (lang !== "hi") return parts[0]?.trim() || fallback;
     return SERVICE_HI[id]?.name || service?.nameHi || (parts.length > 1 ? parts.slice(1).join(" / ").trim() : fallback);
@@ -281,14 +294,14 @@ export default function HomeView() {
           </Link>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {(categoryRecords.length ? categoryRecords : services.reduce((acc, s) => {
+          {(categoryRecords.length ? categoryRecords : liveServices.reduce((acc, s) => {
             if (!acc.some((c) => c.name === s.category)) acc.push({ id: s.category, name: s.category, icon: undefined, active: true, order: acc.length });
             return acc;
           }, [] as Array<{ id: string; name: string; icon?: string; active?: boolean; order: number }>)).map((record) => {
             const Icon = (record.icon ? ICONS[record.icon] : undefined) ?? ICONS[categoryIconKey(record.name, record.name)] ?? FALLBACK_ICON;
-            const catServices = services.filter((s) => s.category === record.name);
+            const catServices = liveServices.filter((s) => s.category === record.name);
             const serviceIds = new Set(catServices.map((s) => s.id));
-            const pros = providers.filter((p) => {
+            const pros = liveProviders.filter((p) => {
               if (!(p.services ?? []).some((id) => serviceIds.has(id))) return false;
               if (location?.lat && location?.lng && p.lat && p.lng) {
                 try { return haversineKm(location, p) <= 5; } catch { return true; }
@@ -323,7 +336,7 @@ export default function HomeView() {
               {s.popular.heading}
             </h2>
             <p className="mt-1.5 text-slate-500">
-              {fill(s.popular.sub, { n: services.length })}
+              {fill(s.popular.sub, { n: liveServices.length })}
             </p>
           </div>
           <Link
@@ -490,7 +503,7 @@ export default function HomeView() {
             <dl className="mt-8 grid max-w-md grid-cols-3 gap-3">
               {[
                 { value: onlinePros, label: lang === "hi" ? "ऑनलाइन प्रो" : "Pros online" },
-                { value: services.length, label: lang === "hi" ? "सेवाएं" : "Services" },
+                { value: liveServices.length, label: lang === "hi" ? "सेवाएं" : "Services" },
                 { value: serviceAreas, label: lang === "hi" ? "क्षेत्र" : "Areas" },
               ].map((item) => (
                 <div
