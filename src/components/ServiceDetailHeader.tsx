@@ -59,7 +59,7 @@ export default function ServiceDetailHeader({
           />
         ) : (
           <span
-            className={`grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br ${serviceTone(service.category)} text-white shadow-md shadow-black/10`}
+            className={`grid h-16 w-16 place-items-center rounded-2xl ${serviceTone(service.category)} text-white shadow-md shadow-black/10`}
           >
             {(() => {
               const Icon =

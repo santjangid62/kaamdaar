@@ -314,12 +314,12 @@ export default function HomeView({
                 href={`/services?cat=${encodeURIComponent(record.name)}`}
                 className="group card flex flex-col gap-3 p-4 transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[var(--shadow-card-hover)]"
               >
-                <span className={`grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br ${serviceTone(record.name)} text-white shadow-md shadow-black/10 transition group-hover:scale-105`}>
+                <span className={`grid h-11 w-11 place-items-center rounded-2xl ${serviceTone(record.name)} text-white shadow-md shadow-black/10 transition group-hover:scale-105`}>
                   <Icon className="h-5 w-5" strokeWidth={2} />
                 </span>
                 <div>
                   <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-blue-700">{catLabel(record.name)}</h3>
-                  <p className="mt-1 text-xs text-slate-500">{catServices.length} {lang === "hi" ? "सेवाएं" : "services"}</p>
+                  <p className="mt-1 text-xs text-slate-600">{catServices.length} {lang === "hi" ? "सेवाएं" : "services"}</p>
                   <p className="text-xs font-semibold text-emerald-700">{pros} {lang === "hi" ? "प्रो उपलब्ध" : "pros available"}</p>
                 </div>
               </Link>
@@ -377,18 +377,18 @@ export default function HomeView({
                     className="h-14 w-14 rounded-xl bg-slate-50 object-contain p-1.5 transition group-hover:scale-105 sm:h-16 sm:w-16"
                   />
                 ) : (
-                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-50 to-sky-100 text-blue-700 shadow-sm ring-1 ring-blue-100 transition group-hover:scale-105 group-hover:from-orange-50 group-hover:to-orange-100 group-hover:text-orange-600 sm:h-16 sm:w-16">
+                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-100 transition group-hover:scale-105 group-hover:bg-orange-50 group-hover:text-orange-600 sm:h-16 sm:w-16">
                     <Icon className="h-7 w-7 sm:h-8 sm:w-8" />
                   </span>
                 )}
                 <span title={t.name}
-                  className="line-clamp-3 text-[12px] font-semibold leading-[1.1rem] text-slate-800 sm:text-[13px] sm:leading-5">
+                  className="line-clamp-3 text-[13px] font-semibold leading-[1.15rem] text-slate-800 sm:text-sm sm:leading-5">
                   {tileLabel(t.id, t.name)}
                 </span>
                 {t.includes && t.includes.length > 0 && (
                   <ul className="mt-1 space-y-0.5 text-left">
                     {t.includes.slice(0, 2).map((item, i) => (
-                      <li key={i} className="flex items-start gap-1 text-[10px] leading-4 text-slate-600">
+                      <li key={i} className="flex items-start gap-1 text-[11px] leading-4 text-slate-700">
                         <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-500" />
                         <span className="line-clamp-1">{itemLabel(t.id, item, i)}</span>
                       </li>
@@ -412,7 +412,7 @@ export default function HomeView({
       {/* ── how it works: homepage preview mirrors the full guide ── */}
       <section
         id="how-it-works"
-        className="relative isolate overflow-hidden border-y border-slate-100 bg-gradient-to-br from-blue-50 via-white to-orange-50 py-16 sm:py-20"
+        className="relative isolate overflow-hidden border-y border-slate-100 bg-white py-16 sm:py-20"
       >
         <div className="section-shell">
           <div className="mx-auto max-w-2xl text-center">
@@ -430,15 +430,15 @@ export default function HomeView({
             {s.how.steps.map((step, i) => {
               const Icon = STEPS_ICONS[i] ?? ShieldCheck;
               const tones = [
-                "from-blue-600 to-cyan-500",
-                "from-orange-500 to-amber-400",
-                "from-violet-600 to-blue-500",
-                "from-emerald-600 to-teal-500",
+                "bg-blue-600",
+                "bg-orange-500",
+                "bg-violet-600",
+                "bg-emerald-600",
               ];
               return (
                 <article key={step.title} className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_18px_55px_-35px_rgba(15,35,65,.35)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[var(--shadow-card-hover)] sm:p-7">
                   <div className="absolute right-4 top-2 text-6xl font-black tracking-tighter text-slate-500 transition group-hover:text-orange-50">{String(i + 1).padStart(2, "0")}</div>
-                  <div className={`relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br ${tones[i] ?? tones[0]} text-white shadow-lg`}>
+                  <div className={`relative grid h-14 w-14 place-items-center rounded-2xl ${tones[i] ?? tones[0]} text-white shadow-lg`}>
                     <Icon className="h-6 w-6" />
                   </div>
                   <h3 className="relative mt-6 text-lg font-extrabold text-slate-900">{step.title}</h3>
@@ -462,7 +462,7 @@ export default function HomeView({
 
       {/* ── voice + AI assistant highlight ─────────────────── */}
       <section className="relative overflow-hidden bg-navy py-16 text-white sm:py-20">
-        <div className="absolute inset-0 bg-linear-to-br from-navy via-navy-800 to-blue-900" />
+        <div className="absolute inset-0 bg-navy" />
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 opacity-20 mask-[linear-gradient(to_bottom,black,transparent_75%)]"

@@ -147,22 +147,22 @@ export const ICON_NAMES = Object.keys(ICONS).sort();
  */
 export const FALLBACK_ICON = LayoutGrid;
 
-/** Brand-palette gradient for the icon tile, chosen by category. */
+/** Solid brand colour for the icon tile, chosen by category. */
 export function serviceTone(category: string): string {
   switch (category) {
     case "Kitchen":
-      return "from-flame to-flame-600";
+      return "bg-flame";
     case "Cleaning":
-      return "from-blue-500 to-blue-700";
+      return "bg-blue-600";
     case "Laundry":
-      return "from-blue-400 to-blue-600";
+      return "bg-blue-500";
     case "Appliances":
-      return "from-blue-600 to-navy-700";
+      return "bg-blue-700";
     case "Special":
-      return "from-navy-700 to-navy-800";
+      return "bg-navy";
     default:
       // Flexible Help and anything new
-      return "from-flame-400 to-flame-600";
+      return "bg-flame-600";
   }
 }
 

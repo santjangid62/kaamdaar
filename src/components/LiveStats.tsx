@@ -91,7 +91,7 @@ export default function LiveStats() {
   ];
 
   return (
-    <section className="relative border-y border-slate-100 bg-linear-to-b from-white via-blue-50/40 to-white py-12">
+    <section className="relative border-y border-slate-100 bg-white py-12">
       <div className="section-shell">
         <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -117,7 +117,7 @@ export default function LiveStats() {
               key={card.label}
               className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_18px_44px_-34px_rgba(11,31,58,0.65)] transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_22px_48px_-28px_rgba(18,97,160,0.45)]"
             >
-              <span className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-blue-600 via-blue-400 to-flame" />
+              <span className="absolute inset-x-0 top-0 h-1 bg-blue-600" />
               <div className="flex items-start justify-between gap-2">
                 <span
                   className={`grid h-10 w-10 place-items-center rounded-xl transition group-hover:bg-navy group-hover:text-white ${card.tone}`}

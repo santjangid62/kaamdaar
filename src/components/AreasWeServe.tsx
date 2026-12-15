@@ -67,7 +67,7 @@ export default function AreasWeServe() {
   return (
     <section
       id="areas"
-      className="relative scroll-mt-20 overflow-hidden bg-linear-to-b from-blue-50/80 via-white to-white py-16"
+      className="relative scroll-mt-20 overflow-hidden bg-white py-16"
     >
       {/* section-level glow, so the block sits apart from the white sections */}
       <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-blue-200/40 blur-3xl" />

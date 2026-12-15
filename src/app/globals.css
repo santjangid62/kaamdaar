@@ -103,7 +103,7 @@
   body {
     font-family: var(--font-body);
     color: var(--text-body);
-    background: linear-gradient(180deg, #EDF7FF 0%, #FFFFFF 40%);
+    background: #FFFFFF;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -165,7 +165,7 @@
 }
 
 @utility card {
-  @apply rounded-2xl border border-blue-100/80 bg-gradient-to-br from-blue-50/60 via-white to-sky-50/60 shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200;
+  @apply rounded-2xl border border-blue-100/80 bg-white shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200;
 }
 
 @utility btn-primary {

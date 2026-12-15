@@ -71,8 +71,6 @@ export default function ServiceCard({
       href={`/services/${service.id}${isPremium ? "?tier=premium" : ""}`}
       className="group relative flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-[var(--shadow-card-hover)]"
     >
-      <span className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${serviceTone(service.category)}`} />
-
       <div className="flex items-start justify-between gap-3">
         {service.image && !imgFailed ? (
           <Image
@@ -86,7 +84,7 @@ export default function ServiceCard({
           />
         ) : (
           <span
-            className={`grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br ${serviceTone(service.category)} text-white shadow-lg shadow-black/10 transition duration-300 group-hover:scale-105`}
+            className={`grid h-14 w-14 place-items-center rounded-2xl ${serviceTone(service.category)} text-white shadow-lg shadow-black/10 transition duration-300 group-hover:scale-105`}
           >
             <Icon className="h-8 w-8" strokeWidth={2} />
           </span>
@@ -118,7 +116,7 @@ export default function ServiceCard({
       <h3 className="mt-3 text-lg font-extrabold leading-tight text-slate-900 transition group-hover:text-blue-800">
         {name}
       </h3>
-      <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-slate-500">{tagline}</p>
+      <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-slate-600">{tagline}</p>
 
       {labels(service).includes.length > 0 && (
         <ul className="mt-3 space-y-1">
@@ -129,7 +127,7 @@ export default function ServiceCard({
             </li>
           ))}
           {labels(service).includes.length > 3 && (
-            <li className="text-xs font-semibold text-slate-400">{fill(s.services.more, { count: labels(service).includes.length - 3 })}</li>
+            <li className="text-xs font-semibold text-slate-600">{fill(s.services.more, { count: labels(service).includes.length - 3 })}</li>
           )}
         </ul>
       )}
@@ -156,7 +154,7 @@ export default function ServiceCard({
           <span className="h-2 w-2 rounded-full bg-emerald-500" />
           {fill(s.services.available, { count: availableCount })}
         </span>
-        <span className="text-xs font-semibold text-slate-400">{s.services.inJaipur}</span>
+        <span className="text-xs font-semibold text-slate-600">{s.services.inJaipur}</span>
       </div>
 
       <div className="mt-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
