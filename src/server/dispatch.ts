@@ -54,7 +54,7 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
 
       const failOnline = async (message: string) => {
         const previousHistory = [...(booking.providerOfferHistory ?? [])];
-        const nextMissed = { ...new Set(booking.missedProviderIds ?? []) };
+        const nextMissed = new Set(booking.missedProviderIds ?? []);
         for (const providerId of notified) {
           if (rejected.has(providerId)) continue;
           nextMissed.add(providerId);
