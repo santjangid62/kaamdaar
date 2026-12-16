@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { editMyReview, listMyReviews, submitMyReview, type BookingReview } from "../lib/store";
 
-export default function BookingReviewPanel({ bookingId, serviceName }: { bookingId: string; serviceName: string }) {
+export default function BookingReviewPanel({ bookingId, serviceName, onSaved }: { bookingId: string; serviceName: string; onSaved?: (review: BookingReview) => void }) {
   const [review, setReview] = useState<BookingReview | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -39,6 +39,7 @@ export default function BookingReviewPanel({ bookingId, serviceName }: { booking
       const payload = { bookingId, providerRating, serviceRating, text: text.trim() };
       const saved = review ? await editMyReview(payload) : await submitMyReview(payload);
       setReview(saved); setEditing(false);
+      onSaved?.(saved);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Review could not be saved.");
     } finally { setBusy(false); }
@@ -59,8 +60,8 @@ export default function BookingReviewPanel({ bookingId, serviceName }: { booking
   if (review && !editing) return (
     <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-bold text-slate-800">Your review for {serviceName}</p>
-        {Number(review.editCount ?? 0) < 1 ? <button type="button" onClick={() => setEditing(true)} className="text-xs font-bold text-blue-700 hover:underline">Edit once</button> : <span className="text-xs font-semibold text-slate-500">Edit used · Locked</span>}
+        <p className="text-sm font-normal text-slate-800">Your review for {serviceName}</p>
+        {Number(review.editCount ?? 0) < 1 ? <button type="button" onClick={() => setEditing(true)} className="text-xs font-normal text-blue-700 hover:underline">Edit once</button> : <span className="text-xs font-normal text-slate-500">Edit used · Locked</span>}
       </div>
       <p className="mt-2 text-xs text-slate-600">Professional: {review.providerRating ?? review.rating ?? 0}/5 · Service: {review.serviceRating ?? 0}/5</p>
       {review.text && <p className="mt-2 text-sm text-slate-700">{review.text}</p>}
@@ -69,19 +70,19 @@ export default function BookingReviewPanel({ bookingId, serviceName }: { booking
 
   return (
     <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50/50 p-4">
-      <p className="text-sm font-bold text-slate-900">{review ? "Edit your review" : "Rate your experience"}</p>
+      <p className="text-sm font-normal text-slate-900">{review ? "Edit your review" : "Rate your experience"}</p>
       <p className="mt-1 text-xs text-slate-600">{review ? "You have one edit remaining. Saving will permanently lock this review." : "Rate the professional and the service you received."}</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div><p className="text-xs font-semibold text-slate-700">Professional rating</p>{stars(providerRating, setProviderRating, "Professional rating")}</div>
-        <div><p className="text-xs font-semibold text-slate-700">Service rating</p>{stars(serviceRating, setServiceRating, "Service rating")}</div>
+        <div><p className="text-xs font-normal text-slate-700">Professional rating</p>{stars(providerRating, setProviderRating, "Professional rating")}</div>
+        <div><p className="text-xs font-normal text-slate-700">Service rating</p>{stars(serviceRating, setServiceRating, "Service rating")}</div>
       </div>
       <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} rows={3} disabled={!editing}
         placeholder="Share your experience (optional)" className="mt-3 w-full rounded-lg border border-slate-200 bg-white p-3 text-sm outline-none focus:border-blue-400 disabled:bg-slate-100" />
-      {error && <p role="alert" className="mt-2 text-xs font-semibold text-red-600">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-xs font-normal text-red-600">{error}</p>}
       <div className="mt-3 flex items-center gap-3">
         <button type="button" disabled={!providerRating || !serviceRating || busy} onClick={() => void save()}
-          className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Saving…" : review ? "Save one-time edit" : "Submit review"}</button>
-        {review && <button type="button" disabled={busy} onClick={() => setEditing(false)} className="text-xs font-semibold text-slate-600 hover:underline">Cancel</button>}
+          className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-normal text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Saving…" : review ? "Save one-time edit" : "Submit review"}</button>
+        {review && <button type="button" disabled={busy} onClick={() => setEditing(false)} className="text-xs font-normal text-slate-600 hover:underline">Cancel</button>}
       </div>
     </div>
   );

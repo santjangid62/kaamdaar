@@ -63,7 +63,7 @@ export default function LiveProviderMap({ providers, bookings, selectedId, onSel
           });
           const tooltip = '<div style="min-width:160px"><strong>' + escapeHtml(p.name) +
             '</strong><br/>' + escapeHtml(p.phone || "Phone unavailable") +
-            '<br/><span style="color:' + color + ';font-weight:700">' + LABELS[p.status] +
+            '<br/><span style="color:' + color + ';font-weight:400">' + LABELS[p.status] +
             '</span></div>';
           const marker = markers.current.get(p.id);
           if (marker) {
@@ -93,12 +93,12 @@ export default function LiveProviderMap({ providers, bookings, selectedId, onSel
           if (job.customer) {
             const point: [number, number] = [job.customer.lat, job.customer.lng];
             points.push(point);
-            jobMarkers.push(L.marker(point, { icon: L.divIcon({ className: "kaamdaar-job-pin", html: '<span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#2563eb;color:white;border:2px solid white;font-weight:800">C</span>', iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindTooltip("Customer · " + job.serviceName).addTo(instance));
+            jobMarkers.push(L.marker(point, { icon: L.divIcon({ className: "kaamdaar-job-pin", html: '<span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#2563eb;color:white;border:2px solid white;font-weight:400">C</span>', iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindTooltip("Customer · " + job.serviceName).addTo(instance));
           }
           if (job.provider) {
             const point: [number, number] = [job.provider.lat, job.provider.lng];
             points.push(point);
-            jobMarkers.push(L.marker(point, { icon: L.divIcon({ className: "kaamdaar-job-pin", html: '<span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#f26a21;color:white;border:2px solid white;font-weight:800">P</span>', iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindTooltip("Provider · " + job.serviceName).addTo(instance));
+            jobMarkers.push(L.marker(point, { icon: L.divIcon({ className: "kaamdaar-job-pin", html: '<span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#f26a21;color:white;border:2px solid white;font-weight:400">P</span>', iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindTooltip("Provider · " + job.serviceName).addTo(instance));
           }
           bookingMarkers.current.set(job.id, jobMarkers);
           const previous = bookingLines.current.get(job.id);

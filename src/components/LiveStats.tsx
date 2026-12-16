@@ -99,14 +99,14 @@ export default function LiveStats() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
             </span>
-            <p className="text-sm font-extrabold text-navy">
+            <p className="text-sm font-normal text-navy">
               {t("Kaamdaar right now", "कामदार अभी")}
             </p>
-            <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700 ring-1 ring-emerald-200">
+            <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-normal uppercase tracking-wide text-emerald-700 ring-1 ring-emerald-200">
               {t("live", "लाइव")}
             </span>
           </div>
-          <p className="text-xs font-medium text-slate-500">
+          <p className="text-xs font-normal text-slate-500">
             {t("Live counts from our database — refreshed every 20 seconds", "डेटाबेस से लाइव आंकड़े — हर 20 सेकंड में अपडेट")}
           </p>
         </div>
@@ -125,15 +125,15 @@ export default function LiveStats() {
                   <card.icon className="h-5 w-5" />
                 </span>
                 {card.badge && (
-                  <span className="rounded-full bg-slate-50 px-2 py-1 text-[10px] font-bold text-slate-500 ring-1 ring-slate-100">
+                  <span className="rounded-full bg-slate-50 px-2 py-1 text-[10px] font-normal text-slate-500 ring-1 ring-slate-100">
                     {card.badge}
                   </span>
                 )}
               </div>
-              <dd className="mt-4 text-3xl font-extrabold tabular-nums tracking-tight text-navy">
+              <dd className="mt-4 text-3xl font-normal tabular-nums tracking-tight text-navy">
                 {card.value}
               </dd>
-              <dt className="mt-1 text-xs font-semibold text-slate-500">{card.label}</dt>
+              <dt className="mt-1 text-xs font-normal text-slate-500">{card.label}</dt>
             </div>
           ))}
         </dl>

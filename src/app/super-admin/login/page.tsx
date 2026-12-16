@@ -78,7 +78,7 @@ export default function AdminLoginPage() {
         <div className="mb-6 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/kaamdaar-icon.png" alt="Kaamdaar" className="mx-auto h-14 w-14 rounded-2xl shadow-lg" />
-          <h1 className="mt-4 text-2xl font-extrabold text-white">Kaamdaar Super Admin</h1>
+          <h1 className="mt-4 text-2xl font-normal text-white">Kaamdaar Super Admin</h1>
           <p className="mt-1 text-sm text-slate-400">
             Super Admin access — full platform oversight
           </p>
@@ -90,7 +90,7 @@ export default function AdminLoginPage() {
           className="rounded-2xl border border-white/10 bg-white p-7 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.6)]"
         >
           <label className="block">
-            <span className="mb-1.5 block text-sm font-semibold text-slate-700">Email address</span>
+            <span className="mb-1.5 block text-sm font-normal text-slate-700">Email address</span>
             <div className="flex items-center rounded-xl border border-slate-200 bg-white transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
               <Mail className="ml-3.5 h-4 w-4 shrink-0 text-slate-400" />
               <input
@@ -108,7 +108,7 @@ export default function AdminLoginPage() {
           </label>
 
           <label className="mt-4 block">
-            <span className="mb-1.5 block text-sm font-semibold text-slate-700">Password</span>
+            <span className="mb-1.5 block text-sm font-normal text-slate-700">Password</span>
             <div className="flex items-center rounded-xl border border-slate-200 bg-white transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
               <Lock className="ml-3.5 h-4 w-4 shrink-0 text-slate-400" />
               <input
@@ -126,7 +126,7 @@ export default function AdminLoginPage() {
           </label>
 
           {error && (
-            <p className="mt-4 flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600">
+            <p className="mt-4 flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-sm font-normal text-red-600">
               <AlertCircle className="h-4 w-4 shrink-0" /> {error}
             </p>
           )}
@@ -134,7 +134,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={busy || authed === null}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-flame px-5 py-3 text-sm font-bold text-navy transition hover:bg-flame-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-flame px-5 py-3 text-sm font-normal text-navy transition hover:bg-flame-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
             Sign in to Dashboard
@@ -149,7 +149,7 @@ export default function AdminLoginPage() {
 
         <p className="mt-5 text-center text-xs text-slate-500">
           © <Year /> Kaamdaar · Back to{" "}
-          <Link href="/" className="font-semibold text-flame-400 hover:underline">
+          <Link href="/" className="font-normal text-flame-400 hover:underline">
             customer website
           </Link>
         </p>

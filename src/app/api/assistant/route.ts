@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { catalogueForPrompt, setCatalog } from "../../../lib/assistant";
 import { BOT_SCOPE_RULES, knowledgeForPrompt } from "../../../lib/botKnowledge";
 import { getServices } from "../../../server/catalog";
+import { checkRateLimit, clientIp } from "../../../server/security";
 
 /**
  * AI answers for the Kaamdaar Assistant.
@@ -21,6 +22,13 @@ interface Body {
 }
 
 export async function POST(req: Request): Promise<NextResponse> {
+  const limit = checkRateLimit(`assistant:${clientIp(req)}`, 40, 60_000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { reply: null, ai: false, error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
   // assistant reasons over the live database catalogue, not the seed
   try {
     setCatalog(await getServices());

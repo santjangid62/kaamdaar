@@ -3,6 +3,7 @@ import { all, remove, ready } from "../../../../../server/db";
 import { isAuthed, getAdminSession } from "../../../../../lib/admin/auth";
 import { hasPermission } from "../../../../../lib/admin/permissions";
 import { recordAudit } from "../../../../../server/audit";
+import { clearCatalogCache } from "../../../../../server/catalog";
 
 type Scope = "categories" | "services" | "sub-services" | "all";
 
@@ -40,6 +41,7 @@ export async function POST(req: Request) {
   let deletedServices = 0, deletedCategories = 0;
   for (const row of deleteServices) if (await remove("services", row.id)) deletedServices++;
   for (const row of categoryRows) if (await remove("categories", row.id)) deletedCategories++;
+  clearCatalogCache();
   await recordAudit({
     action: "deleted",
     module: "catalogue",

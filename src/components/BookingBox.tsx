@@ -20,6 +20,7 @@ export default function BookingBox({
 }) {
   const { lang, s } = useLang();
   const { location, user } = useApp();
+  const profileComplete = !!user?.firstName?.trim();
   const locale = lang === "hi" ? "hi-IN" : "en-IN";
   const labels = useServiceLabels();
   const includes = labels(service).includes;
@@ -96,19 +97,23 @@ export default function BookingBox({
     : `/services/${service.id}/providers?date=${encodeURIComponent(date)}&time=${encodeURIComponent(time)}${tier === "premium" ? "&tier=premium" : ""}`;
   // Booking needs an account: send guests to login first and bring them back
   // to this exact booking step after login.
-  const href = user ? bookingHref : `/login?next=${encodeURIComponent(bookingHref)}`;
+  const href = !user
+    ? `/login?next=${encodeURIComponent(bookingHref)}`
+    : profileComplete
+      ? bookingHref
+      : `/dashboard?setup=1&next=${encodeURIComponent(bookingHref)}`;
 
   return (
     <div className="card sticky top-24 p-6">
       <PriceMeta service={service} tier={tier} />
 
       <div className="mt-5 grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => setMode("instant")} className={`rounded-xl border px-3 py-2 text-sm font-bold transition ${mode === "instant" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>{s.booking.instantCta}</button>
-        <button type="button" onClick={() => setMode("scheduled")} className={`rounded-xl border px-3 py-2 text-sm font-bold transition ${mode === "scheduled" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>{s.booking.scheduledCta}</button>
+        <button type="button" onClick={() => setMode("instant")} className={`rounded-xl border px-3 py-2 text-sm font-normal transition ${mode === "instant" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>{s.booking.instantCta}</button>
+        <button type="button" onClick={() => setMode("scheduled")} className={`rounded-xl border px-3 py-2 text-sm font-normal transition ${mode === "scheduled" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>{s.booking.scheduledCta}</button>
       </div>
 
       <div className="mt-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-green-700">
+        <h2 className="flex items-center gap-2 text-sm font-normal uppercase tracking-wide text-green-700">
           <Check className="h-4 w-4" /> {s.detail.includes}
         </h2>
         <ul className="mt-2.5 space-y-1.5">
@@ -123,14 +128,14 @@ export default function BookingBox({
 
       {mode === "scheduled" && (
       <div className="mt-5">
-        <h3 className="text-sm font-bold text-slate-900">{s.detail.selectDate}</h3>
+        <h3 className="text-sm font-normal text-slate-900">{s.detail.selectDate}</h3>
         <div className="mt-2 grid grid-cols-5 gap-1.5">
           {dates.map((d) => (
             <button
               key={d.value}
               type="button"
               onClick={() => setDate(d.value)}
-              className={`rounded-lg border px-1 py-2 text-[11px] font-semibold leading-4 transition ${
+              className={`rounded-lg border px-1 py-2 text-[11px] font-normal leading-4 transition ${
                 date === d.value
                   ? "border-blue-600 bg-blue-600 text-white"
                   : "border-slate-200 bg-white text-slate-600 hover:border-blue-300"
@@ -144,7 +149,7 @@ export default function BookingBox({
       )}
       {mode === "scheduled" && (
       <div className="mt-4">
-        <h3 className="text-sm font-bold text-slate-900">{s.detail.selectTime}</h3>
+        <h3 className="text-sm font-normal text-slate-900">{s.detail.selectTime}</h3>
         {!location && <div className="mt-2"><LocationButton variant="inline" /></div>}
         {slotsLoading ? (
           <p className="mt-2 text-xs text-slate-500">Checking provider availability…</p>
@@ -157,7 +162,7 @@ export default function BookingBox({
                 key={slot.start}
                 type="button"
                 onClick={() => setTime(slot.start)}
-                className={`rounded-lg border px-1 py-2 text-xs font-semibold transition ${
+                className={`rounded-lg border px-1 py-2 text-xs font-normal transition ${
                   time === slot.start
                     ? "border-flame bg-flame text-navy"
                     : "border-slate-200 bg-white text-slate-600 hover:border-flame-400"
@@ -172,9 +177,21 @@ export default function BookingBox({
       </div>
 
       )}
-      <Link href={href} aria-disabled={mode === "scheduled" && (!time || slotsLoading)} className={`btn-accent mt-5 w-full py-3 text-base ${!time || slotsLoading ? "pointer-events-none opacity-50" : ""}`}>
-        {s.detail.bookNow}
-      </Link>
+      {user && !profileComplete ? (
+        <div className="mt-5 space-y-2">
+          <button type="button" disabled className="btn-accent mt-0 w-full py-3 text-base opacity-50 cursor-not-allowed">
+            {s.detail.bookNow}
+          </button>
+          <p className="text-xs text-amber-800">
+            Complete your profile first to book.{" "}
+            <Link href="/dashboard?setup=1" className="font-normal underline">Complete profile</Link>
+          </p>
+        </div>
+      ) : (
+        <Link href={href} aria-disabled={mode === "scheduled" && (!time || slotsLoading)} className={`btn-accent mt-5 w-full py-3 text-base ${!time || slotsLoading ? "pointer-events-none opacity-50" : ""}`}>
+          {s.detail.bookNow}
+        </Link>
+      )}
 
       <ul className="mt-4 space-y-2 text-xs text-slate-500">
         <li className="flex items-center gap-2">

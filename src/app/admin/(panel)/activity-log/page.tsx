@@ -22,7 +22,7 @@ export default async function ActivityLogPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-navy">Activity Log</h1>
+        <h1 className="text-2xl font-normal tracking-tight text-navy">Activity Log</h1>
         <p className="mt-1 text-sm text-slate-500">
           Every action on a booking, written by the server the moment it happens.
         </p>
@@ -43,7 +43,7 @@ export default async function ActivityLogPage() {
 
       <WidgetCard
         title="Timeline"
-        right={<span className="text-[10px] font-semibold text-slate-400">newest first</span>}
+        right={<span className="text-[10px] font-normal text-slate-400">newest first</span>}
       >
         <ActivityLog rows={rows} />
       </WidgetCard>

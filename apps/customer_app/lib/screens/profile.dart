@@ -105,7 +105,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               const Text('Enter this one-time code on the Kaamdaar website. It expires in 3 minutes.'),
               const SizedBox(height: 18),
-              SelectableText(code, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: 8)),
+              SelectableText(code, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.normal, letterSpacing: 8)),
             ],
           ),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
@@ -185,7 +185,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     const Text(
                       'Profile / My Bookings could not be refreshed',
-                      style: TextStyle(fontWeight: FontWeight.w800, color: Colors.red),
+                      style: TextStyle(fontWeight: FontWeight.normal, color: Colors.red),
                     ),
                     const SizedBox(height: 6),
                     Text(_loadError!, style: const TextStyle(fontSize: 12, color: Colors.black54)),
@@ -229,7 +229,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 24,
-                                      fontWeight: FontWeight.w900),
+                                      fontWeight: FontWeight.normal),
                                 ),
                         ),
                         Positioned(
@@ -257,7 +257,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 17,
-                                fontWeight: FontWeight.w900)),
+                                fontWeight: FontWeight.normal)),
                         const SizedBox(height: 3),
                         Text('+91 ${u?.phone ?? ''}',
                             style: TextStyle(
@@ -273,7 +273,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 10.5,
-                                  fontWeight: FontWeight.w700)),
+                                  fontWeight: FontWeight.normal)),
                         ),
                       ],
                     ),
@@ -325,7 +325,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text('• Cancellations are free before the Pro starts'),
                       SizedBox(height: 10),
                       Text('support@kaamdaar.in',
-                          style: TextStyle(fontWeight: FontWeight.w700)),
+                          style: TextStyle(fontWeight: FontWeight.normal)),
                     ],
                   ),
                   actions: [
@@ -358,7 +358,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Icon(icon, size: 18, color: KColors.flame),
             const SizedBox(height: 6),
             Text(value,
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                style: const TextStyle(fontWeight: FontWeight.normal, fontSize: 16)),
             Text(label,
                 style: const TextStyle(fontSize: 11, color: Colors.black45)),
           ],
@@ -380,7 +380,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           title: Text(label,
               style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.normal,
                   color: danger ? KColors.red : Colors.black87)),
           trailing: const Icon(Icons.chevron_right, color: Colors.black38, size: 20),
         ),
@@ -514,7 +514,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                       children: [
                                         Text(a.label,
                                             style: const TextStyle(
-                                                fontWeight: FontWeight.w800,
+                                                fontWeight: FontWeight.normal,
                                                 fontSize: 14)),
                                         if (a.isDefault)
                                           const Padding(
@@ -612,7 +612,7 @@ class _AddressFormState extends State<AddressForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Add Address',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.normal)),
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: 'Home',

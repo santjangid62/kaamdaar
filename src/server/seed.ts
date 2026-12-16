@@ -8,6 +8,7 @@
  */
 import { SERVICES, SERVICE_CATEGORIES } from "../lib/seed";
 import { registerSeeder } from "./db";
+import { categoryIconKey } from "../lib/service-icons";
 
 registerSeeder((store) => {
   /* service catalogue — the same rows the admin panel manages from now on */
@@ -24,7 +25,7 @@ registerSeeder((store) => {
     store.categories = Object.fromEntries(
       SERVICE_CATEGORIES.map((name, i) => [
         slug(name),
-        { id: slug(name), name, active: true, order: i },
+        { id: slug(name), name, active: true, order: i, icon: categoryIconKey(name, name) },
       ]),
     );
   }
@@ -101,6 +102,46 @@ registerSeeder((store) => {
         updatedAt: 0,
       },
     };
+  }
+
+  /* Demo reviews so the catalogue rating filter has meaningful data out of the box */
+  const reviews = (store.reviews ??= {}) as Record<string, Record<string, unknown>>;
+  if (Object.keys(reviews).length === 0) {
+    const ratings = [5, 4, 5, 3, 4, 5, 2, 4, 5, 4, 3, 5, 4, 2, 5, 4, 3, 1, 4, 5];
+    const authors = ["Asha", "Ravi", "Neha", "Karan", "Priya", "Amit", "Sneha", "Vikram"];
+    const texts = [
+      "Great service, very professional.",
+      "Good work and on time.",
+      "Nice experience overall.",
+      "Could be better but okay.",
+      "Excellent, will book again.",
+      "Value for money.",
+    ];
+    Object.values(store.services ?? {}).forEach((service, i) => {
+      const count = 2 + (i % 3);
+      for (let j = 0; j < count; j++) {
+        const rating = ratings[(i + j) % ratings.length];
+        const author = authors[(i + j) % authors.length];
+        const id = `demo_review_${service.id}_${j + 1}`;
+        reviews[id] = {
+          id,
+          bookingId: `demo_booking_${service.id}_${j + 1}`,
+          reviewerRole: "customer",
+          userId: "+919000000001",
+          providerId: "",
+          serviceId: service.id,
+          service: service.name,
+          author,
+          name: author,
+          providerRating: rating,
+          serviceRating: rating,
+          rating,
+          text: texts[(i + j) % texts.length],
+          editCount: 0,
+          createdAt: Date.now() - (i * 86400000 + j * 3600000),
+        };
+      }
+    });
   }
 
   return store;

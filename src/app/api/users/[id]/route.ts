@@ -1,19 +1,22 @@
 /** PATCH /api/users/:id — profile update with the same validation as the UI. */
 import { NextResponse } from "next/server";
-import { all, patch, ready } from "../../../../server/db";
-import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../server/firebase-auth";
+import { patch, ready } from "../../../../server/db";
+import { firebaseIdentityFromRequest } from "../../../../server/firebase-auth";
+import { safeUser } from "../../../../server/public-data";
+import type { User } from "../../../../lib/types";
 
 const NAME = /^[\p{L}][\p{L}\s'.-]*$/u;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHOTO_DATA = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const PHOTO_URL = /^https:\/\/[^\s]+$/i;
+const MAX_PHOTO_BYTES = 1.5 * 1024 * 1024;
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   await ready();
   const { id } = await ctx.params;
   const identity = await firebaseIdentityFromRequest(req);
   if (!identity) return NextResponse.json({ error: "Firebase sign-in is required" }, { status: 401 });
-  const users = await all<{ id: string; phone?: string }>("users");
-  const owner = users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
-  if (!owner || owner.id !== id) {
+  if (identity.role !== "customer" || identity.accountId !== id) {
     return NextResponse.json({ error: "You can only update your own profile" }, { status: 403 });
   }
   let body: Record<string, unknown>;
@@ -35,7 +38,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     changes.firstName = firstName;
   }
   if (lastName !== undefined) {
-    if (lastName.length < 2 || lastName.length > 60 || !NAME.test(lastName)) {
+    // Last name is optional in the profile form.
+    if (lastName !== "" && (lastName.length < 2 || lastName.length > 60 || !NAME.test(lastName))) {
       return NextResponse.json({ error: "Last name must be letters only (2–60 characters)" }, { status: 422 });
     }
     changes.lastName = lastName;
@@ -46,9 +50,28 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     }
     changes.email = email;
   }
-  if (typeof body.photo === "string") changes.photo = body.photo;
+  if (typeof body.photo === "string") {
+    const photo = body.photo.trim();
+    if (photo === "") {
+      changes.photo = "";
+    } else if (PHOTO_DATA.test(photo)) {
+      const base64 = photo.slice(photo.indexOf(",") + 1);
+      const bytes = Math.floor((base64.length * 3) / 4);
+      if (bytes > MAX_PHOTO_BYTES) {
+        return NextResponse.json({ error: "Photo must be 1.5 MB or smaller" }, { status: 422 });
+      }
+      changes.photo = photo;
+    } else if (photo.length <= 1000 && PHOTO_URL.test(photo)) {
+      changes.photo = photo;
+    } else {
+      return NextResponse.json({ error: "Photo must be a PNG, JPEG or WebP image" }, { status: 422 });
+    }
+  }
 
-  const user = await patch("users", id, changes);
+  if (Object.keys(changes).length === 0) {
+    return NextResponse.json({ error: "Nothing to update" }, { status: 422 });
+  }
+  const user = await patch<User & Record<string, unknown>>("users", id, changes);
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
-  return NextResponse.json({ user });
+  return NextResponse.json({ user: safeUser(user) });
 }

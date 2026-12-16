@@ -18,7 +18,7 @@ export default async function CitiesPage() {
   return (
     <div className="section-shell py-12">
       <div className="max-w-2xl">
-        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+        <h1 className="text-3xl font-normal tracking-tight text-slate-900 sm:text-4xl">
           Cities we serve
         </h1>
         <p className="mt-3 text-slate-600">
@@ -30,7 +30,7 @@ export default async function CitiesPage() {
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {CITIES.map((city) => (
           <div key={city} className="card p-5">
-            <span className="flex items-center gap-2 font-bold text-slate-900">
+            <span className="flex items-center gap-2 font-normal text-slate-900">
               <MapPin className="h-4 w-4 text-blue-600" /> {city}
             </span>
             <p className="mt-1 text-sm text-slate-500">All {serviceCount} services available</p>
@@ -39,7 +39,7 @@ export default async function CitiesPage() {
       </div>
 
       <div className="mt-10 rounded-2xl bg-blue-50 p-6">
-        <h2 className="font-bold text-slate-900">Not in your city yet?</h2>
+        <h2 className="font-normal text-slate-900">Not in your city yet?</h2>
         <p className="mt-1 text-sm text-slate-600">
           Tell us where you are through Help & Support and we will notify you
           when Kaamdaar launches near you.

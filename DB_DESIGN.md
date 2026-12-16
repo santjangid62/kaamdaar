@@ -78,7 +78,7 @@ duration, price, unit, popular?, slots?, parent? (sub-service), active, order`
 Seeded once from the real catalogue ([`src/lib/seed.ts`](src/lib/seed.ts));
 after that **the Admin panel owns it** — add, edit, price, publish, unpublish.
 
-### `categories` — `id, name, active, order`
+### `categories` — `id, name, nameHi, icon, active, order`
 
 ### `reviews` — `id, bookingId?, userId, providerId, author, service, rating (1-5), text, createdAt`
 

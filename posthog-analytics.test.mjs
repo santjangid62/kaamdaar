@@ -399,8 +399,8 @@ test("consent can be granted and withdrawn, and drives opt-in/opt-out", () => {
 });
 
 test("the real screens call the instrumented handlers", () => {
-  const providers = read("src/app/services/[slug]/providers/page.tsx");
-  const booking = read("src/app/book/[serviceId]/[providerId]/page.tsx");
+  const providers = read("src/app/services/[slug]/providers/ProvidersPageClient.tsx");
+  const booking = read("src/app/book/[serviceId]/[providerId]/BookFlowClient.tsx");
   const provider = read("src/components/AppProvider.tsx");
 
   ok(providers.includes("trackServiceProvidersViewed"), "providers list emits the funnel start");

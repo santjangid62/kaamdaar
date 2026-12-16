@@ -105,17 +105,17 @@ export default function SuperAdminAdmins() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-blue-100 bg-gradient-to-r from-white to-blue-50 p-5 shadow-sm">
         <div>
-          <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-orange-600">
+          <div className="mb-1 flex items-center gap-2 text-xs font-normal uppercase tracking-wider text-orange-600">
             <ShieldCheck size={15} /> Super Admin
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-[#102a56]">Admin Users</h1>
+          <h1 className="text-2xl font-normal tracking-tight text-[#102a56]">Admin Users</h1>
           <p className="mt-1 text-sm text-slate-500">Create admins and assign permissions</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/super-admin" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600">
+          <Link href="/super-admin" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-600">
             <ArrowLeft size={14} /> Dashboard
           </Link>
-          <button onClick={() => setShowForm((v) => !v)} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white">
+          <button onClick={() => setShowForm((v) => !v)} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-normal text-white">
             <Plus size={14} /> New Admin
           </button>
         </div>
@@ -126,30 +126,30 @@ export default function SuperAdminAdmins() {
       {showForm && (
         <form onSubmit={create} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-semibold text-slate-600">Name
+            <label className="text-xs font-normal text-slate-600">Name
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" required />
             </label>
-            <label className="text-xs font-semibold text-slate-600">Email
+            <label className="text-xs font-normal text-slate-600">Email
               <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" required />
             </label>
-            <label className="text-xs font-semibold text-slate-600">Password
+            <label className="text-xs font-normal text-slate-600">Password
               <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" required />
             </label>
-            <label className="text-xs font-semibold text-slate-600">Role
+            <label className="text-xs font-normal text-slate-600">Role
               <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
                 {ROLES.map((r) => <option key={r}>{r}</option>)}
               </select>
             </label>
           </div>
           <div>
-            <p className="mb-2 text-xs font-semibold text-slate-600">Permissions</p>
+            <p className="mb-2 text-xs font-normal text-slate-600">Permissions</p>
             <div className="flex flex-wrap gap-2">
               {PERMISSIONS.map((p) => (
                 <button
                   type="button"
                   key={p}
                   onClick={() => togglePerm(p)}
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${form.permissions.includes(p) ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}
+                  className={`rounded-full border px-3 py-1 text-xs font-normal ${form.permissions.includes(p) ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}
                 >
                   {p}
                 </button>
@@ -157,10 +157,10 @@ export default function SuperAdminAdmins() {
             </div>
           </div>
           <div className="flex gap-2">
-            <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+            <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-normal text-white disabled:opacity-50">
               {saving && <Loader2 size={14} className="animate-spin" />} Create
             </button>
-            <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600">Cancel</button>
+            <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-normal text-slate-600">Cancel</button>
           </div>
         </form>
       )}
@@ -185,17 +185,17 @@ export default function SuperAdminAdmins() {
                 const perms = Array.isArray(r.permissions) ? r.permissions : (typeof r.permissions === "string" ? r.permissions.split(",") : []);
                 return (
                   <tr key={r.id} className="border-b border-slate-50">
-                    <td className="px-4 py-3 font-semibold text-[#102a56]">{r.name}</td>
+                    <td className="px-4 py-3 font-normal text-[#102a56]">{r.name}</td>
                     <td className="px-4 py-3">{r.email}</td>
                     <td className="px-4 py-3">{r.role}</td>
                     <td className="px-4 py-3">
-                      <button onClick={() => toggleStatus(r)} className={`rounded-full px-2 py-1 text-[10px] font-bold ${r.status === "Active" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}>
+                      <button onClick={() => toggleStatus(r)} className={`rounded-full px-2 py-1 text-[10px] font-normal ${r.status === "Active" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}>
                         {r.status}
                       </button>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">
-                        {perms.length ? perms.map((p) => <span key={p} className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">{p}</span>) : <span className="text-slate-400">none</span>}
+                        {perms.length ? perms.map((p) => <span key={p} className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-normal text-blue-700">{p}</span>) : <span className="text-slate-400">none</span>}
                       </div>
                     </td>
                     <td className="px-4 py-3">

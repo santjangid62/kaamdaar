@@ -498,7 +498,7 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
       };
     }
     case "categories": {
-      const rows = await all<{ id: string; name: string; active: boolean; order: number }>("categories");
+      const rows = await all<{ id: string; name: string; nameHi?: string; icon?: string; active: boolean; order: number }>("categories");
       return {
         title: "Categories",
         description: "Top-level categories on the customer site.",
@@ -917,7 +917,14 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
 
     /* SETTINGS ----------------------------------------------------- */
     case "admin-users": {
-      const rows = await all<{ id: string; name: string; email: string; role: string; status: string; lastSeen: string }>("adminUsers");
+      const rows = (await all<Record<string, unknown>>("adminUsers")).map((row) => ({
+        id: String(row.id ?? ""),
+        name: String(row.name ?? ""),
+        email: String(row.email ?? ""),
+        role: String(row.role ?? ""),
+        status: String(row.status ?? "Active"),
+        lastSeen: String(row.lastSeen ?? ""),
+      }));
       return {
         title: "Admin Users",
         description: "Back-office accounts with role-based access.",

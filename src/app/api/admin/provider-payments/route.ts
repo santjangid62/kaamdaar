@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
-import { all, get, insert, patch, ready, uid } from "../../../../server/db";
+import { randomInt } from "node:crypto";
+import { all, get, insert, listWhere, patch, ready, uid } from "../../../../server/db";
 import { isAuthed, getAdminSession } from "../../../../lib/admin/auth";
 import { hasPermission } from "../../../../lib/admin/permissions";
-import { getWallet, rechargeWallet, type WalletTxn } from "../../../../server/wallet";
+import { getWallet, rechargeWallet } from "../../../../server/wallet";
+import { safeEqualText } from "../../../../server/security";
 
 type ProviderPayment = {
   id: string;
@@ -51,8 +53,7 @@ export async function POST(req: Request) {
   }
   const provider = await get<{ id: string; name?: string; phone?: string }>("providers", providerId);
   if (!provider) return NextResponse.json({ error: "Provider not found" }, { status: 404 });
-  const existing = (await all<ProviderPayment>("providerPayments"))
-    .find((p) => p.providerId === providerId && p.status === "pending");
+  const existing = (await listWhere<ProviderPayment>("providerPayments", { providerId, status: "pending" }, (p) => p.providerId === providerId && p.status === "pending"))[0];
   if (existing) return NextResponse.json({ payment: existing, mode: "demo" });
 
   const payment = await insert("providerPayments", {
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
     amount: JOINING_FEE,
     method,
     status: "pending",
-    otp: String(Math.floor(100000 + Math.random() * 900000)),
+    otp: String(randomInt(0, 1_000_000)).padStart(6, "0"),
     demo: true,
     upiId: DEMO_UPI_ID,
     createdAt: Date.now(),
@@ -93,15 +94,11 @@ export async function PATCH(req: Request) {
     const updated = await patch<ProviderPayment>("providerPayments", paymentId, { status: "rejected" });
     return NextResponse.json({ payment: updated });
   }
-  if (body.action !== "verify" || String(body.otp ?? "") !== payment.otp) {
+  if (body.action !== "verify" || !safeEqualText(String(body.otp ?? ""), payment.otp)) {
     return NextResponse.json({ error: "Correct Admin-visible demo OTP is required" }, { status: 422 });
   }
 
-  const existingCredit = (await all<WalletTxn>("walletTxns"))
-    .some((txn) => txn.paymentId === payment.id && txn.kind === "recharge");
-  if (!existingCredit) {
-    await rechargeWallet(payment.providerId, payment.amount, payment.id);
-  }
+  await rechargeWallet(payment.providerId, payment.amount, payment.id);
   const updated = await patch<ProviderPayment>("providerPayments", paymentId, {
     status: "verified",
     verifiedAt: Date.now(),

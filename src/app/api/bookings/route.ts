@@ -5,12 +5,12 @@
  * client can never set those itself.
  */
 import { NextResponse } from "next/server";
-import { all, insert, patch, ready } from "../../../server/db";
+import { get, insert, listWhere, patch, ready } from "../../../server/db";
 import { commissionRate } from "../../../server/settings";
-import type { Booking, GeoPoint, Provider, Service } from "../../../lib/types";
+import type { Address, Booking, GeoPoint, Provider, Service } from "../../../lib/types";
 import { matchProvidersInRings } from "../../../lib/match";
 import { amountForTier, priceForTier } from "../../../lib/pricing";
-import type { TierPreference } from "../../../lib/types";
+import type { BookingMode, TierPreference } from "../../../lib/types";
 import { isInsideJaipur } from "../../../lib/areas";
 import { tryH3Cell } from "../../../lib/h3";
 import { inc } from "../../../server/metrics";
@@ -19,18 +19,43 @@ import { advanceProviderDispatch } from "../../../server/dispatch";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../server/firebase-auth";
 import { generateOtp } from "../../../lib/dispatch";
 import { migrateLegacyBlockedIfNeeded, refreshAccountStatus, type CustomerAccount } from "../../../server/suspension";
+import { getServices } from "../../../server/catalog";
+import { checkRateLimit } from "../../../server/security";
+
+function pointFrom(value: unknown): GeoPoint | null {
+  if (!value || typeof value !== "object") return null;
+  const point = value as { lat?: unknown; lng?: unknown };
+  const lat = Number(point.lat);
+  const lng = Number(point.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+}
 
 /** Booking location: the live point the customer is at, else the address pin. */
 function resolveOrigin(body: Partial<Booking>): GeoPoint | null {
-  const point = body.originPoint;
-  if (point && Number.isFinite(point.lat) && Number.isFinite(point.lng)) {
-    return { lat: point.lat, lng: point.lng };
-  }
-  const addr = body.address;
-  if (addr && Number.isFinite(addr.lat) && Number.isFinite(addr.lng)) {
-    return { lat: addr.lat as number, lng: addr.lng as number };
-  }
-  return null;
+  return pointFrom(body.originPoint) ?? pointFrom(body.address);
+}
+
+function cleanAddress(raw: unknown): Address | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const addr = raw as Record<string, unknown>;
+  const lat = Number(addr.lat);
+  const lng = Number(addr.lng);
+  const address: Address = {
+    id: String(addr.id ?? "live").trim().slice(0, 80) || "live",
+    label: String(addr.label ?? "Location").trim().slice(0, 60) || "Location",
+    line1: String(addr.line1 ?? "").trim().slice(0, 250),
+    line2: String(addr.line2 ?? "").trim().slice(0, 250),
+    city: String(addr.city ?? "").trim().slice(0, 100),
+    pincode: String(addr.pincode ?? "").replace(/\D/g, "").slice(0, 6),
+  };
+  if (Number.isFinite(lat) && Math.abs(lat) <= 90) address.lat = lat;
+  if (Number.isFinite(lng) && Math.abs(lng) <= 180) address.lng = lng;
+  const state = String(addr.state ?? "").trim().slice(0, 80);
+  const area = String(addr.area ?? "").trim().slice(0, 100);
+  if (state) address.state = state;
+  if (area) address.area = area;
+  return address;
 }
 
 // live dispatch inbox — never cached, the mobile apps poll it every few seconds
@@ -40,6 +65,9 @@ export async function GET(req: Request) {
   await ready();
   const identity = await firebaseIdentityFromRequest(req);
   if (!identity) return NextResponse.json({ error: "Firebase sign-in is required" }, { status: 401 });
+  if (!identity.role || !identity.accountId) {
+    return NextResponse.json({ error: "A valid signed-in session is required" }, { status: 401 });
+  }
   const url = new URL(req.url);
   const userId = url.searchParams.get("userId");
   const providerId = url.searchParams.get("providerId");
@@ -49,26 +77,30 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "userId or providerId is required" }, { status: 400 });
   }
 
-  const [users, providers] = await Promise.all([
-    all<{ id: string; phone?: string }>("users"),
-    all<Provider & { phone?: string }>("providers"),
-  ]);
-  const customer = users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
-  const professional = providers.find((p) => p.id === providerId && normalizeIndianPhone(p.phone ?? "") === identity.phone);
+  let professional: (Provider & { activeBookingId?: string }) | null = null;
+  let bookingSnapshot: Booking[];
   if (providerId) {
-    if (!professional || professional.id !== providerId) {
+    if (identity.role !== "provider" || identity.accountId !== providerId) {
       return NextResponse.json({ error: "Not your provider account" }, { status: 403 });
     }
-  } else if (!customer || customer.id !== userId) {
-    return NextResponse.json({ error: "Not your customer account" }, { status: 403 });
+    professional = await get<Provider & { activeBookingId?: string }>("providers", providerId);
+    if (!professional) {
+      return NextResponse.json({ error: "Not your provider account" }, { status: 403 });
+    }
+    bookingSnapshot = await listWhere<Booking>(
+      "bookings",
+      { $or: [{ providerId }, { notifiedIds: providerId }, { missedProviderIds: providerId }, { rejectedProviderIds: providerId }] },
+      (b) => b.providerId === providerId ||
+        (b.notifiedIds ?? []).includes(providerId) ||
+        (b.missedProviderIds ?? []).includes(providerId) ||
+        (b.rejectedProviderIds ?? []).includes(providerId),
+    );
+  } else {
+    if (identity.role !== "customer" || identity.accountId !== userId) {
+      return NextResponse.json({ error: "Not your customer account" }, { status: 403 });
+    }
+    bookingSnapshot = await listWhere<Booking>("bookings", { userId: userId as string }, (b) => b.userId === userId);
   }
-
-  // Polling is the lightweight scheduler for sequential dispatch. The customer
-  // tracking page and provider inbox both poll this endpoint every few seconds.
-  // Read the bookings collection once per poll. Both the dispatch scheduler
-  // and the inbox response derive from this same snapshot; the previous code
-  // performed two full collection scans on every 5-second mobile poll.
-  const bookingSnapshot = await all<Booking>("bookings");
 
   // Customer polling is also the OTP renewal trigger. Rotate only while the
   // matching verification stage is active; provider responses never expose codes.
@@ -105,22 +137,12 @@ export async function GET(req: Request) {
   // Customers see their own bookings. Pros see assigned, current, missed and
   // explicitly rejected offers so their history remains available.
   const rows = bookingSnapshot
-    .filter((b) =>
-      providerId
-        ? b.providerId === providerId ||
-          (b.notifiedIds ?? []).includes(providerId) ||
-          (b.missedProviderIds ?? []).includes(providerId) ||
-          (b.rejectedProviderIds ?? []).includes(providerId)
-        : b.userId === userId,
-    )
     .filter((b) => !status || b.status === status)
     .filter((b) => b.status !== "dispatched" || !b.offerExpiresAt || b.offerExpiresAt > Date.now() ||
-      (providerId && ((b.missedProviderIds ?? []).includes(providerId) || (b.rejectedProviderIds ?? []).includes(providerId))))
+      (Boolean(providerId) && ((b.missedProviderIds ?? []).includes(providerId as string) || (b.rejectedProviderIds ?? []).includes(providerId as string))))
     .sort((a, b) => b.createdAt - a.createdAt);
 
-  const providerBusy = Boolean(
-    professional && (professional as Provider & { activeBookingId?: string }).activeBookingId
-  ) || (providerId && rows.some((b) =>
+  const providerBusy = Boolean(professional?.activeBookingId) || Boolean(providerId && rows.some((b) =>
     b.providerId === providerId && ["accepted", "enroute", "arrived", "in_progress"].includes(b.status)
   ));
   const visibleRows = providerId
@@ -140,6 +162,9 @@ export async function POST(req: Request) {
   await ready();
   const identity = await firebaseIdentityFromRequest(req);
   if (!identity) return NextResponse.json({ error: "Firebase sign-in is required" }, { status: 401 });
+  if (identity.role !== "customer" || !identity.accountId) {
+    return NextResponse.json({ error: "Customer account required" }, { status: 403 });
+  }
   let body: Partial<Booking>;
   try {
     body = (await req.json()) as Partial<Booking>;
@@ -147,9 +172,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const users = await all<{ id: string; phone?: string; status?: string; firstName?: string; lastName?: string }>("users");
-  const found = users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
-  if (!found || found.status === "deleted") {
+  const found = await get<{ id: string; phone?: string; status?: string; firstName?: string; lastName?: string }>("users", identity.accountId);
+  if (!found || found.status === "deleted" ||
+      (found.phone && normalizeIndianPhone(found.phone) !== identity.phone)) {
     return NextResponse.json({ error: "Customer account not available" }, { status: 403 });
   }
   // Old-rule cancellation blocks move to a 15-day suspension first.
@@ -169,21 +194,31 @@ export async function POST(req: Request) {
     }, { status: 403 });
   }
   const userId = user.id;
+  const bookingLimit = checkRateLimit(`booking:${userId}`, 20, 10 * 60_000);
+  if (!bookingLimit.ok) {
+    return NextResponse.json(
+      { error: "Too many booking attempts. Please try again shortly." },
+      { status: 429, headers: { "Retry-After": String(bookingLimit.retryAfterSec) } },
+    );
+  }
   const idempotencyKey = String(req.headers.get("idempotency-key") ?? "").trim().slice(0, 128);
   if (idempotencyKey) {
-    await ready();
-    const cached = (await all<{ id: string; userId: string; key: string; body: unknown }>("idempotencyKeys"))
-      .find((row) => row.userId === userId && row.key === idempotencyKey);
+    const cached = (await listWhere<{ id: string; userId: string; key: string; body: unknown }>(
+      "idempotencyKeys",
+      { userId, key: idempotencyKey },
+      (row) => row.userId === userId && row.key === idempotencyKey,
+    ))[0];
     if (cached) {
       return NextResponse.json(cached.body, { status: 200 });
     }
   }
-  if (!body.serviceId || !body.address) {
+  const safeAddress = cleanAddress(body.address);
+  if (!body.serviceId || !safeAddress) {
     return NextResponse.json({ error: "serviceId and address are required" }, { status: 422 });
   }
 
-  const catalogue = await all<Service & { parent?: string; active?: boolean; durationMinutes?: number }>("services");
-  const requestedId = String(body.serviceId ?? "").trim();
+  const catalogue = await getServices(true);
+  const requestedId = String(body.serviceId ?? "").trim().slice(0, 120);
   let parentService = catalogue.find((s) => s.id === requestedId && !s.parent && s.active !== false);
   // Fall back: a sub-service or a slightly different id (whitespace/case) should
   // still resolve to its main service instead of failing the booking.
@@ -195,7 +230,9 @@ export async function POST(req: Request) {
     }
   }
   if (!parentService || parentService.active === false) return NextResponse.json({ error: "Selected main service is unavailable" }, { status: 422 });
-  const requestedIds = Array.isArray(body.selectedSubServiceIds) ? [...new Set(body.selectedSubServiceIds)] : [];
+  const requestedIds = Array.isArray(body.selectedSubServiceIds)
+    ? [...new Set(body.selectedSubServiceIds.map((sid) => String(sid ?? "").trim()).filter(Boolean))].slice(0, 30)
+    : [];
   const selectedSubs = requestedIds.map((sid) => catalogue.find((s) => s.id === sid && s.parent === parentService.id && s.active !== false));
   if (selectedSubs.some((s) => !s)) return NextResponse.json({ error: "One or more selected add-on services are invalid" }, { status: 422 });
   const selectedRows = [parentService, ...selectedSubs.filter(Boolean) as Service[]];
@@ -222,7 +259,7 @@ export async function POST(req: Request) {
   // The customer never picks a Pro and never supplies the notify list. The
   // server builds a 5 km service-provider queue and progressively notifies
   // each 1 km ring for up to five minutes. First accept wins.
-  const origin = resolveOrigin(body);
+  const origin = resolveOrigin({ originPoint: body.originPoint, address: safeAddress });
   if (!origin) {
     return NextResponse.json(
       { error: "A location is required to find nearby professionals" },
@@ -236,9 +273,12 @@ export async function POST(req: Request) {
     );
   }
 
-  if (body.mode === "scheduled") {
-    const date = String(body.date ?? "");
-    const slot = String(body.slot ?? "");
+  const requestedMode: BookingMode = body.mode === "scheduled" ? "scheduled" : body.mode === "recurring" ? "recurring" : "instant";
+  const date = String(body.date ?? "").trim().slice(0, 20);
+  const slot = String(body.slot ?? "ASAP").trim().slice(0, 40) || "ASAP";
+  const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 500) : "";
+
+  if (requestedMode === "scheduled") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !slot || slot === "ASAP") {
       return NextResponse.json({ error: "A valid date and scheduled time slot are required" }, { status: 422 });
     }
@@ -258,23 +298,26 @@ export async function POST(req: Request) {
     }
     const rate = await commissionRate();
     const booking = await insert("bookings", {
-      ...body,
-      id: undefined,
+      address: safeAddress,
+      mode: "scheduled",
+      date,
+      slot,
+      notes,
       userId,
       providerId: "",
       providerName: "",
       providerProfile: undefined,
       providerPoint: undefined,
-      phone: (user as { phone?: string }).phone ?? body.phone ?? "",
+      phone: (user as { phone?: string }).phone ?? "",
+      serviceId: parentService.id,
       serviceName: combinedServiceName,
       selectedSubServiceIds: requestedIds,
       serviceItems,
       durationMinutes,
-      duration: durationMinutes ? `${durationMinutes} min` : body.duration,
+      duration: durationMinutes ? `${durationMinutes} min` : "—",
       amount: Math.round(amount),
       paymentStatus: "unpaid",
       commission: Math.round((amount * rate) / 100),
-      mode: "scheduled",
       status: "scheduled",
       tierPreference,
       createdAt: Date.now(),
@@ -308,12 +351,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ booking, scheduled: true, providerAssignmentAt: scheduledAt - 5 * 60 * 60_000 });
   }
 
-  const providers = await all<Provider & { activeBookingId?: string; fcmTokens?: string[] }>("providers");
+  const providers = await listWhere<Provider & { activeBookingId?: string; fcmTokens?: string[] }>(
+    "providers",
+    { verified: true },
+    (provider) => provider.verified === true,
+  );
   // Build the service-specific 5 km candidate queue. Availability, GPS freshness,
   // wallet and FCM tokens are rechecked when each one-kilometre ring opens.
   const candidates = matchProvidersInRings(
     providers.filter((provider) => isInsideJaipur(provider) && provider.verified === true),
-    body.serviceId,
+    parentService.id,
     origin,
     tierPreference,
   );
@@ -330,20 +377,24 @@ export async function POST(req: Request) {
   // Keep the booking alive for the full five-minute search window even when
   // no Pro is available at creation time; the dispatcher rechecks availability.
   const booking = await insert("bookings", {
-    ...body,
-    id: undefined, // never trust a client id
+    address: safeAddress,
+    mode: requestedMode,
+    date,
+    slot,
+    notes,
     userId,
     // nobody is assigned at creation — a Pro must accept the offer first
     providerId: "",
     providerName: "",
     providerProfile: undefined,
     providerPoint: undefined,
-    phone: (user as { phone?: string }).phone ?? body.phone ?? "",
+    phone: (user as { phone?: string }).phone ?? "",
+    serviceId: parentService.id,
     serviceName: combinedServiceName,
     selectedSubServiceIds: requestedIds,
     serviceItems,
     durationMinutes,
-    duration: durationMinutes ? `${durationMinutes} min` : body.duration,
+    duration: durationMinutes ? `${durationMinutes} min` : "—",
     amount: Math.round(amount),
     tierPreference,
     paymentStatus: "unpaid",
@@ -382,11 +433,10 @@ export async function POST(req: Request) {
   // from customer/provider polling and explicit provider rejections.
   await advanceProviderDispatch(booking.id);
   inc("bookings.created.instant");
-  const currentBooking = await all<Booking>("bookings").then((rows) => rows.find((row) => row.id === booking.id) ?? booking);
+  const currentBooking = await get<Booking>("bookings", booking.id) ?? booking;
 
   // Persist real catalogue demand so homepage ranking learns from actual bookings.
-  const bookedService = await all<{ id: string; bookingCount?: number }>("services");
-  const serviceRow = bookedService.find((service) => service.id === body.serviceId);
+  const serviceRow = await get<{ id: string; bookingCount?: number }>("services", parentService.id);
   if (serviceRow) {
     await patch("services", serviceRow.id, { bookingCount: Number(serviceRow.bookingCount ?? 0) + 1, lastBookedAt: now });
   }
@@ -406,13 +456,12 @@ export async function POST(req: Request) {
   if (idempotencyKey) {
     try {
       await insert("idempotencyKeys", {
-        id: undefined,
         userId,
         key: idempotencyKey,
         bookingId: currentBooking.id,
         body: responseBody,
         createdAt: Date.now(),
-      } as unknown as Record<string, unknown>);
+      });
     } catch (error) {
       console.error("[idempotency] could not persist key", error);
     }

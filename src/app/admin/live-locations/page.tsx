@@ -85,11 +85,11 @@ export default function AdminLiveLocationsPage() {
       <div className="mx-auto max-w-7xl">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-wider text-blue-700">Kaamdaar Admin</p>
-            <h1 className="mt-1 text-2xl font-black text-slate-900">Jaipur live provider map</h1>
+            <p className="text-sm font-normal uppercase tracking-wider text-blue-700">Kaamdaar Admin</p>
+            <h1 className="mt-1 text-2xl font-normal text-slate-900">Jaipur live provider map</h1>
             <p className="mt-1 text-sm text-slate-500">Provider locations refresh every 5 seconds. GPS older than 90 seconds is marked stale.</p>
           </div>
-          <div className="rounded-xl bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm">
+          <div className="rounded-xl bg-white px-4 py-3 text-sm font-normal text-slate-700 shadow-sm">
             <Users className="mr-2 inline h-4 w-4" /> {providers.length} providers mapped
           </div>
         </div>
@@ -97,14 +97,14 @@ export default function AdminLiveLocationsPage() {
         <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {(["available", "busy", "offline", "stale"] as const).map((status) => (
             <div key={status} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-              <span className={`rounded-full px-2 py-1 text-xs font-bold ${STATUS[status].color}`}>{STATUS[status].label}</span>
-              <p className="mt-2 text-2xl font-black text-slate-900">{counts[status]}</p>
+              <span className={`rounded-full px-2 py-1 text-xs font-normal ${STATUS[status].color}`}>{STATUS[status].label}</span>
+              <p className="mt-2 text-2xl font-normal text-slate-900">{counts[status]}</p>
             </div>
           ))}
         </div>
         <section className="mb-8 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-bold text-slate-900"><MapPin className="mr-2 inline h-4 w-4 text-blue-700" /> City-wide Jaipur provider locations</h2>
+            <h2 className="font-normal text-slate-900"><MapPin className="mr-2 inline h-4 w-4 text-blue-700" /> City-wide Jaipur provider locations</h2>
             <span className="text-xs text-slate-500">Provider pins show status; C = customer, P = provider; dashed line = direct GPS separation</span>
           </div>
           <LiveProviderMap providers={providers} bookings={bookingLocations} selectedId={selectedProvider} onSelect={setSelectedProvider} />
@@ -116,15 +116,15 @@ export default function AdminLiveLocationsPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 text-lg font-black text-slate-900">Provider directory</h2>
+          <h2 className="mb-3 text-lg font-normal text-slate-900">Provider directory</h2>
           {providers.length === 0 && !loading ? <p className="rounded-xl bg-white p-6 text-sm text-slate-500">No Jaipur providers with saved GPS coordinates were found.</p> :
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {providers.map((provider) => (
                 <button type="button" key={provider.id} onClick={() => setSelectedProvider(provider.id)}
                   className={`rounded-xl border bg-white p-4 text-left shadow-sm transition hover:border-blue-400 ${selectedProvider === provider.id ? "border-blue-500 ring-2 ring-blue-100" : "border-slate-200"}`}>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-bold text-slate-900">{provider.name}</span>
-                    <span className={`rounded-full px-2 py-1 text-[11px] font-bold ${STATUS[provider.status].color}`}>{STATUS[provider.status].label}</span>
+                    <span className="font-normal text-slate-900">{provider.name}</span>
+                    <span className={`rounded-full px-2 py-1 text-[11px] font-normal ${STATUS[provider.status].color}`}>{STATUS[provider.status].label}</span>
                   </div>
                   <span className="mt-2 block text-sm text-slate-600"><Phone className="mr-1 inline h-3.5 w-3.5" />{provider.phone || "Phone unavailable"}</span>
                   <span className="mt-1 block text-xs text-slate-500"><Clock3 className="mr-1 inline h-3 w-3" />{freshness(provider.lastSeenAt)}</span>
@@ -136,8 +136,8 @@ export default function AdminLiveLocationsPage() {
 
         <section>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-black text-slate-900">Active booking tracking</h2>
-            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">{bookings.length} active bookings</span>
+            <h2 className="text-lg font-normal text-slate-900">Active booking tracking</h2>
+            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-normal text-blue-700">{bookings.length} active bookings</span>
           </div>
           {loading && <p className="py-8 text-center text-slate-500">Loading live bookings…</p>}
           {!loading && !error && bookings.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">No active bookings right now.</div>}
@@ -149,30 +149,30 @@ export default function AdminLiveLocationsPage() {
                 <article key={booking.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h3 className="font-bold text-slate-900">{booking.serviceName}</h3>
+                      <h3 className="font-normal text-slate-900">{booking.serviceName}</h3>
                       <p className="mt-1 text-xs text-slate-500">Booking {booking.id} · {booking.status.replaceAll("_", " ")}</p>
                       <p className="mt-1 text-xs text-slate-500">Customer {booking.phone || "—"} · Provider {booking.providerName || "Not assigned"}</p>
-                      {booking.providerPhone && <a className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 underline" href={`tel:${booking.providerPhone}`}><Phone className="h-3 w-3" /> {booking.providerPhone}</a>}
+                      {booking.providerPhone && <a className="mt-1 inline-flex items-center gap-1 text-xs font-normal text-blue-700 underline" href={`tel:${booking.providerPhone}`}><Phone className="h-3 w-3" /> {booking.providerPhone}</a>}
                     </div>
-                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">{booking.address?.label || "Service address"}{booking.address?.city ? `, ${booking.address.city}` : ""}</span>
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-normal text-blue-700">{booking.address?.label || "Service address"}{booking.address?.city ? `, ${booking.address.city}` : ""}</span>
                   </div>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <section className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
-                      <div className="flex items-center gap-2 font-bold text-emerald-800"><MapPin className="h-4 w-4" /> Customer live location</div>
+                      <div className="flex items-center gap-2 font-normal text-emerald-800"><MapPin className="h-4 w-4" /> Customer live location</div>
                       {booking.customerLivePoint ? <>
                         <p className="mt-2 text-xs text-slate-600">{booking.customerLivePoint.lat.toFixed(6)}, {booking.customerLivePoint.lng.toFixed(6)}</p>
                         <p className="mt-1 text-xs text-slate-500">{freshness(booking.customerPingAt)}</p>
-                        {customerStale && <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><AlertTriangle className="h-3 w-3" /> GPS may be stale</p>}
-                        <a className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-emerald-800 underline" href={mapUrl(booking.customerLivePoint)} target="_blank" rel="noreferrer">Open customer on map <Navigation className="h-4 w-4" /></a>
+                        {customerStale && <p className="mt-1 inline-flex items-center gap-1 text-xs font-normal text-amber-700"><AlertTriangle className="h-3 w-3" /> GPS may be stale</p>}
+                        <a className="mt-3 inline-flex items-center gap-2 text-sm font-normal text-emerald-800 underline" href={mapUrl(booking.customerLivePoint)} target="_blank" rel="noreferrer">Open customer on map <Navigation className="h-4 w-4" /></a>
                       </> : <p className="mt-2 text-xs text-slate-500">Waiting for customer GPS permission and first location update.</p>}
                     </section>
                     <section className="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
-                      <div className="flex items-center gap-2 font-bold text-blue-800"><MapPin className="h-4 w-4" /> Provider live location</div>
+                      <div className="flex items-center gap-2 font-normal text-blue-800"><MapPin className="h-4 w-4" /> Provider live location</div>
                       {booking.providerLivePoint ? <>
                         <p className="mt-2 text-xs text-slate-600">{booking.providerLivePoint.lat.toFixed(6)}, {booking.providerLivePoint.lng.toFixed(6)}</p>
                         <p className="mt-1 text-xs text-slate-500">{freshness(booking.providerPingAt)}</p>
-                        {providerStale && <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><AlertTriangle className="h-3 w-3" /> GPS may be stale</p>}
-                        <a className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-blue-800 underline" href={mapUrl(booking.providerLivePoint)} target="_blank" rel="noreferrer">Open provider on map <Navigation className="h-4 w-4" /></a>
+                        {providerStale && <p className="mt-1 inline-flex items-center gap-1 text-xs font-normal text-amber-700"><AlertTriangle className="h-3 w-3" /> GPS may be stale</p>}
+                        <a className="mt-3 inline-flex items-center gap-2 text-sm font-normal text-blue-800 underline" href={mapUrl(booking.providerLivePoint)} target="_blank" rel="noreferrer">Open provider on map <Navigation className="h-4 w-4" /></a>
                       </> : <p className="mt-2 text-xs text-slate-500">Provider location not received yet.</p>}
                     </section>
                   </div>

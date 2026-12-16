@@ -90,12 +90,12 @@ export default function AreasWeServe() {
 
             <div className="relative flex flex-wrap items-end justify-between gap-6">
               <div className="min-w-0 max-w-xl">
-                <span className="inline-flex items-center gap-2 rounded-full border border-flame-400/40 bg-white/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white">
+                <span className="inline-flex items-center gap-2 rounded-full border border-flame-400/40 bg-white/10 px-3.5 py-1.5 text-[11px] font-normal uppercase tracking-wider text-white">
                   <Radar className="h-3.5 w-3.5 text-flame-400" />
                   {t("Live service coverage", "लाइव सेवा कवरेज")}
                 </span>
 
-                <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                <h2 className="mt-4 text-2xl font-normal tracking-tight text-white sm:text-3xl">
                   {s.areas.heading}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-blue-200 sm:text-base">
@@ -103,11 +103,11 @@ export default function AreasWeServe() {
                 </p>
 
                 <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-normal text-white ring-1 ring-white/15">
                     <MapPin className="h-3.5 w-3.5 text-flame-400" />
                     {areas.length} {t("areas", "क्षेत्र")}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-normal text-white ring-1 ring-white/15">
                     <Users className="h-3.5 w-3.5 text-flame-400" />
                     {prosNear} {s.areas.pros} {t("nearby", "आस-पास")}
                   </span>
@@ -125,7 +125,7 @@ export default function AreasWeServe() {
                       type="button"
                       aria-pressed={radiusKm === radius}
                       onClick={() => setRadiusKm(radius)}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                      className={`keep-round rounded-full px-3.5 py-1.5 text-xs font-normal transition ${
                         radiusKm === radius
                           ? "bg-white text-navy shadow"
                           : "text-blue-100 hover:text-white"
@@ -135,7 +135,7 @@ export default function AreasWeServe() {
                     </button>
                   ))}
                 </div>
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-blue-100">
+                <p className="flex items-center gap-1.5 text-xs font-normal text-blue-100">
                   <MapPin className="h-3.5 w-3.5 text-flame-400" />
                   {location ? (
                     <>
@@ -163,7 +163,7 @@ export default function AreasWeServe() {
                 <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/25">
                   <Navigation className="h-5 w-5" />
                 </span>
-                <p className="mt-3 text-sm font-bold text-slate-800">{s.areas.setLoc}</p>
+                <p className="mt-3 text-sm font-normal text-slate-800">{s.areas.setLoc}</p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
                   <LocationButton variant="inline" />
                   <button
@@ -182,14 +182,14 @@ export default function AreasWeServe() {
                 <span className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-50 text-blue-600">
                   <MapPin className="h-5 w-5" />
                 </span>
-                <p className="text-sm font-medium text-slate-600">
+                <p className="text-sm font-normal text-slate-600">
                   {fill(s.areas.none, { km: radiusKm })}
                 </p>
                 {radiusKm < 5 && (
                   <button
                     type="button"
                     onClick={() => setRadiusKm(5)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-xs font-normal text-white transition hover:bg-blue-700"
                   >
                     <Radar className="h-3.5 w-3.5" />
                     {t("Search within 5 km", "5 किमी तक खोजें")}
@@ -226,7 +226,7 @@ export default function AreasWeServe() {
                             <MapPin className="h-4 w-4" />
                           </span>
                           <div className="min-w-0">
-                            <h3 className="truncate text-sm font-extrabold text-navy">
+                            <h3 className="truncate text-sm font-normal text-navy">
                               {a.name}
                             </h3>
                             <p className="truncate text-[11px] text-slate-500">
@@ -236,7 +236,7 @@ export default function AreasWeServe() {
                         </div>
 
                         <span
-                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-normal ${
                             live
                               ? "bg-emerald-50 text-emerald-700"
                               : "bg-slate-100 text-slate-500"
@@ -253,7 +253,7 @@ export default function AreasWeServe() {
 
                       <div className="mt-3.5">
                         {a.providers.length === 0 ? (
-                          <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                          <p className="flex items-center gap-1.5 text-[11px] font-normal text-slate-500">
                             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" />
                             {s.areas.noPros}
                           </p>
@@ -265,13 +265,13 @@ export default function AreasWeServe() {
                                   <span
                                     key={provider.id}
                                     title={provider.name}
-                                    className="grid h-6 w-6 place-items-center rounded-full border-2 border-white bg-blue-100 text-[9px] font-bold text-blue-700"
+                                    className="grid h-6 w-6 place-items-center rounded-full border-2 border-white bg-blue-100 text-[9px] font-normal text-blue-700"
                                   >
                                     {initials(provider.name)}
                                   </span>
                                 ))}
                               </div>
-                              <p className="truncate text-[11px] font-semibold text-slate-600">
+                              <p className="truncate text-[11px] font-normal text-slate-600">
                                 {a.providers
                                   .slice(0, 2)
                                   .map((provider) => provider.name)
@@ -287,7 +287,7 @@ export default function AreasWeServe() {
                                 <Link
                                   key={chip.id}
                                   href={`/services/${chip.id}/providers`}
-                                  className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-600 hover:text-white"
+                                  className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-normal text-blue-700 transition hover:bg-blue-600 hover:text-white"
                                 >
                                   {chip.name}
                                 </Link>
@@ -318,11 +318,11 @@ export default function AreasWeServe() {
 
             {pageCount > 1 && (
               <nav aria-label="Service areas pagination" className="mt-6 flex items-center justify-center gap-2">
-                <button type="button" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))} className="rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-40">{s.areas.prev}</button>
+                <button type="button" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))} className="rounded-lg border px-3 py-2 text-xs font-normal disabled:opacity-40">{s.areas.prev}</button>
                 {Array.from({ length: pageCount }, (_, index) => (
-                  <button key={index} type="button" aria-current={page === index ? "page" : undefined} onClick={() => setPage(index)} className={`h-9 min-w-9 rounded-lg px-3 text-xs font-bold ${page === index ? "bg-blue-600 text-white" : "border border-slate-200 text-slate-600 hover:bg-blue-50"}`}>{index + 1}</button>
+                  <button key={index} type="button" aria-current={page === index ? "page" : undefined} onClick={() => setPage(index)} className={`h-9 min-w-9 rounded-lg px-3 text-xs font-normal ${page === index ? "bg-blue-600 text-white" : "border border-slate-200 text-slate-600 hover:bg-blue-50"}`}>{index + 1}</button>
                 ))}
-                <button type="button" disabled={page >= pageCount - 1} onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))} className="rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-40">{s.areas.next}</button>
+                <button type="button" disabled={page >= pageCount - 1} onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))} className="rounded-lg border px-3 py-2 text-xs font-normal disabled:opacity-40">{s.areas.next}</button>
               </nav>
             )}
 
@@ -332,7 +332,7 @@ export default function AreasWeServe() {
               </p>
               <Link
                 href="/services"
-                className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline"
+                className="flex items-center gap-1 text-xs font-normal text-blue-600 hover:underline"
               >
                 {t("Browse all services", "सभी सेवाएं देखें")}
                 <ArrowRight className="h-3.5 w-3.5" />

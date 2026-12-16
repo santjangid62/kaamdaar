@@ -3,15 +3,19 @@
  * POST /api/admin/data/:collection            → create a row (server assigns id)
  *
  * The admin panel talks to this one route for every collection in DB_DESIGN.md.
+ * Only collections present in COLLECTION_PERMISSION are exposed; internal
+ * collections (sessions, OTPs, idempotency keys, audit logs) stay private.
  */
 import { NextResponse } from "next/server";
 import { all, COLLECTIONS, insert, ready, type Collection } from "../../../../../server/db";
 import { sanitizeRow } from "../../../../../server/sanitize";
+import { categoryIconKey } from "../../../../../lib/service-icons";
 import { isAuthed, getAdminSession } from "../../../../../lib/admin/auth";
 import { recordAudit } from "../../../../../server/audit";
 import { COLLECTION_PERMISSION } from "../../../../../lib/admin/permissions";
 import { hasPermission } from "../../../../../lib/admin/permissions";
 import { ensureProviderWallet } from "../../../../../server/wallet";
+import { cleanAdminUserBody, clearAdminDataCaches, redactRow } from "../../../../../server/admin-data";
 
 function isCollection(value: string): value is Collection {
   return (COLLECTIONS as string[]).includes(value);
@@ -33,13 +37,13 @@ export async function GET(_req: Request, ctx: { params: Promise<{ collection: st
   if (!isCollection(collection)) {
     return NextResponse.json({ error: `Unknown collection: ${collection}` }, { status: 404 });
   }
-  // permission gate for reads
-  const session = await getAdminSession();
   const perm = COLLECTION_PERMISSION[collection];
-  if (perm && !hasPermission(session?.permissions ?? null, perm)) {
+  if (!perm) return NextResponse.json({ error: "Forbidden: collection is internal" }, { status: 403 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, perm)) {
     return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   }
-  const rows = await all(collection);
+  const rows = (await all(collection)).map((row) => redactRow(collection, row as Record<string, unknown>));
   return NextResponse.json({ collection, rows, total: rows.length });
 }
 
@@ -50,10 +54,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ collection: st
   if (!isCollection(collection)) {
     return NextResponse.json({ error: `Unknown collection: ${collection}` }, { status: 404 });
   }
-  // permission gate for writes
-  const session = await getAdminSession();
   const perm = COLLECTION_PERMISSION[collection];
-  if (perm && !hasPermission(session?.permissions ?? null, perm)) {
+  if (!perm) return NextResponse.json({ error: "Forbidden: collection is internal" }, { status: 403 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, perm)) {
     return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   }
 
@@ -67,11 +71,19 @@ export async function POST(req: Request, ctx: { params: Promise<{ collection: st
   delete body.createdAt;
   delete body.updatedAt;
 
-  // deny-by-default: only schema-relevant primitives are accepted, and
-  // numeric fields (price, order…) must parse to real numbers
-  const result = sanitizeRow(body);
-  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
-  const clean = result.clean;
+  let clean: Record<string, unknown>;
+  if (collection === "adminUsers") {
+    const result = cleanAdminUserBody(body);
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
+    clean = result.clean;
+  } else {
+    delete body.passwordHash;
+    // deny-by-default: only schema-relevant primitives are accepted, and
+    // numeric fields (price, order…) must parse to real numbers
+    const result = sanitizeRow(body);
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
+    clean = result.clean;
+  }
   if (Object.keys(clean).length === 0) {
     return NextResponse.json({ error: "Nothing to create" }, { status: 422 });
   }
@@ -101,10 +113,21 @@ export async function POST(req: Request, ctx: { params: Promise<{ collection: st
     if (collection === "categories" && typeof clean.active !== "boolean") {
       clean.active = true;
     }
+    // Categories created without an explicit icon still get a sensible vector
+    // icon, so web and mobile render one instead of a fallback.
+    if (collection === "categories" && (typeof clean.icon !== "string" || !String(clean.icon).trim())) {
+      clean.icon = categoryIconKey(String(clean.name ?? ""), String(clean.name ?? ""));
+    }
+  }
+  // Subcategories are not part of the services/categories catalogue block above,
+  // but they also deserve a default icon when the admin leaves the field blank.
+  if (collection === "subcategories" && (typeof clean.icon !== "string" || !String(clean.icon).trim())) {
+    clean.icon = categoryIconKey(String(clean.name ?? ""), String(clean.categoryName ?? ""));
   }
 
   const row = await insert(collection, clean);
   if (collection === "providers") await ensureProviderWallet(row.id);
+  clearAdminDataCaches(collection);
   await recordAudit({ action: "created", module: collection, title: `${collection} record created`, description: String(clean.title ?? clean.name ?? clean.id ?? "New record"), reference: row.id });
-  return NextResponse.json({ row }, { status: 201 });
+  return NextResponse.json({ row: redactRow(collection, row as Record<string, unknown>) }, { status: 201 });
 }

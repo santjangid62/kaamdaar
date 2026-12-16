@@ -25,10 +25,10 @@ export default function HelpView() {
       <section className="relative isolate overflow-hidden bg-navy py-16 text-white sm:py-20">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,.28),transparent_32%),radial-gradient(circle_at_85%_80%,rgba(242,138,27,.22),transparent_30%)]" />
         <div className="section-shell relative text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.18em] text-orange-200">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-normal uppercase tracking-[.18em] text-orange-200">
             <LifeBuoy className="h-3.5 w-3.5 text-flame-400" /> {s.help.supportBadge}
           </span>
-          <h1 className="mt-5 text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
+          <h1 className="mt-5 text-4xl font-normal tracking-tight text-white sm:text-5xl lg:text-6xl">
             {s.help.heading}
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-8 text-blue-100 sm:text-lg">{s.help.sub}</p>
@@ -57,7 +57,7 @@ export default function HelpView() {
                   <Icon className="h-5 w-5" />
                 </span>
                 <div>
-                  <h2 className="font-bold text-navy">{c.title}</h2>
+                  <h2 className="font-normal text-navy">{c.title}</h2>
                   <p className="mt-0.5 text-sm text-slate-500">{c.body}</p>
                 </div>
               </div>
@@ -69,11 +69,11 @@ export default function HelpView() {
       {/* popular articles */}
       <section className="section-shell grid gap-8 py-14 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <h2 className="text-xl font-extrabold text-navy">{s.help.popular}</h2>
+          <h2 className="text-xl font-normal text-navy">{s.help.popular}</h2>
           <div className="mt-4 space-y-3">
             {s.help.articles.map((art) => (
               <details key={art.q} className="group rounded-2xl border border-slate-200 bg-gradient-to-br from-blue-50/80 via-white to-orange-50/80 p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
-                <summary className="cursor-pointer font-bold text-navy">
+                <summary className="cursor-pointer font-normal text-navy">
                   {art.q}
                 </summary>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{art.a}</p>
@@ -86,7 +86,7 @@ export default function HelpView() {
         <aside>
           <div className="card sticky top-24 overflow-hidden">
             <div className="bg-navy p-6 text-white">
-              <h2 className="text-lg font-extrabold text-white">{s.help.stillNeed}</h2>
+              <h2 className="text-lg font-normal text-white">{s.help.stillNeed}</h2>
               <p className="mt-1 text-sm text-blue-200">{s.help.stillSub}</p>
             </div>
             <div className="space-y-3 p-6">
@@ -107,7 +107,7 @@ export default function HelpView() {
               </p>
               <Link
                 href="/dashboard"
-                className="block text-center text-sm font-semibold text-blue-600 hover:underline"
+                className="block text-center text-sm font-normal text-blue-600 hover:underline"
               >
                 {s.help.openBookings}
               </Link>

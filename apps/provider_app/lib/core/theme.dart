@@ -32,7 +32,7 @@ ThemeData providerTheme() {
       elevation: 0,
       centerTitle: false,
       titleTextStyle:
-          TextStyle(color: PColors.ink, fontSize: 18, fontWeight: FontWeight.w800),
+          TextStyle(color: PColors.ink, fontSize: 18, fontWeight: FontWeight.normal),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -82,7 +82,7 @@ class PrimaryBtn extends StatelessWidget {
           disabledBackgroundColor: color.withValues(alpha: .45),
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900),
+          textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.normal),
         ),
         child: busy
             ? const SizedBox(
@@ -119,7 +119,7 @@ class GhostBtn extends StatelessWidget {
         side: BorderSide(color: color.withValues(alpha: .4)),
         minimumSize: const Size.fromHeight(48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontWeight: FontWeight.normal),
       ),
       child: Text(label),
     );
@@ -223,7 +223,7 @@ class StatusChip extends StatelessWidget {
       ),
       child: Text(
         jobStatusLabels[status] ?? status,
-        style: TextStyle(color: c, fontSize: 11.5, fontWeight: FontWeight.w700),
+        style: TextStyle(color: c, fontSize: 11.5, fontWeight: FontWeight.normal),
       ),
     );
   }

@@ -158,9 +158,30 @@ export async function applyPenalty(
 }
 
 export async function rechargeWallet(providerId: string, amount: number, paymentId?: string): Promise<WalletRow> {
+  if (!Number.isFinite(amount) || amount <= 0) return getWallet(providerId);
   const wallet = await getWallet(providerId);
   const balance = wallet.balance + amount;
+  // A verified payment credits the wallet once. Mongo's unique _id arbitrates
+  // concurrent/retried approvals for the same paymentId.
+  const txnId = paymentId ? `recharge_${paymentId}` : uid("tx");
+  try {
+    await insert("walletTxns", {
+      id: txnId,
+      providerId,
+      balanceAfter: balance,
+      kind: "recharge",
+      amount,
+      ...(paymentId ? { paymentId } : {}),
+      note: paymentId ? "Demo joining fee credit" : "Wallet recharge",
+      createdAt: Date.now(),
+    });
+  } catch (error) {
+    const message = String(error);
+    if ((error as { code?: number }).code === 11000 || message.includes("duplicate id")) {
+      return getWallet(providerId);
+    }
+    throw error;
+  }
   await upsert("wallets", providerId, { providerId, balance, updatedAt: Date.now() });
-  await addTxn({ providerId, balanceAfter: balance, kind: "recharge", amount, paymentId, note: paymentId ? "Demo joining fee credit" : "Wallet recharge" });
   return { ...wallet, balance };
 }

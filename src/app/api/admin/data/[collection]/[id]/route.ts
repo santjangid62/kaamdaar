@@ -4,12 +4,13 @@
  */
 import { NextResponse } from "next/server";
 import { COLLECTIONS, get, patch, ready, remove, type Collection } from "../../../../../../server/db";
-import { clearSettingsCache } from "../../../../../../server/settings";
 import { sanitizeRow } from "../../../../../../server/sanitize";
+import { categoryIconKey } from "../../../../../../lib/service-icons";
 import { isAuthed, getAdminSession } from "../../../../../../lib/admin/auth";
 import { COLLECTION_PERMISSION } from "../../../../../../lib/admin/permissions";
 import { hasPermission } from "../../../../../../lib/admin/permissions";
 import { recordAudit } from "../../../../../../server/audit";
+import { cleanAdminUserBody, clearAdminDataCaches, redactRow } from "../../../../../../server/admin-data";
 
 function isCollection(value: string): value is Collection {
   return (COLLECTIONS as string[]).includes(value);
@@ -25,10 +26,10 @@ export async function PATCH(
   if (!isCollection(collection)) {
     return NextResponse.json({ error: `Unknown collection: ${collection}` }, { status: 404 });
   }
-  // permission gate for writes
-  const session = await getAdminSession();
   const perm = COLLECTION_PERMISSION[collection];
-  if (perm && !hasPermission(session?.permissions ?? null, perm)) {
+  if (!perm) return NextResponse.json({ error: "Forbidden: collection is internal" }, { status: 403 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, perm)) {
     return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   }
 
@@ -41,16 +42,37 @@ export async function PATCH(
   delete body.id;
   delete body.createdAt;
 
-  // typed against the stored row: numbers stay numbers, junk is rejected
   const existing = await get(collection, id);
-  const result = sanitizeRow(body, existing);
-  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
+  let clean: Record<string, unknown>;
+  if (collection === "adminUsers") {
+    const result = cleanAdminUserBody(body);
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
+    clean = result.clean;
+  } else {
+    delete body.passwordHash;
+    // typed against the stored row: numbers stay numbers, junk is rejected
+    const result = sanitizeRow(body, existing);
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
+    clean = result.clean;
+  }
+  if (Object.keys(clean).length === 0) {
+    return NextResponse.json({ error: "Nothing to update" }, { status: 422 });
+  }
 
-  const row = await patch(collection, id, result.clean);
+  // Keep categories/subcategories from ending up icon-less if the admin clears
+  // the field: fall back to the same heuristic used on create.
+  if (collection === "categories" && (!clean.icon || String(clean.icon).trim() === "")) {
+    clean.icon = categoryIconKey(String(clean.name ?? existing?.name ?? ""), String(clean.name ?? existing?.name ?? ""));
+  }
+  if (collection === "subcategories" && (!clean.icon || String(clean.icon).trim() === "")) {
+    clean.icon = categoryIconKey(String(clean.name ?? existing?.name ?? ""), String(clean.categoryName ?? existing?.categoryName ?? ""));
+  }
+
+  const row = await patch(collection, id, clean);
   if (!row) return NextResponse.json({ error: "Row not found" }, { status: 404 });
-  if (collection === "settings") clearSettingsCache();
+  clearAdminDataCaches(collection);
   await recordAudit({ action: "updated", module: collection, title: `${collection} record updated`, description: id, reference: id });
-  return NextResponse.json({ row });
+  return NextResponse.json({ row: redactRow(collection, row as Record<string, unknown>) });
 }
 
 export async function DELETE(
@@ -63,14 +85,15 @@ export async function DELETE(
   if (!isCollection(collection)) {
     return NextResponse.json({ error: `Unknown collection: ${collection}` }, { status: 404 });
   }
-  const session = await getAdminSession();
   const perm = COLLECTION_PERMISSION[collection];
-  if (perm && !hasPermission(session?.permissions ?? null, perm)) {
+  if (!perm) return NextResponse.json({ error: "Forbidden: collection is internal" }, { status: 403 });
+  const session = await getAdminSession();
+  if (!hasPermission(session?.permissions ?? null, perm)) {
     return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
   }
   const ok = await remove(collection, id);
   if (!ok) return NextResponse.json({ error: "Row not found" }, { status: 404 });
-  if (collection === "settings") clearSettingsCache();
+  clearAdminDataCaches(collection);
   await recordAudit({ action: "deleted", module: collection, title: `${collection} record deleted`, description: id, reference: id, severity: "warning" });
   return NextResponse.json({ ok: true });
 }

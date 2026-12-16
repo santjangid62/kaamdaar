@@ -6,9 +6,12 @@
  */
 import { NextResponse } from "next/server";
 import { get, insert, patch, ready, uid } from "../../../../../server/db";
-import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../../server/firebase-auth";
+import { firebaseIdentityFromRequest } from "../../../../../server/firebase-auth";
 import { isSuspended, migrateLegacyBlockedIfNeeded, refreshAccountStatus, type CustomerAccount } from "../../../../../server/suspension";
 import { recordAudit } from "../../../../../server/audit";
+import { checkRateLimit } from "../../../../../server/security";
+import { safeUser } from "../../../../../server/public-data";
+import type { User } from "../../../../../lib/types";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({
@@ -16,22 +19,29 @@ function escapeHtml(value: string): string {
   })[char] ?? char);
 }
 
-export async function POST(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   await ready();
-  const identity = await firebaseIdentityFromRequest(_req);
+  const identity = await firebaseIdentityFromRequest(req);
   if (!identity) return NextResponse.json({ error: "Please sign in first" }, { status: 401 });
   const { id } = await ctx.params;
-  const user = await get<CustomerAccount>("users", id);
-  if (!user) return NextResponse.json({ error: "Customer account not found" }, { status: 404 });
-  if (normalizeIndianPhone(user.phone ?? "") !== identity.phone) {
+  if (identity.role !== "customer" || identity.accountId !== id) {
     return NextResponse.json({ error: "You can only request reactivation for your own account" }, { status: 403 });
   }
+  const limit = checkRateLimit(`unsuspend:${id}`, 10, 60 * 60_000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
+  const user = await get<CustomerAccount>("users", id);
+  if (!user) return NextResponse.json({ error: "Customer account not found" }, { status: 404 });
   const account = await refreshAccountStatus(await migrateLegacyBlockedIfNeeded(user));
   if (!isSuspended(account)) {
     return NextResponse.json({ error: "This account is not suspended" }, { status: 409 });
   }
   if (account.unsuspendRequest?.status === "pending") {
-    return NextResponse.json({ ok: true, alreadyRequested: true, user: account });
+    return NextResponse.json({ ok: true, alreadyRequested: true, user: safeUser(account as User & Record<string, unknown>) });
   }
 
   const now = Date.now();
@@ -101,5 +111,6 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
     console.error("[audit] unsuspend request log could not be saved", error);
   }
 
-  return NextResponse.json({ ok: true, emailSent, emailStatus, user: updated ?? account });
+  const finalUser = updated ?? account;
+  return NextResponse.json({ ok: true, emailSent, emailStatus, user: safeUser(finalUser as User & Record<string, unknown>) });
 }

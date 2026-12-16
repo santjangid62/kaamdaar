@@ -56,7 +56,7 @@ export default function Footer() {
               className="h-auto w-44"
             />
           </Link>
-          <p className="mt-3 text-lg font-extrabold text-flame">
+          <p className="mt-3 text-lg font-normal text-flame">
             {tagline}
           </p>
           <p className="mt-3 max-w-xs text-sm leading-6 text-blue-200">
@@ -77,7 +77,7 @@ export default function Footer() {
 
         {cols.map((c) => (
           <div key={c.title}>
-            <h4 className="text-sm font-bold uppercase tracking-wide text-white">
+            <h4 className="text-sm font-normal uppercase tracking-wide text-white">
               {c.title}
             </h4>
             <ul className="mt-4 space-y-2.5">
@@ -102,9 +102,9 @@ export default function Footer() {
             © <Year /> Unique IT Solutions. {s.footer.rights}
           </p>
 
-          <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-medium text-blue-100/90">
+          <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-normal text-blue-100/90">
             <span>{s.footer.madeWith}</span>
-            <span className="font-extrabold text-white">
+            <span className="font-normal text-white">
               Unique IT Solutions - A Unit of Unique Computers, The Best One
             </span>
             <Heart className="h-3.5 w-3.5 fill-flame text-flame" aria-label="love" />

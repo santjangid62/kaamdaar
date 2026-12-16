@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { ready } from "../../../../server/db";
 import { sweepNoShows } from "../../../../server/no-show";
+import { safeEqualText } from "../../../../server/security";
 
 function cronSecret(): string {
   const dedicated = process.env.CRON_SECRET || "";
@@ -17,8 +18,8 @@ function cronSecret(): string {
  */
 export async function GET(req: Request) {
   const secret = cronSecret();
-  const authorization = req.headers.get("authorization");
-  if (!secret || authorization !== `Bearer ${secret}`) {
+  const authorization = req.headers.get("authorization") ?? "";
+  if (!secret || !safeEqualText(authorization, `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   await ready();

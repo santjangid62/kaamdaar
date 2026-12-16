@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
-import { all, claimScheduledBooking, ready } from "../../../../server/db";
+import { all, claimScheduledBooking, get, ready } from "../../../../server/db";
 import type { Booking, Provider } from "../../../../lib/types";
 import { matchProvidersInRings } from "../../../../lib/match";
 import { isInsideJaipur } from "../../../../lib/areas";
 import { advanceProviderDispatch } from "../../../../server/dispatch";
 import { newEvent, appendEvents } from "../../../../server/events";
+import { safeEqualText } from "../../../../server/security";
 
 function slotStartMinutes(value: string): number | null {
-  const match = value.match(/(\\d{1,2})(?::(\\d{2}))?\\s*(AM|PM)?/i);
+  const match = value.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i);
   if (!match) return null;
   let hour = Number(match[1]);
   const minute = Number(match[2] ?? 0);
@@ -31,8 +32,8 @@ export async function GET(req: Request) {
       ? createHmac("sha256", deviceSecret).update("kaamdaar:scheduled-bookings:cron:v1").digest("hex")
       : ""
   );
-  const authorization = req.headers.get("authorization");
-  if (!secret || authorization !== `Bearer ${secret}`) {
+  const authorization = req.headers.get("authorization") ?? "";
+  if (!secret || !safeEqualText(authorization, `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   await ready();
@@ -51,25 +52,28 @@ export async function GET(req: Request) {
     (booking.scheduledAt ?? 0) > now
   );
   const results: Array<{ bookingId: string; notified: number; queued: number }> = [];
+  const [providers, services] = due.length > 0
+    ? await Promise.all([
+        all<Provider>("providers"),
+        all<{ id: string; durationMinutes?: number; duration?: string }>("services"),
+      ])
+    : [[], []];
   for (const booking of due) {
     if (!booking.originPoint || !isInsideJaipur(booking.originPoint)) continue;
-    const [providers, services] = await Promise.all([
-      all<Provider>("providers"),
-      all<{ id: string; durationMinutes?: number; duration?: string }>("services"),
-    ]);
     const service = services.find((row) => row.id === booking.serviceId);
     const duration = Math.max(30, Number(booking.durationMinutes) ||
       Number(service?.durationMinutes) ||
-      Number(String(service?.duration ?? "").match(/\\d+/)?.[0] ?? 60));
-    const requestedStart = slotStartMinutes(booking.slot);
+      Number(String(service?.duration ?? "").match(/\d+/)?.[0] ?? 60));
+    const requestedStart = slotStartMinutes(booking.slot ?? "");
+    if (requestedStart == null) continue;
     const eligibleProviders = providers.filter((provider) => {
       if (!isInsideJaipur(provider) || provider.verified !== true || provider.availabilityStatus !== "available") return false;
-      if (provider.activeBookingId || requestedStart == null) return false;
+      if (provider.activeBookingId) return false;
       return !bookings.some((existing) => {
         if (existing.id === booking.id || existing.providerId !== provider.id ||
             existing.date !== booking.date ||
             ["cancelled", "completed", "pending_confirm"].includes(existing.status)) return false;
-        const existingStart = slotStartMinutes(existing.slot);
+        const existingStart = slotStartMinutes(existing.slot ?? "");
         if (existingStart == null) return false;
         const existingDuration = Math.max(30, Number(existing.durationMinutes) || 60);
         return overlaps(requestedStart, requestedStart + duration, existingStart, existingStart + existingDuration);
@@ -106,7 +110,7 @@ export async function GET(req: Request) {
     });
     if (!claimed) continue;
     await advanceProviderDispatch(booking.id);
-    const latest = await all<Booking>("bookings").then((rows) => rows.find((row) => row.id === booking.id));
+    const latest = await get<Booking>("bookings", booking.id);
     results.push({
       bookingId: booking.id,
       notified: latest?.dispatchNotifiedTotal ?? 0,

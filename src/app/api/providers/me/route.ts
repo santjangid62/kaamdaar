@@ -9,11 +9,12 @@
  * Admin still owns verification (KYC + verified badge) in the dashboard.
  */
 import { NextResponse } from "next/server";
-import { all, insert, patch, ready } from "../../../../server/db";
+import { all, get, insert, patch, ready } from "../../../../server/db";
 import type { Provider } from "../../../../lib/types";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../server/firebase-auth";
 import { isInsideJaipur } from "../../../../lib/areas";
 import { ensureProviderWallet } from "../../../../server/wallet";
+import { safeOwnProvider } from "../../../../server/public-data";
 
 /** Last 10 digits — tolerates +91, spaces and dashes. */
 function digits(phone: string): string {
@@ -33,17 +34,29 @@ async function findByPhone(phone: string): Promise<Provider | null> {
   return rows.find((p) => digits(p.phone ?? "") === want) ?? null;
 }
 
+async function findOwnProvider(identity: { phone: string; role?: string; accountId?: string }): Promise<Provider | null> {
+  if (identity.role === "provider" && identity.accountId) {
+    const direct = await get<Provider>("providers", identity.accountId);
+    if (direct && normalizeIndianPhone(direct.phone ?? "") === identity.phone) return direct;
+  }
+  return findByPhone(identity.phone);
+}
+
 export async function GET(req: Request) {
   await ready();
   const identity = await firebaseIdentityFromRequest(req);
   if (!identity) return NextResponse.json({ error: "Firebase sign-in is required" }, { status: 401 });
+  if (identity.role !== "provider") return NextResponse.json({ error: "Provider sign-in is required" }, { status: 403 });
   const phone = new URL(req.url).searchParams.get("phone") ?? identity.phone;
   if (normalizeIndianPhone(phone) !== identity.phone || !validPhone(phone)) {
     return NextResponse.json({ error: "Valid Indian mobile is required" }, { status: 422 });
   }
-  const provider = await findByPhone(phone);
+  const provider = await findOwnProvider(identity);
   if (provider) await ensureProviderWallet(provider.id);
-  return NextResponse.json({ provider });
+  const safe = provider
+    ? safeOwnProvider(provider as Provider & Record<string, unknown>)
+    : (provider as Provider & Record<string, unknown> | null);
+  return NextResponse.json({ provider: safe });
 }
 
 export async function POST(req: Request) {
@@ -62,8 +75,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Valid Indian mobile is required" }, { status: 422 });
   }
 
-  const name = (body.name ?? "").trim();
-  const city = (body.city ?? "").trim();
+  const name = String(body.name ?? "").trim().slice(0, 100);
+  const city = String(body.city ?? "").trim().slice(0, 100);
   if (name.length < 2) {
     return NextResponse.json({ error: "Name is required" }, { status: 422 });
   }
@@ -75,7 +88,7 @@ export async function POST(req: Request) {
   }
 
   const services = Array.isArray(body.services)
-    ? body.services.map((s) => `${s}`.trim()).filter(Boolean)
+    ? [...new Set(body.services.map((s) => `${s}`.trim()).filter(Boolean))].slice(0, 50)
     : [];
   if (services.length === 0) {
     return NextResponse.json({ error: "Pick at least one service" }, { status: 422 });
@@ -91,7 +104,7 @@ export async function POST(req: Request) {
   }
   const experience = Number(body.experience ?? 0);
 
-  const existing = await findByPhone(phone);
+  const existing = await findOwnProvider(identity);
   const data = {
     name,
     phone,
@@ -105,7 +118,7 @@ export async function POST(req: Request) {
   if (existing) {
     const updated = await patch<Provider>("providers", existing.id, data);
     await ensureProviderWallet(existing.id);
-    return NextResponse.json({ provider: updated });
+    return NextResponse.json({ provider: updated ? safeOwnProvider(updated as Provider & Record<string, unknown>) : null });
   }
 
   const created = await insert("providers", {
@@ -123,20 +136,21 @@ export async function POST(req: Request) {
   } as unknown as Record<string, unknown>);
 
   await ensureProviderWallet(created.id);
-  return NextResponse.json({ provider: created }, { status: 201 });
+  return NextResponse.json({ provider: safeOwnProvider(created as unknown as Provider & Record<string, unknown>) }, { status: 201 });
 }
 
 export async function PATCH(req: Request) {
   await ready();
   const identity = await firebaseIdentityFromRequest(req);
   if (!identity) return NextResponse.json({ error: "Firebase sign-in is required" }, { status: 401 });
+  if (identity.role !== "provider") return NextResponse.json({ error: "Provider sign-in is required" }, { status: 403 });
   let body: { availabilityStatus?: string };
   try { body = await req.json() as typeof body; }
   catch { return NextResponse.json({ error: "Invalid request body" }, { status: 400 }); }
   if (body.availabilityStatus !== "available" && body.availabilityStatus !== "offline") {
     return NextResponse.json({ error: "Choose available or offline status" }, { status: 422 });
   }
-  const provider = await findByPhone(identity.phone) as (Provider & { status?: string }) | null;
+  const provider = await findOwnProvider(identity) as (Provider & { status?: string }) | null;
   if (!provider) return NextResponse.json({ error: "Provider profile not found" }, { status: 404 });
   if (provider.status === "blocked") return NextResponse.json({ error: "Provider account is blocked" }, { status: 403 });
   if (body.availabilityStatus === "available" && !provider.verified) {
@@ -146,5 +160,5 @@ export async function PATCH(req: Request) {
     availabilityStatus: body.availabilityStatus,
     availabilityUpdatedAt: Date.now(),
   });
-  return NextResponse.json({ provider: updated });
+  return NextResponse.json({ provider: updated ? safeOwnProvider(updated as Provider & Record<string, unknown>) : null });
 }

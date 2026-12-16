@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { all, get, patch, ready } from "../../../../../server/db";
+import { get, patch, ready } from "../../../../../server/db";
+import { getServices } from "../../../../../server/catalog";
 import { commissionRate } from "../../../../../server/settings";
 import { appendEvents, newEvent } from "../../../../../server/events";
-import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../../server/firebase-auth";
-import type { Booking, Provider, Service, User } from "../../../../../lib/types";
+import { firebaseIdentityFromRequest } from "../../../../../server/firebase-auth";
+import type { Booking, Provider, Service } from "../../../../../lib/types";
 
 type CartLine = { id: string; name: string; price: number; durationMinutes: number };
 
@@ -24,17 +25,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const booking = await get<Booking & { providerServices?: string[] }>("bookings", id);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
-  const users = await all<User>("users");
-  const customer = users.find((row) => row.id === booking.userId &&
-    normalizeIndianPhone(row.phone ?? "") === identity.phone);
-  if (!customer) return NextResponse.json({ error: "Only the booking customer can add services" }, { status: 403 });
+  if (identity.role !== "customer" || identity.accountId !== booking.userId) {
+    return NextResponse.json({ error: "Only the booking customer can add services" }, { status: 403 });
+  }
 
   if (!booking.providerId || !["accepted", "scheduled", "enroute", "arrived"].includes(booking.status)) {
     return NextResponse.json({ error: "Services can be added after a provider accepts and before work starts" }, { status: 409 });
   }
 
-  const providers = await all<Provider & { phone?: string }>("providers");
-  const provider = providers.find((row) => row.id === booking.providerId);
+  const provider = await get<Provider & { phone?: string }>("providers", booking.providerId);
   if (!provider || provider.verified !== true) {
     return NextResponse.json({ error: "Assigned provider is not available for cart updates" }, { status: 409 });
   }
@@ -49,7 +48,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
 
   const allowedIds = new Set(provider.services ?? []);
-  const catalogue = await all<Service & { active?: boolean; durationMinutes?: number }>("services");
+  const catalogue = await getServices(true);
   const existingItems = Array.isArray(booking.serviceItems) ? booking.serviceItems : [];
   const existingIds = new Set(existingItems.map((item) => item.id));
   const additions: CartLine[] = [];
@@ -67,7 +66,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       id: service.id,
       name: service.name,
       price: Math.max(0, Math.round(Number(service.price) || 0)),
-      durationMinutes: minutesFor(service),
+      durationMinutes: minutesFor(service as Service & { durationMinutes?: number }),
     });
   }
 

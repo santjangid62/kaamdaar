@@ -155,8 +155,7 @@ const mongoEngine = {
     const collection = (await mongoDb()).collection(col);
     // Support legacy/imported rows whose Mongo _id is an ObjectId but whose
     // application-level id field is the stable string identifier.
-    const doc = await collection.findOne({ _id: id } as Document)
-      ?? await collection.findOne({ id } as Document);
+    const doc = await collection.findOne({ $or: [{ _id: id }, { id }] } as Document);
     return stripId<T>(doc);
   },
 
@@ -179,8 +178,11 @@ const mongoEngine = {
     const collection = (await mongoDb()).collection(col);
     const update = { $set: { ...safe, updatedAt: Date.now() } };
     const options = { returnDocument: "after" as const, includeResultMetadata: false };
-    const res = await collection.findOneAndUpdate({ _id: id } as Document, update, options)
-      ?? await collection.findOneAndUpdate({ id } as Document, update, options);
+    const res = await collection.findOneAndUpdate(
+      { $or: [{ _id: id }, { id }] } as never,
+      update,
+      options,
+    );
     return stripId<T>(res as Document | null);
   },
 
@@ -188,13 +190,12 @@ const mongoEngine = {
     const now = Date.now();
     const { createdAt: _created, ...fields } = doc;
     void _created;
-    await (await mongoDb()).collection(col).updateOne(
-      { _id: id } as Document,
+    const saved = await (await mongoDb()).collection(col).findOneAndUpdate(
+      { _id: id } as never,
       { $set: { ...fields, id, updatedAt: now }, $setOnInsert: { createdAt: now } },
-      { upsert: true },
+      { upsert: true, returnDocument: "after" as const, includeResultMetadata: false },
     );
-    const saved = await mongoEngine.get<T & { id: string }>(col, id);
-    return saved ?? ({ ...doc, id } as T & { id: string });
+    return stripId<T & { id: string }>(saved as Document | null) ?? ({ ...doc, id } as T & { id: string });
   },
 
   async remove(col: Collection, id: string): Promise<boolean> {
@@ -438,6 +439,22 @@ export async function findOne<T = Doc>(
   pred: (doc: T) => boolean,
 ): Promise<T | null> {
   return (await all<T>(col)).find(pred) ?? null;
+}
+
+/**
+ * Query-pushed listing: Mongo filters at the database with indexes, while the
+ * local file engine uses the fallback predicate. Keeps both engines identical.
+ */
+export async function listWhere<T = Doc>(
+  col: Collection,
+  mongoFilter: Document,
+  predicate: (doc: T) => boolean,
+): Promise<T[]> {
+  if (MONGODB_URI) {
+    const docs = await (await mongoDb()).collection(col).find(mongoFilter as never).toArray();
+    return docs.map((d) => stripId<T>(d) as T);
+  }
+  return (await all<T>(col)).filter(predicate);
 }
 
 /** Insert a new document; `id` and timestamps are assigned here. */
@@ -916,9 +933,40 @@ async function ensureIndexes(): Promise<void> {
           if (code !== 85 && name !== "IndexOptionsConflict" && code !== 86 && name !== "IndexKeySpecsConflict") throw e;
         }
       };
-      await tryCreate(() => db.collection("providers").createIndex({ h3Cell: 1 }, { name: "h3Cell_1", background: true }));
-      await tryCreate(() => db.collection("providers").createIndex({ location: "2dsphere" }, { name: "provider_location_2dsphere", background: true }));
-      await tryCreate(() => db.collection("bookings").createIndex({ originH3Cell: 1 }, { name: "originH3Cell_1", background: true }));
+      await Promise.all([
+        tryCreate(() => db.collection("providers").createIndex({ h3Cell: 1 }, { name: "h3Cell_1", background: true })),
+        tryCreate(() => db.collection("providers").createIndex({ location: "2dsphere" }, { name: "provider_location_2dsphere", background: true })),
+        tryCreate(() => db.collection("bookings").createIndex({ originH3Cell: 1 }, { name: "originH3Cell_1", background: true })),
+        // Stable lookup by application id for imported/legacy rows.
+        ...["users", "providers", "bookings", "addresses", "complaints", "reviews", "notifications", "wallets", "walletTxns", "walletTopups", "providerPayments", "idempotencyKeys"].map((col) =>
+          tryCreate(() => db.collection(col).createIndex({ id: 1 }, { name: "id_1", background: true })),
+        ),
+        // Login and ownership lookups.
+        tryCreate(() => db.collection("users").createIndex({ phone: 1 }, { name: "users_phone_1", background: true })),
+        tryCreate(() => db.collection("providers").createIndex({ phone: 1 }, { name: "providers_phone_1", background: true })),
+        tryCreate(() => db.collection("providers").createIndex({ verified: 1, availabilityStatus: 1 }, { name: "providers_verified_availability_1", background: true })),
+        tryCreate(() => db.collection("addresses").createIndex({ userId: 1 }, { name: "addresses_userId_1", background: true })),
+        // Booking polls, dispatch inboxes and scheduled sweeps.
+        tryCreate(() => db.collection("bookings").createIndex({ userId: 1, createdAt: -1 }, { name: "bookings_userId_createdAt_1", background: true })),
+        tryCreate(() => db.collection("bookings").createIndex({ providerId: 1, createdAt: -1 }, { name: "bookings_providerId_createdAt_1", background: true })),
+        tryCreate(() => db.collection("bookings").createIndex({ notifiedIds: 1 }, { name: "bookings_notifiedIds_1", background: true })),
+        tryCreate(() => db.collection("bookings").createIndex({ missedProviderIds: 1 }, { name: "bookings_missedProviderIds_1", background: true })),
+        tryCreate(() => db.collection("bookings").createIndex({ rejectedProviderIds: 1 }, { name: "bookings_rejectedProviderIds_1", background: true })),
+        tryCreate(() => db.collection("bookings").createIndex({ status: 1, scheduledAssignmentAt: 1 }, { name: "bookings_status_scheduledAssignmentAt_1", background: true })),
+        tryCreate(() => db.collection("bookings").createIndex({ status: 1, offerExpiresAt: 1 }, { name: "bookings_status_offerExpiresAt_1", background: true })),
+        // Notifications, reviews and finance rows.
+        tryCreate(() => db.collection("notifications").createIndex({ userId: 1, createdAt: -1 }, { name: "notifications_userId_createdAt_1", background: true })),
+        tryCreate(() => db.collection("notifications").createIndex({ phone: 1, createdAt: -1 }, { name: "notifications_phone_createdAt_1", background: true })),
+        tryCreate(() => db.collection("reviews").createIndex({ bookingId: 1 }, { name: "reviews_bookingId_1", background: true })),
+        tryCreate(() => db.collection("reviews").createIndex({ providerId: 1 }, { name: "reviews_providerId_1", background: true })),
+        tryCreate(() => db.collection("reviews").createIndex({ serviceId: 1 }, { name: "reviews_serviceId_1", background: true })),
+        tryCreate(() => db.collection("wallets").createIndex({ providerId: 1 }, { name: "wallets_providerId_1", background: true })),
+        tryCreate(() => db.collection("walletTxns").createIndex({ providerId: 1, createdAt: -1 }, { name: "walletTxns_providerId_createdAt_1", background: true })),
+        tryCreate(() => db.collection("walletTxns").createIndex({ paymentId: 1 }, { name: "walletTxns_paymentId_1", background: true })),
+        tryCreate(() => db.collection("complaints").createIndex({ customerId: 1 }, { name: "complaints_customerId_1", background: true })),
+        tryCreate(() => db.collection("complaints").createIndex({ providerId: 1 }, { name: "complaints_providerId_1", background: true })),
+        tryCreate(() => db.collection("idempotencyKeys").createIndex({ userId: 1, key: 1 }, { name: "idempotencyKeys_userId_key_1", background: true })),
+      ]);
     })().catch((e) => { indexesEnsured = null; throw e; });
   }
   await indexesEnsured;

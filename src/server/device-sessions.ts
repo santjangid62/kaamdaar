@@ -117,6 +117,7 @@ export async function validateDeviceSession(token: string): Promise<{
   accountId: string;
   sessionId: string;
   deviceId: string;
+  lastSeenAt: number;
 } | null> {
   if (!token.startsWith("ks1.")) return null;
   const parts = token.split(".");
@@ -151,6 +152,7 @@ export async function validateDeviceSession(token: string): Promise<{
       accountId: session.accountId,
       sessionId: session.sessionId,
       deviceId: session.deviceId,
+      lastSeenAt: Number(session.lastSeenAt ?? 0),
     };
   } catch {
     return null;
@@ -185,7 +187,7 @@ export async function createDevicePairingCode(role: AccountRole, accountId: stri
 
 /** Consume a pairing code once and mint a short-lived browser cookie token. */
 export async function consumeDevicePairingCodeAndCreateWebToken(code: string): Promise<{ token: string; session: DeviceSessionRecord } | null> {
-  if (!/^\\d{6}$/.test(code)) return null;
+  if (!/^\d{6}$/.test(code)) return null;
   const hash = createHmac("sha256", secret()).update(`pair:${code}`).digest("hex");
   const session = await consumeDevicePairingCode<DeviceSessionRecord>(hash, Date.now());
   if (!session || session.revokedAt || session.expiresAt <= Date.now()) return null;

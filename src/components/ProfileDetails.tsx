@@ -82,7 +82,7 @@ export default function ProfileDetails() {
   async function save(): Promise<boolean> {
     const next: Record<string, string> = {};
     if (!isValidName(form.firstName)) next.firstName = s.validation.invalidName;
-    if (!isValidName(form.lastName)) next.lastName = s.validation.invalidName;
+    if (form.lastName.trim() && !isValidName(form.lastName)) next.lastName = s.validation.invalidName;
     if (form.email.trim() && !isValidEmail(form.email)) next.email = s.validation.invalidEmail;
     setErrors(next);
     if (Object.keys(next).length > 0) return false;
@@ -118,8 +118,8 @@ export default function ProfileDetails() {
   return (
     <section className="card p-6 sm:p-7">
       <div className="flex items-center justify-between">
-        <h2 className="font-bold text-slate-900">{s.profile.basic}</h2>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+        <h2 className="font-normal text-slate-900">{s.profile.basic}</h2>
+        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-normal text-slate-600">
           {s.profile.completion} {user.firstName && user.email ? "100%" : user.firstName ? "75%" : "50%"}
         </span>
       </div>
@@ -135,7 +135,7 @@ export default function ProfileDetails() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photo} alt="Profile" className="h-full w-full object-cover" />
           ) : (
-            <span className="grid h-full w-full place-items-center text-2xl font-bold">{initials}</span>
+            <span className="grid h-full w-full place-items-center text-2xl font-normal">{initials}</span>
           )}
           <span className="absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition group-hover:opacity-100">
             <Camera className="h-6 w-6" />
@@ -143,7 +143,7 @@ export default function ProfileDetails() {
         </button>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
         <div>
-          <p className="text-lg font-bold text-navy">
+          <p className="text-lg font-normal text-navy">
             {user.firstName ? `${user.firstName} ${user.lastName}`.trim() : s.profile.completeNow}
           </p>
           <p className="text-sm text-slate-500">+91 {user.phone.replace("+91", "")}</p>
@@ -153,7 +153,7 @@ export default function ProfileDetails() {
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold text-slate-700">{s.profile.firstName}</span>
+          <span className="mb-1.5 block text-sm font-normal text-slate-700">{s.profile.firstName}</span>
           <input
             className={`field ${errors.firstName ? "border-red-300 focus:border-red-400 focus:ring-red-100" : ""}`}
             value={form.firstName}
@@ -164,7 +164,7 @@ export default function ProfileDetails() {
           {errors.firstName && <p className="mt-1 text-xs text-red-600">{errors.firstName}</p>}
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold text-slate-700">{s.profile.lastName}</span>
+          <span className="mb-1.5 block text-sm font-normal text-slate-700">{s.profile.lastName}</span>
           <input
             className={`field ${errors.lastName ? "border-red-300 focus:border-red-400 focus:ring-red-100" : ""}`}
             value={form.lastName}
@@ -175,11 +175,11 @@ export default function ProfileDetails() {
           {errors.lastName && <p className="mt-1 text-xs text-red-600">{errors.lastName}</p>}
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold text-slate-700">{s.profile.mobile}</span>
+          <span className="mb-1.5 block text-sm font-normal text-slate-700">{s.profile.mobile}</span>
           <input className="field bg-slate-50 text-slate-500" value={user.phone} readOnly />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <span className="mb-1.5 block text-sm font-normal text-slate-700">
             {s.profile.email}
           </span>
           <input
@@ -198,7 +198,7 @@ export default function ProfileDetails() {
         <button
           type="button"
           onClick={async () => { if (!editing) { setEditing(true); setSaved(false); return; } if (await save()) setEditing(false); }}
-          disabled={busy || (editing && (!form.firstName.trim() || !form.lastName.trim()))}
+          disabled={busy || (editing && !form.firstName.trim())}
           className="btn-primary"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : editing ? <Check className="h-4 w-4" /> : null}
@@ -207,9 +207,9 @@ export default function ProfileDetails() {
         {!form.firstName.trim() && (
           <span className="text-xs text-slate-400">{s.profile.required}</span>
         )}
-        {saveError && <p role="alert" className="text-sm font-medium text-red-600">{saveError}</p>}
+        {saveError && <p role="alert" className="text-sm font-normal text-red-600">{saveError}</p>}
         {saved && (
-          <span className="flex items-center gap-1 text-sm font-medium text-green-600">
+          <span className="flex items-center gap-1 text-sm font-normal text-green-600">
             <Check className="h-4 w-4" /> {s.profile.saved}
           </span>
         )}

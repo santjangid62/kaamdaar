@@ -3,31 +3,22 @@
  * always returns the full list so the UI can replace its state in one step.
  */
 import { NextResponse } from "next/server";
-import { all, patch, ready, uid } from "../../../../../server/db";
-import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../../server/firebase-auth";
+import { insert, listWhere, patch, ready, uid } from "../../../../../server/db";
+import { firebaseIdentityFromRequest } from "../../../../../server/firebase-auth";
+import { isValidIndianPin } from "../../../../../lib/validation";
 import type { Address } from "../../../../../lib/types";
-
-const PIN_PREFIXES = new Set([
-  "11","12","13","14","15","16","17","18","19",
-  "20","21","22","23","24","25","26","27","28",
-  "30","31","32","33","34","36","37","38","39",
-  "40","41","42","43","44","45","46","47","48","49",
-  "50","51","52","53","54","56","57","58","59",
-  "60","61","62","63","64","67","68","69",
-  "70","71","72","73","74","75","76","77","78","79",
-  "80","81","82","83","84","85",
-]);
 
 async function ownsUser(req: Request, userId: string): Promise<boolean> {
   const identity = await firebaseIdentityFromRequest(req);
-  if (!identity) return false;
-  const users = await all<{ id: string; phone?: string }>("users");
-  return users.some((u) => u.id === userId && normalizeIndianPhone(u.phone ?? "") === identity.phone);
+  return Boolean(identity && identity.role === "customer" && identity.accountId === userId);
 }
 
 async function listFor(userId: string): Promise<Address[]> {
-  const rows = await all<Address & { userId: string }>("addresses");
-  return rows.filter((a) => a.userId === userId);
+  return listWhere<Address & { userId: string }>(
+    "addresses",
+    { userId },
+    (address) => address.userId === userId,
+  );
 }
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -48,13 +39,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const line1 = (body.line1 ?? "").trim();
-  const city = (body.city ?? "").trim();
-  const pin = (body.pincode ?? "").replace(/\D/g, "");
+  const line1 = String(body.line1 ?? "").trim().slice(0, 200);
+  const line2 = String(body.line2 ?? "").trim().slice(0, 200);
+  const city = String(body.city ?? "").trim().slice(0, 100);
+  const pin = String(body.pincode ?? "").replace(/\D/g, "");
 
   if (line1.length < 3) return NextResponse.json({ error: "Flat / building / street is required" }, { status: 422 });
   if (city.length < 2) return NextResponse.json({ error: "Enter a valid city / area name" }, { status: 422 });
-  if (!/^\d{6}$/.test(pin) || !PIN_PREFIXES.has(pin.slice(0, 2))) {
+  if (!isValidIndianPin(pin)) {
     return NextResponse.json({ error: "Enter a valid 6-digit Indian PIN code" }, { status: 422 });
   }
 
@@ -66,18 +58,22 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const addressId = updating ? String(body.id) : uid("addr");
   const isFirst = existing.length === 0;
   const makeDefault = body.isDefault === true || isFirst;
+  const lat = typeof body.lat === "number" && Number.isFinite(body.lat) && Math.abs(body.lat) <= 90 ? body.lat : undefined;
+  const lng = typeof body.lng === "number" && Number.isFinite(body.lng) && Math.abs(body.lng) <= 180 ? body.lng : undefined;
 
   const record: Address & { userId: string } = {
     id: addressId,
     userId,
-    label: (body.label ?? "Home").trim() || "Home",
+    label: String(body.label ?? "Home").trim().slice(0, 40) || "Home",
     line1,
-    line2: (body.line2 ?? "").trim(),
+    line2,
     city,
     pincode: pin,
-    lat: typeof body.lat === "number" ? body.lat : undefined,
-    lng: typeof body.lng === "number" ? body.lng : undefined,
+    lat,
+    lng,
     isDefault: makeDefault,
+    state: String(body.state ?? "").trim().slice(0, 80) || undefined,
+    area: String(body.area ?? "").trim().slice(0, 100) || undefined,
   };
 
   if (makeDefault) {
@@ -88,7 +84,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (updating) {
     await patch("addresses", addressId, record as unknown as Record<string, unknown>);
   } else {
-    const { insert } = await import("../../../../../server/db");
     await insert("addresses", record as unknown as Record<string, unknown>);
   }
   return NextResponse.json({ addresses: await listFor(userId) });

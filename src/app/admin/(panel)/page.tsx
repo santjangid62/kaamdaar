@@ -39,7 +39,7 @@ function PageHeader() {
   return (
     <div className="relative mb-1 flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50/80 p-6 shadow-[var(--shadow-card)] sm:p-8">
       <div>
-        <h1 className="text-2xl font-black tracking-tight text-navy sm:text-3xl">Dashboard</h1>
+        <h1 className="text-2xl font-normal tracking-tight text-navy sm:text-3xl">Dashboard</h1>
         <p className="mt-1 text-sm text-slate-500">
           Welcome back! Here&apos;s what&apos;s happening with Kaamdaar today.
         </p>
@@ -47,13 +47,13 @@ function PageHeader() {
       <div className="flex items-center gap-2">
         <button
           type="button"
-          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:text-blue-700"
+          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-normal text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:text-blue-700"
         >
           <Download className="h-3.5 w-3.5" /> Export Report
         </button>
         <button
           type="button"
-          className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+          className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-normal text-slate-600 shadow-sm hover:bg-slate-50"
         >
           <Calendar className="h-3.5 w-3.5" /> Last 30 Days
         </button>
@@ -64,7 +64,7 @@ function PageHeader() {
 
 function RangePill() {
   return (
-    <span className="flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-500">
+    <span className="flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-normal text-slate-500">
       <Calendar className="h-3 w-3" /> Last 30 Days
     </span>
   );
@@ -172,7 +172,7 @@ export default async function AdminDashboardPage() {
         right={
           <Link
             href="/admin/activity-log"
-            className="text-xs font-semibold text-blue-600 hover:underline"
+            className="text-xs font-normal text-blue-600 hover:underline"
           >
             Full log · {data.activity.length}
           </Link>
@@ -226,7 +226,7 @@ export default async function AdminDashboardPage() {
       <div className="grid gap-5 xl:grid-cols-2">
         <WidgetCard
           title="Services by Area"
-          right={<span className="text-[10px] font-semibold text-slate-400">area → services · Pros</span>}
+          right={<span className="text-[10px] font-normal text-slate-400">area → services · Pros</span>}
         >
           {data.areaServices.length === 0 ? (
             <Empty text="Area-wise service demand appears once bookings carry an address." />
@@ -236,7 +236,7 @@ export default async function AdminDashboardPage() {
         </WidgetCard>
         <WidgetCard
           title="Providers & Their Services"
-          right={<span className="text-[10px] font-semibold text-slate-400">who delivered what</span>}
+          right={<span className="text-[10px] font-normal text-slate-400">who delivered what</span>}
         >
           {data.providerServices.length === 0 ? (
             <Empty text="Provider service history appears after the first accepted booking." />
@@ -270,9 +270,9 @@ export default async function AdminDashboardPage() {
 
         <WidgetCard title="Revenue Overview" right={<RangePill />}>
           <div className="flex items-baseline gap-2">
-            <span className="text-xs font-semibold text-slate-500">Total Revenue</span>
-            <span className="text-lg font-extrabold text-navy">{data.metrics.revenue}</span>
-            <span className="text-xs font-bold text-emerald-600">{data.metrics.revenueDelta}</span>
+            <span className="text-xs font-normal text-slate-500">Total Revenue</span>
+            <span className="text-lg font-normal text-navy">{data.metrics.revenue}</span>
+            <span className="text-xs font-normal text-emerald-600">{data.metrics.revenueDelta}</span>
           </div>
           <div className="mt-1">
             <ChartLegend
@@ -315,7 +315,7 @@ export default async function AdminDashboardPage() {
         <WidgetCard
           title="Bookings by Location"
           right={
-            <span className="flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-500">
+            <span className="flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-normal text-slate-500">
               Jaipur
             </span>
           }

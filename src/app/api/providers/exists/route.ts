@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { all, ready } from "../../../../server/db";
+import { checkRateLimit, clientIp } from "../../../../server/security";
 
 function digits(phone: string): string {
   const d = (phone ?? "").replace(/\D/g, "");
@@ -7,6 +8,13 @@ function digits(phone: string): string {
 }
 
 export async function GET(req: Request) {
+  const limit = checkRateLimit(`provider-exists:${clientIp(req)}`, 30, 60_000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { exists: false, error: "Too many requests. Please try again shortly." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
   await ready();
   const phone = new URL(req.url).searchParams.get("phone") ?? "";
   const want = digits(phone);

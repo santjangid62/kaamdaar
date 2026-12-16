@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import ServicesExplorer from "../../components/ServicesExplorer";
 import ServicesHero from "../../components/ServicesHero";
+import { connection } from "next/server";
 import { getServices, getServiceCategories, getCategories, getSubcategories } from "../../server/catalog";
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default async function ServicesPage({
   searchParams: Promise<{ q?: string; cat?: string; tier?: string }>;
 }) {
   const { q = "", cat = "All", tier = "regular" } = await searchParams;
+  await connection();
   const [services, categories, categoryRecords, subcategories] = await Promise.all([
     getServices(),
     getServiceCategories(),

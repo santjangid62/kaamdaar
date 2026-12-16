@@ -36,7 +36,7 @@ export default function ConsentNotice() {
   return (
     <div className="fixed inset-x-3 bottom-3 z-50 sm:left-auto sm:right-4 sm:w-96">
       <div className="card p-4 shadow-xl shadow-slate-900/10">
-        <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
+        <p className="flex items-center gap-2 text-sm font-normal text-slate-900">
           <BarChart3 className="h-4 w-4 text-blue-600" /> Help us improve booking?
         </p>
         <p className="mt-1 text-xs leading-5 text-slate-500">

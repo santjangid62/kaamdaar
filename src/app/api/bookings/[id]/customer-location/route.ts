@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { get, patch, ready } from "../../../../../server/db";
-import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../../server/firebase-auth";
+import { firebaseIdentityFromRequest } from "../../../../../server/firebase-auth";
 import type { Booking } from "../../../../../lib/types";
-import { all } from "../../../../../server/db";
 
 const TRACKABLE = new Set(["dispatched", "accepted", "scheduled", "enroute", "arrived", "in_progress"]);
 
@@ -15,9 +14,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const booking = await get<Booking>("bookings", id);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
-  const users = await all<{ id: string; phone?: string }>("users");
-  const customer = users.find((user) => normalizeIndianPhone(user.phone ?? "") === identity.phone);
-  if (!customer || customer.id !== booking.userId) {
+  if (identity.role !== "customer" || identity.accountId !== booking.userId) {
     return NextResponse.json({ error: "Only the booking customer can share live location" }, { status: 403 });
   }
   if (!TRACKABLE.has(booking.status)) {

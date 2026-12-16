@@ -33,7 +33,7 @@ ThemeData kamTheme() {
       titleTextStyle: TextStyle(
         color: KColors.navy,
         fontSize: 18,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -84,7 +84,7 @@ class PrimaryBtn extends StatelessWidget {
           elevation: 2,
           shadowColor: KColors.flame.withOpacity(.24),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: .1),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: .1),
         ),
         child: busy
             ? const SizedBox(
@@ -174,7 +174,7 @@ class StatusChip extends StatelessWidget {
       ),
       child: Text(
         kStatusLabels[status] ?? status,
-        style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700),
+        style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.normal),
       ),
     );
   }

@@ -106,28 +106,28 @@ export default function AdminNotificationsBell() {
         className="relative rounded-xl border border-slate-200/80 p-2.5 text-slate-500 transition hover:border-slate-300 hover:bg-slate-50 hover:text-navy"
         aria-label={"Notifications" + (unread ? ", " + unread + " unread" : "")} aria-expanded={open}>
         <Bell className="h-5 w-5" />
-        {unread > 0 && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
+        {unread > 0 && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[9px] font-normal text-white">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && <>
         <button type="button" aria-label="Close notifications" className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
         <section className="absolute right-0 z-40 mt-3 w-[min(calc(100vw-2rem),24rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_70px_-24px_rgba(15,23,42,.35)]">
           <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5">
-            <div><h3 className="text-sm font-extrabold text-navy">Notifications</h3><p className="mt-0.5 text-[11px] text-slate-400">{unread} unread alerts</p></div>
-            <button type="button" onClick={() => void enableAlerts()} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${alertsEnabled ? "bg-emerald-50 text-emerald-700" : "bg-orange-50 text-orange-700"}`}>{alertsEnabled ? "Sound & alerts on" : "Enable sound & alerts"}</button>
+            <div><h3 className="text-sm font-normal text-navy">Notifications</h3><p className="mt-0.5 text-[11px] text-slate-400">{unread} unread alerts</p></div>
+            <button type="button" onClick={() => void enableAlerts()} className={`rounded-full px-2.5 py-1 text-[10px] font-normal ${alertsEnabled ? "bg-emerald-50 text-emerald-700" : "bg-orange-50 text-orange-700"}`}>{alertsEnabled ? "Sound & alerts on" : "Enable sound & alerts"}</button>
           </header>
           <div className="max-h-[min(65vh,26rem)] overflow-y-auto">
             {items.length ? items.slice(0, 8).map((item) => (
               <Link key={item.id} href={item.type === "booking_payment_report" ? "/admin/payment-confirmations" : "/admin/customers"} onClick={() => setOpen(false)} className="flex gap-3 border-b border-slate-50 px-4 py-3.5 transition hover:bg-slate-50">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-600">{item.type === "booking_payment_report" ? <CreditCard className="h-4 w-4" /> : <UserRoundPlus className="h-4 w-4" />}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-start justify-between gap-2"><span className="text-xs font-bold text-navy">{item.title}</span><span className="shrink-0 text-[10px] text-slate-400">{timeAgo(item.createdAt)}</span></span>
+                  <span className="flex items-start justify-between gap-2"><span className="text-xs font-normal text-navy">{item.title}</span><span className="shrink-0 text-[10px] text-slate-400">{timeAgo(item.createdAt)}</span></span>
                   <span className="mt-1 block text-[11px] leading-5 text-slate-500">{item.type === "booking_payment_report" ? (item.message ?? item.userName) : `${item.userName} · ${item.phone}`}</span>
-                  <span className="mt-1 block text-[10px] font-semibold text-blue-600">{item.type === "booking_payment_report" ? "Open payment verification" : `${item.platform} · View customers`}</span>
+                  <span className="mt-1 block text-[10px] font-normal text-blue-600">{item.type === "booking_payment_report" ? "Open payment verification" : `${item.platform} · View customers`}</span>
                 </span>
               </Link>
-            )) : <div className="px-5 py-10 text-center"><Bell className="mx-auto h-7 w-7 text-slate-300" /><p className="mt-2 text-xs font-semibold text-slate-500">You&apos;re all caught up</p><p className="mt-1 text-[11px] text-slate-400">New registrations will appear here.</p></div>}
+            )) : <div className="px-5 py-10 text-center"><Bell className="mx-auto h-7 w-7 text-slate-300" /><p className="mt-2 text-xs font-normal text-slate-500">You&apos;re all caught up</p><p className="mt-1 text-[11px] text-slate-400">New registrations will appear here.</p></div>}
           </div>
-          <Link href="/admin/notifications" onClick={() => setOpen(false)} className="flex items-center justify-between bg-slate-50 px-4 py-3 text-xs font-bold text-blue-700 hover:bg-blue-50">View all notifications <ChevronRight className="h-4 w-4" /></Link>
+          <Link href="/admin/notifications" onClick={() => setOpen(false)} className="flex items-center justify-between bg-slate-50 px-4 py-3 text-xs font-normal text-blue-700 hover:bg-blue-50">View all notifications <ChevronRight className="h-4 w-4" /></Link>
         </section>
       </>}
     </div>

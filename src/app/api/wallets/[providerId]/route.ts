@@ -3,12 +3,11 @@
  * booking lifecycle; recharge is an admin action after payment verification.
  */
 import { NextResponse } from "next/server";
-import { all, ready } from "../../../../server/db";
+import { listWhere, ready } from "../../../../server/db";
 import { getWallet, rechargeWallet, type WalletTxn } from "../../../../server/wallet";
 import { minWallet } from "../../../../server/settings";
 import { isAuthed } from "../../../../lib/admin/auth";
-import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../server/firebase-auth";
-import type { Provider } from "../../../../lib/types";
+import { firebaseIdentityFromRequest } from "../../../../server/firebase-auth";
 
 export const instant = false;
 
@@ -19,15 +18,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ providerId: str
   if (!admin) {
     const identity = await firebaseIdentityFromRequest(req);
     if (!identity) return NextResponse.json({ error: "Firebase sign-in is required" }, { status: 401 });
-    const providers = await all<Provider>("providers");
-    const own = providers.find((p) => normalizeIndianPhone(p.phone ?? "") === identity.phone);
-    if (!own || own.id !== providerId) {
+    if (identity.role !== "provider" || identity.accountId !== providerId) {
       return NextResponse.json({ error: "You can only view your own wallet" }, { status: 403 });
     }
   }
   const wallet = await getWallet(providerId);
-  const txns = (await all<WalletTxn>("walletTxns"))
-    .filter((t) => t.providerId === providerId)
+  const txns = (await listWhere<WalletTxn>("walletTxns", { providerId }, (t) => t.providerId === providerId))
     .sort((a, b) => b.createdAt - a.createdAt);
   const minimum = await minWallet();
   return NextResponse.json({ wallet: { ...wallet, minimum }, txns, minimum });
@@ -49,6 +45,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ providerId: st
   if (body.kind !== "recharge" || !Number.isFinite(amount) || amount <= 0 || amount > 100000) {
     return NextResponse.json({ error: "A verified positive recharge amount is required" }, { status: 422 });
   }
-  const wallet = await rechargeWallet(providerId, amount, body.paymentId);
+  const paymentId = typeof body.paymentId === "string" && body.paymentId.trim()
+    ? body.paymentId.trim().slice(0, 128)
+    : undefined;
+  const wallet = await rechargeWallet(providerId, amount, paymentId);
   return NextResponse.json({ wallet });
 }

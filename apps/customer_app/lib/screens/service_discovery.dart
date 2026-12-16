@@ -72,6 +72,24 @@ IconData _catalogIconFor(String key) {
     'switch': Icons.toggle_on_rounded,
     'socket': Icons.power_rounded,
     'camera': Icons.camera_alt_rounded,
+    'airvent': Icons.ac_unit_rounded,
+    'baby': Icons.child_care_rounded,
+    'car': Icons.directions_car_rounded,
+    'chefhat': Icons.restaurant_rounded,
+    'clock': Icons.access_time_rounded,
+    'droplets': Icons.water_drop_rounded,
+    'feather': Icons.cleaning_services_rounded,
+    'file': Icons.description_rounded,
+    'flower': Icons.local_florist_rounded,
+    'gem': Icons.diamond_rounded,
+    'graduation': Icons.school_rounded,
+    'music': Icons.music_note_rounded,
+    'package': Icons.inventory_2_rounded,
+    'party': Icons.celebration_rounded,
+    'plug': Icons.electrical_services_rounded,
+    'sprout': Icons.eco_rounded,
+    'star': Icons.auto_awesome_rounded,
+    'tv': Icons.tv_rounded,
   };
   if (named.containsKey(value)) return named[value]!;
   if (value.contains('ac') || value.contains('air')) return Icons.ac_unit;
@@ -239,7 +257,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                     Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: TextStyle(color: active ? KColors.flame : KColors.navy,
-                        fontSize: 10.5, fontWeight: active ? FontWeight.w900 : FontWeight.w700)),
+                        fontSize: 10.5, fontWeight: active ? FontWeight.normal : FontWeight.normal)),
                   ]),
                 ),
               ),
@@ -276,7 +294,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(child: Text(category, style: const TextStyle(
-                color: KColors.navy, fontSize: 17, fontWeight: FontWeight.w900,
+                color: KColors.navy, fontSize: 17, fontWeight: FontWeight.normal,
               ))),
               if (selectedCategory != null)
                 TextButton(onPressed: () => setState(() => _selectedCategory = 'All'), child: const Text('View all')),
@@ -322,7 +340,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                       const SizedBox(height: 7),
                       Text(bundle.name, maxLines: 2, textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.w800, color: KColors.navy)),
+                        style: const TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.normal, color: KColors.navy)),
                       const SizedBox(height: 4),
                                       Wrap(
                         alignment: WrapAlignment.center,
@@ -466,7 +484,7 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
           tooltip: 'Close', onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.close_rounded, color: KColors.navy),
         ),
-        title: Text(widget.title, style: const TextStyle(color: KColors.navy, fontWeight: FontWeight.w900)),
+        title: Text(widget.title, style: const TextStyle(color: KColors.navy, fontWeight: FontWeight.normal)),
       ),
       body: Row(children: [
         SizedBox(
@@ -496,7 +514,7 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
                     const SizedBox(height: 7),
                     Text(item.name, textAlign: TextAlign.center, maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10, fontWeight: active ? FontWeight.w900 : FontWeight.w600,
+                      style: TextStyle(fontSize: 10, fontWeight: active ? FontWeight.normal : FontWeight.normal,
                         color: active ? KColors.navy : Colors.black54)),
                   ]),
                 ),
@@ -546,7 +564,7 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
                       const SizedBox(width: 9),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(service.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: KColors.navy)),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal, color: KColors.navy)),
                         const SizedBox(height: 4),
                         Text(service.price == 0 ? 'Price on request' : 'Starting ₹${service.price}',
                           style: const TextStyle(fontSize: 10, color: Colors.black54)),
@@ -592,7 +610,7 @@ class _CatalogCountBadge extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontSize: 8,
-        fontWeight: FontWeight.w900,
+        fontWeight: FontWeight.normal,
         color: foreground,
       ),
     ),
@@ -608,7 +626,7 @@ class ProviderCountLabel extends StatelessWidget {
     Icon(Icons.circle, size: 7, color: count == null ? Colors.black26 : (count! > 0 ? const Color(0xFF159B62) : Colors.redAccent)),
     const SizedBox(width: 5),
     Text(count == null ? 'Availability checking' : '$count providers online',
-      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800,
+      style: TextStyle(fontSize: 10, fontWeight: FontWeight.normal,
         color: count == null ? Colors.black45 : (count! > 0 ? const Color(0xFF159B62) : Colors.redAccent))),
   ]);
 }

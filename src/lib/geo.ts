@@ -111,8 +111,8 @@ export async function reverseGeocode(point: GeoPoint): Promise<GeoResult> {
   try {
     const res = await fetch(`/api/geocode?lat=${point.lat}&lng=${point.lng}`, { cache: "no-store" });
     if (res.ok) {
-      const data = (await res.json()) as { label?: string; city?: string; pincode?: string };
-      if (data.label) return { ...point, label: data.label, city: data.city ?? "", pincode: data.pincode };
+      const data = (await res.json()) as { label?: string; city?: string; state?: string; area?: string; locality?: string; pincode?: string };
+      if (data.label) return { ...point, label: data.label, city: data.city ?? "", state: data.state, area: data.area ?? data.locality, pincode: data.pincode };
     }
   } catch { /* use fallback geocoder */ }
   try {
@@ -123,9 +123,11 @@ export async function reverseGeocode(point: GeoPoint): Promise<GeoResult> {
     const a = data.address ?? {};
     const locality = a.suburb || a.neighbourhood || a.quarter || a.residential || a.village || a.town || a.city_district || a.city || data.name || "";
     const city = a.city || a.town || a.village || a.state_district || a.state || "";
+    const state = a.state || "";
+    const area = locality || "";
     const pincode = a.postcode || "";
     const label = [locality, city].filter(Boolean).join(", ") || data.display_name || "Current location";
-    return { ...point, label, city, pincode };
+    return { ...point, label, city, state, area, pincode };
   } catch {
     return { ...point, label: "Current location", city: "" };
   }

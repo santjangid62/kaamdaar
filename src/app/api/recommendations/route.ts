@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { all, ready } from "../../../server/db";
-import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../server/firebase-auth";
+import { get, listWhere, ready } from "../../../server/db";
+import { firebaseIdentityFromRequest } from "../../../server/firebase-auth";
 import { getServices } from "../../../server/catalog";
 import type { Booking, User } from "../../../lib/types";
 
@@ -8,14 +8,15 @@ export async function GET(req: Request) {
   await ready();
   const identity = await firebaseIdentityFromRequest(req);
   if (!identity) return NextResponse.json({ error: "Firebase sign-in is required" }, { status: 401 });
-  const [users, bookings, services] = await Promise.all([
-    all<User>("users"),
-    all<Booking>("bookings"),
+  if (identity.role !== "customer" || !identity.accountId) {
+    return NextResponse.json({ error: "Customer account not found" }, { status: 404 });
+  }
+  const [customer, history, services] = await Promise.all([
+    get<User>("users", identity.accountId),
+    listWhere<Booking>("bookings", { userId: identity.accountId, status: "completed" }, (booking) => booking.userId === identity.accountId && booking.status === "completed"),
     getServices(),
   ]);
-  const customer = users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
   if (!customer) return NextResponse.json({ error: "Customer account not found" }, { status: 404 });
-  const history = bookings.filter((booking) => booking.userId === customer.id);
   const counts = new Map<string, number>();
   const latest = new Map<string, number>();
   for (const booking of history) {

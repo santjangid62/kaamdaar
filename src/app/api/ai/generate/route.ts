@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { getAdminSession } from "../../../../lib/admin/auth";
+import { hasPermission } from "../../../../lib/admin/permissions";
+import { checkRateLimit } from "../../../../server/security";
 
 type Body = {
   section?: string;
@@ -11,25 +14,52 @@ type Body = {
   format?: "text" | "list";
 };
 
+function clip(value: unknown, max: number): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
 export async function POST(req: Request) {
+  const session = await getAdminSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const allowed = hasPermission(session.permissions, "services") ||
+    hasPermission(session.permissions, "cms") ||
+    hasPermission(session.permissions, "settings");
+  if (!allowed) return NextResponse.json({ error: "Forbidden: missing permission" }, { status: 403 });
+
+  const limit = checkRateLimit(`ai-generate:${session.uid}`, 60, 10 * 60_000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Too many AI requests. Please wait and try again." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
+
   const key = process.env.OPENAI_API_KEY;
   if (!key) return NextResponse.json({ error: "AI is not configured. Please add OPENAI_API_KEY in Netlify Production environment variables." }, { status: 503 });
   let body: Body;
   try { body = await req.json() as Body; }
   catch { return NextResponse.json({ error: "Invalid request body" }, { status: 400 }); }
 
-  const subject = [body.serviceName, body.category].filter(Boolean).join(" / ") || body.section || "home service";
-  const format = body.format === "list"
+  const section = clip(body.section, 80) || "Services";
+  const serviceName = clip(body.serviceName, 120);
+  const category = clip(body.category, 120);
+  const field = clip(body.field || body.fieldKey, 80) || "Description";
+  const context = clip(body.context, 1500);
+  const language = clip(body.language, 40) || "Simple English";
+  const formatType = body.format === "list" ? "list" : "text";
+
+  const subject = [serviceName, category].filter(Boolean).join(" / ") || section || "home service";
+  const format = formatType === "list"
     ? "Return 5 to 7 concise, customer-friendly bullet points, one per line, without bullet symbols."
     : "Return polished, concise customer-facing copy in 2 to 4 sentences. Do not add a heading.";
   const prompt = [
     "You write accurate content for Kaamdaar, an Indian home-services marketplace.",
     "Create only the requested field content. Never invent guarantees, certifications, prices, service coverage, or safety claims.",
-    `Section: ${body.section || "Services"}`,
+    `Section: ${section}`,
     `Subject: ${subject}`,
-    `Field: ${body.field || body.fieldKey || "Description"}`,
-    `Existing context: ${body.context || "Not provided"}`,
-    `Language: ${body.language || "Simple English"}`,
+    `Field: ${field}`,
+    `Existing context: ${context || "Not provided"}`,
+    `Language: ${language}`,
     format,
     "Make the content useful and clear for Indian customers."
   ].join("\n");

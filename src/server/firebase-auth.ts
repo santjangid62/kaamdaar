@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { touchDeviceSession, validateDeviceSession, validateWebSession } from "./device-sessions";
 
 const PHONE_RE = /^\+91[6-9]\d{9}$/;
+const TOUCH_INTERVAL_MS = 5 * 60 * 1000;
 
 export function normalizeIndianPhone(value: string): string {
   const raw = (value ?? "").trim();
@@ -97,7 +98,7 @@ export async function verifyFirebasePhoneToken(idToken: string): Promise<{ phone
   return { phone, uid: user.localId };
 }
 
-/** Resolve a verified Firebase identity from a Bearer token on an API request. */
+/** Resolve a verified identity from a Bearer token on an API request. */
 export async function firebaseIdentityFromRequest(
   request: Request,
 ): Promise<{ phone: string; uid: string; role?: "customer" | "provider"; accountId?: string; sessionId?: string; deviceId?: string } | null> {
@@ -106,13 +107,21 @@ export async function firebaseIdentityFromRequest(
   const cookieToken = (request.headers.get("cookie") ?? "").split(";")
     .map((part) => part.trim()).find((part) => part.startsWith("kaamdaar_session="))
     ?.slice("kaamdaar_session=".length);
-  const token = cookieToken || match?.[1] || "";
+  // Prefer an explicit Bearer token over the browser cookie.
+  const token = match?.[1] || cookieToken || "";
   if (!token) return null;
   try {
     if (token.startsWith("ks1.")) {
       const identity = await validateDeviceSession(token);
-      if (identity) await touchDeviceSession(`${identity.role}:${identity.accountId}`, identity.sessionId);
-      return identity;
+      if (!identity) return null;
+      // Only refresh lastSeen when it is stale; this removes a DB write/read
+      // from almost every mobile request.
+      if (Date.now() - (identity.lastSeenAt ?? 0) > TOUCH_INTERVAL_MS) {
+        await touchDeviceSession(`${identity.role}:${identity.accountId}`, identity.sessionId).catch(() => undefined);
+      }
+      const { lastSeenAt: _lastSeenAt, ...rest } = identity;
+      void _lastSeenAt;
+      return rest;
     }
     if (token.startsWith("kw1.")) {
       const identity = validateWebSession(token);

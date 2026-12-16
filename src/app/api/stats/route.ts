@@ -18,7 +18,10 @@ const LIVE_STATUSES = new Set([
   "pending_confirm",
 ]);
 
-export async function GET() {
+const STATS_CACHE_MS = 15_000;
+const statsGlobal = globalThis as unknown as { kaamdaarStatsCache?: { at: number; body: Record<string, unknown> } };
+
+async function computeStats(): Promise<Record<string, unknown>> {
   await ready();
 
   const [providers, bookings, services, customers] = await Promise.all([
@@ -38,18 +41,31 @@ export async function GET() {
     : 0;
   const areas = new Set(providers.map((p) => (p.city ?? "").trim()).filter(Boolean)).size;
 
-  return NextResponse.json(
-    {
-      customers,
-      providers: providers.length,
-      onlinePros,
-      services: liveServices,
-      completedBookings: completed,
-      liveBookings: liveNow,
-      avgRating,
-      areas,
-      updatedAt: new Date().toISOString(),
-    },
-    { headers: { "cache-control": "no-store" } },
-  );
+  return {
+    customers,
+    providers: providers.length,
+    onlinePros,
+    services: liveServices,
+    completedBookings: completed,
+    liveBookings: liveNow,
+    avgRating,
+    areas,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export async function GET() {
+  const now = Date.now();
+  let cached = statsGlobal.kaamdaarStatsCache;
+  if (!cached || now - cached.at >= STATS_CACHE_MS) {
+    try {
+      cached = { at: now, body: await computeStats() };
+      statsGlobal.kaamdaarStatsCache = cached;
+    } catch (error) {
+      if (!cached) throw error;
+    }
+  }
+  return NextResponse.json(cached.body, {
+    headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30" },
+  });
 }

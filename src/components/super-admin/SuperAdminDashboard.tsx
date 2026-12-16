@@ -38,8 +38,8 @@ function Metric({label,value,sub,icon:Icon,tone="blue"}:{label:string;value:stri
   <div className="card group p-4 transition hover:-translate-y-0.5 sm:p-5">
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-slate-500">{label}</p>
-        <p className="mt-2 text-2xl font-extrabold tracking-tight text-navy">{value}</p>
+        <p className="text-xs font-normal text-slate-500">{label}</p>
+        <p className="mt-2 text-2xl font-normal tracking-tight text-navy">{value}</p>
         <p className="mt-1 text-[11px] text-slate-500">{sub}</p>
       </div>
       <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${t.bg} text-white shadow-md`}>
@@ -53,7 +53,7 @@ function Panel({title,children,action}:{title:string;children:React.ReactNode;ac
   return (
     <section className="card min-w-0 p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-extrabold tracking-tight text-navy">{title}</h2>
+        <h2 className="text-sm font-normal tracking-tight text-navy">{title}</h2>
         {action}
       </div>
       {children}
@@ -108,22 +108,22 @@ export default function SuperAdminDashboard(){
      <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-flame/15 blur-3xl" />
      <div className="relative flex flex-wrap items-end justify-between gap-4">
        <div>
-         <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-orange-600"><ShieldCheck size={15}/> Global control centre</div>
-         <h1 className="text-2xl font-black tracking-tight text-navy sm:text-3xl">Super Admin Dashboard</h1>
+         <div className="mb-2 flex items-center gap-2 text-xs font-normal uppercase tracking-wider text-orange-600"><ShieldCheck size={15}/> Global control centre</div>
+         <h1 className="text-2xl font-normal tracking-tight text-navy sm:text-3xl">Super Admin Dashboard</h1>
          <p className="mt-1 text-sm text-slate-500">Complete overview and control of Kaamdaar platform operations</p>
        </div>
        <div className="flex flex-wrap items-center gap-2">
          <LocationButton variant="inline" className="flex max-w-[16rem] rounded-lg border border-blue-200 bg-white px-3 py-2" />
-         <button onClick={()=>void load()} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50"><RefreshCw size={14}/> Refresh</button>
-         <button onClick={exportReport} disabled={!data} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"><Download size={14}/> Export CSV</button>
-         <button onClick={()=>void share()} disabled={!data} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50"><Share2 size={14}/> Share</button>
-         <button onClick={()=>window.print()} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50"><Printer size={14}/> Print</button>
-         <Link href="/super-admin/admins" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50"><Users size={14}/> Manage Admins</Link>
-         <button onClick={()=>void logout()} className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-50"><LogOut size={14}/> Logout</button>
+         <button onClick={()=>void load()} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-600 transition hover:bg-slate-50"><RefreshCw size={14}/> Refresh</button>
+         <button onClick={exportReport} disabled={!data} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-normal text-white transition hover:bg-blue-700 disabled:opacity-50"><Download size={14}/> Export CSV</button>
+         <button onClick={()=>void share()} disabled={!data} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-600 transition hover:bg-slate-50"><Share2 size={14}/> Share</button>
+         <button onClick={()=>window.print()} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-600 transition hover:bg-slate-50"><Printer size={14}/> Print</button>
+         <Link href="/super-admin/admins" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-600 transition hover:bg-slate-50"><Users size={14}/> Manage Admins</Link>
+         <button onClick={()=>void logout()} className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-normal text-red-600 transition hover:bg-red-50"><LogOut size={14}/> Logout</button>
        </div>
      </div>
    </header>
-  {error&&<div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 shadow-[var(--shadow-card)]">{error} <Link href="/admin/login" className="font-bold underline">Admin sign in</Link></div>}
+  {error&&<div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 shadow-[var(--shadow-card)]">{error} <Link href="/admin/login" className="font-normal underline">Admin sign in</Link></div>}
   {loading&&!data&&<div className="card p-10 text-center text-sm text-slate-500">Loading live platform data…</div>}
   {data&&m&&<>
    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
@@ -149,8 +149,8 @@ export default function SuperAdminDashboard(){
         {[[ "KYC pending",data.queues.pendingKyc,"/admin/kyc-queue",ShieldCheck],["Payment checks",data.queues.pendingPayments,"/admin/payment-confirmations",Wallet],["Open complaints",data.queues.pendingComplaints,"/admin/customer-complaints",Headphones],["Payouts pending",data.queues.pendingPayouts,"/admin/provider-payouts",Banknote]] .map(([label,value,href,Icon])=>{const I=Icon as typeof Users;return (
           <Link key={String(label)} href={String(href)} className="rounded-xl border border-slate-100 p-3 transition hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50/40 hover:shadow-sm">
             <div className="flex items-center justify-between"><span className="text-xs text-slate-500">{String(label)}</span><I size={15} className="text-slate-400"/></div>
-            <p className="mt-2 text-2xl font-extrabold text-navy">{num(Number(value))}</p>
-            <span className="text-[10px] font-semibold text-blue-600">Review queue →</span>
+            <p className="mt-2 text-2xl font-normal text-navy">{num(Number(value))}</p>
+            <span className="text-[10px] font-normal text-blue-600">Review queue →</span>
           </Link>
         )})}
        </div>
@@ -162,16 +162,16 @@ export default function SuperAdminDashboard(){
     <div className="xl:col-span-4"><Panel title="Bookings by Location"><div className="space-y-3">{data.charts.cities.map((c)=><div key={c.city} className="flex items-center justify-between gap-2 text-xs"><span className="flex items-center gap-2 text-slate-600"><MapPin size={13}/>{c.city}</span><b className="text-navy">{num(c.count)}</b></div>)}{!data.charts.cities.length&&<p className="text-sm text-slate-400">No location data yet.</p>}</div></Panel></div>
     <div className="xl:col-span-4"><Panel title="Platform Health & Data"><div className="space-y-2">{Object.entries(data.counts).map(([name,count])=><div key={name} className="flex items-center justify-between border-b border-slate-50 pb-1.5 text-xs"><span className="capitalize text-slate-500">{name.replace(/([A-Z])/g," $1")}</span><b className="text-navy">{num(count)}</b></div>)}</div></Panel></div>
    </div>
-   <Panel title={`Suspended Accounts (${num(data.suspendedAccounts.length)})`} action={<Link href="/admin/suspended-accounts" className="text-xs font-semibold text-blue-600 hover:underline">Open in Admin</Link>}>
-    {suspendNotice&&<p className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">{suspendNotice}</p>}
+   <Panel title={`Suspended Accounts (${num(data.suspendedAccounts.length)})`} action={<Link href="/admin/suspended-accounts" className="text-xs font-normal text-blue-600 hover:underline">Open in Admin</Link>}>
+    {suspendNotice&&<p className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-normal text-emerald-700">{suspendNotice}</p>}
     {data.suspendedAccounts.length===0 ? <p className="text-sm text-slate-400">No customer account is suspended right now.</p> : (
-     <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-xs"><thead><tr className="border-b border-slate-100 text-slate-400"><th className="pb-2 font-semibold">Customer</th><th className="pb-2 font-semibold">Phone</th><th className="pb-2 font-semibold">Reason</th><th className="pb-2 font-semibold">Cancellations</th><th className="pb-2 font-semibold">Suspended until</th><th className="pb-2 font-semibold">Request</th><th className="pb-2 font-semibold"></th></tr></thead><tbody>{data.suspendedAccounts.map(a=><tr key={a.id} className="border-b border-slate-50"><td className="py-2 font-semibold text-navy">{a.name}</td><td>{a.phone||"—"}</td><td>{a.reason}</td><td>{num(a.cancellations)}</td><td>{a.suspendedUntil?new Date(a.suspendedUntil).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"—"}</td><td>{a.unsuspendRequestedAt?<span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">Requested</span>:"—"}</td><td className="py-2 text-right"><button type="button" disabled={suspendBusy===a.id} onClick={()=>void unsuspendCustomer(a.id,a.name)} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50">{suspendBusy===a.id?"Unsuspending…":"Unsuspend"}</button></td></tr>)}</tbody></table></div>
+     <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-xs"><thead><tr className="border-b border-slate-100 text-slate-400"><th className="pb-2 font-normal">Customer</th><th className="pb-2 font-normal">Phone</th><th className="pb-2 font-normal">Reason</th><th className="pb-2 font-normal">Cancellations</th><th className="pb-2 font-normal">Suspended until</th><th className="pb-2 font-normal">Request</th><th className="pb-2 font-normal"></th></tr></thead><tbody>{data.suspendedAccounts.map(a=><tr key={a.id} className="border-b border-slate-50"><td className="py-2 font-normal text-navy">{a.name}</td><td>{a.phone||"—"}</td><td>{a.reason}</td><td>{num(a.cancellations)}</td><td>{a.suspendedUntil?new Date(a.suspendedUntil).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"—"}</td><td>{a.unsuspendRequestedAt?<span className="rounded-full bg-amber-50 px-2 py-0.5 font-normal text-amber-700">Requested</span>:"—"}</td><td className="py-2 text-right"><button type="button" disabled={suspendBusy===a.id} onClick={()=>void unsuspendCustomer(a.id,a.name)} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-normal text-white transition hover:bg-emerald-700 disabled:opacity-50">{suspendBusy===a.id?"Unsuspending…":"Unsuspend"}</button></td></tr>)}</tbody></table></div>
     )}
    </Panel>
    <Panel title="Global Management Shortcuts">
      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
        {sections.flatMap(g=>g.items).map(([label,href,Icon])=>
-         <Link key={href} href={href} className="group flex items-center gap-3 rounded-xl border border-slate-100 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50 hover:shadow-sm">
+         <Link key={href} href={href} className="group flex items-center gap-3 rounded-xl border border-slate-100 px-3 py-2.5 text-xs font-normal text-slate-700 transition hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50 hover:shadow-sm">
            <span className="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-blue-600 transition group-hover:bg-blue-600 group-hover:text-white"><Icon size={16}/></span>
            {label}
            <span className="ml-auto text-slate-300 transition group-hover:text-blue-600">↗</span>
@@ -179,11 +179,11 @@ export default function SuperAdminDashboard(){
        )}
      </div>
    </Panel>
-   <Panel title="Recent Bookings" action={<div className="flex items-center gap-2"><label className="flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 transition focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-50"><Search size={12}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search bookings…" className="w-28 text-xs outline-none"/></label><Link href="/admin/all-bookings" className="text-xs font-semibold text-blue-600 hover:underline">View all</Link></div>}>
-    <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead><tr className="border-b border-slate-100 text-slate-400"><th className="pb-2 font-semibold">Booking ID</th><th className="pb-2 font-semibold">Customer</th><th className="pb-2 font-semibold">Service</th><th className="pb-2 font-semibold">Provider</th><th className="pb-2 font-semibold">Amount</th><th className="pb-2 font-semibold">Status</th></tr></thead><tbody>{filtered.map((b,i)=><tr key={String(b.id??i)} className="border-b border-slate-50 transition hover:bg-slate-50/70"><td className="py-2 font-semibold text-blue-700">{String(b.id??"—")}</td><td>{String(b.userId??b.customer??"—")}</td><td>{String(b.serviceName??"—")}</td><td>{String(b.providerName??"—")}</td><td>{money(Number(b.amount??0))}</td><td><span className="rounded-full bg-slate-100 px-2 py-1">{String(b.status??"—")}</span></td></tr>)}</tbody></table>{!filtered.length&&<p className="py-6 text-center text-slate-400">No matching bookings.</p>}</div>
+   <Panel title="Recent Bookings" action={<div className="flex items-center gap-2"><label className="flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 transition focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-50"><Search size={12}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search bookings…" className="w-28 text-xs outline-none"/></label><Link href="/admin/all-bookings" className="text-xs font-normal text-blue-600 hover:underline">View all</Link></div>}>
+    <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead><tr className="border-b border-slate-100 text-slate-400"><th className="pb-2 font-normal">Booking ID</th><th className="pb-2 font-normal">Customer</th><th className="pb-2 font-normal">Service</th><th className="pb-2 font-normal">Provider</th><th className="pb-2 font-normal">Amount</th><th className="pb-2 font-normal">Status</th></tr></thead><tbody>{filtered.map((b,i)=><tr key={String(b.id??i)} className="border-b border-slate-50 transition hover:bg-slate-50/70"><td className="py-2 font-normal text-blue-700">{String(b.id??"—")}</td><td>{String(b.userId??b.customer??"—")}</td><td>{String(b.serviceName??"—")}</td><td>{String(b.providerName??"—")}</td><td>{money(Number(b.amount??0))}</td><td><span className="rounded-full bg-slate-100 px-2 py-1">{String(b.status??"—")}</span></td></tr>)}</tbody></table>{!filtered.length&&<p className="py-6 text-center text-slate-400">No matching bookings.</p>}</div>
    </Panel>
-   <Panel title="Recent Audit Activity" action={<Link href="/admin/activity-log" className="text-xs font-semibold text-blue-600 hover:underline">Full activity log</Link>}>
-    <div className="space-y-2">{data.recentActivity.map((a,i)=><div key={String(a.id??i)} className="flex items-start gap-3 border-b border-slate-50 pb-2"><span className="mt-1 h-2 w-2 rounded-full bg-blue-500"/><div className="min-w-0 flex-1"><p className="text-xs font-semibold text-slate-700">{String(a.title??a.action??"System activity")}</p><p className="text-[11px] text-slate-500">{String(a.description??"")} · {String(a.actor??"system")}</p></div><span className="text-[10px] text-slate-400">{a.at?new Date(Number(a.at)).toLocaleString("en-IN"):"—"}</span></div>)}{!data.recentActivity.length&&<p className="text-sm text-slate-400">No audit events recorded yet.</p>}</div>
+   <Panel title="Recent Audit Activity" action={<Link href="/admin/activity-log" className="text-xs font-normal text-blue-600 hover:underline">Full activity log</Link>}>
+    <div className="space-y-2">{data.recentActivity.map((a,i)=><div key={String(a.id??i)} className="flex items-start gap-3 border-b border-slate-50 pb-2"><span className="mt-1 h-2 w-2 rounded-full bg-blue-500"/><div className="min-w-0 flex-1"><p className="text-xs font-normal text-slate-700">{String(a.title??a.action??"System activity")}</p><p className="text-[11px] text-slate-500">{String(a.description??"")} · {String(a.actor??"system")}</p></div><span className="text-[10px] text-slate-400">{a.at?new Date(Number(a.at)).toLocaleString("en-IN"):"—"}</span></div>)}{!data.recentActivity.length&&<p className="text-sm text-slate-400">No audit events recorded yet.</p>}</div>
    </Panel>
    <p className="text-right text-[10px] text-slate-400">Live database snapshot · Updated {new Date(data.generatedAt).toLocaleString("en-IN")} · Active admin accounts: {num(m.activeAdmins)}</p>
   </>}

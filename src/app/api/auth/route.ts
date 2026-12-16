@@ -12,6 +12,8 @@ import { createDeviceSession, createWebSessionToken } from "../../../server/devi
 import { recordAudit } from "../../../server/audit";
 import { devOtpCode, devPhoneLoginError } from "../../../server/dev-auth";
 import { migrateLegacyBlockedIfNeeded, refreshAccountStatus, type CustomerAccount } from "../../../server/suspension";
+import { checkRateLimit, clientIp, safeEqualText } from "../../../server/security";
+import { safeOwnProvider, safeUser } from "../../../server/public-data";
 
 const PHONE_RE = /^\+91[6-9]\d{9}$/;
 
@@ -21,6 +23,14 @@ function referralCode(phone: string): string {
 
 export async function POST(req: Request) {
   await ready();
+  const ip = clientIp(req);
+  const authLimit = checkRateLimit(`auth:${ip}`, 60, 10 * 60_000);
+  if (!authLimit.ok) {
+    return NextResponse.json(
+      { error: "Too many login attempts. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(authLimit.retryAfterSec) } },
+    );
+  }
   let body: {
     action?: string;
     phone?: string;
@@ -39,6 +49,7 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
+  const platform = body.platform === "web" ? "web" : "mobile_app";
 
   let phone = normalizeIndianPhone(body.phone ?? "");
   let verifiedUid = "";
@@ -61,7 +72,7 @@ export async function POST(req: Request) {
         : "")?.split(/[\s,]+/).filter(Boolean) ?? [];
     const otpHash = createHash("sha256").update(body.otp ?? "").digest("hex");
     if (!phone || !expectedPhoneHashes.includes(phoneHash) ||
-        otpHash !== process.env.QA_MOBILE_TEST_OTP_SHA256 ||
+        !safeEqualText(otpHash, process.env.QA_MOBILE_TEST_OTP_SHA256) ||
         (body.role !== "customer" && body.role !== "provider")) {
       return NextResponse.json({ error: "Invalid QA phone number or test OTP" }, { status: 401 });
     }
@@ -76,7 +87,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: devLoginError.error }, { status: devLoginError.status });
     }
     const expectedOtp = devOtpCode();
-    if (!expectedOtp || (body.otp ?? "").trim() !== expectedOtp) {
+    if (!expectedOtp || !safeEqualText((body.otp ?? "").trim(), expectedOtp)) {
       return NextResponse.json({ error: "Invalid dev OTP" }, { status: 401 });
     }
     if (!phone) {
@@ -102,7 +113,7 @@ export async function POST(req: Request) {
           action: "login",
           module: "Authentication",
           title: "Firebase phone verification failed",
-          description: `platform=${body.platform === "web" ? "web" : "mobile_app"}; role=${body.role === "provider" ? "provider" : "customer"}; reason=${reason.slice(0, 220)}`,
+          description: `platform=${platform}; role=${body.role === "provider" ? "provider" : "customer"}; reason=${reason.slice(0, 220)}`,
           severity: "warning",
         });
       } catch (auditError) {
@@ -175,9 +186,9 @@ export async function POST(req: Request) {
     const mobileSession = await issueMobileSession("provider", provider.id);
     if (mobileSession.response) return mobileSession.response;
     try {
-      await recordAudit({ actor: provider.name || "provider", action: "login", module: "Authentication", title: "Provider login successful", description: `platform=${body.platform === "web" ? "web" : "mobile_app"}`, severity: "success" });
+      await recordAudit({ actor: provider.name || "provider", action: "login", module: "Authentication", title: "Provider login successful", description: `platform=${platform}`, severity: "success" });
     } catch (error) { console.error("[audit] provider login log could not be saved", error); }
-    const response = NextResponse.json({ provider, ...(mobileSession.sessionToken ? { sessionToken: mobileSession.sessionToken } : {}) });
+    const response = NextResponse.json({ provider: safeOwnProvider(provider as Provider & Record<string, unknown>), ...(mobileSession.sessionToken ? { sessionToken: mobileSession.sessionToken } : {}) });
     if (body.platform === "web") {
       const token = createWebSessionToken({ phone, uid: verifiedUid, role: "provider", accountId: provider.id });
       response.cookies.set({ name: "kaamdaar_session", value: token, httpOnly: true, secure: process.env.NODE_ENV !== "development", sameSite: "lax", path: "/", maxAge: 12 * 60 * 60 });
@@ -208,9 +219,9 @@ export async function POST(req: Request) {
     const mobileSession = await issueMobileSession("customer", account.id);
     if (mobileSession.response) return mobileSession.response;
     try {
-      await recordAudit({ actor: "customer", action: "login", module: "Authentication", title: "Customer login successful", description: `platform=${"mobile_app"}${account.status === "suspended" ? "; suspended" : ""}`, severity: "success" });
+      await recordAudit({ actor: "customer", action: "login", module: "Authentication", title: "Customer login successful", description: `platform=${platform}${account.status === "suspended" ? "; suspended" : ""}`, severity: "success" });
     } catch (error) { console.error("[audit] customer login log could not be saved", error); }
-    const response = NextResponse.json({ user: account, isNew: false, ...(account.status === "suspended" ? { suspended: true } : {}), ...(mobileSession.sessionToken ? { sessionToken: mobileSession.sessionToken } : {}) });
+    const response = NextResponse.json({ user: safeUser(account as User & Record<string, unknown>), isNew: false, ...(account.status === "suspended" ? { suspended: true } : {}), ...(mobileSession.sessionToken ? { sessionToken: mobileSession.sessionToken } : {}) });
     if (body.platform === "web") {
       const token = createWebSessionToken({ phone, uid: verifiedUid, role: "customer", accountId: account.id });
       response.cookies.set({ name: "kaamdaar_session", value: token, httpOnly: true, secure: process.env.NODE_ENV !== "development", sameSite: "lax", path: "/", maxAge: 12 * 60 * 60 });
@@ -228,15 +239,15 @@ export async function POST(req: Request) {
     referralCode: referralCode(phone),
     role: "customer",
     status: "active",
-    registrationPlatform: "mobile_app",
+    registrationPlatform: platform,
   });
   const mobileSession = await issueMobileSession("customer", user.id);
   if (mobileSession.response) return mobileSession.response;
   await createUserRegisteredNotification(user);
   try {
-    await recordAudit({ actor: "customer", action: "login", module: "Authentication", title: "New customer verified phone login", description: `platform=${"mobile_app"}`, severity: "success" });
+    await recordAudit({ actor: "customer", action: "login", module: "Authentication", title: "New customer verified phone login", description: `platform=${platform}`, severity: "success" });
   } catch (error) { console.error("[audit] customer login log could not be saved", error); }
-  const response = NextResponse.json({ user, isNew: true, ...(mobileSession.sessionToken ? { sessionToken: mobileSession.sessionToken } : {}) });
+  const response = NextResponse.json({ user: safeUser(user), isNew: true, ...(mobileSession.sessionToken ? { sessionToken: mobileSession.sessionToken } : {}) });
   if (body.platform === "web") {
     const token = createWebSessionToken({ phone, uid: verifiedUid, role: "customer", accountId: user.id });
     response.cookies.set({ name: "kaamdaar_session", value: token, httpOnly: true, secure: process.env.NODE_ENV !== "development", sameSite: "lax", path: "/", maxAge: 12 * 60 * 60 });

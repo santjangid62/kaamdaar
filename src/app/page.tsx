@@ -5,6 +5,7 @@ import { getServices } from "../server/catalog";
 import { all, ready } from "../server/db";
 import { isInsideJaipur } from "../lib/areas";
 import type { Provider } from "../lib/types";
+import { publicProvider } from "../server/public-data";
 
 export const metadata: Metadata = {
   title: "Kaamdaar — Har Kaam Turant | Trusted house help in minutes",
@@ -22,9 +23,11 @@ export default async function HomePage() {
     all<Provider>("providers"),
   ]);
   // Same coverage roster that the app shell reads from /api/providers.
+  // Only public fields go to the client; phones, tokens and live GPS are stripped.
   const providers = providerRows
     .filter((provider) => isInsideJaipur(provider))
-    .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng));
+    .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng))
+    .map((provider) => publicProvider(provider as Provider & Record<string, unknown>));
 
   return <HomeView initialServices={services} initialProviders={providers} />;
 }

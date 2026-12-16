@@ -477,7 +477,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                 Row(children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${KaamdaarLanguage.text('Good Morning', 'Namaste')}, ${_user?.firstName.isNotEmpty == true ? _user!.firstName : me.name.split(' ').first}!',
-                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white)),
+                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.normal, color: Colors.white)),
                     const SizedBox(height: 5),
                     InkWell(onTap: _detectProviderLocation, child: Row(children: [
                       const Icon(Icons.location_on_outlined, color: Color(0xFF69D5B0), size: 15),
@@ -502,7 +502,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                     const SizedBox(width: 9),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(_available ? KaamdaarLanguage.text('You are Online', 'Aap Online hain') : KaamdaarLanguage.text('You are Offline', 'Aap Offline hain'),
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.normal, fontSize: 13)),
                       Text(_available ? KaamdaarLanguage.text('New service requests are enabled', 'Naye service requests milenge') : KaamdaarLanguage.text('Turn on to receive nearby jobs', 'Nearby jobs ke liye Online karein'),
                         style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: 10.5)),
                     ])),
@@ -564,7 +564,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                                 children: [
                                   const Text('Aaj accept nahi kiye',
                                       style: TextStyle(
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.normal,
                                           fontSize: 13.5)),
                                   const SizedBox(width: 6),
                                   Container(
@@ -580,7 +580,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                                     child: Text('${today.length}',
                                         style: TextStyle(
                                             fontSize: 10.5,
-                                            fontWeight: FontWeight.w900,
+                                            fontWeight: FontWeight.normal,
                                             color: today.isEmpty
                                                 ? Colors.black54
                                                 : PColors.red)),
@@ -634,7 +634,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
               children: [
                 Text(KaamdaarLanguage.text('New Service Requests', 'Naye Service Requests'),
                     style: TextStyle(
-                        fontWeight: FontWeight.w900, fontSize: 15, color: PColors.ink)),
+                        fontWeight: FontWeight.normal, fontSize: 15, color: PColors.ink)),
                 const SizedBox(width: 8),
                 if (_offers.isNotEmpty)
                   Container(
@@ -645,7 +645,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                         style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11,
-                            fontWeight: FontWeight.w800)),
+                            fontWeight: FontWeight.normal)),
                   ),
                 const Spacer(),
                 TextButton(onPressed: () => _load(), child: Text(KaamdaarLanguage.text('Refresh', 'Refresh karein'))),
@@ -681,7 +681,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
               const SizedBox(height: 14),
               Text(KaamdaarLanguage.text('Ongoing Job', 'Chalta Hua Kaam'),
                   style: TextStyle(
-                      fontWeight: FontWeight.w900, fontSize: 15, color: PColors.ink)),
+                      fontWeight: FontWeight.normal, fontSize: 15, color: PColors.ink)),
               const SizedBox(height: 8),
               ..._active.map((b) => Padding(
                     padding: const EdgeInsets.only(bottom: 10),
@@ -703,7 +703,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                               children: [
                                 Text(b.serviceName,
                                     style: const TextStyle(
-                                        fontWeight: FontWeight.w800, fontSize: 13.5)),
+                                        fontWeight: FontWeight.normal, fontSize: 13.5)),
                                 Text(b.address.oneLine,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -760,10 +760,10 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
           ),
           const SizedBox(height: 6),
           Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: PColors.ink)),
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.normal, color: PColors.ink)),
           const SizedBox(height: 2),
           Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10, color: Colors.black54, fontWeight: FontWeight.w700)),
+              style: const TextStyle(fontSize: 10, color: Colors.black54, fontWeight: FontWeight.normal)),
           Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 9, color: Colors.black38)),
         ],
@@ -815,7 +815,7 @@ class _OfferCard extends StatelessWidget {
                   children: [
                     Text(booking.serviceName,
                         style: const TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 14)),
+                            fontWeight: FontWeight.normal, fontSize: 14)),
                     Text(booking.phone.isEmpty ? '' : '+91 ${booking.phone}',
                         style: const TextStyle(fontSize: 11.5, color: Colors.black45)),
                   ],
@@ -838,7 +838,7 @@ class _OfferCard extends StatelessWidget {
                     Text('${seconds}s',
                         style: TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.normal,
                             color: seconds <= 15 ? PColors.red : Colors.black54)),
                   ],
                 ),
@@ -875,7 +875,7 @@ class _OfferCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text(rupees(me - commissionOf(me)),
                   style: const TextStyle(
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.normal,
                       fontSize: 15,
                       color: PColors.green)),
               const SizedBox(width: 4),
@@ -898,7 +898,7 @@ class _OfferCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12)),
                     ),
                     child: Text(KaamdaarLanguage.text('Decline', 'Mana karein'),
-                        style: TextStyle(fontWeight: FontWeight.w800)),
+                        style: TextStyle(fontWeight: FontWeight.normal)),
                   ),
                 ),
               ),
@@ -917,7 +917,7 @@ class _OfferCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12)),
                     ),
                     child: Text(KaamdaarLanguage.text('Accept', 'Accept karein'),
-                        style: TextStyle(fontWeight: FontWeight.w800)),
+                        style: TextStyle(fontWeight: FontWeight.normal)),
                   ),
                 ),
               ),
@@ -989,7 +989,7 @@ class _JobsTabState extends State<JobsTab> {
               alignment: Alignment.centerLeft,
               child: Text(KaamdaarLanguage.text('My Jobs', 'Mere Kaam'),
                   style: TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w900, color: PColors.ink)),
+                      fontSize: 18, fontWeight: FontWeight.normal, color: PColors.ink)),
             ),
           ),
           Row(
@@ -1003,7 +1003,7 @@ class _JobsTabState extends State<JobsTab> {
                   selectedColor: PColors.flame,
                   labelStyle: TextStyle(
                       color: active ? Colors.white : Colors.black54,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.normal,
                       fontSize: 12),
                   onSelected: (_) => setState(() => _filter = e.key),
                 ),
@@ -1063,7 +1063,7 @@ class _JobsTabState extends State<JobsTab> {
                                               children: [
                                                 Text(b.serviceName,
                                                     style: const TextStyle(
-                                                        fontWeight: FontWeight.w800,
+                                                        fontWeight: FontWeight.normal,
                                                         fontSize: 13.5)),
                                                 Text('${b.date} • ${b.slot}',
                                                     style: const TextStyle(
@@ -1077,7 +1077,7 @@ class _JobsTabState extends State<JobsTab> {
                                             children: [
                                               Text(rupees(b.amount),
                                                   style: const TextStyle(
-                                                      fontWeight: FontWeight.w900,
+                                                      fontWeight: FontWeight.normal,
                                                       fontSize: 14,
                                                       color: PColors.ink)),
                                               const SizedBox(height: 3),
@@ -1204,7 +1204,7 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
                     const SizedBox(height: 12), GhostBtn(label: 'Retry', onPressed: _load, color: PColors.flame),
                   ])
                 : ListView(padding: const EdgeInsets.all(16), children: [
-                    Text(KaamdaarLanguage.text('Cancelled Bookings & Missed', 'Cancelled aur Missed Bookings'), style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: PColors.ink)),
+                    Text(KaamdaarLanguage.text('Cancelled Bookings & Missed', 'Cancelled aur Missed Bookings'), style: TextStyle(fontSize: 21, fontWeight: FontWeight.normal, color: PColors.ink)),
                     const SizedBox(height: 4),
                     Text(KaamdaarLanguage.text('Offers you cancelled or declined, plus requests you missed', 'Aapke cancel/decline kiye gaye aur miss hue requests'), style: TextStyle(fontSize: 12, color: Colors.black45)),
                     const SizedBox(height: 14),
@@ -1261,13 +1261,13 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
                             Icon(missed ? Icons.timer_off : Icons.block, color: missed ? PColors.red : PColors.amber),
                             const SizedBox(width: 10),
                             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(b.serviceName, style: const TextStyle(fontWeight: FontWeight.w800)),
+                              Text(b.serviceName, style: const TextStyle(fontWeight: FontWeight.normal)),
                               Text('${b.id} · ${b.phone}', style: const TextStyle(fontSize: 11, color: Colors.black45)),
                               Text('${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year} · ${d.hour.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}', style: const TextStyle(fontSize: 11, color: Colors.black45)),
                             ])),
                             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                               StatusChip(status: missed ? 'missed' : 'rejected'),
-                              Text(rupees(b.amount), style: const TextStyle(fontWeight: FontWeight.w900)),
+                              Text(rupees(b.amount), style: const TextStyle(fontWeight: FontWeight.normal)),
                             ]),
                           ])),
                         );
@@ -1281,7 +1281,7 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
     child: Column(children: [
       Text(label, style: const TextStyle(fontSize: 10, color: Colors.black45)),
       const SizedBox(height: 4),
-      Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: PColors.red)),
+      Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.normal, color: PColors.red)),
     ]),
   );
 }
@@ -1341,7 +1341,7 @@ class _WalletTabState extends State<WalletTab> {
           children: [
             Text(KaamdaarLanguage.text('My Wallet', 'Mera Wallet'),
                 style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w900, color: PColors.ink)),
+                    fontSize: 18, fontWeight: FontWeight.normal, color: PColors.ink)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(20),
@@ -1360,7 +1360,7 @@ class _WalletTabState extends State<WalletTab> {
                   const SizedBox(height: 4),
                   Text(rupees(balance),
                       style: const TextStyle(
-                          color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900)),
+                          color: Colors.white, fontSize: 30, fontWeight: FontWeight.normal)),
                   const SizedBox(height: 12),
                   const Text(
                     'Wallet top-ups are processed by Admin after payment verification.',
@@ -1375,7 +1375,7 @@ class _WalletTabState extends State<WalletTab> {
             ),
             const SizedBox(height: 18),
             Text(KaamdaarLanguage.text('Recent Transactions', 'Recent Transactions'),
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 14)),
             const SizedBox(height: 8),
             if (_txns.isEmpty)
               CardBox(
@@ -1401,7 +1401,7 @@ class _WalletTabState extends State<WalletTab> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.w700, fontSize: 12.5)),
+                                      fontWeight: FontWeight.normal, fontSize: 12.5)),
                               Text(
                                   DateTime.fromMillisecondsSinceEpoch(t.createdAt)
                                       .toString()
@@ -1414,7 +1414,7 @@ class _WalletTabState extends State<WalletTab> {
                         ),
                         Text('${credit ? '+' : '−'}${rupees(t.amount.abs())}',
                             style: TextStyle(
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.normal,
                                 fontSize: 13,
                                 color: credit ? PColors.green : PColors.red)),
                       ],
@@ -1479,7 +1479,7 @@ class _ProfileTabState extends State<ProfileTab> {
             children: [
               const Text('Enter this one-time code on the Kaamdaar website. It expires in 3 minutes.'),
               const SizedBox(height: 18),
-              SelectableText(code, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: 8)),
+              SelectableText(code, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.normal, letterSpacing: 8)),
             ],
           ),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
@@ -1541,7 +1541,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   child: Text(
                     (me?.name.isNotEmpty ?? false) ? me!.name[0].toUpperCase() : 'P',
                     style: const TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.w900, color: PColors.green),
+                        fontSize: 22, fontWeight: FontWeight.normal, color: PColors.green),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -1551,7 +1551,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     children: [
                       Text(me?.name ?? 'Professional',
                           style: const TextStyle(
-                              fontWeight: FontWeight.w900, fontSize: 16)),
+                              fontWeight: FontWeight.normal, fontSize: 16)),
                       const SizedBox(height: 2),
                       Text('+91 ${_user?.phone ?? ''}',
                           style:
@@ -1562,7 +1562,7 @@ class _ProfileTabState extends State<ProfileTab> {
                           const Icon(Icons.star, size: 14, color: PColors.amber),
                           Text(' ${me?.rating.toStringAsFixed(1) ?? '0.0'}',
                               style: const TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w700)),
+                                  fontSize: 12, fontWeight: FontWeight.normal)),
                           Text(' • ${me?.jobs ?? 0} jobs',
                               style: const TextStyle(
                                   fontSize: 11.5, color: Colors.black45)),
@@ -1583,7 +1583,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     (me?.verified ?? false) ? 'Verified' : 'KYC ${me?.kycStatus ?? ''}',
                     style: TextStyle(
                         fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.normal,
                         color: (me?.verified ?? false)
                             ? PColors.green
                             : const Color(0xFF92400E)),
@@ -1598,7 +1598,7 @@ class _ProfileTabState extends State<ProfileTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(KaamdaarLanguage.text('Services you provide', 'Aapki Services'),
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -1656,7 +1656,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     Text('• Commission 10% har paid job par'),
                     SizedBox(height: 10),
                     Text('support@kaamdaar.in',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
+                        style: TextStyle(fontWeight: FontWeight.normal)),
                   ],
                 ),
                 actions: [
@@ -1685,7 +1685,7 @@ class _ProfileTabState extends State<ProfileTab> {
           title: Text(label,
               style: TextStyle(
                   fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.normal,
                   color: danger ? PColors.red : Colors.black87)),
           trailing: const Icon(Icons.chevron_right, size: 20, color: Colors.black38),
         ),

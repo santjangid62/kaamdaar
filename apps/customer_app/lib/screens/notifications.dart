@@ -48,7 +48,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.notifications_none_rounded, size: 48, color: Colors.black26),
                       SizedBox(height: 10),
-                      Text(KaamdaarLanguage.text('You are all caught up', 'You are all caught up', 'आपने सभी सूचनाएँ देख ली हैं'), style: TextStyle(fontWeight: FontWeight.w800, color: KColors.navy)),
+                      Text(KaamdaarLanguage.text('You are all caught up', 'You are all caught up', 'आपने सभी सूचनाएँ देख ली हैं'), style: TextStyle(fontWeight: FontWeight.normal, color: KColors.navy)),
                       SizedBox(height: 4),
                       Text(KaamdaarLanguage.text('Booking and support updates will appear here.', 'Booking and support updates will appear here.', 'बुकिंग और सहायता से जुड़े अपडेट यहाँ दिखाई देंगे।'), style: TextStyle(color: Colors.black54, fontSize: 12)),
                     ]))
@@ -79,14 +79,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 Icon(complaintId.isNotEmpty ? Icons.support_agent_rounded : Icons.notifications_active_rounded,
                                     color: KColors.flame, size: 19),
                                 const SizedBox(width: 8),
-                                Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, color: KColors.navy))),
+                                Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.normal, color: KColors.navy))),
                                 if (unread) Container(width: 8, height: 8, decoration: const BoxDecoration(color: KColors.flame, shape: BoxShape.circle)),
                               ]),
                               const SizedBox(height: 8),
                               Text(message, style: const TextStyle(fontSize: 12.5, height: 1.4, color: Colors.black87)),
                               if (complaintId.isNotEmpty) ...[
                                 const SizedBox(height: 7),
-                                Text('${KaamdaarLanguage.text('Complaint ID', 'Complaint ID')}: $complaintId', style: const TextStyle(fontSize: 11, color: KColors.green, fontWeight: FontWeight.w800)),
+                                Text('${KaamdaarLanguage.text('Complaint ID', 'Complaint ID')}: $complaintId', style: const TextStyle(fontSize: 11, color: KColors.green, fontWeight: FontWeight.normal)),
                               ],
                               const SizedBox(height: 7),
                               Text('${created.day.toString().padLeft(2, '0')}/${created.month.toString().padLeft(2, '0')}/${created.year}  •  ${TimeOfDay.fromDateTime(created).format(context)}',

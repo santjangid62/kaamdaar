@@ -181,7 +181,7 @@ export function ChartLegend({ items }: { items: Array<{ label: string; color: st
   return (
     <div className="flex flex-wrap items-center gap-4">
       {items.map((it) => (
-        <span key={it.label} className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+        <span key={it.label} className="flex items-center gap-1.5 text-xs font-normal text-slate-500">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: it.color }} />
           {it.label}
         </span>

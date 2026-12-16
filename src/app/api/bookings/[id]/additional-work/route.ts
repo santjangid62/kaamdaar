@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
-import { all, get, insert, patch, ready, uid } from "../../../../../server/db";
+import { get, insert, patch, ready, uid } from "../../../../../server/db";
+import { getServices } from "../../../../../server/catalog";
 import { commissionRate } from "../../../../../server/settings";
 import { appendEvents, newEvent } from "../../../../../server/events";
 import { generateOtp } from "../../../../../lib/dispatch";
-import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../../server/firebase-auth";
-import type { Booking, Provider, Service, User } from "../../../../../lib/types";
+import { firebaseIdentityFromRequest } from "../../../../../server/firebase-auth";
+import { safeEqualText } from "../../../../../server/security";
+import type { Booking, Provider } from "../../../../../lib/types";
 
 type ExtraWorkItem = {
   serviceId: string;
@@ -59,9 +61,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   if (booking.status !== "in_progress") return NextResponse.json({ error: "Additional work can be proposed only while the service is in progress" }, { status: 409 });
 
-  const providers = await all<Provider & { phone?: string }>("providers");
-  const provider = providers.find((row) => row.id === booking.providerId &&
-    normalizeIndianPhone(row.phone ?? "") === identity.phone);
+  if (identity.role !== "provider" || identity.accountId !== booking.providerId) {
+    return NextResponse.json({ error: "Only the assigned provider can propose additional work" }, { status: 403 });
+  }
+  const provider = await get<Provider & { phone?: string }>("providers", booking.providerId);
   if (!provider) return NextResponse.json({ error: "Only the assigned provider can propose additional work" }, { status: 403 });
 
   const body = await req.json().catch(() => null) as { items?: unknown } | null;
@@ -69,7 +72,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!items) return NextResponse.json({ error: "Add 1–15 valid work items with quantity and rate. Total must be between ₹1 and ₹2,00,000." }, { status: 422 });
 
   const offeredIds = new Set(provider.services ?? []);
-  const catalogue = await all<Service & { active?: boolean; parent?: string }>("services");
+  const catalogue = await getServices(true);
   for (const item of items) {
     const service = catalogue.find((row) => row.id === item.serviceId && row.active !== false);
     if (!offeredIds.has(item.serviceId) || !service) {
@@ -126,10 +129,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }>("bookings", id);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
-  const users = await all<User>("users");
-  const providers = await all<Provider & { phone?: string }>("providers");
-  const customer = users.find((row) => normalizeIndianPhone(row.phone ?? "") === identity.phone && row.id === booking.userId);
-  const provider = providers.find((row) => normalizeIndianPhone(row.phone ?? "") === identity.phone && row.id === booking.providerId);
+  const isCustomer = identity.role === "customer" && identity.accountId === booking.userId;
+  const isProvider = identity.role === "provider" && identity.accountId === booking.providerId;
 
   const body = await req.json().catch(() => null) as { action?: string; otp?: string } | null;
   const proposal = booking.additionalWorkProposal;
@@ -139,7 +140,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     return NextResponse.json({ error: "This quote expired. Ask the provider to send it again." }, { status: 410 });
   }
   if (body?.action === "reject") {
-    if (!customer) return NextResponse.json({ error: "Only the booking customer can reject this quote" }, { status: 403 });
+    if (!isCustomer) return NextResponse.json({ error: "Only the booking customer can reject this quote" }, { status: 403 });
     const events = appendEvents(booking.events, [newEvent("customer", "additional_work_rejected", "Customer rejected the additional-work quote")]);
     const updated = await patch("bookings", id, {
       additionalWorkProposal: { ...proposal, status: "rejected", rejectedAt: Date.now() },
@@ -148,8 +149,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     });
     return NextResponse.json({ booking: updated });
   }
-  if (body?.action !== "accept" || !provider || provider.id !== proposal.providerId ||
-      String(body.otp ?? "") !== booking.additionalWorkOtp) {
+  if (body?.action !== "accept" || !isProvider || proposal.providerId !== identity.accountId ||
+      !booking.additionalWorkOtp || !safeEqualText(String(body.otp ?? ""), booking.additionalWorkOtp)) {
     return NextResponse.json({ error: "Assigned provider must enter the customer's valid approval OTP" }, { status: 403 });
   }
   if (booking.status !== "in_progress") return NextResponse.json({ error: "This service is no longer in progress" }, { status: 409 });

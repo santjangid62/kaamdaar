@@ -63,7 +63,7 @@ function FieldInput({ field, value, onChange }: { field: Field; value: string; o
       <button
         type="button"
         onClick={() => onChange(value === "true" ? "false" : "true")}
-        className={`flex h-10 w-full items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${
+        className={`flex h-10 w-full items-center gap-2 rounded-xl border px-3 text-sm font-normal ${
           value === "true" ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-white text-slate-500"
         }`}
       >
@@ -333,7 +333,7 @@ export default function SectionClient({ def }: { def: SectionDef }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-navy">{def.title}</h1>
+          <h1 className="text-2xl font-normal tracking-tight text-navy">{def.title}</h1>
           <p className="mt-1 text-sm text-slate-500">{def.description}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -351,7 +351,7 @@ export default function SectionClient({ def }: { def: SectionDef }) {
           </label>
           <button
             type="button"
-            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-normal text-slate-600 shadow-sm hover:bg-slate-50"
           >
             <Download className="h-3.5 w-3.5" /> Export
           </button>
@@ -359,14 +359,14 @@ export default function SectionClient({ def }: { def: SectionDef }) {
             <button
               type="button"
               onClick={openAdd}
-              className="flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700"
+              className="flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-normal text-white shadow-sm hover:bg-blue-700"
             >
               <Plus className="h-3.5 w-3.5" /> Add
             </button>
           )}
           {bulkScope && (
             <button type="button" onClick={() => void bulkDeleteCatalogue()} disabled={bulkBusy || liveRows.length === 0}
-              className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50">
+              className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-normal text-red-700 hover:bg-red-100 disabled:opacity-50">
               <Trash2 className="h-3.5 w-3.5" /> {bulkBusy ? "Removing…" : `Delete all ${def.title}`}
             </button>
           )}
@@ -375,7 +375,7 @@ export default function SectionClient({ def }: { def: SectionDef }) {
 
       {def.collection && <div className="flex justify-end"><button type="button" onClick={() => void refreshCustomers()} disabled={refreshing} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-blue-600"><RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`}/> {lastSynced ? `Synced ${lastSynced.toLocaleTimeString("en-IN")}` : "Refresh list"}</button></div>}\n\n      {(notice || error) && (
         <p
-          className={`rounded-lg px-3 py-2 text-sm font-medium ${
+          className={`rounded-lg px-3 py-2 text-sm font-normal ${
             error ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-700"
           }`}
         >
@@ -390,8 +390,8 @@ export default function SectionClient({ def }: { def: SectionDef }) {
         <div className="grid gap-4 sm:grid-cols-3">
           {liveKpis.map((k) => (
             <div key={k.label} className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-semibold text-slate-500">{k.label}</p>
-              <p className="mt-1 text-xl font-extrabold text-navy">{k.value}</p>
+              <p className="text-xs font-normal text-slate-500">{k.label}</p>
+              <p className="mt-1 text-xl font-normal text-navy">{k.value}</p>
             </div>
           ))}
         </div>
@@ -461,7 +461,7 @@ export default function SectionClient({ def }: { def: SectionDef }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-navy">
+              <h2 className="text-lg font-normal text-navy">
                 {modal.mode === "add" ? `Add ${def.title.replace(/s$/, "")}` : `Edit ${def.title.replace(/s$/, "")}`}
               </h2>
               <button type="button" onClick={() => setModal(null)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
@@ -475,11 +475,11 @@ export default function SectionClient({ def }: { def: SectionDef }) {
                   key={f.key}
                   className={f.full || f.type === "textarea" || f.type === "list" ? "sm:col-span-2" : ""}
                 >
-                  <span className="mb-1 block text-xs font-semibold text-slate-500">
+                  <span className="mb-1 block text-xs font-normal text-slate-500">
                     {f.label}
                     {f.required && <span className="ml-0.5 text-red-500">*</span>}
                   </span>
-                  <div className="space-y-1"><FieldInput field={f} value={form[f.key] ?? ""} onChange={(v) => setForm((s) => ({ ...s, [f.key]: v }))} />{def.collection === "providers" && f.key === "lat" && <button type="button" onClick={captureProviderLocation} className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11px] font-semibold text-blue-700">Use current GPS location (fills both coordinates)</button>}{(["textarea","list"].includes(f.type ?? "") || /description|tagline|include|exclude|answer|title|question/i.test(f.key)) && <button type="button" disabled={!!generating} onClick={() => void (async () => { setGenerating(f.key); setError(null); try { const r = await fetch("/api/ai/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ section: def.title, field: f.label, fieldKey: f.key, serviceName: form.name || form.title || form.q || "", category: form.category || "", context: form.description || "", language: "simple English", format: f.type === "list" ? "list" : "text" }) }); const d = await r.json() as { content?: string; error?: string }; if (!r.ok || !d.content) throw new Error(d.error || "AI generation failed"); setForm(s => ({ ...s, [f.key]: d.content! })); } catch (e) { setError(e instanceof Error ? e.message : "AI generation failed"); } finally { setGenerating(null); } })()} className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-[11px] font-semibold text-violet-700 disabled:opacity-50"><Sparkles className="h-3 w-3"/>{generating === f.key ? "Generating…" : "AI Generate"}</button>}</div>
+                  <div className="space-y-1"><FieldInput field={f} value={form[f.key] ?? ""} onChange={(v) => setForm((s) => ({ ...s, [f.key]: v }))} />{def.collection === "providers" && f.key === "lat" && <button type="button" onClick={captureProviderLocation} className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11px] font-normal text-blue-700">Use current GPS location (fills both coordinates)</button>}{(["textarea","list"].includes(f.type ?? "") || /description|tagline|include|exclude|answer|title|question/i.test(f.key)) && <button type="button" disabled={!!generating} onClick={() => void (async () => { setGenerating(f.key); setError(null); try { const r = await fetch("/api/ai/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ section: def.title, field: f.label, fieldKey: f.key, serviceName: form.name || form.title || form.q || "", category: form.category || "", context: form.description || "", language: "simple English", format: f.type === "list" ? "list" : "text" }) }); const d = await r.json() as { content?: string; error?: string }; if (!r.ok || !d.content) throw new Error(d.error || "AI generation failed"); setForm(s => ({ ...s, [f.key]: d.content! })); } catch (e) { setError(e instanceof Error ? e.message : "AI generation failed"); } finally { setGenerating(null); } })()} className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-[11px] font-normal text-violet-700 disabled:opacity-50"><Sparkles className="h-3 w-3"/>{generating === f.key ? "Generating…" : "AI Generate"}</button>}</div>
                   {f.help && (
                     <span className="mt-1 block text-[11px] leading-4 text-slate-400">{f.help}</span>
                   )}

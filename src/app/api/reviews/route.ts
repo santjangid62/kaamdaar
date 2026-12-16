@@ -1,8 +1,22 @@
-/** POST /api/reviews — one review from each party per completed booking. */
+/** /api/reviews — one review from each party per completed booking. */
 import { NextResponse } from "next/server";
-import { all, claimReviewEdit, get, insert, patch, ready } from "../../../server/db";
-import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../server/firebase-auth";
+import { claimReviewEdit, get, insert, listWhere, patch, ready } from "../../../server/db";
+import { firebaseIdentityFromRequest } from "../../../server/firebase-auth";
+import { clearCatalogCache } from "../../../server/catalog";
 import type { Booking, Provider, User } from "../../../lib/types";
+
+type ReviewDoc = Record<string, unknown> & {
+  bookingId?: string;
+  reviewerRole?: string;
+  userId?: string;
+  providerId?: string;
+  serviceId?: string;
+  rating?: number;
+  serviceRating?: number;
+  editCount?: number;
+  author?: string;
+  text?: string;
+};
 
 async function insertReviewOnce(doc: Record<string, unknown>) {
   try {
@@ -14,28 +28,61 @@ async function insertReviewOnce(doc: Record<string, unknown>) {
   }
 }
 
+async function refreshProviderRating(providerId: string): Promise<void> {
+  const provider = await get<Provider>("providers", providerId);
+  if (!provider) return;
+  const rows = await listWhere<ReviewDoc>("reviews", { providerId }, (r) => r.providerId === providerId && r.reviewerRole === "customer");
+  const own = rows.filter((r) => r.reviewerRole === "customer");
+  const average = own.length ? own.reduce((sum, r) => sum + Number(r.rating ?? 0), 0) / own.length : 0;
+  await patch<Provider>("providers", providerId, {
+    reviews: own.slice(-100).map((r) => ({ author: r.author ?? "Customer", rating: Number(r.rating ?? 0), text: r.text ?? "" })),
+    rating: Math.round(average * 10) / 10,
+    reviewCount: own.length,
+  });
+}
+
+async function refreshServiceRating(serviceId: string): Promise<void> {
+  const service = await get<{ id: string }>("services", serviceId);
+  if (!service) return;
+  const rows = await listWhere<ReviewDoc>("reviews", { serviceId }, (row) => row.serviceId === serviceId && row.reviewerRole === "customer");
+  const own = rows.filter((row) => row.reviewerRole === "customer" && Number(row.serviceRating) >= 1);
+  const average = own.length ? own.reduce((sum, row) => sum + Number(row.serviceRating ?? 0), 0) / own.length : 0;
+  await patch("services", service.id, { rating: Math.round(average * 10) / 10, reviewCount: own.length });
+  clearCatalogCache();
+}
 
 export async function GET(req: Request) {
   await ready();
   const identity = await firebaseIdentityFromRequest(req);
   if (!identity) return NextResponse.json({ error: "Firebase sign-in is required" }, { status: 401 });
-  const [users, providers, reviews] = await Promise.all([
-    all<User>("users"), all<Provider>("providers"),
-    all<Record<string, unknown> & { reviewerRole?: string; userId?: string; providerId?: string }>("reviews"),
-  ]);
-  const user = users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
-  const provider = providers.find((p) => normalizeIndianPhone(p.phone ?? "") === identity.phone);
-  if (provider) return NextResponse.json({
-    reviews: reviews.filter((r) => r.reviewerRole === "customer" && r.providerId === provider.id),
-    authoredReviews: reviews.filter((r) => r.reviewerRole === "provider" && r.providerId === provider.id).map((r) => {
-      const customer = users.find((u) => u.id === r.userId);
-      const customerName = customer
-        ? [customer.firstName, customer.lastName].filter(Boolean).join(" ").trim()
-        : "";
-      return { ...r, customerName: customerName || "Customer" };
-    }),
-  });
-  if (user) return NextResponse.json({ reviews: reviews.filter((r) => r.reviewerRole === "customer" && r.userId === user.id) });
+  if (!identity.role || !identity.accountId) {
+    return NextResponse.json({ error: "Account not found" }, { status: 404 });
+  }
+  if (identity.role === "provider") {
+    const provider = await get<Provider>("providers", identity.accountId);
+    if (!provider) return NextResponse.json({ error: "Account not found" }, { status: 404 });
+    const rows = await listWhere<ReviewDoc>("reviews", { providerId: provider.id }, (r) => r.providerId === provider.id);
+    const authored = rows.filter((r) => r.reviewerRole === "provider" && r.providerId === provider.id);
+    const customerIds = [...new Set(authored.map((r) => String(r.userId ?? "")).filter(Boolean))];
+    const names = new Map<string, string>();
+    await Promise.all(customerIds.map(async (id) => {
+      const customer = await get<User>("users", id);
+      if (customer) {
+        const name = [customer.firstName, customer.lastName].filter(Boolean).join(" ").trim();
+        names.set(id, name || "Customer");
+      }
+    }));
+    return NextResponse.json({
+      reviews: rows.filter((r) => r.reviewerRole === "customer" && r.providerId === provider.id),
+      authoredReviews: authored.map((r) => ({ ...r, customerName: names.get(String(r.userId ?? "")) || "Customer" })),
+    });
+  }
+  if (identity.role === "customer") {
+    const user = await get<User>("users", identity.accountId);
+    if (!user) return NextResponse.json({ error: "Account not found" }, { status: 404 });
+    const rows = await listWhere<ReviewDoc>("reviews", { reviewerRole: "customer", userId: user.id }, (r) => r.reviewerRole === "customer" && r.userId === user.id);
+    return NextResponse.json({ reviews: rows.filter((r) => r.reviewerRole === "customer" && r.userId === user.id) });
+  }
   return NextResponse.json({ error: "Account not found" }, { status: 404 });
 }
 
@@ -48,6 +95,9 @@ export async function PATCH(req: Request) {
   catch { return NextResponse.json({ error: "Invalid request body" }, { status: 400 }); }
   const bookingId = String(body.bookingId ?? "");
   const actorRole = body.actorRole === "provider" ? "provider" : "customer";
+  if (identity.role !== actorRole || !identity.accountId) {
+    return NextResponse.json({ error: "Not your review" }, { status: 403 });
+  }
   const rating = Number(actorRole === "provider" ? body.customerRating : body.providerRating);
   const serviceRating = Number(body.serviceRating);
   const text = String(body.text ?? "").trim().slice(0, 1000);
@@ -55,20 +105,20 @@ export async function PATCH(req: Request) {
       (actorRole === "customer" && (!Number.isInteger(serviceRating) || serviceRating < 1 || serviceRating > 5))) {
     return NextResponse.json({ error: "Booking and valid 1–5 star ratings are required" }, { status: 422 });
   }
-  const [booking, users, providers, review] = await Promise.all([
-    get<Booking>("bookings", bookingId), all<User>("users"), all<Provider>("providers"),
-    get<Record<string, unknown> & { reviewerRole?: string; editCount?: number; userId?: string; providerId?: string }>("reviews", "review_" + bookingId + "_" + actorRole),
+  const [booking, review] = await Promise.all([
+    get<Booking>("bookings", bookingId),
+    get<ReviewDoc>("reviews", "review_" + bookingId + "_" + actorRole),
   ]);
   if (!booking || booking.status !== "completed" || !booking.paidAt || !review || review.reviewerRole !== actorRole) {
     return NextResponse.json({ error: "Review not found or booking is not eligible" }, { status: 404 });
   }
   if ((Number(review.editCount) || 0) >= 1) return NextResponse.json({ error: "This review has already used its one allowed edit" }, { status: 409 });
   if (actorRole === "customer") {
-    const user = users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
-    if (!user || review.userId !== user.id || booking.userId !== user.id) return NextResponse.json({ error: "Not your review" }, { status: 403 });
+    if (review.userId !== identity.accountId || booking.userId !== identity.accountId) return NextResponse.json({ error: "Not your review" }, { status: 403 });
   } else {
-    const provider = providers.find((p) => p.id === booking.providerId && normalizeIndianPhone(p.phone ?? "") === identity.phone);
-    if (!provider || review.providerId !== provider.id) return NextResponse.json({ error: "Not your review" }, { status: 403 });
+    if (!booking.providerId || booking.providerId !== identity.accountId || review.providerId !== identity.accountId) {
+      return NextResponse.json({ error: "Not your review" }, { status: 403 });
+    }
   }
   const updated = await claimReviewEdit("review_" + bookingId + "_" + actorRole, {
     ...(actorRole === "customer" ? { providerRating: rating, rating, serviceRating } : { customerRating: rating, rating }),
@@ -76,28 +126,12 @@ export async function PATCH(req: Request) {
   });
   if (!updated) return NextResponse.json({ error: "This review has already used its one allowed edit" }, { status: 409 });
   if (actorRole === "customer") {
-    const provider = providers.find((p) => p.id === booking.providerId);
-    if (provider) {
-      const rows = await all<Record<string, unknown> & { providerId?: string; reviewerRole?: string; rating?: number; author?: string; text?: string }>("reviews");
-      const own = rows.filter((r) => r.providerId === provider.id && r.reviewerRole === "customer");
-      const average = own.length ? own.reduce((sum, r) => sum + Number(r.rating ?? 0), 0) / own.length : 0;
-      await patch<Provider>("providers", provider.id, {
-        reviews: own.slice(-100).map((r) => ({ author: r.author ?? "Customer", rating: Number(r.rating ?? 0), text: r.text ?? "" })),
-        rating: Math.round(average * 10) / 10, reviewCount: own.length,
-      });
-    }
-    const service = (await all<Record<string, unknown> & { id: string }>("services"))
-      .find((row) => row.id === booking.serviceId);
-    if (service) {
-      const rows = await all<Record<string, unknown> & { serviceId?: string; reviewerRole?: string; serviceRating?: number }>("reviews");
-      const own = rows.filter((row) => row.serviceId === booking.serviceId && row.reviewerRole === "customer" && Number(row.serviceRating) >= 1);
-      const serviceAverage = own.length ? own.reduce((sum, row) => sum + Number(row.serviceRating ?? 0), 0) / own.length : 0;
-      await patch("services", service.id, { rating: Math.round(serviceAverage * 10) / 10, reviewCount: own.length });
-    }
+    if (booking.providerId) await refreshProviderRating(booking.providerId);
+    await refreshServiceRating(booking.serviceId);
   } else {
-    const customer = users.find((u) => u.id === booking.userId);
+    const customer = await get<User & { customerReviews?: Array<Record<string, unknown> & { bookingId?: string }> }>("users", booking.userId);
     if (customer) {
-      const customerReviews = (customer as User & { customerReviews?: Array<Record<string, unknown> & { bookingId?: string }> }).customerReviews ?? [];
+      const customerReviews = customer.customerReviews ?? [];
       const synced = customerReviews.map((row) => row.bookingId === bookingId
         ? { ...row, rating, text, editedAt: Date.now(), editCount: 1 }
         : row);
@@ -117,6 +151,9 @@ export async function POST(req: Request) {
 
   const bookingId = String(body.bookingId ?? "");
   const actorRole = body.actorRole === "provider" ? "provider" : "customer";
+  if (identity.role !== actorRole || !identity.accountId) {
+    return NextResponse.json({ error: "You can only review as your own account role" }, { status: 403 });
+  }
   const text = String(body.text ?? "").trim().slice(0, 1000);
   const rating = Number(actorRole === "provider" ? body.customerRating : body.providerRating);
   const serviceRating = Number(body.serviceRating);
@@ -125,25 +162,24 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Booking and valid 1–5 star ratings are required" }, { status: 422 });
   }
 
-  const [booking, users, reviews, providers] = await Promise.all([
-    get<Booking>("bookings", bookingId),
-    all<User>("users"),
-    all<{ bookingId: string; reviewerRole?: string }>("reviews"),
-    all<Provider>("providers"),
-  ]);
+  const booking = await get<Booking>("bookings", bookingId);
   if (!booking || booking.status !== "completed" || !booking.paidAt || !booking.providerId) {
     return NextResponse.json({ error: "Ratings are available after verified work completion and payment" }, { status: 409 });
   }
-  if (reviews.some((r) => r.bookingId === bookingId && (r.reviewerRole ?? "customer") === actorRole)) {
+  const existingReviews = await listWhere<ReviewDoc>("reviews", { bookingId }, (r) => r.bookingId === bookingId);
+  if (existingReviews.some((r) => (r.reviewerRole ?? "customer") === actorRole)) {
     return NextResponse.json({ error: "You have already rated this booking" }, { status: 409 });
   }
 
   if (actorRole === "customer") {
-    const user = users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
-    if (!user || booking.userId !== user.id) {
+    if (booking.userId !== identity.accountId) {
       return NextResponse.json({ error: "Booking not found for this customer" }, { status: 404 });
     }
-    const provider = providers.find((p) => p.id === booking.providerId);
+    const [user, provider] = await Promise.all([
+      get<User>("users", identity.accountId),
+      get<Provider>("providers", booking.providerId),
+    ]);
+    if (!user) return NextResponse.json({ error: "Booking not found for this customer" }, { status: 404 });
     if (!provider) return NextResponse.json({ error: "Provider not found" }, { status: 404 });
     const author = [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || "Customer";
     const review = await insertReviewOnce({
@@ -154,31 +190,21 @@ export async function POST(req: Request) {
       text, editCount: 0, createdAt: Date.now(),
     });
     if (!review) return NextResponse.json({ error: "You have already rated this booking" }, { status: 409 });
-    const providerReviews = [...(provider.reviews ?? []), { author, rating, text }];
-    const average = providerReviews.reduce((sum, row) => sum + row.rating, 0) / providerReviews.length;
-    await patch<Provider>("providers", provider.id, {
-      reviews: providerReviews.slice(-100),
-      rating: Math.round(average * 10) / 10,
-      reviewCount: providerReviews.length,
-    });
-    const service = (await all<Record<string, unknown> & { id: string }>("services"))
-      .find((row) => row.id === booking.serviceId);
-    if (service) {
-      const serviceReviews = await all<Record<string, unknown> & { serviceId?: string; reviewerRole?: string; serviceRating?: number }>("reviews");
-      const own = serviceReviews.filter((row) => row.serviceId === booking.serviceId && row.reviewerRole === "customer" && Number(row.serviceRating) >= 1);
-      const serviceAverage = own.length ? own.reduce((sum, row) => sum + Number(row.serviceRating ?? 0), 0) / own.length : 0;
-      await patch("services", service.id, { rating: Math.round(serviceAverage * 10) / 10, reviewCount: own.length });
-    }
+    await refreshProviderRating(provider.id);
+    await refreshServiceRating(booking.serviceId);
     return NextResponse.json({ review }, { status: 201 });
   }
 
-  const provider = providers.find((p) =>
-    p.id === booking.providerId && normalizeIndianPhone(p.phone ?? "") === identity.phone
-  );
+  if (booking.providerId !== identity.accountId) {
+    return NextResponse.json({ error: "Only the assigned provider can rate this customer" }, { status: 403 });
+  }
+  const [provider, customer] = await Promise.all([
+    get<Provider>("providers", identity.accountId),
+    get<User & { customerReviews?: Array<{ bookingId: string; rating: number; text: string; service: string; providerName: string; createdAt: number }> }>("users", booking.userId),
+  ]);
   if (!provider) return NextResponse.json({ error: "Only the assigned provider can rate this customer" }, { status: 403 });
-  const customer = users.find((u) => u.id === booking.userId);
   if (!customer) return NextResponse.json({ error: "Customer not found" }, { status: 404 });
-  const customerReviews = (customer as User & { customerReviews?: Array<{ bookingId: string; rating: number; text: string; service: string; providerName: string; createdAt: number }> }).customerReviews ?? [];
+  const customerReviews = customer.customerReviews ?? [];
   const review = await insertReviewOnce({
     // Keep the provider's review independently idempotent from the customer's.
     id: "review_" + bookingId + "_provider", bookingId, reviewerRole: "provider", userId: customer.id, providerId: provider.id,

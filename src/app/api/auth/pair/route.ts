@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import { consumeDevicePairingCodeAndCreateWebToken } from "../../../../server/device-sessions";
+import { checkRateLimit, clientIp } from "../../../../server/security";
 
 export async function POST(req: Request) {
+  const limit = checkRateLimit(`pair:${clientIp(req)}`, 15, 10 * 60_000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Too many pairing attempts. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
   let body: { code?: string };
   try {
     body = await req.json();

@@ -36,7 +36,7 @@ function LanguageSwitcher() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="group relative flex items-center gap-1 px-2 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:text-[#1749AA] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:origin-left after:scale-x-0 after:bg-[#FFCD38] after:transition-transform after:duration-300 hover:after:scale-x-100"
+        className="group relative flex items-center gap-1 px-2 py-1.5 text-sm font-normal text-slate-700 transition-colors hover:text-[#1749AA] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:origin-left after:scale-x-0 after:bg-[#FFCD38] after:transition-transform after:duration-300 hover:after:scale-x-100"
         title={s.nav.language}
         aria-expanded={open}
       >
@@ -54,7 +54,7 @@ function LanguageSwitcher() {
                 setOpen(false);
               }}
               className={`flex w-full items-center justify-between px-3.5 py-2.5 text-sm transition hover:bg-blue-50 ${
-                lang === l ? "font-bold text-blue-700" : "font-medium text-slate-700"
+                lang === l ? "font-normal text-blue-700" : "font-normal text-slate-700"
               }`}
             >
               {l === "en" ? "English" : "हिंदी"}
@@ -95,7 +95,7 @@ export default function Navbar() {
             className="h-9 w-9 rounded-xl ring-1 ring-[#DCE3ED] transition duration-300 group-hover:scale-105 group-hover:ring-[#FFCD38]"
             priority
           />
-          <span className="text-lg font-extrabold tracking-tight text-navy transition-colors group-hover:text-[#1749AA]">{siteName}</span>
+          <span className="text-lg font-normal tracking-tight text-navy transition-colors group-hover:text-[#1749AA]">{siteName}</span>
         </Link>
 
         {/* Desktop navigation — always visible on larger screens. */}
@@ -106,7 +106,7 @@ export default function Navbar() {
               <Link
                 key={l.href}
                 href={l.href}
-                className={`relative py-1 text-sm font-semibold transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:origin-left after:rounded-full after:bg-[#FFCD38] after:transition-transform after:duration-300 hover:text-[#1749AA] hover:after:scale-x-100 ${active ? "text-[#0B4479] after:scale-x-100" : "text-slate-700 after:scale-x-0"}`}
+                className={`relative py-1 text-sm font-normal transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:origin-left after:rounded-full after:bg-[#FFCD38] after:transition-transform after:duration-300 hover:text-[#1749AA] hover:after:scale-x-100 ${active ? "text-[#0B4479] after:scale-x-100" : "text-slate-700 after:scale-x-0"}`}
               >
                 {l.label}
               </Link>
@@ -120,7 +120,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => openVoiceAssistant(true)}
-            className="group relative flex items-center gap-1.5 px-2 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:text-[#1749AA] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:origin-left after:scale-x-0 after:bg-[#FFCD38] after:transition-transform after:duration-300 hover:after:scale-x-100"
+            className="group relative flex items-center gap-1.5 px-2 py-1.5 text-sm font-normal text-slate-700 transition-colors hover:text-[#1749AA] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:origin-left after:scale-x-0 after:bg-[#FFCD38] after:transition-transform after:duration-300 hover:after:scale-x-100"
           >
             <Mic className="h-4 w-4 text-[#B75000] transition-transform duration-300 group-hover:-rotate-12" /> {s.nav.voice}
           </button>
@@ -129,9 +129,14 @@ export default function Navbar() {
             <>
               <Link
                 href="/dashboard"
-                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-blue-700"
+                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-normal text-slate-700 transition hover:bg-slate-100 hover:text-blue-700"
               >
-                <UserIcon className="h-4 w-4" /> {s.nav.myProfile}
+                {ready && user?.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={user.photo} alt="My profile" className="h-8 w-8 rounded-full object-cover ring-1 ring-slate-200" />
+                ) : (
+                  <UserIcon className="h-4 w-4" />
+                )}
               </Link>
               <button
                 type="button"
@@ -139,7 +144,7 @@ export default function Navbar() {
                   logout();
                   router.push("/");
                 }}
-                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-normal text-red-600 transition hover:bg-red-50"
               >
                 <LogOut className="h-4 w-4" /> {s.nav.logout}
               </button>
@@ -147,7 +152,7 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="rounded-none bg-navy px-4 py-2 text-sm font-bold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#1749AA] hover:shadow-md"
+              className="rounded-none bg-navy px-4 py-2 text-sm font-normal text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#1749AA] hover:shadow-md"
             >
               {s.nav.login}
             </Link>
@@ -177,7 +182,7 @@ export default function Navbar() {
                   openVoiceAssistant(true);
                   setMenuOpen(false);
                 }}
-                className="flex items-center gap-1.5 px-2 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:text-[#1749AA]"
+                className="flex items-center gap-1.5 px-2 py-1.5 text-sm font-normal text-slate-700 transition-colors hover:text-[#1749AA]"
               >
                 <Mic className="h-4 w-4 text-[#B75000]" /> {s.nav.voice}
               </button>
@@ -190,7 +195,7 @@ export default function Navbar() {
                   key={l.href}
                   href={l.href}
                   onClick={() => setMenuOpen(false)}
-                  className="rounded-lg px-2 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-blue-700"
+                  className="rounded-lg px-2 py-2 text-sm font-normal text-slate-700 transition hover:bg-slate-100 hover:text-blue-700"
                 >
                   {l.label}
                 </Link>
@@ -202,9 +207,14 @@ export default function Navbar() {
                 <Link
                   href="/dashboard"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-blue-700"
+                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-normal text-slate-700 transition hover:bg-slate-100 hover:text-blue-700"
                 >
-                  <UserIcon className="h-4 w-4" /> {s.nav.myProfile}
+                  {ready && user?.photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={user.photo} alt="My profile" className="h-8 w-8 rounded-full object-cover ring-1 ring-slate-200" />
+                  ) : (
+                    <UserIcon className="h-4 w-4" />
+                  )}
                 </Link>
                 <button
                   type="button"
@@ -213,7 +223,7 @@ export default function Navbar() {
                     setMenuOpen(false);
                     router.push("/");
                   }}
-                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
+                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-normal text-red-600 transition hover:bg-red-50"
                 >
                   <LogOut className="h-4 w-4" /> {s.nav.logout}
                 </button>
@@ -222,7 +232,7 @@ export default function Navbar() {
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="mt-1 rounded-none bg-navy px-4 py-2.5 text-center text-sm font-bold text-white transition hover:bg-[#1749AA]"
+                className="mt-1 rounded-none bg-navy px-4 py-2.5 text-center text-sm font-normal text-white transition hover:bg-[#1749AA]"
               >
                 {s.nav.login}
               </Link>

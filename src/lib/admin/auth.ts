@@ -12,20 +12,33 @@ import { cookies } from "next/headers";
 import { all, patch, ready } from "../../server/db";
 import { verifyPassword, hashPassword } from "./password";
 import { isSuperAuthed } from "../super-admin/auth";
+import { safeEqualText } from "../../server/security";
 
 export const ADMIN_COOKIE = "kaamdaar_admin_session";
 const DEV_SECRET = "kaamdaar-dev-admin-secret-change-me";
 
-const TEST_ADMIN_MODE = process.env.TEST_AUTH_ENABLED === "true";
+// Test credentials are only allowed outside production.
+const TEST_ADMIN_MODE = process.env.NODE_ENV !== "production" && process.env.TEST_AUTH_ENABLED === "true";
 const ADMIN_EMAIL = TEST_ADMIN_MODE ? "admin@kaamdaar.com" : (process.env.ADMIN_EMAIL ?? "admin@kaamdaar.com");
 const ADMIN_PASSWORD = TEST_ADMIN_MODE ? "Kaamdaar@123" : (process.env.ADMIN_PASSWORD ?? "");
-const SECRET = process.env.ADMIN_SESSION_SECRET ?? DEV_SECRET;
+
+function sessionSecret(): string {
+  const configured = process.env.ADMIN_SESSION_SECRET;
+  if (process.env.NODE_ENV === "production") {
+    if (!configured || configured.length < 32) {
+      throw new Error("ADMIN_SESSION_SECRET must be set with at least 32 characters in production");
+    }
+    return configured;
+  }
+  return configured || DEV_SECRET;
+}
 
 const HAS_PRODUCTION_ADMIN_CONFIG = Boolean(
-  (TEST_ADMIN_MODE || process.env.ADMIN_EMAIL?.trim()) &&
-  (TEST_ADMIN_MODE || process.env.ADMIN_PASSWORD) &&
-  process.env.ADMIN_SESSION_SECRET &&
-  process.env.ADMIN_SESSION_SECRET.length >= 32,
+  process.env.NODE_ENV !== "production" ||
+  ((process.env.ADMIN_EMAIL?.trim()) &&
+    process.env.ADMIN_PASSWORD &&
+    process.env.ADMIN_SESSION_SECRET &&
+    process.env.ADMIN_SESSION_SECRET.length >= 32),
 );
 
 export const isDevCredentials =
@@ -40,7 +53,7 @@ export function isAdminAuthConfigured(): boolean {
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 
 function hmac(payload: string): string {
-  return createHmac("sha256", SECRET).update(payload).digest("base64url");
+  return createHmac("sha256", sessionSecret()).update(payload).digest("base64url");
 }
 
 export function checkCredentials(email: string, password: string): boolean {
@@ -70,10 +83,13 @@ export function createSessionToken(admin: { uid: string; email: string; role: st
 
 /** Parse + verify a session token; returns the session or null. */
 export function parseSessionToken(token: string | undefined): AdminSession | null {
-  if (!token) return null;
-  const [payload, sig] = token.split(".");
+  if (!token || !isAdminAuthConfigured()) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
   if (!payload || !sig) return null;
-  const expected = hmac(payload);
+  let expected: string;
+  try { expected = hmac(payload); } catch { return null; }
   const given = Buffer.from(sig);
   const want = Buffer.from(expected);
   if (given.length !== want.length || !timingSafeEqual(given, want)) return null;
@@ -126,7 +142,8 @@ export async function authenticateAdmin(emailIn: string, passwordIn: string): Pr
     let ok = false;
     if (stored) {
       ok = verifyPassword(passwordIn, stored);
-    } else if (email === (process.env.ADMIN_EMAIL ?? "admin@kaamdaar.com").toLowerCase() && passwordIn === (process.env.ADMIN_PASSWORD ?? "") && isAdminAuthConfigured()) {
+    } else if (email === ADMIN_EMAIL.toLowerCase() && ADMIN_PASSWORD.length > 0 &&
+        safeEqualText(passwordIn, ADMIN_PASSWORD) && isAdminAuthConfigured()) {
       // migrate legacy row: store hashed env password
       ok = true;
       try { await patch("adminUsers", user.id, { passwordHash: hashPassword(passwordIn), permissions: user.permissions ?? ["*"] }); } catch { /* ignore */ }
@@ -143,7 +160,8 @@ export async function authenticateAdmin(emailIn: string, passwordIn: string): Pr
     return { uid: user.id, email: user.email, role: String(user.role ?? "Operations"), permissions, exp: Date.now() + SESSION_TTL_MS };
   }
   // env fallback (no DB row) — super admin access
-  if (email === (process.env.ADMIN_EMAIL ?? "admin@kaamdaar.com").toLowerCase() && passwordIn === (process.env.ADMIN_PASSWORD ?? "") && isAdminAuthConfigured()) {
+  if (email === ADMIN_EMAIL.toLowerCase() && ADMIN_PASSWORD.length > 0 &&
+      safeEqualText(passwordIn, ADMIN_PASSWORD) && isAdminAuthConfigured()) {
     return { uid: "env", email, role: "Super Admin", permissions: ["*"], exp: Date.now() + SESSION_TTL_MS };
   }
   return null;

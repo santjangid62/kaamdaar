@@ -24,7 +24,7 @@ type Step = "phone" | "otp" | "pair";
 function LoginFlow() {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "/";
+  const next = params.get("next") || "/dashboard";
   const { signIn, user } = useApp();
   const { s } = useLang();
   // set right before our own redirect so the generic "already signed in"
@@ -114,7 +114,7 @@ function LoginFlow() {
         // Suspended customers must open the dashboard to request reactivation.
         router.replace("/dashboard");
       } else if (isNew) {
-        router.replace(`/profile?setup=1&next=${encodeURIComponent(next)}`);
+        router.replace(`/dashboard?setup=1&next=${encodeURIComponent(next)}`);
       } else {
         router.replace(next || "/dashboard");
       }
@@ -179,16 +179,16 @@ function LoginFlow() {
               className="h-9 w-auto sm:h-11"
             />
           </Link>
-          <span className="hidden rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-flame-400 sm:inline-flex">
+          <span className="hidden rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-normal text-flame-400 sm:inline-flex">
             {brand.trust}
           </span>
         </div>
 
         <div className="relative mx-auto mt-10 w-full max-w-xl lg:my-auto lg:mt-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-flame px-3 py-1 text-xs font-bold uppercase tracking-wide text-navy">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-flame px-3 py-1 text-xs font-normal uppercase tracking-wide text-navy">
             <Smartphone className="h-3.5 w-3.5" /> {s.login.onlyPhone}
           </span>
-          <h1 className="mt-6 text-4xl font-black leading-[1.04] tracking-[-0.045em] sm:text-5xl xl:text-6xl">
+          <h1 className="mt-6 text-4xl font-normal leading-[1.04] tracking-[-0.045em] sm:text-5xl xl:text-6xl">
             <span className="bg-linear-to-r from-white via-white to-flame-200 bg-clip-text text-transparent">
               {brand.title}
             </span>
@@ -201,7 +201,7 @@ function LoginFlow() {
             {features.map((f) => (
               <li
                 key={f.text}
-                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.055] px-4 py-3.5 text-sm font-medium text-white/90 shadow-[0_12px_30px_-24px_rgba(0,0,0,0.65)] backdrop-blur-md transition duration-200 hover:border-flame-400/40 hover:bg-white/10 sm:text-[15px]"
+                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.055] px-4 py-3.5 text-sm font-normal text-white/90 shadow-[0_12px_30px_-24px_rgba(0,0,0,0.65)] backdrop-blur-md transition duration-200 hover:border-flame-400/40 hover:bg-white/10 sm:text-[15px]"
               >
                 <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-flame text-navy">
                   <f.icon className="h-4 w-4" />
@@ -237,7 +237,7 @@ function LoginFlow() {
                   )}
                   <div className="flex items-center gap-3.5">
                     <span
-                      className={`grid h-9 w-9 place-items-center rounded-full text-sm font-extrabold shadow-sm transition-all duration-300 ${
+                      className={`grid h-9 w-9 place-items-center rounded-full text-sm font-normal shadow-sm transition-all duration-300 ${
                         active
                           ? "bg-flame text-navy"
                           : done
@@ -248,7 +248,7 @@ function LoginFlow() {
                       {done ? <Check className="h-3.5 w-3.5" /> : st.n}
                     </span>
                     <span
-                      className={`text-xs font-bold sm:text-sm ${active ? "text-navy" : "text-slate-400"}`}
+                      className={`text-xs font-normal sm:text-sm ${active ? "text-navy" : "text-slate-400"}`}
                     >
                       {st.label}
                     </span>
@@ -270,10 +270,10 @@ function LoginFlow() {
                 priority
               />
               <div>
-                <h2 className="text-2xl font-black tracking-tight text-navy sm:text-[1.75rem]">
+                <h2 className="text-2xl font-normal tracking-tight text-navy sm:text-[1.75rem]">
                   {step === "phone" ? s.login.title : step === "otp" ? s.login.verify : "Pair this browser"}
                 </h2>
-                <p className="mt-0.5 text-sm font-medium text-slate-500 sm:text-base">
+                <p className="mt-0.5 text-sm font-normal text-slate-500 sm:text-base">
                   {step === "phone" ? s.login.onlyPhone : step === "otp" ? fill(s.login.sentTo, { phone }) : "Use a one-time code from your signed-in Kaamdaar app"}
                 </p>
               </div>
@@ -282,7 +282,7 @@ function LoginFlow() {
             {step === "phone" ? (
               <form onSubmit={handleSend} className="mt-8 space-y-5">
                 <label className="block">
-                  <span className="mb-2 block text-sm font-bold tracking-tight text-navy sm:text-base">
+                  <span className="mb-2 block text-sm font-normal tracking-tight text-navy sm:text-base">
                     {s.login.mobile}
                   </span>
                   <div
@@ -292,7 +292,7 @@ function LoginFlow() {
                         : "border-slate-200 hover:border-slate-300 focus-within:border-flame focus-within:ring-flame-100"
                     }`}
                   >
-                    <span className="grid shrink-0 place-items-center border-r border-slate-200 bg-slate-50/90 px-5 text-base font-extrabold text-navy">
+                    <span className="grid shrink-0 place-items-center border-r border-slate-200 bg-slate-50/90 px-5 text-base font-normal text-navy">
                       +91
                     </span>
                     <input
@@ -303,23 +303,23 @@ function LoginFlow() {
                       onChange={(e) => { setError(null); setDigits(e.target.value.replace(/\D/g, "").slice(0, 10)); }}
                       placeholder="98765 43210"
                       aria-invalid={Boolean(error)}
-                      className="phone-number-input min-w-0 flex-1 border-0 bg-transparent px-4 text-lg font-bold tracking-wide text-navy outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 placeholder:font-medium placeholder:text-slate-300 sm:text-xl"
+                      className="phone-number-input min-w-0 flex-1 border-0 bg-transparent px-4 text-lg font-normal tracking-wide text-navy outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 placeholder:font-normal placeholder:text-slate-300 sm:text-xl"
                     />
-                    <span className="grid shrink-0 place-items-center border-l border-slate-100 px-3.5 text-xs font-bold tabular-nums text-slate-400">
+                    <span className="grid shrink-0 place-items-center border-l border-slate-100 px-3.5 text-xs font-normal tabular-nums text-slate-400">
                       {digits.length}/10
                     </span>
                   </div>
-                  <span className="mt-2.5 block text-xs font-medium text-slate-400 sm:text-sm">{s.login.mobileHint}</span>
+                  <span className="mt-2.5 block text-xs font-normal text-slate-400 sm:text-sm">{s.login.mobileHint}</span>
                 </label>
 
                 {error && (
-                  <p className="flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600">
+                  <p className="flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-sm font-normal text-red-600">
                     <ShieldCheck className="h-4 w-4 shrink-0" /> {error}
                   </p>
                 )}
 
                 <button type="submit" disabled={busy || digits.length !== 10} className="btn-primary w-full justify-center py-3.5">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Smartphone className="h-4 w-4" />}Send OTP</button>
-                <button type="button" onClick={() => { setError(null); setStep("pair"); }} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-navy hover:border-flame">Already signed in on the Kaamdaar app? Pair this browser</button>
+                <button type="button" onClick={() => { setError(null); setStep("pair"); }} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-normal text-navy hover:border-flame">Already signed in on the Kaamdaar app? Pair this browser</button>
 
                 <p className="border-t border-slate-100 pt-4 text-xs leading-6 text-slate-500 sm:text-sm">
                   <ShieldCheck className="mr-1.5 inline h-4 w-4 -translate-y-px text-green-600" />
@@ -337,7 +337,7 @@ function LoginFlow() {
             ) : step === "otp" ? (
               <form onSubmit={handleVerify} className="mt-6 space-y-4">
                 <label className="block">
-                  <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  <span className="mb-1.5 block text-sm font-normal text-slate-700">
                     {s.login.otpLabel}
                   </span>
                   <input
@@ -348,24 +348,24 @@ function LoginFlow() {
                     value={code}
                     onChange={(e) => onOtpChange(e.target.value)}
                     placeholder="••••••"
-                    className="h-16 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 text-center font-mono text-[26px] font-bold tracking-[0.55em] text-navy shadow-inner outline-none transition placeholder:tracking-[0.55em] placeholder:text-slate-300 focus:border-flame focus:bg-white focus:shadow-none focus:ring-4 focus:ring-flame-100"
+                    className="h-16 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 text-center font-mono text-[26px] font-normal tracking-[0.55em] text-navy shadow-inner outline-none transition placeholder:tracking-[0.55em] placeholder:text-slate-300 focus:border-flame focus:bg-white focus:shadow-none focus:ring-4 focus:ring-flame-100"
                   />
                 </label>
 
                 {error && (
-                  <p className="flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600">
+                  <p className="flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-sm font-normal text-red-600">
                     <ShieldCheck className="h-4 w-4 shrink-0" /> {error}
                   </p>
                 )}
 
                 {devOtp && (
-                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
+                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-normal text-amber-700">
                     Dev mode — use OTP {devOtp}.
                   </p>
                 )}
 
                 <div
-                  className={`flex items-center gap-2 rounded-xl px-3.5 py-3 text-xs font-semibold transition ${
+                  className={`flex items-center gap-2 rounded-xl px-3.5 py-3 text-xs font-normal transition ${
                     busy ? "bg-flame-50 text-flame-600" : "bg-offwhite text-slate-500"
                   }`}
                 >
@@ -407,7 +407,7 @@ function LoginFlow() {
                         setBusy(false);
                       }
                     }}
-                    className="font-semibold text-blue-600 hover:underline"
+                    className="font-normal text-blue-600 hover:underline"
                   >
                     {s.login.resend}
                   </button>
@@ -416,22 +416,22 @@ function LoginFlow() {
             ) : (
               <form onSubmit={runPair} className="mt-8 space-y-5">
                 <label className="block">
-                  <span className="mb-2 block text-sm font-bold text-navy">6-digit pairing code</span>
+                  <span className="mb-2 block text-sm font-normal text-navy">6-digit pairing code</span>
                   <input autoFocus inputMode="numeric" maxLength={6} value={pairCode}
                     onChange={(e) => { setError(null); setPairCode(e.target.value.replace(/\\D/g, "").slice(0, 6)); }}
                     placeholder="••••••"
-                    className="h-16 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 text-center font-mono text-[26px] font-bold tracking-[0.55em] text-navy outline-none focus:border-flame focus:bg-white focus:ring-4 focus:ring-flame-100" />
+                    className="h-16 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 text-center font-mono text-[26px] font-normal tracking-[0.55em] text-navy outline-none focus:border-flame focus:bg-white focus:ring-4 focus:ring-flame-100" />
                 </label>
                 <p className="text-sm leading-6 text-slate-500">Open the Kaamdaar app on your authorized phone, go to Profile, choose <strong>Pair Web Browser</strong>, and enter the code shown there. The code expires in 3 minutes and can be used once.</p>
-                {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600">{error}</p>}
+                {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-normal text-red-600">{error}</p>}
                 <button type="submit" disabled={busy || pairCode.length !== 6} className="btn-primary w-full justify-center py-3.5">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}Pair browser</button>
               </form>
             )}
           </div>
 
-          <p className="mt-6 text-center text-sm font-medium leading-6 text-slate-500">{brand.newUser}</p>
+          <p className="mt-6 text-center text-sm font-normal leading-6 text-slate-500">{brand.newUser}</p>
 
-          <p className="mt-4 flex items-center justify-center gap-2 text-xs font-medium text-slate-400">
+          <p className="mt-4 flex items-center justify-center gap-2 text-xs font-normal text-slate-400">
             <Smartphone className="h-4 w-4" />
             {isFirebaseConfigured ? s.login.secureNote : s.login.devNote}
           </p>

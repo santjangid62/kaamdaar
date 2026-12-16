@@ -1084,7 +1084,7 @@ export default function Assistant() {
               <Sparkles className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold">Kaamdaar Bot</p>
+              <p className="truncate text-sm font-normal">Kaamdaar Bot</p>
               <p className="truncate text-[11px] text-blue-200">Your booking companion · आपका सेवा साथी</p>
             </div>
             <button
@@ -1122,7 +1122,7 @@ export default function Assistant() {
                   <button
                     type="button"
                     onClick={() => runAction(m.action!)}
-                    className="mt-1.5 flex items-center gap-1.5 rounded-full bg-flame px-3.5 py-1.5 text-xs font-bold text-navy transition hover:bg-flame-400"
+                    className="mt-1.5 flex items-center gap-1.5 rounded-full bg-flame px-3.5 py-1.5 text-xs font-normal text-navy transition hover:bg-flame-400"
                   >
                     {m.action.type === "service" ? (
                       <BookOpenText className="h-3.5 w-3.5" />
@@ -1141,7 +1141,7 @@ export default function Assistant() {
                         key={sg}
                         type="button"
                         onClick={() => void answer(sg, false)}
-                        className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
+                        className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-normal text-blue-700 transition hover:bg-blue-100"
                       >
                         {sg}
                       </button>
@@ -1159,7 +1159,7 @@ export default function Assistant() {
               <div className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
                 <Mic className="mt-0.5 h-4 w-4 shrink-0 animate-pulse" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">
+                  <p className="font-normal">
                     {s.assistant.listening} · {listenLeft}s
                   </p>
                   {voiceText && <p className="mt-0.5 text-xs text-red-600">{voiceText}</p>}
@@ -1170,7 +1170,7 @@ export default function Assistant() {
                 <button
                   type="button"
                   onClick={stopListening}
-                  className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-red-600 shadow-sm transition hover:bg-red-100"
+                  className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-normal text-red-600 shadow-sm transition hover:bg-red-100"
                 >
                   {(chatLang ?? lang) === "hi" ? "रोकें" : "Stop"}
                 </button>
@@ -1186,7 +1186,7 @@ export default function Assistant() {
                 key={label}
                 type="button"
                 onClick={() => quick(quickKinds[i])}
-                className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-flame-400 hover:text-flame-600"
+                className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-normal text-slate-600 transition hover:border-flame-400 hover:text-flame-600"
               >
                 {label}
               </button>

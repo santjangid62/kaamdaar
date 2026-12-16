@@ -100,7 +100,7 @@ class _KaamdaarMobileBookingFlowState extends State<KaamdaarMobileBookingFlow> {
   Widget _action(String text, VoidCallback? onTap) => SizedBox(
     width: double.infinity, child: ElevatedButton(
       style: ElevatedButton.styleFrom(backgroundColor: KColors.flame, foregroundColor: KColors.navy),
-      onPressed: _busy ? null : onTap, child: Text(text, style: const TextStyle(fontWeight: FontWeight.w800)),
+      onPressed: _busy ? null : onTap, child: Text(text, style: const TextStyle(fontWeight: FontWeight.normal)),
     ),
   );
 
@@ -111,7 +111,7 @@ class _KaamdaarMobileBookingFlowState extends State<KaamdaarMobileBookingFlow> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: const Color(0xFFFFF8E8), borderRadius: BorderRadius.circular(14), border: Border.all(color: KColors.flame.withValues(alpha: .5))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Kaamdaar Bot · Booking', style: TextStyle(fontWeight: FontWeight.w800, color: KColors.navy)),
+        const Text('Kaamdaar Bot · Booking', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.navy)),
         const SizedBox(height: 8),
         if (_step == 0) _action('सेवा बुक करें', _loadServices),
         if (_step == 1) ...[

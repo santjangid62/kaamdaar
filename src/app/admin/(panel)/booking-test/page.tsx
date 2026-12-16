@@ -98,24 +98,24 @@ export default function BookingTestPage() {
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-black">Booking dispatch test</h1>
+        <h1 className="text-2xl font-normal">Booking dispatch test</h1>
         <Link href="/admin" className="text-sm text-blue-600">Back to admin</Link>
       </div>
 
       <div className="rounded-2xl bg-white p-5 shadow-sm space-y-4">
         <div className="grid gap-3 sm:grid-cols-4">
-          <label className="text-sm font-semibold">Service
+          <label className="text-sm font-normal">Service
             <select value={serviceId} onChange={(e) => setServiceId(e.target.value)} className="mt-1 w-full rounded-xl border p-2">
               {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </label>
-          <label className="text-sm font-semibold">Latitude
+          <label className="text-sm font-normal">Latitude
             <input value={lat} onChange={(e) => setLat(e.target.value)} className="mt-1 w-full rounded-xl border p-2" />
           </label>
-          <label className="text-sm font-semibold">Longitude
+          <label className="text-sm font-normal">Longitude
             <input value={lng} onChange={(e) => setLng(e.target.value)} className="mt-1 w-full rounded-xl border p-2" />
           </label>
-          <label className="text-sm font-semibold">Tier
+          <label className="text-sm font-normal">Tier
             <select value={tier} onChange={(e) => setTier(e.target.value)} className="mt-1 w-full rounded-xl border p-2">
               <option value="both">Both</option>
               <option value="premium">Premium</option>
@@ -123,7 +123,7 @@ export default function BookingTestPage() {
             </select>
           </label>
         </div>
-        <button disabled={busy || !serviceId} onClick={() => void create()} className="rounded-xl bg-flame px-5 py-2 font-bold text-navy disabled:opacity-50">
+        <button disabled={busy || !serviceId} onClick={() => void create()} className="rounded-xl bg-flame px-5 py-2 font-normal text-navy disabled:opacity-50">
           {busy ? "Creating…" : "Create test booking & dispatch"}
         </button>
         {error && <p className="text-sm text-red-600">{error}</p>}
@@ -132,22 +132,22 @@ export default function BookingTestPage() {
       {booking && (
         <div className="space-y-4">
           <div className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="font-black">Booking {booking.id}</h2>
+            <h2 className="font-normal">Booking {booking.id}</h2>
             <p className="text-sm text-slate-600 mt-1">Status: <b>{booking.status}</b> · Ring: {booking.dispatchRingKm ?? 0} km · Notified total: {booking.dispatchNotifiedTotal ?? 0}</p>
             {booking.providerId && <p className="text-sm text-green-700 mt-1">Accepted by provider: {booking.providerId}</p>}
             {booking.dispatchFailedMessage && <p className="text-sm text-red-600 mt-1">{booking.dispatchFailedMessage}</p>}
-            <button onClick={() => void refresh()} className="mt-3 rounded-xl border px-4 py-2 text-sm font-semibold">Refresh / advance</button>
+            <button onClick={() => void refresh()} className="mt-3 rounded-xl border px-4 py-2 text-sm font-normal">Refresh / advance</button>
           </div>
 
           <div className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="font-black mb-3">Providers notified in current ring ({notified.length})</h2>
+            <h2 className="font-normal mb-3">Providers notified in current ring ({notified.length})</h2>
             {notified.length === 0 ? <p className="text-sm text-slate-500">None yet.</p> : (
               <table className="w-full text-sm">
                 <thead><tr className="text-left text-slate-500"><th className="py-2">Name</th><th>Tier</th><th>Distance</th><th>ID</th></tr></thead>
                 <tbody>
                   {notified.map((n) => (
                     <tr key={n.id} className="border-t">
-                      <td className="py-2 font-semibold">{n.name}</td>
+                      <td className="py-2 font-normal">{n.name}</td>
                       <td>{n.tier}</td>
                       <td>{n.distanceKm != null ? `${n.distanceKm} km` : "—"}</td>
                       <td className="text-xs text-slate-400">{n.id}</td>
@@ -162,7 +162,7 @@ export default function BookingTestPage() {
           </div>
 
           <div className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="font-black mb-3">All providers (sorted by distance to customer)</h2>
+            <h2 className="font-normal mb-3">All providers (sorted by distance to customer)</h2>
             {providers.length === 0 ? <p className="text-sm text-slate-500">No providers.</p> : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -171,7 +171,7 @@ export default function BookingTestPage() {
                     {providers.map((p) => (
                       <tr key={p.id} className="border-t">
                         <td className="py-2 text-center">{p.notified ? "✅" : "—"}</td>
-                        <td className="py-2 font-semibold">{p.name}</td>
+                        <td className="py-2 font-normal">{p.name}</td>
                         <td className="text-xs text-slate-500">{p.phone}</td>
                         <td className="text-xs text-slate-500">{p.services.join(", ") || "—"}{p.offersService ? "" : " (no)"}</td>
                         <td className="text-xs text-slate-400">{p.lat != null && p.lng != null ? `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}` : "—"}</td>
@@ -187,11 +187,11 @@ export default function BookingTestPage() {
           </div>
 
           <div className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="font-black mb-3">Dispatch events</h2>
+            <h2 className="font-normal mb-3">Dispatch events</h2>
             <ul className="space-y-1 text-xs text-slate-600">
               {(booking.events ?? []).map((e, i) => (
                 <li key={i} className="border-b py-1">
-                  <span className="font-semibold">{new Date(e.at).toLocaleTimeString()}</span> · {e.actor} · <b>{e.type}</b> — {e.message}
+                  <span className="font-normal">{new Date(e.at).toLocaleTimeString()}</span> · {e.actor} · <b>{e.type}</b> — {e.message}
                 </li>
               ))}
             </ul>

@@ -360,25 +360,25 @@ export default function ProviderPortalPage() {
           {!otpSent ? (
             <form onSubmit={requestProviderOtp} className="space-y-5">
               <div className="text-sm leading-6 text-slate-600">Apne Kaamdaar Provider account mein registered mobile number enter karein. OTP verify hone ke baad Provider Dashboard khulega.</div>
-              <label className="block text-sm font-semibold text-slate-800">Registered mobile number
+              <label className="block text-sm font-normal text-slate-800">Registered mobile number
                 <div className="mt-2 flex items-stretch overflow-hidden rounded-xl border border-slate-200">
-                  <span className="grid place-items-center bg-slate-50 px-4 text-base font-extrabold text-slate-700">+91</span>
+                  <span className="grid place-items-center bg-slate-50 px-4 text-base font-normal text-slate-700">+91</span>
                   <input value={phone} onChange={e=>setPhone(e.target.value.replace(/\D/g,"").slice(0,10))} inputMode="numeric" autoComplete="tel-national" type="tel" pattern="[6-9][0-9]{9}" maxLength={10} minLength={10} required placeholder="10-digit mobile number" className="w-full border-0 p-3.5 text-center text-xl tracking-wider outline-none focus:border-orange-500" />
                 </div>
               </label>
-              <button disabled={busy || !/^[6-9]\d{9}$/.test(phone)} className="w-full rounded-xl bg-flame p-3.5 font-bold text-navy disabled:opacity-50">{busy?"Sending OTP…":"Send OTP"}</button>
+              <button disabled={busy || !/^[6-9]\d{9}$/.test(phone)} className="w-full rounded-xl bg-flame p-3.5 font-normal text-navy disabled:opacity-50">{busy?"Sending OTP…":"Send OTP"}</button>
             </form>
           ) : (
             <form onSubmit={verifyProviderCode} className="space-y-5">
               <p className="text-sm text-slate-600">OTP sent to <strong>{phone}</strong></p>
-              <label className="block text-sm font-semibold text-slate-800">6-digit OTP
+              <label className="block text-sm font-normal text-slate-800">6-digit OTP
                 <input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,6))} inputMode="numeric" autoComplete="one-time-code" required minLength={6} maxLength={6} placeholder="••••••" className="mt-2 w-full rounded-xl border border-slate-200 p-3.5 text-center text-2xl tracking-[0.5em] outline-none focus:border-orange-500" />
               </label>
-              <button disabled={busy || otp.length!==6} className="w-full rounded-xl bg-flame p-3.5 font-bold text-navy disabled:opacity-50">{busy?"Verifying…":"Verify OTP & Login"}</button>
-              <button type="button" onClick={backToPhone} className="w-full rounded-xl border p-3 text-sm font-semibold text-slate-600">Change mobile number</button>
+              <button disabled={busy || otp.length!==6} className="w-full rounded-xl bg-flame p-3.5 font-normal text-navy disabled:opacity-50">{busy?"Verifying…":"Verify OTP & Login"}</button>
+              <button type="button" onClick={backToPhone} className="w-full rounded-xl border p-3 text-sm font-normal text-slate-600">Change mobile number</button>
             </form>
           )}
-          {devOtp && otpSent && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-700">Dev mode — use OTP {devOtp}.</p>}
+          {devOtp && otpSent && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-normal text-amber-700">Dev mode — use OTP {devOtp}.</p>}
           {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         </div>
       </div>
@@ -393,44 +393,44 @@ export default function ProviderPortalPage() {
     {activeOffer && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="incoming-offer-title">
       <article className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-4">
-          <div><p className="text-xs font-black uppercase tracking-widest text-orange-600">Kaamdaar · Incoming request</p><h2 id="incoming-offer-title" className="mt-1 text-2xl font-black text-slate-900">New service request</h2></div>
-          <span className={`rounded-full px-3 py-2 text-sm font-black tabular-nums ${offerSecondsLeft <= 10 ? "bg-red-100 text-red-700" : "bg-orange-100 text-orange-800"}`}>{offerSecondsLeft > 0 ? `${offerSecondsLeft}s left` : "Expired"}</span>
+          <div><p className="text-xs font-normal uppercase tracking-widest text-orange-600">Kaamdaar · Incoming request</p><h2 id="incoming-offer-title" className="mt-1 text-2xl font-normal text-slate-900">New service request</h2></div>
+          <span className={`rounded-full px-3 py-2 text-sm font-normal tabular-nums ${offerSecondsLeft <= 10 ? "bg-red-100 text-red-700" : "bg-orange-100 text-orange-800"}`}>{offerSecondsLeft > 0 ? `${offerSecondsLeft}s left` : "Expired"}</span>
         </div>
         <div className="mt-5 rounded-2xl bg-slate-50 p-4">
-          <h3 className="text-xl font-black">{activeOffer.serviceName}</h3>
+          <h3 className="text-xl font-normal">{activeOffer.serviceName}</h3>
           <p className="mt-2 text-sm text-slate-600">{activeOffer.address?.label || activeOffer.address?.line1 || "Jaipur"}</p>
           <p className="mt-1 text-sm text-slate-500">{activeOffer.date} · {activeOffer.slot}</p>
-          <p className="mt-3 text-3xl font-black text-slate-900">{money(activeOffer.amount)}</p>
+          <p className="mt-3 text-3xl font-normal text-slate-900">{money(activeOffer.amount)}</p>
           <p className="mt-2 text-xs text-slate-500">Please accept or reject before this offer expires.</p>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <button disabled={busy || offerSecondsLeft <= 0} onClick={() => void respondToOffer(activeOffer, true)} className="flex items-center justify-center gap-2 rounded-xl bg-flame p-3.5 font-black text-navy disabled:cursor-not-allowed disabled:opacity-40"><CheckCircle2 size={18}/> Accept</button>
-          <button disabled={busy || offerSecondsLeft <= 0} onClick={() => void respondToOffer(activeOffer, false)} className="flex items-center justify-center gap-2 rounded-xl border border-red-200 p-3.5 font-black text-red-700 disabled:cursor-not-allowed disabled:opacity-40"><XCircle size={18}/> Reject</button>
+          <button disabled={busy || offerSecondsLeft <= 0} onClick={() => void respondToOffer(activeOffer, true)} className="flex items-center justify-center gap-2 rounded-xl bg-flame p-3.5 font-normal text-navy disabled:cursor-not-allowed disabled:opacity-40"><CheckCircle2 size={18}/> Accept</button>
+          <button disabled={busy || offerSecondsLeft <= 0} onClick={() => void respondToOffer(activeOffer, false)} className="flex items-center justify-center gap-2 rounded-xl border border-red-200 p-3.5 font-normal text-red-700 disabled:cursor-not-allowed disabled:opacity-40"><XCircle size={18}/> Reject</button>
         </div>
         <p className="mt-4 text-center text-xs text-slate-400">If another device accepts first, this request will close automatically.</p>
       </article>
     </div>}
     <header className="sticky top-0 z-20 border-b bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4">
-        <div className="flex items-center gap-3"><div className="rounded-xl bg-orange-100 p-2 text-orange-600"><BriefcaseBusiness/></div><div><p className="text-xs font-bold uppercase tracking-widest text-orange-600">Kaamdaar Pro</p><h1 className="font-black">{provider.name}</h1><p className="text-xs text-slate-500">{provider.phone} · {provider.city}</p></div></div>
-        <div className="flex items-center gap-2"><span className="hidden rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700 sm:inline-flex"><span className="mr-1">●</span> Live sync</span><button onClick={enableIncomingAlerts} className={`rounded-xl border px-3 py-2 text-xs font-bold ${alertsEnabled ? "border-green-200 bg-green-50 text-green-700" : "border-orange-200 bg-orange-50 text-orange-700"}`} title="Enable request sound and desktop notifications">{alertsEnabled ? "Alerts enabled" : "Enable alerts"}</button><button onClick={()=>void refresh(provider)} className="rounded-xl border p-2" title="Refresh"><RefreshCw size={18}/></button><button onClick={()=>void logout()} className="rounded-xl border p-2" title="Logout"><LogOut size={18}/></button></div>
+        <div className="flex items-center gap-3"><div className="rounded-xl bg-orange-100 p-2 text-orange-600"><BriefcaseBusiness/></div><div><p className="text-xs font-normal uppercase tracking-widest text-orange-600">Kaamdaar Pro</p><h1 className="font-normal">{provider.name}</h1><p className="text-xs text-slate-500">{provider.phone} · {provider.city}</p></div></div>
+        <div className="flex items-center gap-2"><span className="hidden rounded-full bg-green-50 px-3 py-1 text-xs font-normal text-green-700 sm:inline-flex"><span className="mr-1">●</span> Live sync</span><button onClick={enableIncomingAlerts} className={`rounded-xl border px-3 py-2 text-xs font-normal ${alertsEnabled ? "border-green-200 bg-green-50 text-green-700" : "border-orange-200 bg-orange-50 text-orange-700"}`} title="Enable request sound and desktop notifications">{alertsEnabled ? "Alerts enabled" : "Enable alerts"}</button><button onClick={()=>void refresh(provider)} className="rounded-xl border p-2" title="Refresh"><RefreshCw size={18}/></button><button onClick={()=>void logout()} className="rounded-xl border p-2" title="Logout"><LogOut size={18}/></button></div>
       </div>
     </header>
     <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[220px_1fr]">
-      <aside className="h-fit rounded-2xl bg-white p-3 shadow-sm"><nav className="grid grid-cols-2 gap-2 lg:grid-cols-1">{nav.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={`rounded-xl px-4 py-3 text-left text-sm font-bold ${tab===id?"bg-slate-900 text-white":"text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}</nav><div className="mt-4 rounded-xl bg-orange-50 p-3 text-xs leading-5 text-orange-900">Web par profile aur financial details sirf view mode mein hain. Booking accept karne ke baad work flow app mein hi chalega.</div></aside>
+      <aside className="h-fit rounded-2xl bg-white p-3 shadow-sm"><nav className="grid grid-cols-2 gap-2 lg:grid-cols-1">{nav.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={`rounded-xl px-4 py-3 text-left text-sm font-normal ${tab===id?"bg-slate-900 text-white":"text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}</nav><div className="mt-4 rounded-xl bg-orange-50 p-3 text-xs leading-5 text-orange-900">Web par profile aur financial details sirf view mode mein hain. Booking accept karne ke baad work flow app mein hi chalega.</div></aside>
       <section className="min-w-0 space-y-6">
         {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}
         {notice && <div className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</div>}
-        {lowBalance && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><p className="font-black">Wallet balance low</p><p className="mt-1">Aapka balance minimum {money(minimumWallet)} se kam hai. Jab tak top-up approve nahi hota, aapko naye service requests nahi milenge. Wallet tab se top-up request bhejein.</p></div>}
-        {incoming.length>0 && <div className="rounded-2xl border border-orange-200 bg-orange-50 p-5"><div className="mb-3 flex items-center gap-2 font-black text-orange-900"><Bell/> New service requests <span className="rounded-full bg-orange-600 px-2 py-0.5 text-xs text-white">{incoming.length}</span></div><div className="grid gap-3 md:grid-cols-2">{incoming.map(b=><article key={b.id} className="rounded-xl bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><h3 className="font-bold">{b.serviceName}</h3><span className="rounded-full bg-orange-100 px-2 py-1 text-xs font-bold text-orange-700">New</span></div><p className="mt-2 text-sm text-slate-600">{b.address?.label || b.address?.line1 || "Jaipur"} · {b.date} · {b.slot}</p><p className="mt-2 text-lg font-black">{money(b.amount)}</p><p className="mt-1 text-xs text-slate-400">Offer expires: {date(b.offerExpiresAt || 0)}</p><div className="mt-4 grid grid-cols-2 gap-2"><button disabled={busy} onClick={()=>void respondToOffer(b,true)} className="flex items-center justify-center gap-2 rounded-lg bg-flame p-2.5 text-sm font-bold text-navy transition hover:bg-flame-400 disabled:opacity-50"><CheckCircle2 size={16}/> Accept</button><button disabled={busy} onClick={()=>void respondToOffer(b,false)} className="flex items-center justify-center gap-2 rounded-lg border border-red-200 p-2.5 text-sm font-bold text-red-700 disabled:opacity-50"><XCircle size={16}/> Reject</button></div></article>)}</div></div>}
-        {active && <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5"><p className="font-black text-blue-900">Booking accepted · Continue in Provider App</p><p className="mt-1 text-sm text-blue-800">{active.serviceName} — {active.status.replaceAll("_"," ")}. Web controls are locked for this booking. Open the Provider App for navigation, arrival, OTP, work completion and payment steps.</p></div>}
+        {lowBalance && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><p className="font-normal">Wallet balance low</p><p className="mt-1">Aapka balance minimum {money(minimumWallet)} se kam hai. Jab tak top-up approve nahi hota, aapko naye service requests nahi milenge. Wallet tab se top-up request bhejein.</p></div>}
+        {incoming.length>0 && <div className="rounded-2xl border border-orange-200 bg-orange-50 p-5"><div className="mb-3 flex items-center gap-2 font-normal text-orange-900"><Bell/> New service requests <span className="rounded-full bg-orange-600 px-2 py-0.5 text-xs text-white">{incoming.length}</span></div><div className="grid gap-3 md:grid-cols-2">{incoming.map(b=><article key={b.id} className="rounded-xl bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><h3 className="font-normal">{b.serviceName}</h3><span className="rounded-full bg-orange-100 px-2 py-1 text-xs font-normal text-orange-700">New</span></div><p className="mt-2 text-sm text-slate-600">{b.address?.label || b.address?.line1 || "Jaipur"} · {b.date} · {b.slot}</p><p className="mt-2 text-lg font-normal">{money(b.amount)}</p><p className="mt-1 text-xs text-slate-400">Offer expires: {date(b.offerExpiresAt || 0)}</p><div className="mt-4 grid grid-cols-2 gap-2"><button disabled={busy} onClick={()=>void respondToOffer(b,true)} className="flex items-center justify-center gap-2 rounded-lg bg-flame p-2.5 text-sm font-normal text-navy transition hover:bg-flame-400 disabled:opacity-50"><CheckCircle2 size={16}/> Accept</button><button disabled={busy} onClick={()=>void respondToOffer(b,false)} className="flex items-center justify-center gap-2 rounded-lg border border-red-200 p-2.5 text-sm font-normal text-red-700 disabled:opacity-50"><XCircle size={16}/> Reject</button></div></article>)}</div></div>}
+        {active && <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5"><p className="font-normal text-blue-900">Booking accepted · Continue in Provider App</p><p className="mt-1 text-sm text-blue-800">{active.serviceName} — {active.status.replaceAll("_"," ")}. Web controls are locked for this booking. Open the Provider App for navigation, arrival, OTP, work completion and payment steps.</p></div>}
         {tab==="overview" && <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[[<IndianRupee key="i"/>, "Net earnings", money(earnings)],[<BriefcaseBusiness key="b"/>, "Completed jobs", String(completed.length)],[<Wallet key="w"/>, "Wallet balance", money(walletData?.wallet.balance || 0)],[<Star key="s"/>, "Rating", `${provider.rating || 0} / 5`]].map(([icon,label,value],i)=><div key={i} className="rounded-2xl bg-white p-5 shadow-sm"><div className="mb-3 text-orange-600">{icon}</div><p className="text-sm text-slate-500">{label}</p><p className="mt-1 text-2xl font-black">{value}</p></div>)}
+            {[[<IndianRupee key="i"/>, "Net earnings", money(earnings)],[<BriefcaseBusiness key="b"/>, "Completed jobs", String(completed.length)],[<Wallet key="w"/>, "Wallet balance", money(walletData?.wallet.balance || 0)],[<Star key="s"/>, "Rating", `${provider.rating || 0} / 5`]].map(([icon,label,value],i)=><div key={i} className="rounded-2xl bg-white p-5 shadow-sm"><div className="mb-3 text-orange-600">{icon}</div><p className="text-sm text-slate-500">{label}</p><p className="mt-1 text-2xl font-normal">{value}</p></div>)}
           </div>
-          <div className="grid gap-4 xl:grid-cols-2"><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 font-black">Recent bookings</h2>{bookings.slice(0,5).map(b=><div key={b.id} className="flex justify-between gap-3 border-t py-3 text-sm"><span><b>{b.serviceName}</b><span className="block text-xs text-slate-400">{date(b.createdAt)}</span></span><span className="text-right font-bold">{b.status.replaceAll("_"," ")}<span className="block">{money(b.amount)}</span></span></div>)}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings yet.</p>}</div><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 font-black">Provider profile · View only</h2><dl className="grid grid-cols-2 gap-4 text-sm">{[["Name",provider.name],["Mobile",provider.phone||"—"],["Service areas",provider.city],["Experience",`${provider.experience||0} years`],["Verified",provider.verified?"Yes":"Pending"],["Services",(provider.services||[]).join(", ")||"—"]].map(([k,v])=><div key={k}><dt className="text-slate-400">{k}</dt><dd className="mt-1 font-semibold">{v}</dd></div>)}</dl></div></div>
+          <div className="grid gap-4 xl:grid-cols-2"><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 font-normal">Recent bookings</h2>{bookings.slice(0,5).map(b=><div key={b.id} className="flex justify-between gap-3 border-t py-3 text-sm"><span><b>{b.serviceName}</b><span className="block text-xs text-slate-400">{date(b.createdAt)}</span></span><span className="text-right font-normal">{b.status.replaceAll("_"," ")}<span className="block">{money(b.amount)}</span></span></div>)}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings yet.</p>}</div><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 font-normal">Provider profile · View only</h2><dl className="grid grid-cols-2 gap-4 text-sm">{[["Name",provider.name],["Mobile",provider.phone||"—"],["Service areas",provider.city],["Experience",`${provider.experience||0} years`],["Verified",provider.verified?"Yes":"Pending"],["Services",(provider.services||[]).join(", ")||"—"]].map(([k,v])=><div key={k}><dt className="text-slate-400">{k}</dt><dd className="mt-1 font-normal">{v}</dd></div>)}</dl></div></div>
         </>}
-        {tab==="bookings" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-black">All bookings</h2>{bookings.map(b=><div key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><p className="font-bold">{b.serviceName}</p><p className="text-xs text-slate-500">{date(b.createdAt)} · {b.address?.label || b.address?.line1 || "Jaipur"}</p></div><div className="text-right"><p className="font-bold">{money(b.amount)}</p><p className="text-xs capitalize text-slate-500">{b.status.replaceAll("_"," ")}</p></div></div>)}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings found.</p>}</div>}
+        {tab==="bookings" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-normal">All bookings</h2>{bookings.map(b=><div key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><p className="font-normal">{b.serviceName}</p><p className="text-xs text-slate-500">{date(b.createdAt)} · {b.address?.label || b.address?.line1 || "Jaipur"}</p></div><div className="text-right"><p className="font-normal">{money(b.amount)}</p><p className="text-xs capitalize text-slate-500">{b.status.replaceAll("_"," ")}</p></div></div>)}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings found.</p>}</div>}
         {tab==="missed" && <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
@@ -439,11 +439,11 @@ export default function ProviderPortalPage() {
               ["Missed · 30 days", missedMonth, "bg-slate-100 text-slate-800"],
               ["Cancelled by Provider · Today", rejectedToday, "bg-amber-50 text-amber-700"],
             ].map(([label, value, style]) => <div key={String(label)} className={`rounded-2xl p-4 shadow-sm ${style}`}>
-              <p className="text-xs font-semibold">{label}</p><p className="mt-1 text-2xl font-black">{value}</p>
+              <p className="text-xs font-normal">{label}</p><p className="mt-1 text-2xl font-normal">{value}</p>
             </div>)}
           </div>
           <div className="rounded-2xl bg-white p-5 shadow-sm">
-            <div className="mb-4 flex items-center gap-2"><CalendarX className="text-orange-600"/><h2 className="text-lg font-black">Cancelled by Provider &amp; Missed</h2></div>
+            <div className="mb-4 flex items-center gap-2"><CalendarX className="text-orange-600"/><h2 className="text-lg font-normal">Cancelled by Provider &amp; Missed</h2></div>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               <select value={missedPeriod} onChange={e=>setMissedPeriod(e.target.value)} className="rounded-xl border p-3 text-sm">
                 <option value="today">Today</option><option value="yesterday">Yesterday</option><option value="7days">Last 7 days</option><option value="30days">Last 30 days</option><option value="all">All time</option>
@@ -458,8 +458,8 @@ export default function ProviderPortalPage() {
             </div>
             <div className="mt-4 space-y-3">
               {filteredMissedRecords.map(({booking,outcome,at})=><article key={booking.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
-                <div className="min-w-0"><p className="font-bold">{booking.serviceName}</p><p className="mt-1 text-xs text-slate-500">{booking.id} · {date(at)}</p><p className="mt-1 text-xs text-slate-500">{booking.address?.label || booking.address?.line1 || "Jaipur"} · {booking.phone || "Customer"}</p></div>
-                <div className="text-right"><span className={`rounded-full px-3 py-1 text-xs font-bold ${outcome==="missed"?"bg-red-50 text-red-700":"bg-amber-50 text-amber-700"}`}>{outcome==="missed"?"Missed · 40 sec timeout":"Cancelled by Provider"}</span><p className="mt-2 font-black">{money(booking.amount)}</p></div>
+                <div className="min-w-0"><p className="font-normal">{booking.serviceName}</p><p className="mt-1 text-xs text-slate-500">{booking.id} · {date(at)}</p><p className="mt-1 text-xs text-slate-500">{booking.address?.label || booking.address?.line1 || "Jaipur"} · {booking.phone || "Customer"}</p></div>
+                <div className="text-right"><span className={`rounded-full px-3 py-1 text-xs font-normal ${outcome==="missed"?"bg-red-50 text-red-700":"bg-amber-50 text-amber-700"}`}>{outcome==="missed"?"Missed · 40 sec timeout":"Cancelled by Provider"}</span><p className="mt-2 font-normal">{money(booking.amount)}</p></div>
               </article>)}
               {filteredMissedRecords.length===0 && <p className="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">Selected filters ke liye koi missed booking nahi mili.</p>}
             </div>
@@ -468,39 +468,39 @@ export default function ProviderPortalPage() {
         {tab==="wallet" && <div className="space-y-4">
           <div className={`rounded-2xl p-6 text-white ${lowBalance ? "bg-red-900" : "bg-slate-900"}`}>
             <p className="text-sm text-slate-200">Available wallet balance</p>
-            <p className="mt-2 text-4xl font-black">{money(walletData?.wallet.balance || 0)}</p>
+            <p className="mt-2 text-4xl font-normal">{money(walletData?.wallet.balance || 0)}</p>
             <p className="mt-3 text-xs text-slate-200">Minimum required balance: <b>{money(minimumWallet)}</b>. {lowBalance ? `Aapko ${money(Math.max(0, minimumWallet - (walletData?.wallet.balance || 0)))} aur chahiye.` : "Aap naye service requests receive kar sakte hain."}</p>
           </div>
           <div className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="font-black">Request a wallet top-up</h2>
+            <h2 className="font-normal">Request a wallet top-up</h2>
             <p className="mt-1 text-sm text-slate-500">Payment UPI ya cash se karein, phir yahan request bhejein. Admin payment check karke approve karega, tab balance badhega.</p>
             <form onSubmit={submitTopup} className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-semibold text-slate-700">Amount (₹)
+              <label className="text-sm font-normal text-slate-700">Amount (₹)
                 <input type="number" min={100} max={100000} step={50} required value={topupAmount} onChange={e=>setTopupAmount(e.target.value)} placeholder="1000" className="mt-1 w-full rounded-xl border p-3 font-normal"/>
               </label>
-              <label className="text-sm font-semibold text-slate-700">Payment method
+              <label className="text-sm font-normal text-slate-700">Payment method
                 <select value={topupMethod} onChange={e=>setTopupMethod(e.target.value as "upi" | "cash")} className="mt-1 w-full rounded-xl border p-3 font-normal">
                   <option value="upi">UPI</option><option value="cash">Cash</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">UPI / receipt reference (optional)
+              <label className="text-sm font-normal text-slate-700 sm:col-span-2">UPI / receipt reference (optional)
                 <input value={topupRef} onChange={e=>setTopupRef(e.target.value)} placeholder="UTR ya receipt number" className="mt-1 w-full rounded-xl border p-3 font-normal"/>
               </label>
-              <button disabled={topupBusy} className="rounded-xl bg-flame p-3 font-bold text-navy disabled:opacity-50 sm:col-span-2">{topupBusy ? "Sending request…" : "Send top-up request"}</button>
+              <button disabled={topupBusy} className="rounded-xl bg-flame p-3 font-normal text-navy disabled:opacity-50 sm:col-span-2">{topupBusy ? "Sending request…" : "Send top-up request"}</button>
             </form>
             {topupMessage && <p className="mt-3 rounded-xl bg-green-50 p-3 text-sm text-green-800">{topupMessage}</p>}
           </div>
           <div className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="mb-3 font-black">My top-up requests</h2>
+            <h2 className="mb-3 font-normal">My top-up requests</h2>
             {topupRequests.map(r=><div key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-3 text-sm">
-              <div><p className="font-semibold">{money(r.amount)} · {r.method.toUpperCase()}{r.reference ? ` · ${r.reference}` : ""}</p><p className="text-xs text-slate-400">{date(r.createdAt)}</p></div>
-              <span className={`rounded-full px-3 py-1 text-xs font-bold ${r.status === "pending" ? "bg-amber-50 text-amber-700" : r.status === "approved" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>{r.status}</span>
+              <div><p className="font-normal">{money(r.amount)} · {r.method.toUpperCase()}{r.reference ? ` · ${r.reference}` : ""}</p><p className="text-xs text-slate-400">{date(r.createdAt)}</p></div>
+              <span className={`rounded-full px-3 py-1 text-xs font-normal ${r.status === "pending" ? "bg-amber-50 text-amber-700" : r.status === "approved" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>{r.status}</span>
             </div>)}
             {topupRequests.length === 0 && <p className="text-sm text-slate-400">No top-up request yet.</p>}
           </div>
-          <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-3 font-black">Payment & wallet history</h2>{(walletData?.txns||[]).map(t=><div key={t.id} className="flex justify-between gap-3 border-t py-3 text-sm"><div><p className="font-semibold">{t.note || t.kind}</p><p className="text-xs text-slate-400">{date(t.createdAt)} · Balance {money(t.balanceAfter)}</p></div><b className={t.amount<0?"text-red-600":"text-green-700"}>{t.amount<0?"−":"+"}{money(Math.abs(t.amount))}</b></div>)}{!walletData?.txns?.length&&<p className="text-sm text-slate-400">No wallet transactions.</p>}</div>
+          <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-3 font-normal">Payment & wallet history</h2>{(walletData?.txns||[]).map(t=><div key={t.id} className="flex justify-between gap-3 border-t py-3 text-sm"><div><p className="font-normal">{t.note || t.kind}</p><p className="text-xs text-slate-400">{date(t.createdAt)} · Balance {money(t.balanceAfter)}</p></div><b className={t.amount<0?"text-red-600":"text-green-700"}>{t.amount<0?"−":"+"}{money(Math.abs(t.amount))}</b></div>)}{!walletData?.txns?.length&&<p className="text-sm text-slate-400">No wallet transactions.</p>}</div>
         </div>}
-        {tab==="reviews" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-black">Customer reviews</h2>{reviews.map((r,i)=><article key={i} className="border-t py-4"><div className="flex items-center justify-between"><b>{r.author}</b><span className="flex items-center gap-1 text-amber-600"><Star size={15} fill="currentColor"/>{r.rating}/5</span></div><p className="mt-2 text-sm text-slate-600">{r.text || "No written comment."}</p></article>)}{reviews.length===0&&<p className="text-sm text-slate-400">No reviews received yet.</p>}</div>}
+        {tab==="reviews" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-normal">Customer reviews</h2>{reviews.map((r,i)=><article key={i} className="border-t py-4"><div className="flex items-center justify-between"><b>{r.author}</b><span className="flex items-center gap-1 text-amber-600"><Star size={15} fill="currentColor"/>{r.rating}/5</span></div><p className="mt-2 text-sm text-slate-600">{r.text || "No written comment."}</p></article>)}{reviews.length===0&&<p className="text-sm text-slate-400">No reviews received yet.</p>}</div>}
         <p className="flex items-center gap-2 text-xs text-slate-400"><Smartphone size={14}/> Work start, navigation, arrival OTP, completion and customer verification are Provider App only. Dashboard refreshes automatically.</p>
       </section>
     </div>

@@ -79,17 +79,17 @@ class _ProviderFeedbackScreenState extends State<ProviderFeedbackScreen> with Si
         return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text((c['issue'] ?? 'Customer complaint').toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w900, color: PColors.ink))),
+              style: const TextStyle(fontWeight: FontWeight.normal, color: PColors.ink))),
             Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               decoration: BoxDecoration(color: (closed ? PColors.green : PColors.amber).withValues(alpha: .12), borderRadius: BorderRadius.circular(30)),
-              child: Text(status, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: closed ? PColors.green : PColors.amber))),
+              child: Text(status, style: TextStyle(fontSize: 10, fontWeight: FontWeight.normal, color: closed ? PColors.green : PColors.amber))),
           ]),
           const SizedBox(height: 7),
           Text('Customer: ${c['customer'] ?? 'Customer'}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
           Text('Booking: ${c['bookingId'] ?? c['booking'] ?? '—'}  •  ${_date(c['createdAt'])}', style: const TextStyle(fontSize: 11, color: Colors.black45)),
           if ((c['adminResponse'] ?? '').toString().trim().isNotEmpty) ...[
             const Divider(height: 20),
-            const Text('Admin response', style: TextStyle(fontWeight: FontWeight.w800, color: PColors.green)),
+            const Text('Admin response', style: TextStyle(fontWeight: FontWeight.normal, color: PColors.green)),
             Text(c['adminResponse'].toString(), style: const TextStyle(fontSize: 12.5, height: 1.4)),
           ],
         ]));
@@ -147,7 +147,7 @@ class _ProviderFeedbackScreenState extends State<ProviderFeedbackScreen> with Si
         final canEdit = ((r['editCount'] ?? 0) as num).toInt() < 1;
         return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text((r['customerName'] ?? r['customer'] ?? 'Customer').toString(), style: const TextStyle(fontWeight: FontWeight.w900))),
+            Expanded(child: Text((r['customerName'] ?? r['customer'] ?? 'Customer').toString(), style: const TextStyle(fontWeight: FontWeight.normal))),
             Row(children: List.generate(5, (n) => Icon(n < rating ? Icons.star_rounded : Icons.star_border_rounded, size: 16, color: PColors.amber))),
           ]),
           if ((r['service'] ?? '').toString().isNotEmpty) Text(r['service'].toString(), style: const TextStyle(fontSize: 11, color: Colors.black45)),
@@ -158,7 +158,7 @@ class _ProviderFeedbackScreenState extends State<ProviderFeedbackScreen> with Si
           const SizedBox(height: 8),
           if (canEdit) Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(
             onPressed: () => _editAuthoredReview(r), icon: const Icon(Icons.edit_outlined, size: 16), label: const Text('Edit once')))
-          else Align(alignment: Alignment.centerRight, child: Text(KaamdaarLanguage.text('Editing used • Locked', 'Editing used • Locked', 'संपादन हो चुका • लॉक'), style: TextStyle(fontSize: 11, color: Colors.black45, fontWeight: FontWeight.w700))),
+          else Align(alignment: Alignment.centerRight, child: Text(KaamdaarLanguage.text('Editing used • Locked', 'Editing used • Locked', 'संपादन हो चुका • लॉक'), style: TextStyle(fontSize: 11, color: Colors.black45, fontWeight: FontWeight.normal))),
         ]));
       },
     ));
@@ -174,7 +174,7 @@ class _ProviderFeedbackScreenState extends State<ProviderFeedbackScreen> with Si
         final rating = ((r['providerRating'] ?? r['rating'] ?? 0) as num).toDouble();
         return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text((r['author'] ?? r['name'] ?? 'Customer').toString(), style: const TextStyle(fontWeight: FontWeight.w900))),
+            Expanded(child: Text((r['author'] ?? r['name'] ?? 'Customer').toString(), style: const TextStyle(fontWeight: FontWeight.normal))),
             Row(children: List.generate(5, (n) => Icon(n < rating ? Icons.star_rounded : Icons.star_border_rounded, size: 16, color: PColors.amber))),
           ]),
           if ((r['service'] ?? '').toString().isNotEmpty) Text(r['service'].toString(), style: const TextStyle(fontSize: 11, color: Colors.black45)),

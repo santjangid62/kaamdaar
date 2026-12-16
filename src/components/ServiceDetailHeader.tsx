@@ -38,11 +38,11 @@ export default function ServiceDetailHeader({
         <span className="text-slate-600">{name}</span>
       </nav>
 
-      <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-blue-700">
+      <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-normal uppercase tracking-wide text-blue-700">
         {cat(service.category)}
       </span>
       {tier === "premium" && (
-        <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-flame-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-flame-600">
+        <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-flame-50 px-3 py-1 text-xs font-normal uppercase tracking-wide text-flame-600">
           {s.services.premiumService} · ₹{service.premiumPrice}
         </span>
       )}
@@ -71,7 +71,7 @@ export default function ServiceDetailHeader({
           </span>
         )}
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">
+          <h1 className="text-3xl font-normal tracking-tight text-navy sm:text-4xl">
             {name}
           </h1>
           <p className="mt-2 text-lg text-slate-500">{tagline}</p>

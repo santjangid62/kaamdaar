@@ -27,33 +27,12 @@ export default function ServiceCard({
   const { providers } = useApp();
   const [imgFailed, setImgFailed] = useState(false);
   useEffect(() => { setImgFailed(false); }, [service.id]);
-  const [availableCount, setAvailableCount] = useState(() => countProp ?? providers.filter((provider) =>
+  // Prefer the parent's batched count, else derive from the app-shell roster.
+  // This removes the per-card /api/providers polling (N requests per page).
+  const availableCount = countProp ?? providers.filter((provider) =>
     provider.verified === true && provider.availabilityStatus === "available" &&
     !provider.activeBookingId && (provider.services ?? []).includes(service.id)
-  ).length);
-
-  useEffect(() => {
-    if (countProp != null) {
-      setAvailableCount(countProp);
-      return;
-    }
-    let alive = true;
-    const refresh = async () => {
-      try {
-        const tierQuery = tier === "premium" ? "&tier=premium" : "";
-        const response = await fetch(`/api/providers?serviceIds=${encodeURIComponent(service.id)}${tierQuery}`, { cache: "no-store" });
-        if (!response.ok) return;
-        const data = await response.json() as { serviceCounts?: Record<string, number> };
-        const count = data.serviceCounts?.[service.id];
-        if (alive && typeof count === "number") setAvailableCount(count);
-      } catch {
-        // Keep the last known live count when the network is unavailable.
-      }
-    };
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 30000);
-    return () => { alive = false; window.clearInterval(timer); };
-  }, [service.id, countProp, tier]);
+  ).length;
   const labels = useServiceLabels();
   const cat = useCatLabel();
   const { name, tagline, duration } = labels(service);
@@ -90,18 +69,18 @@ export default function ServiceCard({
           </span>
         )}
         {isPremium ? (
-          <span className="rounded-full bg-flame-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-navy shadow-sm">
+          <span className="rounded-full bg-flame-50 px-3 py-1 text-[11px] font-normal uppercase tracking-wide text-navy shadow-sm">
             {s.services.premium}
           </span>
         ) : (
           <>
             {premiumRate > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-flame-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-navy shadow-sm">
+              <span className="inline-flex items-center gap-1 rounded-full bg-flame-50 px-3 py-1 text-[11px] font-normal uppercase tracking-wide text-navy shadow-sm">
                 <Crown className="h-3 w-3" /> {s.services.premium}
               </span>
             )}
             {service.popular && (
-              <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-700 shadow-sm">
+              <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-normal uppercase tracking-wide text-amber-700 shadow-sm">
                 {s.services.popularBadge}
               </span>
             )}
@@ -109,11 +88,11 @@ export default function ServiceCard({
         )}
       </div>
 
-      <span className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-blue-800">
+      <span className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-normal uppercase tracking-wide text-blue-800">
         {cat(service.category)}
       </span>
 
-      <h3 className="mt-3 text-lg font-extrabold leading-tight text-slate-900 transition group-hover:text-blue-800">
+      <h3 className="mt-3 text-lg font-normal leading-tight text-slate-900 transition group-hover:text-blue-800">
         {name}
       </h3>
       <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-slate-600">{tagline}</p>
@@ -127,7 +106,7 @@ export default function ServiceCard({
             </li>
           ))}
           {labels(service).includes.length > 3 && (
-            <li className="text-xs font-semibold text-slate-600">{fill(s.services.more, { count: labels(service).includes.length - 3 })}</li>
+            <li className="text-xs font-normal text-slate-600">{fill(s.services.more, { count: labels(service).includes.length - 3 })}</li>
           )}
         </ul>
       )}
@@ -136,29 +115,29 @@ export default function ServiceCard({
         <div>
           <div className="flex items-baseline gap-1">
             <IndianRupee className="h-4 w-4 text-slate-900" />
-            <span className="text-2xl font-black tracking-tight text-slate-900">{shownRate}</span>
-            <span className="text-sm font-medium text-slate-500">/{unitLabel}</span>
+            <span className="text-2xl font-normal tracking-tight text-slate-900">{shownRate}</span>
+            <span className="text-sm font-normal text-slate-500">/{unitLabel}</span>
           </div>
           {isPremium && (
-            <span className="mt-1 inline-block text-[11px] font-bold text-navy">{s.services.premiumRate}</span>
+            <span className="mt-1 inline-block text-[11px] font-normal text-navy">{s.services.premiumRate}</span>
           )}
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-normal text-slate-600">
           <Clock className="h-3.5 w-3.5" />
           {duration}
         </span>
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-normal text-emerald-700">
           <span className="h-2 w-2 rounded-full bg-emerald-500" />
           {fill(s.services.available, { count: availableCount })}
         </span>
-        <span className="text-xs font-semibold text-slate-600">{s.services.inJaipur}</span>
+        <span className="text-xs font-normal text-slate-600">{s.services.inJaipur}</span>
       </div>
 
       <div className="mt-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-        <span className="inline-flex w-full items-center justify-center rounded-full bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-md shadow-blue-600/30">
+        <span className="inline-flex w-full items-center justify-center rounded-full bg-blue-600 px-4 py-2 text-sm font-normal text-white shadow-md shadow-blue-600/30">
           {s.providers.bookNow}
         </span>
       </div>

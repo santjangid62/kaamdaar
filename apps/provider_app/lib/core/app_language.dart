@@ -228,7 +228,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
               const SizedBox(height: 22),
               const Text('Choose your language',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900)),
+                style: TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.normal)),
               const SizedBox(height: 8),
               Text('Apni app language select karein',
                 textAlign: TextAlign.center,
@@ -251,7 +251,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
                   ),
                   child: _saving
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Continue', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    : const Text('Continue', style: TextStyle(fontWeight: FontWeight.normal, fontSize: 16)),
                 ),
               ),
             ],
@@ -279,7 +279,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
             color: selected ? const Color(0xFFFFC857) : Colors.white70, size: 28),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+            Text(title, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.normal)),
             const SizedBox(height: 3),
             Text(subtitle, style: TextStyle(color: Colors.white.withOpacity(.65), fontSize: 12)),
           ])),

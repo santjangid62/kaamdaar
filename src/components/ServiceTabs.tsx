@@ -45,7 +45,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
         {s.detail.badges.map((b) => (
           <li
             key={b}
-            className="flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700"
+            className="flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-normal text-green-700"
           >
             <BadgeCheck className="h-3.5 w-3.5" /> {b}
           </li>
@@ -59,7 +59,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
             key={t}
             type="button"
             onClick={() => setTab(t)}
-            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition ${
+            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-sm font-normal transition ${
               tab === t
                 ? "border-flame text-flame-600"
                 : "border-transparent text-slate-500 hover:text-slate-800"
@@ -74,7 +74,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
         {tab === "overview" && (
           <div className="space-y-6">
             <section>
-              <h2 className="text-lg font-extrabold text-slate-900">
+              <h2 className="text-lg font-normal text-slate-900">
                 {s.detail.about}
               </h2>
               <p className="mt-2 leading-7 text-slate-600">
@@ -84,7 +84,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
 
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="card p-5">
-                <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-green-700">
+                <h3 className="flex items-center gap-2 text-sm font-normal uppercase tracking-wide text-green-700">
                   <Check className="h-4 w-4" /> {s.detail.includes}
                 </h3>
                 <ul className="mt-3 space-y-2">
@@ -97,7 +97,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
                 </ul>
               </div>
               <div className="card p-5">
-                <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-red-600">
+                <h3 className="flex items-center gap-2 text-sm font-normal uppercase tracking-wide text-red-600">
                   <X className="h-4 w-4" /> {s.detail.excludes}
                 </h3>
                 <ul className="mt-3 space-y-2">
@@ -112,7 +112,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
             </div>
 
             <div className="card p-5">
-              <h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">
+              <h3 className="text-sm font-normal uppercase tracking-wide text-slate-700">
                 {s.detail.howBooking}
               </h3>
               <ol className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -121,7 +121,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
                     key={step}
                     className="rounded-xl bg-offwhite p-3 text-sm text-slate-600"
                   >
-                    <span className="mb-1 block font-bold text-blue-600">
+                    <span className="mb-1 block font-normal text-blue-600">
                       {s.detail.step} {i + 1}
                     </span>
                     {step}
@@ -134,7 +134,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
 
         {tab === "pricing" && (
           <div className="card p-5">
-            <h2 className="text-lg font-extrabold text-slate-900">
+            <h2 className="text-lg font-normal text-slate-900">
               {s.detail.tabPricing}
             </h2>
             <table className="mt-4 w-full text-sm">
@@ -143,7 +143,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
                   <td className="py-3 text-slate-500">
                     {s.detail.priceRows.starting}
                   </td>
-                  <td className="py-3 text-right font-bold text-slate-900">
+                  <td className="py-3 text-right font-normal text-slate-900">
                     ₹{service.price}
                     <span className="font-normal text-slate-500">/{unitLabel}</span>
                   </td>
@@ -152,20 +152,20 @@ export default function ServiceTabs({ service }: { service: Service }) {
                   <td className="py-3 text-slate-500">
                     {s.detail.priceRows.duration}
                   </td>
-                  <td className="py-3 text-right font-semibold text-slate-800">
+                  <td className="py-3 text-right font-normal text-slate-800">
                     {L.duration}
                   </td>
                 </tr>
                 <tr>
                   <td className="py-3 text-slate-500">{s.detail.priceRows.billing}</td>
-                  <td className="py-3 text-right font-semibold text-slate-800">
+                  <td className="py-3 text-right font-normal text-slate-800">
                     {unitLabel}
                   </td>
                 </tr>
                 {service.slots && (
                   <tr>
                     <td className="py-3 text-slate-500">{s.detail.priceRows.slots}</td>
-                    <td className="py-3 text-right font-semibold text-slate-800">
+                    <td className="py-3 text-right font-normal text-slate-800">
                       {service.slots.join(" · ")}
                     </td>
                   </tr>
@@ -182,7 +182,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
           <div className="space-y-5">
             <div className="card flex flex-col gap-6 p-6 sm:flex-row sm:items-center">
               <div className="text-center">
-                <p className="text-5xl font-extrabold text-slate-900">4.8</p>
+                <p className="text-5xl font-normal text-slate-900">4.8</p>
                 <div className="mt-1 flex justify-center gap-0.5">
                   {Array.from({ length: 5 }).map((_, i) => (
                     <span
@@ -198,7 +198,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
               <div className="flex-1 space-y-1.5">
                 {DISTRIBUTION.map((d) => (
                   <div key={d.stars} className="flex items-center gap-2 text-xs">
-                    <span className="w-3 font-semibold text-slate-500">
+                    <span className="w-3 font-normal text-slate-500">
                       {d.stars}
                     </span>
                     <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
@@ -218,14 +218,14 @@ export default function ServiceTabs({ service }: { service: Service }) {
             {s.detail.reviews.map((r, idx) => (
               <article key={REVIEW_NAMES[idx]} className="card p-5">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-blue-600 text-xs font-normal text-white">
                     {REVIEW_NAMES[idx]
                       .split(" ")
                       .map((n) => n[0])
                       .join("")}
                   </span>
                   <div>
-                    <p className="text-sm font-bold text-slate-900">
+                    <p className="text-sm font-normal text-slate-900">
                       {REVIEW_NAMES[idx]}
                     </p>
                     <p className="flex items-center gap-2 text-xs text-slate-400">
@@ -252,7 +252,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
           <div className="space-y-3">
             {s.detail.faqs.map((f) => (
               <details key={f.q} className="card p-5">
-                <summary className="cursor-pointer font-bold text-slate-900">
+                <summary className="cursor-pointer font-normal text-slate-900">
                   {f.q}
                 </summary>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{f.a}</p>
@@ -279,7 +279,7 @@ export function PriceMeta({
   const isPremium = tier === "premium" && premium > 0;
   return (
     <div className="flex items-end gap-2">
-      <span className="flex items-center text-4xl font-extrabold text-slate-900">
+      <span className="flex items-center text-4xl font-normal text-slate-900">
         <IndianRupee className="h-6 w-6" />
         {isPremium ? premium : service.price}
       </span>
@@ -298,7 +298,7 @@ export function DurationChips({ service }: { service: Service }) {
       {service.slots.map((s) => (
         <span
           key={s}
-          className="flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600"
+          className="flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-normal text-slate-600"
         >
           <Clock className="h-3 w-3" /> {s}
         </span>

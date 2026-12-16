@@ -6,15 +6,14 @@
  * Approval is the only step that credits the wallet.
  */
 import { NextResponse } from "next/server";
-import { all, get, insert, patch, ready, uid } from "../../../server/db";
+import { all, get, insert, listWhere, patch, ready, uid } from "../../../server/db";
 import { isAuthed } from "../../../lib/admin/auth";
-import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../server/firebase-auth";
+import { firebaseIdentityFromRequest } from "../../../server/firebase-auth";
 import { minWallet } from "../../../server/settings";
-import { rechargeWallet, type WalletTxn } from "../../../server/wallet";
+import { rechargeWallet } from "../../../server/wallet";
 import type { Provider } from "../../../lib/types";
 
 export const instant = false;
-
 export type WalletTopup = {
   id: string;
   providerId: string;
@@ -29,12 +28,13 @@ export type WalletTopup = {
   adminNote?: string;
 };
 
-/** Resolve the signed-in provider from the web session cookie. */
+/** Resolve the signed-in provider from the verified session. */
 async function ownProvider(req: Request): Promise<Provider | null> {
   const identity = await firebaseIdentityFromRequest(req);
-  if (!identity) return null;
-  const providers = await all<Provider>("providers");
-  return providers.find((p) => normalizeIndianPhone(p.phone ?? "") === identity.phone) ?? null;
+  if (!identity || identity.role !== "provider" || !identity.accountId) return null;
+  const provider = await get<Provider & { status?: string }>("providers", identity.accountId);
+  if (!provider || provider.status === "blocked") return null;
+  return provider;
 }
 
 export async function GET(req: Request) {
@@ -48,8 +48,7 @@ export async function GET(req: Request) {
   }
   const provider = await ownProvider(req);
   if (!provider) return NextResponse.json({ error: "Provider sign-in is required" }, { status: 401 });
-  const rows = (await all<WalletTopup>("walletTopups"))
-    .filter((row) => row.providerId === provider.id)
+  const rows = (await listWhere<WalletTopup>("walletTopups", { providerId: provider.id }, (row) => row.providerId === provider.id))
     .sort((a, b) => b.createdAt - a.createdAt);
   return NextResponse.json({ requests: rows, minimum, scope: "provider" });
 }
@@ -77,9 +76,11 @@ export async function POST(req: Request) {
   }
   const reference = String(body.reference ?? "").trim().slice(0, 80);
 
-  const existing = (await all<WalletTopup>("walletTopups")).find(
+  const existing = (await listWhere<WalletTopup>(
+    "walletTopups",
+    { providerId: provider.id, status: "pending", amount },
     (row) => row.providerId === provider.id && row.status === "pending" && row.amount === amount,
-  );
+  ))[0];
   if (existing) {
     return NextResponse.json({ request: existing, message: "Same amount ka request already pending hai." });
   }
@@ -128,12 +129,9 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ request: updated });
   }
 
-  // The ledger id is the request id, so a retried approve cannot credit twice.
-  const alreadyCredited = (await all<WalletTxn>("walletTxns"))
-    .some((txn) => txn.paymentId === request.id && txn.kind === "recharge");
-  if (!alreadyCredited) {
-    await rechargeWallet(request.providerId, request.amount, request.id);
-  }
+  // rechargeWallet uses a deterministic ledger id per paymentId, so concurrent
+  // or retried approvals can never credit the wallet twice.
+  await rechargeWallet(request.providerId, request.amount, request.id);
   const updated = await patch<WalletTopup>("walletTopups", requestId, {
     status: "approved",
     processedAt: Date.now(),

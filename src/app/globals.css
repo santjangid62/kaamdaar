@@ -169,34 +169,27 @@
 }
 
 @utility btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-[12px] bg-flame px-5 py-3 text-sm font-extrabold text-navy shadow-sm transition hover:bg-flame-600 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-[12px] bg-flame px-5 py-3 text-sm font-normal text-navy shadow-sm transition hover:bg-flame-600 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 /* Gold CTA — dbolympiad style, navy text keeps it readable */
 @utility btn-accent {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-flame px-5 py-2.5 text-sm font-semibold text-navy transition hover:bg-flame-600 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-flame px-5 py-2.5 text-sm font-normal text-navy transition hover:bg-flame-600 disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#C9D9EC] bg-white px-5 py-2.5 text-sm font-semibold text-navy transition hover:border-[#1749AA] hover:bg-[#EDF7FF];
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#C9D9EC] bg-white px-5 py-2.5 text-sm font-normal text-navy transition hover:border-[#1749AA] hover:bg-[#EDF7FF];
 }
 
 @utility field {
   @apply w-full rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-primary focus:ring-4 focus:ring-primary-light;
 }
 
-/* Buttons and button-styled links keep sharp corners everywhere. */
+/* Headings and buttons keep bold weight; body text stays normal. */
+h1, h2, h3, h4, h5, h6,
 button,
-.btn-primary,
-.btn-accent,
-.btn-ghost {
-  border-radius: 0 !important;
-}
-
-/* Reference-style exceptions: the hero Search button and the bot stay rounded. */
-.keep-round,
-[data-bot-panel] button {
-  border-radius: 9999px !important;
+[role="button"] {
+  font-weight: 700 !important;
 }
 
 :where(a, button, input, select, textarea):focus-visible {

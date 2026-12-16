@@ -61,7 +61,7 @@ const LIVE_STATUSES = new Set<Booking["status"]>([
   "pending_confirm",
 ]);
 
-export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) {
+export default function MyBookings({ initialTab, onReviewSaved }: { initialTab?: BookingTab; onReviewSaved?: () => void }) {
   const { user, ready, refreshUser } = useApp();
   const { s } = useLang();
   const d = s.dispatch;
@@ -251,23 +251,23 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
   return (
     <section className="card p-6 sm:p-7" id="bookings">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-bold text-slate-900">{s.bookings.title}</h2>
+        <h2 className="font-normal text-slate-900">{s.bookings.title}</h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {notificationPermission === "default" && (
-            <button type="button" onClick={() => void enableNotifications()} className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+            <button type="button" onClick={() => void enableNotifications()} className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 px-3 py-1.5 text-xs font-normal text-blue-700 hover:bg-blue-50">
               <Bell className="h-3.5 w-3.5" /> {s.bookings.enableNotifications}
             </button>
           )}
           {notificationPermission === "granted" && (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700"><Bell className="h-3.5 w-3.5" /> {s.bookings.notificationsOn}</span>
+            <span className="inline-flex items-center gap-1 text-xs font-normal text-green-700"><Bell className="h-3.5 w-3.5" /> {s.bookings.notificationsOn}</span>
           )}
-          <Link href="/services" className="text-sm font-semibold text-orange-700 hover:underline">
+          <Link href="/services" className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-flame-400 via-flame to-flame-600 px-5 py-2.5 text-sm font-semibold text-navy shadow-lg shadow-flame/30 transition-all duration-200 hover:scale-105 hover:shadow-xl hover:shadow-flame/40">
             {s.bookings.newBooking}
           </Link>
         </div>
       </div>
       {notice && (
-        <div role="status" aria-live="polite" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-900">
+        <div role="status" aria-live="polite" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-normal text-blue-900">
           <span className="flex items-center gap-2"><Bell className="h-4 w-4 shrink-0" />{notice}</span>
           <button type="button" onClick={() => setNotice(null)} aria-label={b.dismiss} className="rounded p-1 hover:bg-blue-100"><X className="h-4 w-4" /></button>
         </div>
@@ -281,8 +281,8 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
             onClick={() => setTab(t)}
             className={
               active === t
-                ? "whitespace-nowrap rounded-full bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white sm:text-sm"
-                : "whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 sm:text-sm"
+                ? "whitespace-nowrap rounded-full bg-blue-600 px-3 py-1.5 text-xs font-normal text-white sm:text-sm"
+                : "whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-normal text-slate-500 hover:bg-slate-100 sm:text-sm"
             }
           >
             {TAB_LABEL[t]} ({grouped[t].length})
@@ -293,7 +293,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
       <div className="mt-4 space-y-3">
         {grouped[active].length === 0 && (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-8 text-center">
-            <p className="font-semibold text-slate-700">
+            <p className="font-normal text-slate-700">
               {fill(s.bookings.none, { tab: TAB_LABEL[active] })}
             </p>
             <Link href="/services" className="btn-primary mt-4">
@@ -313,9 +313,9 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                 </span>
                 <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-bold text-slate-900">{b.serviceName}</h3>
+                  <h3 className="font-normal text-slate-900">{b.serviceName}</h3>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase ${STATUS_STYLE[b.status]}`}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-normal uppercase ${STATUS_STYLE[b.status]}`}
                   >
                     {b.dispatchFailedAt ? s.bookings.noProvider : s.bookings.status[b.status]}
                   </span>
@@ -331,7 +331,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                 )}
                 </div>
               </div>
-              <span className="flex items-center gap-1 font-extrabold text-slate-900">
+              <span className="flex items-center gap-1 font-normal text-slate-900">
                 <IndianRupee className="h-3.5 w-3.5" />
                 {b.amount}
               </span>
@@ -358,17 +358,17 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                       setRescheduleSlot("");
                       setRescheduleError("");
                       void loadRescheduleSlots(b, new Date().toLocaleDateString("en-CA"));
-                    }} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+                    }} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-normal text-blue-700 hover:bg-blue-50">
                       {s.bookings.reschedule}
                     </button>
                     <button type="button" disabled={rescheduleBusy} onClick={() => void cancelScheduledBooking(b)}
-                      className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50">
+                      className="rounded-lg border border-red-200 px-3 py-2 text-xs font-normal text-red-700 hover:bg-red-50">
                       {s.bookings.cancelBooking}
                     </button>
                   </div>
                 ) : (
                   <div className="space-y-2 rounded-xl bg-slate-50 p-3">
-                    <label className="block text-xs font-semibold text-slate-700">{s.bookings.chooseNewDate}</label>
+                    <label className="block text-xs font-normal text-slate-700">{s.bookings.chooseNewDate}</label>
                     <input type="date" min={new Date().toLocaleDateString("en-CA")} value={rescheduleDate}
                       onChange={(event) => {
                         const next = event.target.value;
@@ -381,7 +381,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                         {rescheduleSlots.map((available) => (
                           <button key={available.start} type="button" onClick={() => setRescheduleSlot(available.start)}
                             className={`rounded-lg border p-2 text-left text-xs ${rescheduleSlot === available.start ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-200 bg-white"}`}>
-                            <span className="block font-semibold">{available.start} – {available.end}</span>
+                            <span className="block font-normal">{available.start} – {available.end}</span>
                             <span className="text-slate-500">{fill(s.bookings.providersCount, { count: available.availableProviderCount })}</span>
                           </button>
                         ))}
@@ -389,18 +389,18 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                     )}
                     {rescheduleError && <p role="alert" className="text-xs text-amber-700">{rescheduleError}</p>}
                     <div className="flex flex-wrap gap-2">
-                      {canTrack && <Link href={`/track/${b.id}`} className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-semibold text-blue-700">{s.bookings.trackBooking}</Link>}
+                      {canTrack && <Link href={`/track/${b.id}`} className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-normal text-blue-700">{s.bookings.trackBooking}</Link>}
                       <button type="button" disabled={!rescheduleSlot || rescheduleBusy} onClick={() => void confirmReschedule(b)}
-                        className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{s.bookings.confirmNewSlot}</button>
+                        className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-normal text-white disabled:opacity-50">{s.bookings.confirmNewSlot}</button>
                       <button type="button" disabled={rescheduleBusy} onClick={() => setRescheduleId(null)}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">{s.bookings.cancelAction}</button>
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-600">{s.bookings.cancelAction}</button>
                     </div>
                   </div>
                 )}
               </div>
             )}
             {canTrack && (
-              <p className="mt-3 flex items-center justify-end gap-1.5 text-xs font-semibold text-blue-700">
+              <p className="mt-3 flex items-center justify-end gap-1.5 text-xs font-normal text-blue-700">
                 <MapPin className="h-3.5 w-3.5" /> {d.liveTrack}
               </p>
             )}
@@ -416,7 +416,7 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                     URL.revokeObjectURL(url);
                   } catch (e) { window.alert(e instanceof Error ? e.message : "Invoice could not be downloaded."); }
                   finally { setInvoiceBusyId(null); }
-                }} className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50">
+                }} className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-normal text-blue-700 hover:bg-blue-100 disabled:opacity-50">
                   <Download className="h-3.5 w-3.5" /> {invoiceBusyId === b.id ? "Preparing..." : "Download invoice"}
                 </button>
                 <button type="button" disabled={invoiceBusyId === b.id} onClick={async () => {
@@ -434,11 +434,11 @@ export default function MyBookings({ initialTab }: { initialTab?: BookingTab }) 
                     }
                   } catch (e) { if ((e as Error)?.name !== "AbortError") window.alert(e instanceof Error ? e.message : "Invoice could not be shared."); }
                   finally { setInvoiceBusyId(null); }
-                }} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                }} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                   <Share2 className="h-3.5 w-3.5" /> Share invoice
                 </button>
               </div>
-              <BookingReviewPanel bookingId={b.id} serviceName={b.serviceName} />
+              <BookingReviewPanel bookingId={b.id} serviceName={b.serviceName} onSaved={onReviewSaved} />
             </>)}
             </div>
           );

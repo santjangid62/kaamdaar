@@ -8,7 +8,8 @@
  */
 import { NextResponse } from "next/server";
 import { all, ready } from "../../../server/db";
-import { getServices } from "../../../server/catalog";
+import { getServices, getCategories, getSubcategories } from "../../../server/catalog";
+import { getSettingsMap } from "../../../server/settings";
 import { haversineKm } from "../../../lib/geo";
 import { WIDE_RING_KM } from "../../../lib/match";
 import type { Provider, Service } from "../../../lib/types";
@@ -28,17 +29,15 @@ export async function GET(req: Request) {
 
   const [live, categories, subcategories, settings, providers] = await Promise.all([
     getServices(),
-    all<{ id: string; name: string; nameHi?: string; icon?: string; active: boolean; order: number }>("categories"),
-    all<{ id: string; name: string; nameHi?: string; categoryId: string; categoryName?: string; icon?: string; active?: boolean; order?: number }>("subcategories"),
-    all<{ id: string; key: string; value: string; scope: string }>("settings"),
+    getCategories(),
+    getSubcategories(),
+    getSettingsMap(),
     hasPoint ? all<Provider>("providers") : Promise.resolve<Provider[]>([]),
   ]);
 
   // categories = admin-managed list merged with whatever categories the live
   // services actually use (so the filter never misses a service's category)
-  const catNames = new Set(
-    categories.filter((c) => c.active).map((c) => c.name),
-  );
+  const catNames = new Set(categories.map((c) => c.name));
 
   let services: Array<Service & { availableInArea?: boolean }> = live;
   let areaRadiusKm: number | null = null;
@@ -61,9 +60,11 @@ export async function GET(req: Request) {
   return NextResponse.json({
     services,
     categories: [...catNames],
-    categoryRecords: categories.filter((c) => c.active),
-    subcategories: subcategories.filter((s) => s.active !== false),
-    settings: Object.fromEntries(settings.map((s) => [s.id, s.value])),
+    categoryRecords: categories,
+    subcategories: subcategories,
+    settings,
     areaRadiusKm,
+  }, {
+    headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60" },
   });
 }

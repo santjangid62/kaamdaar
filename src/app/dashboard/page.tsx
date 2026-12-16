@@ -1,250 +1,213 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import {
-  ArrowRight,
-  CalendarCheck,
-  Clock,
-  Gift,
-  LifeBuoy,
+  ArrowUpRight,
+  CheckCircle2,
+  Loader2,
   MapPin,
+  Phone,
+  Send,
+  Star,
   UserRound,
+  WalletCards,
 } from "lucide-react";
 import { useApp } from "../../components/AppProvider";
 import { useLang } from "../../lib/i18n";
+import ProfileDetails from "../../components/ProfileDetails";
+import AddressBook from "../../components/AddressBook";
 import MyBookings from "../../components/MyBookings";
-import { listBookings } from "../../lib/store";
+import ProfileMenu from "../../components/ProfileMenu";
+import BookingReviewPanel from "../../components/BookingReviewPanel";
+import { listAddresses, listBookings, listMyReviews } from "../../lib/store";
 import type { Booking } from "../../lib/types";
+import type { BookingReview } from "../../lib/store";
 
-const QUICK_HREFS = ["/profile", "/services", "/refer", "/help"];
-const QUICK_ICONS = [UserRound, CalendarCheck, Gift, LifeBuoy];
-
-export default function DashboardPage() {
-  const router = useRouter();
+function DashboardContent() {
+  const params = useSearchParams();
   const { user, ready, location, refreshUser } = useApp();
   const { s } = useLang();
+  const setup = params.get("setup") === "1";
+  const booked = params.get("booked") === "1";
+  const [activeSection, setActiveSection] = useState(params.get("section") ?? (booked ? "bookings" : "profile"));
+  const rawTab = params.get("tab");
+  const tab = rawTab && ["current", "upcoming", "previous"].includes(rawTab) ? (rawTab as "current" | "upcoming" | "previous") : undefined;
+
+  const [areaState, setAreaState] = useState("");
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [suspendBusy, setSuspendBusy] = useState(false);
-  const [suspendMessage, setSuspendMessage] = useState("");
-  const [suspendError, setSuspendError] = useState("");
-
-  const hadUser = useRef(false);
-
-  useEffect(() => {
-    if (user) {
-      hadUser.current = true;
-      return;
-    }
-    if (ready) router.replace(hadUser.current ? "/" : "/login?next=/dashboard");
-  }, [ready, user, router]);
+  const [reviews, setReviews] = useState<BookingReview[]>([]);
+  const [suggestion, setSuggestion] = useState("");
+  const [suggestionBusy, setSuggestionBusy] = useState(false);
+  const [suggestionStatus, setSuggestionStatus] = useState("");
 
   useEffect(() => {
-    if (user) void listBookings(user.id).then(setBookings);
+    if (booked) document.getElementById("bookings")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [booked]);
+
+  useEffect(() => {
+    if (!user) return;
+    if (location?.area || location?.city) return;
+    void listAddresses(user.id).then((rows) => {
+      const first = rows.find((r) => r.isDefault) ?? rows[0];
+      if (first) setAreaState(first.area || first.city || "");
+    }).catch(() => undefined);
+  }, [user, location]);
+
+  useEffect(() => {
+    if (!user) return;
+    void listBookings(user.id).then(setBookings).catch(() => undefined);
   }, [user]);
 
-  if (!ready || !user) return null;
-
-  async function requestUnsuspend() {
+  const refreshReviews = () => {
     if (!user) return;
-    setSuspendBusy(true);
-    setSuspendError("");
-    setSuspendMessage("");
+    void listMyReviews().then((rows) => setReviews(rows)).catch(() => undefined);
+  };
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void listMyReviews().then((rows) => { if (active) setReviews(rows); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [user]);
+
+  if (!ready) return <div className="flex justify-center py-24 text-slate-400"><Loader2 className="h-6 w-6 animate-spin" /></div>;
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-20 text-center">
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50"><UserRound className="h-7 w-7 text-blue-600" /></span>
+        <h1 className="mt-4 text-2xl font-normal text-navy">Login to view your dashboard</h1>
+        <p className="mt-2 text-sm text-slate-500">Your bookings, addresses and account settings live here.</p>
+        <Link href="/login?next=/dashboard" className="btn-primary mt-6">Login with phone number</Link>
+      </div>
+    );
+  }
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
+  const area = location?.area || location?.city || areaState || "—";
+  const displayName = [user.firstName, user.lastName].filter(Boolean).join(" ") || "Kaamdaar Customer";
+
+  async function submitSuggestion(e: React.FormEvent) {
+    e.preventDefault();
+    if (suggestion.trim().length < 10) {
+      setSuggestionStatus("Please write at least 10 characters.");
+      return;
+    }
+    setSuggestionBusy(true);
+    setSuggestionStatus("");
     try {
-      const res = await fetch(`/api/users/${encodeURIComponent(user.id)}/unsuspend-request`, {
+      const res = await fetch("/api/complaints", {
         method: "POST",
         credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ issue: suggestion.trim() }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(data.error || "Could not send your request");
-      setSuspendMessage("Your request has been sent to Admin.");
-      await refreshUser();
+      if (!res.ok) throw new Error(data.error || "Could not send your suggestion");
+      setSuggestion("");
+      setSuggestionStatus("Thanks! Your suggestion has been sent to our team.");
     } catch (e) {
-      setSuspendError(e instanceof Error ? e.message : "Could not send your request");
+      setSuggestionStatus(e instanceof Error ? e.message : "Could not send your suggestion");
     } finally {
-      setSuspendBusy(false);
+      setSuggestionBusy(false);
     }
   }
 
-  const suspendedUntilTs = Number(user.suspendedUntil ?? 0);
-  const suspendedUntilText = suspendedUntilTs
-    ? new Date(suspendedUntilTs).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })
-    : "15 days";
-  const requestedTs = Number(user.unsuspendRequest?.requestedAt ?? 0);
-  const requestedText = requestedTs
-    ? new Date(requestedTs).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
-    : "";
-
-  const active = bookings.filter(
-    (b) => b.status === "accepted" || b.status === "in_progress",
-  ).length;
-  const upcoming = bookings.filter((b) => b.status === "scheduled").length;
-  const done = bookings.filter(
-    (b) => b.status === "completed" || b.status === "cancelled",
-  ).length;
-
-  const stats = [
-    { value: active, label: s.dashboard.active, icon: Clock, tone: "from-blue-500 to-blue-700", bg: "bg-blue-50 text-blue-700" },
-    { value: upcoming, label: s.dashboard.upcoming, icon: CalendarCheck, tone: "from-amber-500 to-orange-600", bg: "bg-amber-50 text-amber-700" },
-    { value: done, label: s.dashboard.completed, icon: ArrowRight, tone: "from-emerald-500 to-green-700", bg: "bg-green-50 text-green-700" },
-  ];
-
-  const displayName = user.firstName || user.phone.slice(-4);
-
   return (
-    <div className="bg-offwhite">
-      <div className="section-shell py-6 sm:py-8">
-        {user.status === "suspended" && (
-          <section
-            role="alert"
-            className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-5 sm:p-6"
-          >
-            <h2 className="text-lg font-extrabold text-red-900">Account temporarily suspended</h2>
-            <p className="mt-1 text-sm leading-6 text-red-800">
-              Your account is suspended until {suspendedUntilText} because you cancelled more than 3 bookings. You cannot book new services until your account is active again.
-            </p>
-            {user.unsuspendRequest?.status === "pending" ? (
-              <p className="mt-3 text-sm font-semibold text-emerald-800">
-                Request sent to Admin{requestedText ? ` on ${requestedText}` : ""}. Admin will verify and unsuspend your account.
-              </p>
-            ) : (
-              <div className="mt-3">
-                <button
-                  type="button"
-                  onClick={() => void requestUnsuspend()}
-                  disabled={suspendBusy}
-                  className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
-                >
-                  {suspendBusy ? "Sending request…" : "Unsuspend my account"}
-                </button>
-                <p className="mt-2 text-xs leading-5 text-red-700">
-                  This sends a reactivation request to Admin. You can book again as soon as Admin verifies and unsuspends your account.
-                </p>
-              </div>
-            )}
-            {suspendMessage && <p className="mt-2 text-sm font-semibold text-emerald-800">{suspendMessage}</p>}
-            {suspendError && <p className="mt-2 text-sm font-semibold text-red-700">{suspendError}</p>}
-          </section>
-        )}
+    <div className="min-h-[calc(100vh-80px)] bg-offwhite">
+      <div className="section-shell py-8 sm:py-10">
+        {setup && <div className="mb-5 flex items-start gap-3 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-800"><CheckCircle2 className="h-5 w-5 shrink-0" /><div><p className="font-normal">Complete your profile</p><p className="mt-0.5">Your number is verified and saved. Add your basic details below so we can personalise your bookings — email is optional.</p></div></div>}
+        {booked && <div className="mb-5 flex items-start gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-800"><CheckCircle2 className="h-5 w-5 shrink-0" /><div><p className="font-normal">Booking created</p><p className="mt-0.5">Your Pro has been notified. Track it under My bookings below.</p></div></div>}
 
-        {/* welcome banner */}
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy via-blue-800 to-blue-900 px-5 py-7 text-white shadow-[0_20px_50px_-24px_rgba(6,47,88,0.55)] sm:px-8 sm:py-9">
-          <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-flame/25 blur-3xl" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-blue-400/20 blur-3xl" />
-          <div className="relative flex flex-wrap items-end justify-between gap-5">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-200">
-                {s.dashboard.welcome}
-              </p>
-              <h1 className="mt-1 truncate text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl">
-                {displayName}
-              </h1>
-              <p className="mt-2 flex items-center gap-1.5 text-sm text-blue-100">
-                <MapPin className="h-4 w-4 text-flame" />
-                {location?.label ?? s.dashboard.setLoc}
-              </p>
-            </div>
-            <Link href="/services" className="btn-accent shadow-lg shadow-orange-950/20">
-              {s.dashboard.bookCta} <ArrowRight className="h-4 w-4" />
-            </Link>
+        <section className="sticky top-20 z-20 mb-6 overflow-hidden rounded-3xl bg-gradient-to-r from-navy via-blue-700 to-blue-600 p-5 text-white shadow-[0_20px_50px_-24px_rgba(6,47,88,0.55)] sm:p-6">
+          <p className="text-sm font-normal text-blue-100">{greeting}, welcome back</p>
+          <h1 className="mt-1 text-2xl font-normal tracking-tight sm:text-3xl">{displayName}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-blue-100">
+            <span className="flex items-center gap-1.5"><Phone className="h-4 w-4" /> +91 {user.phone.replace("+91", "")}</span>
+            <span className="flex items-center gap-1.5"><MapPin className="h-4 w-4" /> {area}</span>
           </div>
         </section>
 
-        <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-          {/* main column */}
-          <div className="min-w-0 space-y-5">
-            {/* stats */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-              {stats.map((stat) => {
-                const Icon = stat.icon;
-                return (
-                  <div key={stat.label} className="card group flex items-center gap-4 p-5 transition hover:-translate-y-0.5">
-                    <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${stat.tone} text-white shadow-md`}>
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-2xl font-extrabold leading-none text-navy">{stat.value}</p>
-                      <p className="mt-1 truncate text-sm text-slate-500">{stat.label}</p>
-                    </div>
-                  </div>
-                );
-              })}
+        <div className="grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
+          <aside className="space-y-4 lg:sticky lg:top-24">
+            <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-blue-50/80 via-white to-orange-50/80 p-4 shadow-[var(--shadow-card)]">
+              <p className="px-2 pb-3 text-xs font-normal uppercase tracking-wider text-slate-400">Account menu</p>
+              <ProfileMenu activeSection={activeSection} onSelect={setActiveSection} />
             </div>
-
-            {/* quick actions */}
-            <section className="card p-5 sm:p-6">
-              <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">
-                {s.dashboard.actions}
-              </h2>
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {s.dashboard.quick.map((label, i) => {
-                  const Icon = QUICK_ICONS[i];
-                  return (
-                    <Link
-                      key={label}
-                      href={QUICK_HREFS[i]}
-                      className="group flex flex-col items-start gap-3 rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white to-slate-50/60 px-4 py-4 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
-                    >
-                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-700 transition group-hover:bg-blue-600 group-hover:text-white">
-                        <Icon className="h-5 w-5" />
-                      </span>
-                      <span className="leading-5">{label}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* bookings */}
-            <MyBookings />
-          </div>
-
-          {/* side column */}
-          <aside className="space-y-4">
-            <section className="card overflow-hidden p-0">
-              <div className="bg-gradient-to-br from-blue-50 to-white p-5">
-                <div className="flex items-center gap-3">
-                  <span className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-flame to-orange-600 text-base font-extrabold text-white shadow-md">
-                    {displayName.slice(0, 1).toUpperCase()}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-bold text-navy">{displayName}</p>
-                    <p className="truncate text-xs text-slate-500">+91 {user.phone.replace(/^\+?91/, "")}</p>
-                  </div>
-                </div>
-              </div>
-              <div className="border-t border-slate-100 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  {s.dashboard.yourProfile}
-                </p>
-                <Link
-                  href="/profile"
-                  className="mt-2 flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700"
-                >
-                  {s.dashboard.viewProfile}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </section>
-
-            <section className="overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-5 shadow-[var(--shadow-card)]">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-blue-700 shadow-sm">
-                <LifeBuoy className="h-5 w-5" />
-              </span>
-              <h2 className="mt-3 font-bold text-navy">{s.dashboard.helpTitle}</h2>
-              <p className="mt-1 text-sm leading-6 text-slate-600">{s.dashboard.helpText}</p>
-              <Link
-                href="/help"
-                className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:underline"
-              >
-                {s.dashboard.support}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </section>
+            <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4">
+              <div className="flex items-center gap-2 text-sm font-normal text-blue-900"><WalletCards className="h-4 w-4" /> Need help?</div>
+              <p className="mt-1 text-xs leading-5 text-blue-800/70">Our support team is here if you need help with your account or bookings.</p>
+              <Link href="/help" className="mt-3 inline-flex items-center gap-1 text-xs font-normal text-blue-700">Help & support <ArrowUpRight className="h-3 w-3" /></Link>
+            </div>
           </aside>
+          <main className="min-w-0">
+            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_60px_-28px_rgba(15,23,42,0.3)]">
+              <div className="h-2 bg-gradient-to-r from-blue-600 via-indigo-500 to-orange-400" />
+              <div className="p-4 sm:p-6">
+                {activeSection === "addresses" && <AddressBook />}
+                {activeSection === "bookings" && <MyBookings key={tab ?? "current"} initialTab={tab} />}
+                {activeSection === "reviews" && (
+                  <section className="space-y-5" id="reviews">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h2 className="flex items-center gap-2 text-base font-normal text-navy"><Star className="h-5 w-5 text-amber-500" /> Reviews &amp; feedback</h2>
+                      <button type="button" onClick={() => setActiveSection("bookings")} className="text-sm font-normal text-blue-700 hover:underline">Rate a completed booking</button>
+                    </div>
+                    <p className="text-sm leading-6 text-slate-600">Your submitted ratings and reviews, plus a place to rate completed bookings.</p>
+                    {reviews.length > 0 ? (
+                      <div className="space-y-3">
+                        {reviews.map((review) => (
+                          <div key={review.id} className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-sm font-normal text-slate-800">{(review as { service?: string }).service ?? "Service"}</p>
+                              <span className="text-xs font-normal text-amber-600">Professional {review.providerRating ?? review.rating ?? 0}/5 · Service {review.serviceRating ?? 0}/5</span>
+                            </div>
+                            {review.text ? <p className="mt-1 text-sm text-slate-600">{review.text}</p> : null}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-slate-500">No reviews submitted yet.</p>
+                    )}
+                    {bookings.filter((b) => b.status === "completed" && b.paidAt && b.providerId).length > 0 && (
+                      <div className="space-y-4">
+                        <h3 className="text-sm font-normal text-navy">Rate your completed bookings</h3>
+                        {bookings.filter((b) => b.status === "completed" && b.paidAt && b.providerId).map((b) => (
+                          <div key={b.id} className="rounded-xl border border-slate-200 p-4">
+                            <p className="text-sm font-normal text-slate-800">{b.serviceName}</p>
+                            <BookingReviewPanel bookingId={b.id} serviceName={b.serviceName} onSaved={() => refreshReviews()} />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <form onSubmit={submitSuggestion} className="space-y-3 border-t border-slate-100 pt-4">
+                      <label className="block">
+                        <span className="mb-1.5 block text-sm font-normal text-slate-700">Suggestion for improvement</span>
+                        <textarea value={suggestion} onChange={(e) => setSuggestion(e.target.value)} rows={3} placeholder="Tell us what we can do better..." className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-blue-400" />
+                      </label>
+                      {suggestionStatus && <p className="text-sm font-normal text-slate-600">{suggestionStatus}</p>}
+                      <button type="submit" disabled={suggestionBusy} className="inline-flex items-center gap-2 rounded-xl bg-navy px-4 py-2.5 text-sm font-normal text-white transition hover:bg-[#1749AA] disabled:opacity-50">
+                        <Send className="h-4 w-4" /> {suggestionBusy ? "Sending..." : "Send suggestion"}
+                      </button>
+                    </form>
+                  </section>
+                )}
+                {activeSection === "profile" && <ProfileDetails />}
+              </div>
+            </div>
+          </main>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<div className="flex justify-center py-24 text-slate-400"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+      <DashboardContent />
+    </Suspense>
   );
 }

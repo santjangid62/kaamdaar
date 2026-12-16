@@ -98,6 +98,8 @@ export interface GeoPoint {
 export interface GeoResult extends GeoPoint {
   label: string; // "Sector 56, Gurugram"
   city: string;
+  state?: string;
+  area?: string;
   pincode?: string;
   /** Distinguishes a user-selected Jaipur locality from a device GPS estimate. */
   source?: "manual" | "device";
@@ -106,13 +108,15 @@ export interface GeoResult extends GeoPoint {
 export interface Address {
   id: string;
   label: string; // Home / Office / ...
-  line1: string;
-  line2?: string;
-  city: string;
+  line1: string; // building / flat / colony
+  line2?: string; // landmark
+  city: string; // district / city
   pincode: string;
   lat?: number;
   lng?: number;
   isDefault?: boolean;
+  state?: string;
+  area?: string; // locality / post office area
 }
 
 export interface User {
@@ -186,6 +190,8 @@ export interface Booking {
   date: string; // yyyy-mm-dd
   slot: string; // human readable time slot
   duration?: string;
+  /** Optional customer note shown to the provider. */
+  notes?: string;
   amount: number;
   /** Immutable price/time snapshot of the parent service and selected add-ons. */
   selectedSubServiceIds?: string[];

@@ -7,9 +7,9 @@
  * experience (see lib/match), so the customer never chooses a Pro and the
  * Provider app can offer the job to every notified Pro at once.
  *
- * Without them it returns the full roster (used by the app shell for
- * areas/assistant context). Admin manages the rows; the customer site only
- * reads them here.
+ * Without them it returns the public roster (used by the app shell for
+ * areas/assistant context). Private provider fields such as phone numbers and
+ * push tokens are never returned.
  */
 import { NextResponse } from "next/server";
 import { all, ready } from "../../../server/db";
@@ -18,6 +18,7 @@ import { haversineKm } from "../../../lib/geo";
 import { matchProviders, NEAR_RING_KM, WIDE_RING_KM } from "../../../lib/match";
 import { isInsideJaipur } from "../../../lib/areas";
 import { providerTierOf } from "../../../lib/pricing";
+import { publicProvider } from "../../../server/public-data";
 import type { Provider, ProviderTier } from "../../../lib/types";
 
 // live DB read — never part of the prerendered shell
@@ -53,7 +54,8 @@ export async function GET(req: Request) {
     const coverageRoster = providerRows
       .filter(inTier)
       .filter((provider) => isInsideJaipur(provider))
-      .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng));
+      .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng))
+      .map((provider) => publicProvider(provider as Provider & Record<string, unknown>));
     return NextResponse.json(
       { providers: coverageRoster, radiusKm: null, ring: null, serviceCity: "Jaipur" },
       { headers: { "Cache-Control": "public, s-maxage=20, stale-while-revalidate=40" } },
@@ -61,13 +63,9 @@ export async function GET(req: Request) {
   }
 
   // Catalogue counters represent the live platform-wide roster, not the
-  // customer's 5 km dispatch radius. This keeps every service discoverable
-  // even when no matching Pro is nearby; POST /api/bookings still dispatches
-  // only to eligible matching Pros inside the configured 5 km radius. The
-  // cards call this without a point, so a distance or GPS-freshness filter
-  // here would report 0 for every service. Providers and wallets are read, so
-  // the count stays equal to POST /api/bookings dispatch eligibility: a Pro
-  // below the minimum wallet balance cannot receive an offer and is not counted.
+  // customer's 5 km dispatch radius. Providers and wallets are read, so the
+  // count stays equal to POST /api/bookings dispatch eligibility: a Pro below
+  // the minimum wallet balance cannot receive an offer and is not counted.
   if (serviceIds.length > 0) {
     const [providerRows, walletRows, minimumWallet] = await Promise.all([
       all<Provider & { activeBookingId?: string }>("providers"),
@@ -94,6 +92,7 @@ export async function GET(req: Request) {
     all<{ providerId: string; balance?: number }>("wallets"),
   ]);
   const minimumWallet = await minWallet();
+  const walletById = new Map(walletRows.map((wallet) => [wallet.providerId, wallet.balance ?? 0]));
   const busyIds = new Set(bookingRows
     .filter((booking) => ["accepted", "enroute", "arrived", "in_progress"].includes(booking.status))
     .map((booking) => booking.providerId)
@@ -107,7 +106,7 @@ export async function GET(req: Request) {
     .filter((provider) => !provider.activeBookingId && !busyIds.has(provider.id))
     .filter((provider) =>
       (!serviceId && serviceIds.length === 0) || !hasPoint ||
-      (walletRows.find((wallet) => wallet.providerId === provider.id)?.balance ?? 0) >= minimumWallet
+      (walletById.get(provider.id) ?? 0) >= minimumWallet
     );
 
   if (hasPoint && !isInsideJaipur({ lat, lng })) {
@@ -123,7 +122,7 @@ export async function GET(req: Request) {
   if (!serviceId) {
     const cap = Number.isFinite(radiusRaw) ? radiusRaw : WIDE_RING_KM;
     const hits = providers
-      .map((p) => ({ provider: p, distanceKm: hasPoint ? haversineKm({ lat, lng }, p) : undefined }))
+      .map((p) => ({ provider: publicProvider(p as Provider & Record<string, unknown>, { includeReviews: true }), distanceKm: hasPoint ? haversineKm({ lat, lng }, p) : undefined }))
       .filter((r) => !hasPoint || (r.distanceKm ?? 0) <= cap)
       .sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0));
     return NextResponse.json({ providers: hits, radiusKm: hasPoint ? cap : null, ring: null });
@@ -133,7 +132,7 @@ export async function GET(req: Request) {
     // no origin yet — the whole roster that serves this service
     const roster = providers.filter((p) => (p.services ?? []).includes(serviceId));
     return NextResponse.json({
-      providers: roster.map((provider) => ({ provider })),
+      providers: roster.map((provider) => ({ provider: publicProvider(provider as Provider & Record<string, unknown>, { includeReviews: true }) })),
       radiusKm: null,
       ring: null,
     });
@@ -147,7 +146,7 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     providers: match.matches.map((m) => ({
-      provider: m.provider,
+      provider: publicProvider(m.provider as Provider & Record<string, unknown>, { includeReviews: true }),
       distanceKm: m.distanceKm,
       score: m.score,
     })),

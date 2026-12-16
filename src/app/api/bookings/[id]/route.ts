@@ -1,6 +1,6 @@
 /** PATCH /api/bookings/:id — dispatch lifecycle updates (owner-checked). */
 import { NextResponse } from "next/server";
-import { all, claimDispatchedBooking, claimProviderBooking, get, insert, patch, ready, releaseProviderBooking, uid } from "../../../../server/db";
+import { all, claimDispatchedBooking, claimProviderBooking, get, insert, listWhere, patch, ready, releaseProviderBooking, uid } from "../../../../server/db";
 import { commissionRate, minWallet } from "../../../../server/settings";
 import { amountForTier, priceForTier, providerTierOf } from "../../../../lib/pricing";
 import { debitCommission, type WalletTxn } from "../../../../server/wallet";
@@ -8,7 +8,8 @@ import { etaMinutes, generateOtp, toProfile } from "../../../../lib/dispatch";
 import { haversineKm } from "../../../../lib/geo";
 import { appendEvents, eventsForChange, newEvent } from "../../../../server/events";
 import { isAuthed } from "../../../../lib/admin/auth";
-import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../server/firebase-auth";
+import { firebaseIdentityFromRequest } from "../../../../server/firebase-auth";
+import { safeEqualText } from "../../../../server/security";
 import { advanceProviderDispatch } from "../../../../server/dispatch";
 import { inc } from "../../../../server/metrics";
 import { cancelProviderJobOffer, sendProviderBookingCancelled } from "../../../../server/fcm";
@@ -82,28 +83,16 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     if (!identity) {
       return NextResponse.json({ error: "Firebase sign-in is required" }, { status: 401 });
     }
-    const [users, providers] = await Promise.all([
-      all<{ id: string; phone?: string }>("users"),
-      all<Provider & { phone?: string }>("providers"),
-    ]);
-    const customer = users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
-    const providerIdHint = typeof body.patch?.providerId === "string"
-      ? body.patch.providerId
-      : typeof body.patch?.withdrawNotify === "string"
-        ? body.patch.withdrawNotify
-        : booking.providerId;
-    const professional = providers.find((p) =>
-      normalizeIndianPhone(p.phone ?? "") === identity.phone &&
-      (!providerIdHint || p.id === providerIdHint)
-    );
-    if (
-      professional &&
-      (booking.providerId === professional.id ||
-        (booking.status === "dispatched" && (booking.notifiedIds ?? []).includes(professional.id)))
-    ) {
+    if (!identity.role || !identity.accountId) {
+      return NextResponse.json({ error: "A valid signed-in session is required" }, { status: 401 });
+    }
+    const providerId = identity.accountId;
+    if (identity.role === "provider" &&
+        (booking.providerId === providerId ||
+          (booking.status === "dispatched" && (booking.notifiedIds ?? []).includes(providerId)))) {
       actorRole = "provider";
-      authenticatedProviderId = professional.id;
-    } else if (customer?.id === booking.userId) {
+      authenticatedProviderId = providerId;
+    } else if (identity.role === "customer" && booking.userId === providerId) {
       actorRole = "customer";
     } else {
       return NextResponse.json({ error: "Not authorized for this booking" }, { status: 403 });
@@ -113,6 +102,11 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const changes: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(body.patch ?? {})) {
     if (ALLOWED.has(k)) changes[k] = v;
+  }
+  // Providers may not change scheduling or payment fields directly; those are
+  // set by the server lifecycle and by the explicit payment-report flow below.
+  if (actorRole === "provider") {
+    for (const key of ["date", "slot", "duration", "paymentMethod"]) delete changes[key];
   }
   // Customers may cancel their own active booking; provider lifecycle changes are server-verified.
   if (actorRole === "customer") {
@@ -303,7 +297,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
           !booking.startOtpExpiresAt || Date.now() >= booking.startOtpExpiresAt) {
         return NextResponse.json({ error: "Start OTP expired. Ask the customer for the newly generated OTP." }, { status: 409 });
       }
-      if (body.patch?.startOtp !== booking.startOtp) {
+      if (!safeEqualText(String(body.patch?.startOtp ?? ""), booking.startOtp)) {
         return NextResponse.json({ error: "A valid customer start OTP is required" }, { status: 403 });
       }
       changes.startedAt = Date.now();
@@ -330,7 +324,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
           !booking.completeOtpExpiresAt || Date.now() >= booking.completeOtpExpiresAt) {
         return NextResponse.json({ error: "Completion OTP expired. Ask the customer for the newly generated OTP." }, { status: 409 });
       }
-      if (body.completionOtp !== booking.completeOtp) {
+      if (!safeEqualText(String(body.completionOtp ?? ""), booking.completeOtp)) {
         return NextResponse.json({ error: "Customer completion OTP is invalid" }, { status: 403 });
       }
       changes.completedAt = Date.now();
@@ -484,7 +478,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     }
     // The dispatch list is authoritative: an arbitrary provider id must not
     // be able to claim a booking when notifiedIds is empty or malformed.
-    const pro = (await all<Provider>("providers")).find((p) => p.id === acceptingId);
+    const pro = await get<Provider>("providers", acceptingId);
     if (!pro) {
       return NextResponse.json({ error: "Professional account not found" }, { status: 404 });
     }
@@ -755,12 +749,10 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
 
   if (changes.cancellationRequest && actorRole === "provider") {
-    const [customers, providers] = await Promise.all([
-      all<{ id: string; firstName?: string; lastName?: string; phone?: string }>("users"),
-      all<Provider & { phone?: string }>("providers"),
+    const [customer, provider] = await Promise.all([
+      get<{ id: string; firstName?: string; lastName?: string; phone?: string }>("users", booking.userId),
+      get<Provider & { phone?: string }>("providers", authenticatedProviderId),
     ]);
-    const customer = customers.find((row) => row.id === booking.userId);
-    const provider = providers.find((row) => row.id === authenticatedProviderId);
     const customerName = [customer?.firstName, customer?.lastName].filter(Boolean).join(" ") || "Customer";
     await insert("notifications", {
       id: uid("ntf"), type: "provider_cancellation_request",
@@ -801,8 +793,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     });
   }
   if (changes.paidAt && !booking.paidAt && booking.providerId) {
-    const txns = await all<WalletTxn>("walletTxns");
-    const alreadyDebited = txns.some((txn) => txn.bookingId === booking.id && txn.kind === "commission");
+    const txns = await listWhere<WalletTxn>("walletTxns", { bookingId: booking.id }, (txn) => txn.bookingId === booking.id);
+    const alreadyDebited = txns.some((txn) => txn.kind === "commission");
     const commission = Math.max(0, Number(booking.commission ?? 0));
     if (!alreadyDebited && commission > 0) {
       await debitCommission(

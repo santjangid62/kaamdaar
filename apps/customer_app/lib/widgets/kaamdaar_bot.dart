@@ -158,7 +158,7 @@ class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
               CircleAvatar(backgroundColor: KColors.flame, child: Icon(Icons.smart_toy_rounded, color: KColors.navy)),
               SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Kaamdaar Bot', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                Text('Kaamdaar Bot', style: TextStyle(color: Colors.white, fontWeight: FontWeight.normal)),
                 Text('आपका सेवा साथी', style: TextStyle(color: Colors.white70, fontSize: 12)),
               ])),
             ]),

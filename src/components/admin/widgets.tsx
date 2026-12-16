@@ -47,7 +47,7 @@ export function WidgetCard({
   return (
     <section className={`min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_30px_-22px_rgba(15,23,42,0.32)] transition-shadow duration-200 hover:shadow-[0_14px_38px_-24px_rgba(15,23,42,0.38)] sm:p-6 ${className}`}>
       <header className="mb-4 flex items-center justify-between gap-3">
-        <h3 className="text-sm font-extrabold tracking-tight text-navy">{title}</h3>
+        <h3 className="text-sm font-normal tracking-tight text-navy">{title}</h3>
         {right}
       </header>
       {children}
@@ -57,7 +57,7 @@ export function WidgetCard({
 
 export function ViewAll({ label = "View All" }: { label?: string }) {
   return (
-    <button type="button" className="flex items-center gap-0.5 text-xs font-semibold text-blue-600 hover:underline">
+    <button type="button" className="flex items-center gap-0.5 text-xs font-normal text-blue-600 hover:underline">
       {label} <ArrowUpRight className="h-3.5 w-3.5" />
     </button>
   );
@@ -75,7 +75,7 @@ const TONE: Record<string, string> = {
 export function StatusPill({ status, tone }: { status: string; tone?: string }) {
   const key = tone ?? (TONE[status] ? status : "grey");
   return (
-    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${TONE[key] ?? TONE.grey}`}>
+    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-normal ${TONE[key] ?? TONE.grey}`}>
       {status}
     </span>
   );
@@ -114,7 +114,7 @@ export function MetricCards({
                 <Icon className="h-5 w-5" />
               </span>
               <span
-                className={`flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                className={`flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-normal ${
                   m.deltaUp ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-500"
                 }`}
               >
@@ -122,8 +122,8 @@ export function MetricCards({
                 {m.delta.replace(/[↑↓]\s*/, "")}
               </span>
             </div>
-            <p className="mt-3 text-xs font-semibold text-slate-500">{m.label}</p>
-            <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-navy">{m.value}</p>
+            <p className="mt-3 text-xs font-normal text-slate-500">{m.label}</p>
+            <p className="mt-0.5 text-2xl font-normal tracking-tight text-navy">{m.value}</p>
             <p className="mt-1 text-[11px] text-slate-400">{m.note}</p>
           </Link>
         );
@@ -135,8 +135,8 @@ export function MetricCards({
             <Wallet className="h-5 w-5" />
           </span>
         </div>
-        <p className="mt-3 text-xs font-semibold text-slate-500">Total Revenue</p>
-        <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-navy">{revenue ?? "₹0"}</p>
+        <p className="mt-3 text-xs font-normal text-slate-500">Total Revenue</p>
+        <p className="mt-0.5 text-2xl font-normal tracking-tight text-navy">{revenue ?? "₹0"}</p>
         <p className="mt-1 text-[11px] text-slate-400">
           {revenueDelta ?? "—"} · Commission: {commission ?? "₹0"}
         </p>
@@ -155,11 +155,11 @@ export function LiveBookingsList({ rows, compact = false }: { rows: LiveRow[]; c
     <ul className="space-y-3">
       {rows.map((r) => (
         <li key={r.id} className="flex items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-100 text-xs font-normal text-blue-700">
             {initials(r.customer)}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-bold text-navy">{r.customer}</p>
+            <p className="truncate text-[13px] font-normal text-navy">{r.customer}</p>
             <p className="truncate text-[11px] text-slate-500">
               {r.service} · {r.location}
             </p>
@@ -195,9 +195,9 @@ export function CategoryBreakdown({
         {slices.map((s) => (
           <li key={s.name} className="flex items-center gap-2 text-[12px]">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
-            <span className="flex-1 truncate font-semibold text-navy">{s.name}</span>
+            <span className="flex-1 truncate font-normal text-navy">{s.name}</span>
             <span className="text-slate-400">{s.pct}%</span>
-            <span className="w-14 text-right font-bold text-navy">({s.count.toLocaleString("en-IN")})</span>
+            <span className="w-14 text-right font-normal text-navy">({s.count.toLocaleString("en-IN")})</span>
           </li>
         ))}
       </ul>
@@ -225,7 +225,7 @@ export function TopServices({
             key={t}
             type="button"
             onClick={() => onBy(t)}
-            className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+            className={`rounded-full px-3 py-1 text-[11px] font-normal transition ${
               by === t ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"
             }`}
           >
@@ -237,10 +237,10 @@ export function TopServices({
         <tbody className="divide-y divide-slate-100">
           {rows.map((r) => (
             <tr key={r.rank}>
-              <td className="w-6 py-2 font-bold text-slate-400">{r.rank}</td>
-              <td className="py-2 font-semibold text-navy">{r.name}</td>
-              <td className="py-2 text-right font-bold text-navy">{r.metric}</td>
-              <td className="w-14 py-2 text-right text-xs font-bold text-emerald-600">{r.growth}</td>
+              <td className="w-6 py-2 font-normal text-slate-400">{r.rank}</td>
+              <td className="py-2 font-normal text-navy">{r.name}</td>
+              <td className="py-2 text-right font-normal text-navy">{r.metric}</td>
+              <td className="w-14 py-2 text-right text-xs font-normal text-emerald-600">{r.growth}</td>
             </tr>
           ))}
         </tbody>
@@ -282,19 +282,19 @@ export function LocationMap({ areas, city = "Jaipur" }: { areas: AreaRow[]; city
         >
           <span className="absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-400/25 blur-md" />
           <span className="relative block h-3.5 w-3.5 rounded-full border-2 border-white bg-flame shadow" />
-          <span className="absolute left-1/2 top-5 w-28 -translate-x-1/2 text-center text-[10px] font-bold leading-tight text-navy drop-shadow-sm">
+          <span className="absolute left-1/2 top-5 w-28 -translate-x-1/2 text-center text-[10px] font-normal leading-tight text-navy drop-shadow-sm">
             {a.name}
-            <span className="block font-medium text-slate-500">{a.bookings.toLocaleString("en-IN")} bookings</span>
+            <span className="block font-normal text-slate-500">{a.bookings.toLocaleString("en-IN")} bookings</span>
           </span>
         </div>
       ))}
 
-      <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2 py-1 text-[10px] font-bold text-navy shadow">
+      <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2 py-1 text-[10px] font-normal text-navy shadow">
         📍 {city}
       </span>
       <div className="absolute bottom-3 right-3 flex flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow">
-        <button type="button" className="px-2.5 py-1 text-sm font-bold text-slate-600 hover:bg-slate-50" aria-label="Zoom in">+</button>
-        <button type="button" className="border-t border-slate-200 px-2.5 py-1 text-sm font-bold text-slate-600 hover:bg-slate-50" aria-label="Zoom out">−</button>
+        <button type="button" className="px-2.5 py-1 text-sm font-normal text-slate-600 hover:bg-slate-50" aria-label="Zoom in">+</button>
+        <button type="button" className="border-t border-slate-200 px-2.5 py-1 text-sm font-normal text-slate-600 hover:bg-slate-50" aria-label="Zoom out">−</button>
       </div>
     </div>
   );
@@ -306,12 +306,12 @@ export function ReviewsList({ rows }: { rows: ReviewRow[] }) {
     <ul className="space-y-3.5">
       {rows.map((r) => (
         <li key={r.name + r.service} className="flex items-start gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-violet-100 text-xs font-bold text-violet-700">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-violet-100 text-xs font-normal text-violet-700">
             {initials(r.name)}
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <p className="truncate text-[13px] font-bold text-navy">{r.name}</p>
+              <p className="truncate text-[13px] font-normal text-navy">{r.name}</p>
               <span className="text-[11px] text-slate-400">{r.service}</span>
             </div>
             <div className="mt-0.5 flex items-center gap-1">
@@ -321,7 +321,7 @@ export function ReviewsList({ rows }: { rows: ReviewRow[] }) {
                   className={`h-3 w-3 ${i < Math.round(r.score) ? "fill-amber-400 text-amber-400" : "text-slate-200"}`}
                 />
               ))}
-              <span className="ml-1 rounded bg-slate-100 px-1.5 text-[10px] font-bold text-navy">
+              <span className="ml-1 rounded bg-slate-100 px-1.5 text-[10px] font-normal text-navy">
                 {r.score.toFixed(1)}
               </span>
             </div>
@@ -351,7 +351,7 @@ export function BookingTable({
         <thead>
           <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400">
             {columns.map((c) => (
-              <th key={c.key} className={`pb-2 font-semibold ${c.align === "right" ? "text-right" : ""}`}>
+              <th key={c.key} className={`pb-2 font-normal ${c.align === "right" ? "text-right" : ""}`}>
                 {c.label}
               </th>
             ))}
@@ -374,16 +374,16 @@ export function BookingTable({
                 return (
                   <td
                     key={c.key}
-                    className={`${dense ? "py-2" : "py-2.5"} text-slate-600 ${c.align === "right" ? "text-right font-semibold" : ""} ${
+                    className={`${dense ? "py-2" : "py-2.5"} text-slate-600 ${c.align === "right" ? "text-right font-normal" : ""} ${
                       c.key === "id" || c.key === "invoice" || c.key === "txn" || c.key === "name" || c.key === "customer"
-                        ? "font-bold text-navy"
+                        ? "font-normal text-navy"
                         : ""
                     }`}
                   >
                     {isStatus && typeof v === "string" ? (
                       <StatusPill status={v} tone={typeof r.tone === "string" ? r.tone : undefined} />
                     ) : c.key === "rating" ? (
-                      <span className="font-bold text-navy">⭐ {v}</span>
+                      <span className="font-normal text-navy">⭐ {v}</span>
                     ) : (
                       String(v ?? "—")
                     )}
@@ -406,29 +406,29 @@ export function TopProvidersTable({ rows }: { rows: ProviderRow[] }) {
         <thead>
           <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400">
             <th className="w-6 pb-2">#</th>
-            <th className="pb-2 font-semibold">Provider</th>
-            <th className="pb-2 text-right font-semibold">Bookings</th>
-            <th className="pb-2 text-right font-semibold">Rating</th>
-            <th className="pb-2 text-right font-semibold">Revenue</th>
+            <th className="pb-2 font-normal">Provider</th>
+            <th className="pb-2 text-right font-normal">Bookings</th>
+            <th className="pb-2 text-right font-normal">Rating</th>
+            <th className="pb-2 text-right font-normal">Revenue</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((p) => (
             <tr key={p.rank}>
-              <td className="py-2 font-bold text-slate-400">{p.rank}</td>
+              <td className="py-2 font-normal text-slate-400">{p.rank}</td>
               <td className="py-2">
-                <span className="flex items-center gap-2 font-semibold text-navy">
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-700">
+                <span className="flex items-center gap-2 font-normal text-navy">
+                  <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-100 text-[10px] font-normal text-emerald-700">
                     {initials(p.name)}
                   </span>
                   {p.name}
                 </span>
               </td>
-              <td className="py-2 text-right font-bold text-navy">{p.bookings}</td>
-              <td className="py-2 text-right font-bold text-amber-500">
+              <td className="py-2 text-right font-normal text-navy">{p.bookings}</td>
+              <td className="py-2 text-right font-normal text-amber-500">
                 {p.rating > 0 ? `⭐ ${p.rating.toFixed(1)}` : "New"}
               </td>
-              <td className="py-2 text-right font-bold text-navy">₹{p.revenue.toLocaleString("en-IN")}</td>
+              <td className="py-2 text-right font-normal text-navy">₹{p.revenue.toLocaleString("en-IN")}</td>
             </tr>
           ))}
         </tbody>
@@ -454,15 +454,15 @@ export function SystemStatus({ rows }: { rows: Array<{ name: string; uptime: str
   }, []);
   return (
     <div>
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-600">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-normal text-emerald-600">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> All Systems Operational
       </span>
       <ul className="mt-4 space-y-3">
         {rows.map((r) => (
           <li key={r.name} className="flex items-center gap-2 text-[13px]">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
-            <span className="flex-1 font-medium text-slate-600">{r.name}</span>
-            <span className="font-bold text-navy">{r.uptime}</span>
+            <span className="flex-1 font-normal text-slate-600">{r.name}</span>
+            <span className="font-normal text-navy">{r.uptime}</span>
           </li>
         ))}
       </ul>
@@ -501,7 +501,7 @@ export function Pager({
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <span className="px-2 font-semibold text-navy">
+        <span className="px-2 font-normal text-navy">
           {page} / {pages}
         </span>
         <button
@@ -539,10 +539,10 @@ export function StatStrip({ items }: { items: StatItem[] }) {
     <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
       {items.map((it) => (
         <Link key={it.label} href={it.href ?? "/admin/all-bookings"} aria-label="Open dashboard statistic" className="block rounded-xl border border-slate-200/80 bg-gradient-to-br from-slate-50 to-white px-4 py-3 shadow-[0_4px_14px_-12px_rgba(15,23,42,0.3)] transition-all hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50/30 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-          <p className={`text-xl font-extrabold tracking-tight ${STAT_TONE[it.tone ?? "grey"]}`}>
+          <p className={`text-xl font-normal tracking-tight ${STAT_TONE[it.tone ?? "grey"]}`}>
             {it.value}
           </p>
-          <p className="mt-0.5 text-[11px] font-semibold text-slate-500">{it.label}</p>
+          <p className="mt-0.5 text-[11px] font-normal text-slate-500">{it.label}</p>
         </Link>
       ))}
     </div>
@@ -557,7 +557,7 @@ export function AutoRefresh({ seconds = 20 }: { seconds?: number }) {
     return () => window.clearInterval(id);
   }, [router, seconds]);
   return (
-    <span className="flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-500">
+    <span className="flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-normal text-slate-500">
       <Activity className="h-3 w-3 text-emerald-500" /> live · every {seconds}s
     </span>
   );
@@ -570,11 +570,11 @@ export function AreaServiceList({ rows }: { rows: AreaServiceRow[] }) {
       {rows.map((a) => (
         <li key={a.area}>
           <div className="flex items-center justify-between gap-2">
-            <p className="truncate text-[13px] font-bold text-navy">
+            <p className="truncate text-[13px] font-normal text-navy">
               {a.area}
               {a.city && a.city !== a.area ? `, ${a.city}` : ""}
             </p>
-            <span className="shrink-0 text-[11px] font-semibold text-slate-400">
+            <span className="shrink-0 text-[11px] font-normal text-slate-400">
               {a.bookings} bookings · {a.providers} {a.providers === 1 ? "Pro" : "Pros"}
             </span>
           </div>
@@ -582,7 +582,7 @@ export function AreaServiceList({ rows }: { rows: AreaServiceRow[] }) {
             {a.services.map((s) => (
               <span
                 key={s.name}
-                className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700"
+                className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-normal text-blue-700"
               >
                 {s.name} <span className="text-blue-600">×{s.count}</span>
               </span>
@@ -600,13 +600,13 @@ export function ProviderServiceList({ rows }: { rows: ProviderServiceRow[] }) {
     <ul className="space-y-4">
       {rows.map((p) => (
         <li key={p.id} className="flex items-start gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-700">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-100 text-[10px] font-normal text-emerald-700">
             {initials(p.name)}
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <p className="truncate text-[13px] font-bold text-navy">{p.name}</p>
-              <span className="shrink-0 text-[11px] font-semibold text-slate-400">
+              <p className="truncate text-[13px] font-normal text-navy">{p.name}</p>
+              <span className="shrink-0 text-[11px] font-normal text-slate-400">
                 {p.jobs} {p.jobs === 1 ? "job" : "jobs"}
                 {p.rating > 0 ? ` · ⭐ ${p.rating.toFixed(1)}` : ""}
               </span>
@@ -615,7 +615,7 @@ export function ProviderServiceList({ rows }: { rows: ProviderServiceRow[] }) {
               {p.services.map((s) => (
                 <span
                   key={s.name}
-                  className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"
+                  className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-normal text-emerald-700"
                 >
                   {s.name} <span className="text-emerald-500">×{s.count}</span>
                 </span>

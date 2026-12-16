@@ -39,7 +39,7 @@ export function LiveTrackMap({ row }: { row: TrackingRow | null }) {
       <div className="grid h-[300px] place-items-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 text-center">
         <div className="max-w-xs px-4">
           <Satellite className="mx-auto h-7 w-7 text-slate-400" />
-          <p className="mt-2 text-sm font-semibold text-slate-500">
+          <p className="mt-2 text-sm font-normal text-slate-500">
             No Pro is sending GPS right now.
           </p>
           <p className="mt-1 text-xs text-slate-400">
@@ -69,7 +69,7 @@ export function LiveTrackMap({ row }: { row: TrackingRow | null }) {
         radiusKm={0.6}
       />
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
-        <span className="inline-flex items-center gap-1 font-semibold text-emerald-600">
+        <span className="inline-flex items-center gap-1 font-normal text-emerald-600">
           <RadioTower className="h-3 w-3" /> {row.provider}
         </span>
         <span>{row.area}</span>
@@ -89,20 +89,20 @@ export function TrackingTable({ rows }: { rows: TrackingRow[] }) {
       <table className="w-full min-w-[620px] text-[12.5px]">
         <thead>
           <tr className="border-b border-slate-100 text-left text-[10px] uppercase tracking-wide text-slate-400">
-            <th className="pb-2 font-semibold">Pro</th>
-            <th className="pb-2 font-semibold">Service / Customer</th>
-            <th className="pb-2 font-semibold">Status</th>
-            <th className="pb-2 text-right font-semibold">To go</th>
-            <th className="pb-2 text-right font-semibold">Last ping</th>
-            <th className="pb-2 font-semibold">Stage</th>
+            <th className="pb-2 font-normal">Pro</th>
+            <th className="pb-2 font-normal">Service / Customer</th>
+            <th className="pb-2 font-normal">Status</th>
+            <th className="pb-2 text-right font-normal">To go</th>
+            <th className="pb-2 text-right font-normal">Last ping</th>
+            <th className="pb-2 font-normal">Stage</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((r) => (
             <tr key={r.bookingId}>
               <td className="py-2">
-                <span className="flex items-center gap-2 font-semibold text-navy">
-                  <span className="grid h-6 w-6 place-items-center rounded-full bg-orange-50 text-[9px] font-bold text-orange-600">
+                <span className="flex items-center gap-2 font-normal text-navy">
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-orange-50 text-[9px] font-normal text-orange-600">
                     {r.provider
                       .split(" ")
                       .map((n) => n[0])
@@ -111,39 +111,39 @@ export function TrackingTable({ rows }: { rows: TrackingRow[] }) {
                   </span>
                   {r.provider}
                 </span>
-                <span className="ml-8 block text-[10px] font-medium text-slate-400">{r.code}</span>
+                <span className="ml-8 block text-[10px] font-normal text-slate-400">{r.code}</span>
               </td>
               <td className="py-2">
-                <span className="block font-medium text-slate-700">{r.service}</span>
+                <span className="block font-normal text-slate-700">{r.service}</span>
                 <span className="block text-[11px] text-slate-400">
                   {r.customer} · {r.area}
                 </span>
               </td>
               <td className="py-2">
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11.5px] font-semibold text-slate-600">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11.5px] font-normal text-slate-600">
                   <Dot tone={r.tone} /> {r.status}
                 </span>
               </td>
-              <td className="py-2 text-right font-bold text-navy">
+              <td className="py-2 text-right font-normal text-navy">
                 {r.distanceKm != null ? `${r.distanceKm} km` : "—"}
               </td>
-              <td className="py-2 text-right text-[11px] font-medium text-slate-500">
+              <td className="py-2 text-right text-[11px] font-normal text-slate-500">
                 {r.hasGps ? r.pingAge : "no GPS yet"}
               </td>
               <td className="py-2">
                 <span className="flex flex-wrap items-center gap-1">
                   {r.navigation && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-normal text-blue-700">
                       <Navigation className="h-2.5 w-2.5" /> nav {r.navigation}
                     </span>
                   )}
                   {r.arrived && (
-                    <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700">
+                    <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-normal text-orange-700">
                       arrived {r.arrived}
                     </span>
                   )}
                   {r.started && (
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-normal text-emerald-700">
                       work {r.started}
                     </span>
                   )}
@@ -180,16 +180,16 @@ export function ActivityLog({ rows, showBooking = true }: { rows: ActivityRow[];
           <span className="absolute -left-4 top-1.5 h-2 w-2 rounded-full bg-white ring-2 ring-slate-300" />
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide ${ACTOR_STYLE[r.actor] ?? ACTOR_STYLE.system}`}
+              className={`rounded px-1.5 py-0.5 text-[9.5px] font-normal uppercase tracking-wide ${ACTOR_STYLE[r.actor] ?? ACTOR_STYLE.system}`}
             >
               {r.actor}
             </span>
-            <span className="text-[12.5px] font-semibold text-navy">{r.title}</span>
+            <span className="text-[12.5px] font-normal text-navy">{r.title}</span>
             <span className="text-[10.5px] text-slate-400">{r.time}</span>
             {showBooking && (
               <Link
                 href={`/admin/live-bookings`}
-                className="ml-auto text-[10.5px] font-semibold text-blue-600 hover:underline"
+                className="ml-auto text-[10.5px] font-normal text-blue-600 hover:underline"
               >
                 {r.booking}
               </Link>
