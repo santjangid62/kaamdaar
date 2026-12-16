@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
-  Bell, BriefcaseBusiness, CalendarX, CheckCircle2, IndianRupee, LogOut,
-  RefreshCw, Search, Star, Wallet, XCircle, Smartphone,
+  Bell, BriefcaseBusiness, CalendarX, CheckCircle2, Download, IndianRupee, LogOut,
+  PlayCircle, RefreshCw, Search, Send, ShieldCheck, Star, Video, Wallet, XCircle, Smartphone,
 } from "lucide-react";
 import type { Booking, Provider } from "../../lib/types";
 import { getDevOtp, isDevPhoneAuth, sendOtp, verifyProviderOtp, resetOtpFlow } from "../../lib/auth-service";
@@ -21,6 +21,12 @@ const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency",
 const date = (n: number) => n ? new Date(n).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 const dayKey = (n: number) => new Date(n).toDateString();
 const startOfDay = (n: number) => { const day = new Date(n); day.setHours(0, 0, 0, 0); return day.getTime(); };
+const normalizePhoneInput = (raw: string) => {
+  let digits = raw.replace(/\D/g, "");
+  if (digits.length > 10 && digits.startsWith("91")) digits = digits.slice(2);
+  if (digits.length > 10 && digits.startsWith("0")) digits = digits.slice(1);
+  return digits.slice(-10);
+};
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -63,6 +69,13 @@ export default function ProviderPortalPage() {
   // stays stable and is filled in after mount, then refreshed every minute.
   const [nowMs, setNowMs] = useState(0);
   const [alertsEnabled, setAlertsEnabled] = useState(false);
+  const [locationStatus, setLocationStatus] = useState<"locating" | "live" | "off">("locating");
+  const [locationError, setLocationError] = useState("");
+  const [classOtp, setClassOtp] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"upi" | "cash">("upi");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [workflowBusy, setWorkflowBusy] = useState(false);
+  const [invoiceBusy, setInvoiceBusy] = useState(false);
   const offerAudioRef = useRef<AudioContext | null>(null);
   const seenOffersRef = useRef<Set<string>>(new Set());
 
@@ -150,8 +163,79 @@ export default function ProviderPortalPage() {
     return () => window.clearInterval(timer);
   }, [step, provider, refresh]);
 
+  useEffect(() => {
+    if (step !== "dashboard" || !provider) return;
+    let stopped = false;
+    let inFlight = false;
+    let timer: number | undefined;
+
+    const syncLocation = () => {
+      if (stopped || inFlight) return;
+      if (!("geolocation" in navigator)) {
+        setLocationStatus("off");
+        setLocationError("This browser does not support location. Use the Provider App to receive offers.");
+        return;
+      }
+      inFlight = true;
+      navigator.geolocation.getCurrentPosition(async (position) => {
+        try {
+          await api("/api/location", {
+            method: "POST",
+            body: JSON.stringify({
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+              accuracy: position.coords.accuracy,
+            }),
+          });
+          if (!stopped) {
+            setLocationStatus("live");
+            setLocationError("");
+          }
+        } catch (e) {
+          if (!stopped) {
+            setLocationStatus("off");
+            setLocationError(e instanceof Error ? e.message : "Could not share provider location.");
+          }
+        } finally {
+          inFlight = false;
+        }
+      }, (geoError) => {
+        inFlight = false;
+        if (stopped) return;
+        setLocationStatus("off");
+        setLocationError(geoError.code === geoError.PERMISSION_DENIED
+          ? "Location permission is blocked. Allow location for this site to receive offers."
+          : geoError.code === geoError.TIMEOUT
+            ? "Location request timed out. Checking again shortly."
+            : "Current location is not available. Turn on location services.");
+      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 });
+    };
+
+    setLocationStatus("locating");
+    setLocationError("");
+    syncLocation();
+    timer = window.setInterval(syncLocation, 30_000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") syncLocation();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("online", syncLocation);
+    return () => {
+      stopped = true;
+      if (timer) window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("online", syncLocation);
+    };
+  }, [step, provider]);
+
   const incoming = useMemo(() => bookings.filter(b => b.status === "dispatched" && (b.notifiedIds || []).includes(provider?.id || "")), [bookings, provider]);
-  const active = useMemo(() => bookings.find(b => b.providerId === provider?.id && ACTIVE.includes(b.status)), [bookings, provider]);
+  const active = useMemo(() => bookings.find(b => b.providerId === provider?.id && ACTIVE.includes(b.status) && b.deliveryMode !== "online"), [bookings, provider]);
+  const onlineJob = useMemo(() => bookings.find(b =>
+    b.providerId === provider?.id &&
+    b.deliveryMode === "online" &&
+    ["accepted", "in_progress", "pending_confirm", "completed"].includes(b.status) &&
+    !(b.status === "completed" && (Boolean(b.paidAt) || b.paymentStatus === "verified"))
+  ), [bookings, provider]);
   const activeOffer = incoming.find((booking) => booking.id === activeOfferId) ?? incoming[0] ?? null;
   const currentOfferId = activeOffer?.id ?? null;
   const activeOfferExpiry = activeOffer
@@ -261,7 +345,7 @@ export default function ProviderPortalPage() {
         setBusy(false);
         return;
       }
-      await sendOtp(normalized); setPhone(normalized); setOtpSent(true); setNotice("OTP sent. Please verify to continue.");
+      await sendOtp(normalized); setOtpSent(true); setNotice("OTP sent. Please verify to continue.");
     }
     catch (e) { setError(e instanceof Error ? e.message : "Firebase OTP send failed."); }
     finally { setBusy(false); }
@@ -270,14 +354,14 @@ export default function ProviderPortalPage() {
   async function verifyProviderCode(e: React.FormEvent) {
     e.preventDefault(); setError(""); setBusy(true);
     try {
-      const normalized = phone.startsWith("+") ? phone : `+91${phone.replace(/\D/g, "")}`;
+      const normalized = `+91${normalizePhoneInput(phone)}`;
       await verifyProviderOtp(normalized, otp.trim());
       await resolveProvider(); setOtp(""); setOtpSent(false); setNotice("Provider login successful.");
     } catch (e) { setError(e instanceof Error ? e.message : "OTP verification failed."); }
     finally { setBusy(false); }
   }
 
-  function backToPhone() { resetOtpFlow(); setOtp(""); setOtpSent(false); setError(""); setNotice(""); }
+  function backToPhone() { resetOtpFlow(); setPhone((current) => normalizePhoneInput(current)); setOtp(""); setOtpSent(false); setError(""); setNotice(""); }
 
   async function respondToOffer(booking: Booking, accept: boolean) {
     if (!provider) return;
@@ -285,28 +369,32 @@ export default function ProviderPortalPage() {
     try {
       let patch: Record<string, unknown>;
       if (accept) {
-        if (!navigator.geolocation) {
-          throw new Error("Is device/browser mein location support nahi hai. Booking accept karne ke liye Provider App use karein.");
+        if (booking.deliveryMode === "online") {
+          patch = { status: "accepted", providerId: provider.id };
+        } else {
+          if (!navigator.geolocation) {
+            throw new Error("Is device/browser mein location support nahi hai. Booking accept karne ke liye Provider App use karein.");
+          }
+          const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, (geoError) => {
+              const message = geoError.code === geoError.PERMISSION_DENIED
+                ? "Location permission allow karein, phir booking accept karein."
+                : geoError.code === geoError.TIMEOUT
+                  ? "Location milne mein der hui. Dobara try karein."
+                  : "Current location nahi mil saki. Location/GPS on karke dobara try karein.";
+              reject(new Error(message));
+            }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+          });
+          patch = {
+            status: "accepted",
+            providerId: provider.id,
+            providerAcceptPoint: {
+              lat: position.coords.latitude,
+              lng: position.coords.longitude,
+              accuracy: position.coords.accuracy,
+            },
+          };
         }
-        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, (geoError) => {
-            const message = geoError.code === geoError.PERMISSION_DENIED
-              ? "Location permission allow karein, phir booking accept karein."
-              : geoError.code === geoError.TIMEOUT
-                ? "Location milne mein der hui. Dobara try karein."
-                : "Current location nahi mil saki. Location/GPS on karke dobara try karein.";
-            reject(new Error(message));
-          }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
-        });
-        patch = {
-          status: "accepted",
-          providerId: provider.id,
-          providerAcceptPoint: {
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-            accuracy: position.coords.accuracy,
-          },
-        };
       } else {
         patch = { withdrawNotify: provider.id };
       }
@@ -316,7 +404,9 @@ export default function ProviderPortalPage() {
       });
       await refresh(provider);
       setNotice(accept
-        ? "Booking accepted. Ab aage ka poora workflow Provider App mein complete karein."
+        ? (booking.deliveryMode === "online"
+            ? "Online class booking accepted. Isi web dashboard se class start karein."
+            : "Booking accepted. Ab aage ka poora workflow Provider App mein complete karein.")
         : "Booking declined. Yeh offer aapke web inbox se hata diya gaya hai.");
     } catch (e) { setError(e instanceof Error ? e.message : "Booking update failed."); }
     finally { setBusy(false); }
@@ -336,6 +426,43 @@ export default function ProviderPortalPage() {
       await refresh(provider);
     } catch (err) { setError(err instanceof Error ? err.message : "Top-up request failed."); }
     finally { setTopupBusy(false); }
+  }
+
+  async function updateWorkflowBooking(booking: Booking, patch: Record<string, unknown>, completionOtp?: string) {
+    if (!provider) return;
+    setWorkflowBusy(true); setError(""); setNotice("");
+    try {
+      await api(`/api/bookings/${encodeURIComponent(booking.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ patch, ...(completionOtp ? { completionOtp } : {}) }),
+      });
+      setClassOtp("");
+      await refresh(provider);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Booking update failed.");
+    } finally {
+      setWorkflowBusy(false);
+    }
+  }
+
+  async function downloadInvoice(bookingId: string) {
+    setInvoiceBusy(true); setError("");
+    try {
+      const res = await fetch(`/api/bookings/${encodeURIComponent(bookingId)}/invoice`, { credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({})) as { error?: string };
+        throw new Error(data.error || "Invoice is not available yet");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `Kaamdaar-Invoice-${bookingId}.pdf`; a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Invoice download failed.");
+    } finally {
+      setInvoiceBusy(false);
+    }
   }
 
   async function logout() {
@@ -363,14 +490,14 @@ export default function ProviderPortalPage() {
               <label className="block text-sm font-normal text-slate-800">Registered mobile number
                 <div className="mt-2 flex items-stretch overflow-hidden rounded-xl border border-slate-200">
                   <span className="grid place-items-center bg-slate-50 px-4 text-base font-normal text-slate-700">+91</span>
-                  <input value={phone} onChange={e=>setPhone(e.target.value.replace(/\D/g,"").slice(0,10))} inputMode="numeric" autoComplete="tel-national" type="tel" pattern="[6-9][0-9]{9}" maxLength={10} minLength={10} required placeholder="10-digit mobile number" className="w-full border-0 p-3.5 text-center text-xl tracking-wider outline-none focus:border-orange-500" />
+                  <input value={phone} onChange={e=>setPhone(normalizePhoneInput(e.target.value))} onBlur={e=>setPhone(normalizePhoneInput(e.target.value))} inputMode="numeric" autoComplete="tel-national" type="tel" pattern="[6-9][0-9]{9}" maxLength={10} minLength={10} required placeholder="10-digit mobile number" className="w-full border-0 p-3.5 text-center text-xl tracking-wider outline-none focus:border-orange-500" />
                 </div>
               </label>
               <button disabled={busy || !/^[6-9]\d{9}$/.test(phone)} className="w-full rounded-xl bg-flame p-3.5 font-normal text-navy disabled:opacity-50">{busy?"Sending OTP…":"Send OTP"}</button>
             </form>
           ) : (
             <form onSubmit={verifyProviderCode} className="space-y-5">
-              <p className="text-sm text-slate-600">OTP sent to <strong>{phone}</strong></p>
+              <p className="text-sm text-slate-600">OTP sent to <strong>+91{phone}</strong></p>
               <label className="block text-sm font-normal text-slate-800">6-digit OTP
                 <input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,6))} inputMode="numeric" autoComplete="one-time-code" required minLength={6} maxLength={6} placeholder="••••••" className="mt-2 w-full rounded-xl border border-slate-200 p-3.5 text-center text-2xl tracking-[0.5em] outline-none focus:border-orange-500" />
               </label>
@@ -401,6 +528,7 @@ export default function ProviderPortalPage() {
           <p className="mt-2 text-sm text-slate-600">{activeOffer.address?.label || activeOffer.address?.line1 || "Jaipur"}</p>
           <p className="mt-1 text-sm text-slate-500">{activeOffer.date} · {activeOffer.slot}</p>
           <p className="mt-3 text-3xl font-normal text-slate-900">{money(activeOffer.amount)}</p>
+          {activeOffer.deliveryMode === "online" && <p className="mt-2 rounded-lg bg-indigo-50 p-2 text-xs text-indigo-800">Online class{activeOffer.notes ? ` · Topic: ${activeOffer.notes}` : ""} — accept ke baad class isi web dashboard se start karein.</p>}
           <p className="mt-2 text-xs text-slate-500">Please accept or reject before this offer expires.</p>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-3">
@@ -413,24 +541,70 @@ export default function ProviderPortalPage() {
     <header className="sticky top-0 z-20 border-b bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4">
         <div className="flex items-center gap-3"><div className="rounded-xl bg-orange-100 p-2 text-orange-600"><BriefcaseBusiness/></div><div><p className="text-xs font-normal uppercase tracking-widest text-orange-600">Kaamdaar Pro</p><h1 className="font-normal">{provider.name}</h1><p className="text-xs text-slate-500">{provider.phone} · {provider.city}</p></div></div>
-        <div className="flex items-center gap-2"><span className="hidden rounded-full bg-green-50 px-3 py-1 text-xs font-normal text-green-700 sm:inline-flex"><span className="mr-1">●</span> Live sync</span><button onClick={enableIncomingAlerts} className={`rounded-xl border px-3 py-2 text-xs font-normal ${alertsEnabled ? "border-green-200 bg-green-50 text-green-700" : "border-orange-200 bg-orange-50 text-orange-700"}`} title="Enable request sound and desktop notifications">{alertsEnabled ? "Alerts enabled" : "Enable alerts"}</button><button onClick={()=>void refresh(provider)} className="rounded-xl border p-2" title="Refresh"><RefreshCw size={18}/></button><button onClick={()=>void logout()} className="rounded-xl border p-2" title="Logout"><LogOut size={18}/></button></div>
+        <div className="flex items-center gap-2"><span className={`inline-flex rounded-full px-3 py-1 text-xs font-normal ${locationStatus === "live" ? "bg-green-50 text-green-700" : locationStatus === "off" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"}`}><span className="mr-1">●</span> {locationStatus === "live" ? "Location live" : locationStatus === "off" ? "Location off" : "Finding location…"}</span><button onClick={enableIncomingAlerts} className={`rounded-xl border px-3 py-2 text-xs font-normal ${alertsEnabled ? "border-green-200 bg-green-50 text-green-700" : "border-orange-200 bg-orange-50 text-orange-700"}`} title="Enable request sound and desktop notifications">{alertsEnabled ? "Alerts enabled" : "Enable alerts"}</button><button onClick={()=>void refresh(provider)} className="rounded-xl border p-2" title="Refresh"><RefreshCw size={18}/></button><button onClick={()=>void logout()} className="rounded-xl border p-2" title="Logout"><LogOut size={18}/></button></div>
       </div>
     </header>
     <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[220px_1fr]">
-      <aside className="h-fit rounded-2xl bg-white p-3 shadow-sm"><nav className="grid grid-cols-2 gap-2 lg:grid-cols-1">{nav.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={`rounded-xl px-4 py-3 text-left text-sm font-normal ${tab===id?"bg-slate-900 text-white":"text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}</nav><div className="mt-4 rounded-xl bg-orange-50 p-3 text-xs leading-5 text-orange-900">Web par profile aur financial details sirf view mode mein hain. Booking accept karne ke baad work flow app mein hi chalega.</div></aside>
+      <aside className="h-fit rounded-2xl bg-white p-3 shadow-sm"><nav className="grid grid-cols-2 gap-2 lg:grid-cols-1">{nav.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={`rounded-xl px-4 py-3 text-left text-sm font-normal ${tab===id?"bg-slate-900 text-white":"text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}</nav><div className="mt-4 rounded-xl bg-orange-50 p-3 text-xs leading-5 text-orange-900">On-site booking ka work flow Provider App mein chalega. Online class (online service) ka poora flow — accept, class start, complete, OTP, payment report aur invoice — isi web dashboard se ho sakta hai.</div></aside>
       <section className="min-w-0 space-y-6">
+        {locationStatus === "off" && locationError && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{locationError}</div>}
         {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}
         {notice && <div className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</div>}
         {lowBalance && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><p className="font-normal">Wallet balance low</p><p className="mt-1">Aapka balance minimum {money(minimumWallet)} se kam hai. Jab tak top-up approve nahi hota, aapko naye service requests nahi milenge. Wallet tab se top-up request bhejein.</p></div>}
         {incoming.length>0 && <div className="rounded-2xl border border-orange-200 bg-orange-50 p-5"><div className="mb-3 flex items-center gap-2 font-normal text-orange-900"><Bell/> New service requests <span className="rounded-full bg-orange-600 px-2 py-0.5 text-xs text-white">{incoming.length}</span></div><div className="grid gap-3 md:grid-cols-2">{incoming.map(b=><article key={b.id} className="rounded-xl bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><h3 className="font-normal">{b.serviceName}</h3><span className="rounded-full bg-orange-100 px-2 py-1 text-xs font-normal text-orange-700">New</span></div><p className="mt-2 text-sm text-slate-600">{b.address?.label || b.address?.line1 || "Jaipur"} · {b.date} · {b.slot}</p><p className="mt-2 text-lg font-normal">{money(b.amount)}</p><p className="mt-1 text-xs text-slate-400">Offer expires: {date(b.offerExpiresAt || 0)}</p><div className="mt-4 grid grid-cols-2 gap-2"><button disabled={busy} onClick={()=>void respondToOffer(b,true)} className="flex items-center justify-center gap-2 rounded-lg bg-flame p-2.5 text-sm font-normal text-navy transition hover:bg-flame-400 disabled:opacity-50"><CheckCircle2 size={16}/> Accept</button><button disabled={busy} onClick={()=>void respondToOffer(b,false)} className="flex items-center justify-center gap-2 rounded-lg border border-red-200 p-2.5 text-sm font-normal text-red-700 disabled:opacity-50"><XCircle size={16}/> Reject</button></div></article>)}</div></div>}
-        {active && <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5"><p className="font-normal text-blue-900">Booking accepted · Continue in Provider App</p><p className="mt-1 text-sm text-blue-800">{active.serviceName} — {active.status.replaceAll("_"," ")}. Web controls are locked for this booking. Open the Provider App for navigation, arrival, OTP, work completion and payment steps.</p></div>}
+        {active && <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5"><p className="font-normal text-blue-900">Booking accepted · Continue in Provider App</p><p className="mt-1 text-sm text-blue-800">{active.serviceName} — {active.status.replaceAll("_"," ")}. Web controls are locked for this on-site booking. Open the Provider App for navigation, arrival, OTP, work completion and payment steps.</p></div>}
+        {onlineJob && <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="flex items-center gap-2 font-normal text-indigo-950"><Video size={18}/> Online class · {onlineJob.serviceName}</p>
+              <p className="mt-1 text-sm text-indigo-800">Booking {onlineJob.id} · {onlineJob.status.replaceAll("_", " ")} · {onlineJob.date} · {onlineJob.slot}</p>
+              <p className="mt-1 text-xs text-indigo-700">Customer: {onlineJob.phone || "—"} · Amount {money(onlineJob.amount)}</p>
+              {onlineJob.notes && <p className="mt-2 rounded-lg bg-white/70 p-2 text-xs text-indigo-900">Topic / note: {onlineJob.notes}</p>}
+            </div>
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-normal text-indigo-800">{onlineJob.status.replaceAll("_", " ")}</span>
+          </div>
+          <div className="mt-4">
+            {onlineJob.status === "accepted" && <div>
+              <p className="text-sm text-indigo-900">Class accept ho gayi hai. Jab student ready ho, online class start karein. Customer ko aapke dashboard se connect/class details milenge.</p>
+              <button disabled={workflowBusy} onClick={() => void updateWorkflowBooking(onlineJob, { status: "in_progress" })} className="mt-3 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 font-normal text-white disabled:opacity-50"><PlayCircle size={18}/> {workflowBusy ? "Starting…" : "Start online class"}</button>
+            </div>}
+            {onlineJob.status === "in_progress" && <div>
+              <p className="text-sm text-indigo-900">Class chal rahi hai. Topic complete hone par class complete mark karein; customer ke app/web par completion OTP aayega.</p>
+              <button disabled={workflowBusy} onClick={() => void updateWorkflowBooking(onlineJob, { status: "pending_confirm" })} className="mt-3 inline-flex items-center justify-center gap-2 rounded-xl bg-flame px-4 py-3 font-normal text-navy disabled:opacity-50"><CheckCircle2 size={18}/> {workflowBusy ? "Saving…" : "Mark class complete"}</button>
+            </div>}
+            {onlineJob.status === "pending_confirm" && <div>
+              <p className="text-sm text-indigo-900">Customer ke app/web par 6-digit completion OTP dikh raha hai. Woh OTP yahan enter karein.</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <input value={classOtp} onChange={e => setClassOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="6-digit OTP" className="w-44 rounded-xl border bg-white p-3 text-center text-lg tracking-[0.3em] outline-none" />
+                <button disabled={workflowBusy || classOtp.length !== 6} onClick={() => void updateWorkflowBooking(onlineJob, { status: "completed" }, classOtp)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 font-normal text-white disabled:opacity-50"><ShieldCheck size={18}/> {workflowBusy ? "Verifying…" : "Verify OTP & complete"}</button>
+              </div>
+            </div>}
+            {onlineJob.status === "completed" && (onlineJob.paymentStatus === "verified" || onlineJob.paidAt) && <div>
+              <p className="text-sm text-emerald-800">Payment verified. Invoice customer aur aapke liye ready hai.</p>
+              <button disabled={invoiceBusy} onClick={() => void downloadInvoice(onlineJob.id)} className="mt-3 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-normal text-white disabled:opacity-50"><Download size={18}/> {invoiceBusy ? "Preparing…" : "Download invoice"}</button>
+            </div>}
+            {onlineJob.status === "completed" && !(onlineJob.paymentStatus === "verified" || onlineJob.paidAt) && onlineJob.paymentStatus === "reported" && <div>
+              <p className="text-sm text-indigo-900">Payment report bhej di gayi hai. Admin verify karte hi invoice ready ho jayegi.</p>
+            </div>}
+            {onlineJob.status === "completed" && !(onlineJob.paymentStatus === "verified" || onlineJob.paidAt) && onlineJob.paymentStatus !== "reported" && <div>
+              <p className="text-sm text-indigo-900">Class complete ho gayi. Customer se payment collect karke yahan report karein; Admin verify karega aur invoice generate hogi.</p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-[140px_1fr_auto]">
+                <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value as "upi" | "cash")} className="rounded-xl border bg-white p-3 text-sm">
+                  <option value="upi">UPI</option><option value="cash">Cash</option>
+                </select>
+                <input value={paymentReference} onChange={e => setPaymentReference(e.target.value)} placeholder={paymentMethod === "upi" ? "UPI transaction / reference ID" : "Receipt reference (optional)"} className="rounded-xl border bg-white p-3 text-sm outline-none" />
+                <button disabled={workflowBusy || (paymentMethod === "upi" && paymentReference.trim().length < 6)} onClick={() => void updateWorkflowBooking(onlineJob, { paymentReported: true, paymentMethod, paymentReference: paymentReference.trim() })} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 font-normal text-white disabled:opacity-50"><Send size={16}/> {workflowBusy ? "Reporting…" : "Report payment"}</button>
+              </div>
+            </div>}
+          </div>
+        </div>}
         {tab==="overview" && <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[[<IndianRupee key="i"/>, "Net earnings", money(earnings)],[<BriefcaseBusiness key="b"/>, "Completed jobs", String(completed.length)],[<Wallet key="w"/>, "Wallet balance", money(walletData?.wallet.balance || 0)],[<Star key="s"/>, "Rating", `${provider.rating || 0} / 5`]].map(([icon,label,value],i)=><div key={i} className="rounded-2xl bg-white p-5 shadow-sm"><div className="mb-3 text-orange-600">{icon}</div><p className="text-sm text-slate-500">{label}</p><p className="mt-1 text-2xl font-normal">{value}</p></div>)}
           </div>
           <div className="grid gap-4 xl:grid-cols-2"><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 font-normal">Recent bookings</h2>{bookings.slice(0,5).map(b=><div key={b.id} className="flex justify-between gap-3 border-t py-3 text-sm"><span><b>{b.serviceName}</b><span className="block text-xs text-slate-400">{date(b.createdAt)}</span></span><span className="text-right font-normal">{b.status.replaceAll("_"," ")}<span className="block">{money(b.amount)}</span></span></div>)}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings yet.</p>}</div><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 font-normal">Provider profile · View only</h2><dl className="grid grid-cols-2 gap-4 text-sm">{[["Name",provider.name],["Mobile",provider.phone||"—"],["Service areas",provider.city],["Experience",`${provider.experience||0} years`],["Verified",provider.verified?"Yes":"Pending"],["Services",(provider.services||[]).join(", ")||"—"]].map(([k,v])=><div key={k}><dt className="text-slate-400">{k}</dt><dd className="mt-1 font-normal">{v}</dd></div>)}</dl></div></div>
         </>}
-        {tab==="bookings" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-normal">All bookings</h2>{bookings.map(b=><div key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><p className="font-normal">{b.serviceName}</p><p className="text-xs text-slate-500">{date(b.createdAt)} · {b.address?.label || b.address?.line1 || "Jaipur"}</p></div><div className="text-right"><p className="font-normal">{money(b.amount)}</p><p className="text-xs capitalize text-slate-500">{b.status.replaceAll("_"," ")}</p></div></div>)}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings found.</p>}</div>}
+        {tab==="bookings" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-normal">All bookings</h2>{bookings.map(b=><div key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><p className="font-normal">{b.serviceName} {b.deliveryMode === "online" && <span className="ml-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] text-indigo-700">Online</span>}</p><p className="text-xs text-slate-500">{date(b.createdAt)} · {b.deliveryMode === "online" ? "Online class" : (b.address?.label || b.address?.line1 || "Jaipur")}</p></div><div className="text-right"><p className="font-normal">{money(b.amount)}</p><p className="text-xs capitalize text-slate-500">{b.status.replaceAll("_"," ")}</p>{b.deliveryMode === "online" && b.status === "completed" && (b.paidAt || b.paymentStatus === "verified") && <button disabled={invoiceBusy} onClick={()=>void downloadInvoice(b.id)} className="mt-2 inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-normal text-emerald-700 disabled:opacity-50"><Download size={13}/> Invoice</button>}</div></div>)}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings found.</p>}</div>}
         {tab==="missed" && <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
@@ -501,7 +675,7 @@ export default function ProviderPortalPage() {
           <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-3 font-normal">Payment & wallet history</h2>{(walletData?.txns||[]).map(t=><div key={t.id} className="flex justify-between gap-3 border-t py-3 text-sm"><div><p className="font-normal">{t.note || t.kind}</p><p className="text-xs text-slate-400">{date(t.createdAt)} · Balance {money(t.balanceAfter)}</p></div><b className={t.amount<0?"text-red-600":"text-green-700"}>{t.amount<0?"−":"+"}{money(Math.abs(t.amount))}</b></div>)}{!walletData?.txns?.length&&<p className="text-sm text-slate-400">No wallet transactions.</p>}</div>
         </div>}
         {tab==="reviews" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-normal">Customer reviews</h2>{reviews.map((r,i)=><article key={i} className="border-t py-4"><div className="flex items-center justify-between"><b>{r.author}</b><span className="flex items-center gap-1 text-amber-600"><Star size={15} fill="currentColor"/>{r.rating}/5</span></div><p className="mt-2 text-sm text-slate-600">{r.text || "No written comment."}</p></article>)}{reviews.length===0&&<p className="text-sm text-slate-400">No reviews received yet.</p>}</div>}
-        <p className="flex items-center gap-2 text-xs text-slate-400"><Smartphone size={14}/> Work start, navigation, arrival OTP, completion and customer verification are Provider App only. Dashboard refreshes automatically.</p>
+        <p className="flex items-center gap-2 text-xs text-slate-400"><Smartphone size={14}/> On-site jobs ke travel/arrival steps Provider App mein hote hain. Online classes ka poora flow web dashboard se ho sakta hai. Dashboard refreshes automatically.</p>
       </section>
     </div>
   </main>;

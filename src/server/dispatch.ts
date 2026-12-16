@@ -28,6 +28,131 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
     const startedAt = booking.dispatchStartedAt ?? booking.dispatchedAt ?? booking.createdAt;
     const deadline = booking.dispatchDeadlineAt ?? startedAt + TOTAL_SEARCH_MS;
     const expiresAt = booking.offerExpiresAt ?? startedAt;
+
+    // Online services (live classes) are not location based. One broadcast goes
+    // to every eligible provider and the first accept wins until the deadline.
+    if (booking.deliveryMode === "online") {
+      const providers = await all<Provider & {
+        fcmTokens?: string[];
+        activeBookingId?: string;
+      }>("providers");
+      await Promise.all((booking.dispatchQueueIds ?? []).map((providerId) => ensureProviderWallet(providerId)));
+      const [wallets, activeBookings, minimum] = await Promise.all([
+        all<{ id?: string; providerId: string; balance: number }>("wallets"),
+        all<Booking>("bookings"),
+        minWallet(),
+      ]);
+      const busyIds = new Set(activeBookings
+        .filter((row) => row.id !== booking.id && ["accepted", "enroute", "arrived", "in_progress"].includes(row.status))
+        .map((row) => row.providerId)
+        .filter(Boolean));
+      const rejected = new Set(booking.rejectedProviderIds ?? []);
+      const notified = [...new Set(booking.notifiedIds ?? [])];
+      const opened = Number(booking.dispatchNotifiedTotal ?? 0) > 0 || notified.length > 0 || Number(booking.dispatchRingKm ?? 0) > 0;
+      const allRejected = notified.length > 0 && notified.every((providerId) => rejected.has(providerId));
+      if (opened && now < deadline && !allRejected) return;
+
+      const failOnline = async (message: string) => {
+        const previousHistory = [...(booking.providerOfferHistory ?? [])];
+        const nextMissed = { ...new Set(booking.missedProviderIds ?? []) };
+        for (const providerId of notified) {
+          if (rejected.has(providerId)) continue;
+          nextMissed.add(providerId);
+          if (!previousHistory.some((row) => row.providerId === providerId && row.outcome === "missed")) {
+            previousHistory.push({ providerId, outcome: "missed", at: now });
+          }
+        }
+        const failed = await claimDispatchAdvance(booking.id, expiresAt, {
+          notifiedIds: [],
+          missedProviderIds: [...nextMissed],
+          providerOfferHistory: previousHistory,
+          dispatchFailedAt: now,
+          dispatchFailedMessage: message,
+          events: appendEvents(booking.events, [
+            newEvent("system", "dispatch_failed", message),
+          ]),
+        });
+        if (!failed) return;
+        inc("dispatch.failed");
+        const users = await all<{ id: string; phone?: string }>("users");
+        const customer = users.find((user) => user.id === booking.userId);
+        await insert("notifications", {
+          id: uid("ntf"),
+          type: "booking_provider_unavailable",
+          title: "No teacher available right now",
+          message: "No eligible teacher was available for this online class. Please try again.",
+          userId: booking.userId,
+          userName: customer?.phone ?? booking.phone ?? "Customer",
+          phone: customer?.phone ?? booking.phone ?? "",
+          platform: "Booking update",
+          bookingId: booking.id,
+          readAt: null,
+          createdAt: now,
+        });
+        if (notified.length) {
+          const tokens = providers.filter((p) => notified.includes(p.id)).flatMap((p) => p.fcmTokens ?? []);
+          try { await cancelProviderJobOffer(tokens, booking.id); }
+          catch (error) { console.error("[fcm] online offer cancellation failed", error); }
+        }
+      };
+
+      if (opened) {
+        await failOnline(allRejected
+          ? "All notified teachers declined or the offer expired. Please try again."
+          : "No teacher accepted the online class request in time. Please try again.");
+        return;
+      }
+
+      const providerById = new Map(providers.map((provider) => [provider.id, provider]));
+      const queue = (booking.dispatchQueueIds ?? []).length > 0
+        ? booking.dispatchQueueIds ?? []
+        : providers.map((provider) => provider.id);
+      const eligible = queue
+        .map((id) => providerById.get(id))
+        .filter((provider): provider is Provider & { fcmTokens?: string[]; activeBookingId?: string } => Boolean(provider))
+        .filter((provider) => {
+          const walletRows = wallets.filter((row) => row.providerId === provider.id);
+          const wallet = (walletRows.find((row) => row.id === provider.id) ?? walletRows.sort((a, b) => Number(b.balance ?? 0) - Number(a.balance ?? 0))[0])?.balance ?? 0;
+          return tierMatches(booking.tierPreference, providerTierOf(provider)) &&
+            !rejected.has(provider.id) &&
+            provider.verified === true &&
+            provider.availabilityStatus === "available" &&
+            !provider.activeBookingId &&
+            !busyIds.has(provider.id) &&
+            wallet >= minimum &&
+            (provider.services ?? []).includes(booking.serviceId);
+        });
+      if (eligible.length === 0) {
+        await failOnline("No Provider for this Service is Available Right Now, Try After Some Time");
+        return;
+      }
+      const advanced = await claimDispatchAdvance(booking.id, expiresAt, {
+        dispatchRingKm: 1,
+        dispatchRadiusKm: 1,
+        notifiedIds: eligible.map((provider) => provider.id),
+        dispatchRingIds: eligible.map((provider) => provider.id),
+        dispatchNotifiedTotal: eligible.length,
+        offerExpiresAt: deadline,
+        dispatchCursor: 1,
+        events: appendEvents(booking.events, [
+          newEvent("system", "dispatch_ring", `Online class request sent to ${eligible.length} eligible teacher(s) (first accept wins)`),
+        ]),
+      });
+      if (!advanced) return;
+      const tokens = eligible.flatMap((provider) => provider.fcmTokens ?? []);
+      try {
+        await sendProviderJobOffer(tokens, {
+          id: booking.id,
+          serviceName: booking.serviceName,
+          serviceId: booking.serviceId,
+          offerExpiresAt: deadline,
+        });
+      } catch (error) {
+        console.error("[fcm] online class offer could not be sent", error);
+      }
+      return;
+    }
+
     const outstanding = [...new Set(booking.notifiedIds ?? [])];
     const rejected = new Set(booking.rejectedProviderIds ?? []);
     const missed = new Set(booking.missedProviderIds ?? []);

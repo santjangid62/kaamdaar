@@ -79,6 +79,7 @@ function ProvidersFlow() {
   const { location, user, locating, services, catalogReady, refreshUser } = useApp();
   const profileComplete = !!user?.firstName?.trim();
   const service = services.find((x) => x.id === slug) ?? null;
+  const isOnline = service?.deliveryMode === "online";
   const { s } = useLang();
   const labels = useServiceLabels();
 
@@ -102,6 +103,7 @@ function ProvidersFlow() {
   const [now, setNow] = useState(() => Date.now());
   const [accepted, setAccepted] = useState<NearbyProvider | null>(null);
   const [selectedSubServiceIds, setSelectedSubServiceIds] = useState<string[]>([]);
+  const [bookingNotes, setBookingNotes] = useState("");
   const [tierFilter, setTierFilter] = useState<TierPreference>(
     tierParam === "premium" ? "premium" : tierParam === "regular" ? "regular" : "both",
   );
@@ -153,14 +155,16 @@ function ProvidersFlow() {
   // distance/rating/reviews/experience. This page only renders the result.
   const [results, setResults] = useState<NearbyProvider[]>([]);
   useEffect(() => {
-    if (!service || !center) {
+    if (!service || (!isOnline && !center)) {
       return;
     }
     let cancelled = false;
     void (async () => {
       try {
         const res = await fetch(
-          `/api/providers?serviceId=${encodeURIComponent(service.id)}&lat=${center.lat}&lng=${center.lng}`,
+          isOnline
+            ? `/api/providers?serviceId=${encodeURIComponent(service.id)}`
+            : `/api/providers?serviceId=${encodeURIComponent(service.id)}&lat=${center!.lat}&lng=${center!.lng}`,
         );
         if (!res.ok) throw new Error(`match ${res.status}`);
         const data = (await res.json()) as {
@@ -185,7 +189,7 @@ function ProvidersFlow() {
     return () => {
       cancelled = true;
     };
-  }, [service, center]);
+  }, [service, center, isOnline]);
 
   const addOnServices = services.filter((item) => (item as Service & { parent?: string }).parent === service?.id);
   const selectedAddOns = addOnServices.filter((item) => selectedSubServiceIds.includes(item.id));
@@ -266,11 +270,11 @@ function ProvidersFlow() {
   }, [phase, bookingId, user, results]);
 
   const handleDispatch = async () => {
-    if (useTempAddress && !isTempAddressComplete(tempAddressValue)) {
+    if (!isOnline && useTempAddress && !isTempAddressComplete(tempAddressValue)) {
       setDispatchError("Please complete the temporary address: building, state, city and a valid 6-digit pin code.");
       return;
     }
-    if (!service || !center || !user) {
+    if (!service || !user || (!isOnline && !center)) {
       setDispatchError("Booking could not start. Please check your sign-in and allow current location access, then try again.");
       return;
     }
@@ -282,29 +286,35 @@ function ProvidersFlow() {
     trackBookingCheckoutOpened({ serviceId: service.id, providerId: results[0]?.provider.id ?? "" });
     setBusy(true);
     try {
-      const scheduled = Boolean(dateParam && dateParam !== todayIso());
-      const hasAddressCoords = selectedAddress?.lat != null && selectedAddress?.lng != null;
-      const dispatchOrigin = hasAddressCoords
-        ? { lat: selectedAddress!.lat as number, lng: selectedAddress!.lng as number }
-        : scheduled
-          ? (center ?? await browserLocation())
-          : await browserLocation();
-      const dispatchPlace = hasAddressCoords
-        ? { label: [selectedAddress!.area, selectedAddress!.line1].filter(Boolean).join(", ") || selectedAddress!.label, city: selectedAddress!.city, pincode: selectedAddress!.pincode }
-        : scheduled
-          ? { label: location?.label ?? "Selected service address", city: location?.city ?? "", pincode: "" }
-          : await reverseGeocode(dispatchOrigin);
-      const addr: Address = {
-        id: hasAddressCoords ? (selectedAddress!.id || "saved") : "live",
-        label: dispatchPlace.label.split(",")[0] || "Current location",
-        line1: dispatchPlace.label,
-        city: dispatchPlace.city || location?.city || "",
-        pincode: dispatchPlace.pincode ?? "",
-        lat: dispatchOrigin.lat,
-        lng: dispatchOrigin.lng,
-        state: selectedAddress?.state,
-        area: selectedAddress?.area,
-      };
+      const scheduled = Boolean(!isOnline && dateParam && dateParam !== todayIso());
+      let addr: Address;
+      let dispatchOrigin: GeoPoint | undefined;
+      if (isOnline) {
+        addr = { id: "online", label: "Online session", line1: "Online video class", city: "Online", pincode: "" };
+      } else {
+        const hasAddressCoords = selectedAddress?.lat != null && selectedAddress?.lng != null;
+        dispatchOrigin = hasAddressCoords
+          ? { lat: selectedAddress!.lat as number, lng: selectedAddress!.lng as number }
+          : scheduled
+            ? (center ?? await browserLocation())
+            : await browserLocation();
+        const dispatchPlace = hasAddressCoords
+          ? { label: [selectedAddress!.area, selectedAddress!.line1].filter(Boolean).join(", ") || selectedAddress!.label, city: selectedAddress!.city, pincode: selectedAddress!.pincode }
+          : scheduled
+            ? { label: location?.label ?? "Selected service address", city: location?.city ?? "", pincode: "" }
+            : await reverseGeocode(dispatchOrigin);
+        addr = {
+          id: hasAddressCoords ? (selectedAddress!.id || "saved") : "live",
+          label: dispatchPlace.label.split(",")[0] || "Current location",
+          line1: dispatchPlace.label,
+          city: dispatchPlace.city || location?.city || "",
+          pincode: dispatchPlace.pincode ?? "",
+          lat: dispatchOrigin.lat,
+          lng: dispatchOrigin.lng,
+          state: selectedAddress?.state,
+          area: selectedAddress?.area,
+        };
+      }
       const created = await createBooking({
         userId: user.id,
         phone: user.phone,
@@ -319,11 +329,11 @@ function ProvidersFlow() {
         amount: bookingTotal,
         tierPreference: tierFilter,
         selectedSubServiceIds,
+        notes: isOnline ? bookingNotes.trim() : undefined,
         status: "dispatched",
         createdAt: Date.now(),
         dispatchedAt: Date.now(),
-        originPoint: dispatchOrigin,
-        etaMinutes: etaMinutes(results[0]?.distanceKm ?? 0),
+        ...(isOnline ? { deliveryMode: "online" as const } : { originPoint: dispatchOrigin, etaMinutes: etaMinutes(results[0]?.distanceKm ?? 0) }),
       } as Omit<Booking, "id">);
       setBookingId(created.id);
       setDispatchProgress({ ringKm: created.dispatchRingKm ?? created.dispatchRadiusKm ?? 1, totalNotified: created.dispatchNotifiedTotal ?? created.notifiedIds?.length ?? 0, currentNotified: created.notifiedIds?.length ?? 0, deadlineAt: created.dispatchDeadlineAt ?? (created.createdAt + 5 * 60_000) });
@@ -381,23 +391,32 @@ function ProvidersFlow() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-normal tracking-tight text-slate-900 sm:text-3xl">
-            {fill(s.dispatch.nearbyTitle, { n: results.length })}
+            {isOnline ? `${results.length} teacher${results.length === 1 ? "" : "s"} available` : fill(s.dispatch.nearbyTitle, { n: results.length })}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            {fill(s.dispatch.nearbySub, {
-              km: matchInfo.radiusKm,
-              service: labels(service).name,
-            })}
+            {isOnline
+              ? `Live online class for ${labels(service).name}. Teacher class accept karke web/app se class chalayega.`
+              : fill(s.dispatch.nearbySub, {
+                  km: matchInfo.radiusKm,
+                  service: labels(service).name,
+                })}
             {dateParam && timeParam ? ` · ${dateParam} · ${timeParam}` : ""}
           </p>
         </div>
         <span className="rounded-full bg-flame-50 px-3 py-1.5 text-xs font-normal text-flame-700">
-          {fill(s.dispatch.radiusBadge, { km: matchInfo.radiusKm })}
+          {isOnline ? "Online class" : fill(s.dispatch.radiusBadge, { km: matchInfo.radiusKm })}
         </span>
       </div>
 
       {/* ------------------------------- map ------------------------------- */}
-      {center ? (
+      {isOnline ? (
+        <div className="mt-4 rounded-2xl border border-indigo-200 bg-indigo-50 p-5">
+          <p className="font-normal text-indigo-950">Online live class</p>
+          <p className="mt-1 text-sm text-indigo-800">
+            Is service ke liye teacher ko aapke ghar aane ki zarurat nahi hai. Booking ke baad teacher aapke topic ke hisaab se live online class lega. Aapko kisi location ki zarurat nahi.
+          </p>
+        </div>
+      ) : center ? (
         <div className="relative mt-4">
           <DispatchMap
             className="h-[52vh] min-h-[340px] w-full"
@@ -468,13 +487,13 @@ function ProvidersFlow() {
             </div>
           </div>
         )}
-        {phase === "idle" && center && results.length > 0 && (
+        {phase === "idle" && (isOnline || center) && results.length > 0 && (
           <div className="mb-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-normal text-slate-900">Nearby Premium & Regular Pros</h2>
+                <h2 className="font-normal text-slate-900">{isOnline ? "Available Teachers" : "Nearby Premium & Regular Pros"}</h2>
                 <p className="text-xs text-slate-500">
-                  Premium Pros charge their brand rate. Choose which Pros get this request.
+                  {isOnline ? "Verified teachers for this online class. Choose which tier gets this request." : "Premium Pros charge their brand rate. Choose which Pros get this request."}
                 </p>
               </div>
               <div className="flex gap-1 rounded-full bg-slate-100 p-1">
@@ -510,7 +529,7 @@ function ProvidersFlow() {
                         </span>
                       </div>
                       <p className="mt-0.5 text-xs text-slate-500">
-                        {provider.rating} ★ · {formatDistance(distanceKm)} · ₹{priceOf(service)} {service.unit}
+                        {provider.rating} ★ · {isOnline ? "Online class" : formatDistance(distanceKm)} · ₹{priceOf(service)} {service.unit}
                       </p>
                     </div>
                   </div>
@@ -525,7 +544,7 @@ function ProvidersFlow() {
           </div>
         )}
 
-        {center && results.length === 0 && !matchLoading && (
+        {(isOnline || center) && results.length === 0 && !matchLoading && (
           <div className="text-center">
             <p className="font-normal text-slate-900">
               {fill(s.dispatch.noProviders, { km: WIDE_RING_KM })}
@@ -542,7 +561,16 @@ function ProvidersFlow() {
             {dispatchError}
           </div>
         )}
-        {phase === "idle" && (
+        {phase === "idle" && isOnline && (
+          <div className="mb-4 rounded-2xl border border-indigo-200 bg-indigo-50 p-4">
+            <h2 className="text-sm font-normal text-navy">Online class details</h2>
+            <p className="mt-1 text-xs text-slate-600">Teacher live video class lega. Neeche class, chapter ya doubt likhein taaki teacher ready ho kar aaye.</p>
+            <label className="mt-3 block text-xs font-normal text-slate-700">Topic / class / doubt (optional)
+              <textarea value={bookingNotes} onChange={e => setBookingNotes(e.target.value)} maxLength={500} rows={3} placeholder="Example: Class 9 Maths — fractions and decimals" className="mt-1 w-full rounded-xl border border-indigo-200 bg-white p-3 text-sm outline-none focus:border-indigo-500" />
+            </label>
+          </div>
+        )}
+        {phase === "idle" && !isOnline && (
           <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4">
             <div className="mb-2 flex items-center justify-between">
               <h2 className="text-sm font-normal text-navy">Service address</h2>
@@ -575,13 +603,15 @@ function ProvidersFlow() {
           </div>
         )}
 
-        {center && phase === "idle" && (
+        {(isOnline || center) && phase === "idle" && (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-2.5 text-sm text-slate-600">
               <Navigation className="mt-0.5 h-4 w-4 shrink-0 text-flame-600" />
               <p>
                 <span className="mt-0.5 block text-xs text-slate-400">
-                  {results[0] ? `${formatDistance(results[0].distanceKm)} · ${s.dispatch.radiusBadge.replace("{km}", String(matchInfo.radiusKm))}` : "No provider is online nearby yet — we will keep searching up to 5 km for 5 minutes."}
+                  {isOnline
+                    ? (results[0] ? "Verified teacher selected by rating · Online live class" : "No teacher is online right now. Send request to check availability.")
+                    : (results[0] ? `${formatDistance(results[0].distanceKm)} · ${s.dispatch.radiusBadge.replace("{km}", String(matchInfo.radiusKm))}` : "No provider is online nearby yet — we will keep searching up to 5 km for 5 minutes.")}
                 </span>
               </p>
             </div>
@@ -625,7 +655,7 @@ function ProvidersFlow() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="font-normal text-slate-900">{s.dispatch.searching}</p>
-              <p className="text-sm text-slate-500">Ring {Math.max(1, dispatchProgress.ringKm)} / 5 km · {dispatchProgress.totalNotified} providers notified · {dispatchProgress.currentNotified} in this ring</p>
+              <p className="text-sm text-slate-500">{isOnline ? `Online class request · ${dispatchProgress.totalNotified || dispatchProgress.currentNotified} teacher(s) notified` : `Ring ${Math.max(1, dispatchProgress.ringKm)} / 5 km · ${dispatchProgress.totalNotified} providers notified · ${dispatchProgress.currentNotified} in this ring`}</p>
               <p className="text-xs font-normal text-slate-500">Time remaining: {new Date(Math.max(0, dispatchProgress.deadlineAt - now)).toISOString().slice(14, 19)}</p>
             </div>
             <button type="button" disabled={busy} onClick={() => void (async () => { if (!user || !bookingId) return; if (!window.confirm(s.bookings.cancelConfirmBooking)) return; setBusy(true); try { await updateBooking(user.id, bookingId, { status: "cancelled" }); setPhase("idle"); setBookingId(null); void refreshUser(); } finally { setBusy(false); } })()} className="btn-ghost px-3 py-2 text-sm">
@@ -697,7 +727,7 @@ function ProvidersFlow() {
                     <span className="font-normal text-navy">
                       {fill(s.dispatch.hourlyRate, { n: found.provider.hourlyRate ?? 199 })}
                     </span>
-                    <span>{formatDistance(found.distanceKm)}</span>
+                    <span>{isOnline ? "Online class" : formatDistance(found.distanceKm)}</span>
                   </div>
 
                   {found.provider.reviews && found.provider.reviews.length > 0 && (

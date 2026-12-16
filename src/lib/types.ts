@@ -1,4 +1,5 @@
 export type PriceUnit = "per task" | "per hour" | "per visit";
+export type ServiceDeliveryMode = "onsite" | "online";
 
 export interface Service {
   id: string; // slug
@@ -14,6 +15,9 @@ export interface Service {
   includes: string[];
   excludes: string[];
   duration: string;
+  durationMinutes?: number;
+  /** onsite = service at customer address; online = live video class/session. */
+  deliveryMode?: ServiceDeliveryMode;
   price: number; // starting price in ₹
   unit: PriceUnit;
   popular?: boolean;
@@ -186,6 +190,8 @@ export interface Booking {
   /** Tier of the Pro who accepted, frozen at accept time. */
   providerTier?: ProviderTier;
   address: Address;
+  /** Frozen delivery mode of the booked service at creation time. */
+  deliveryMode?: ServiceDeliveryMode;
   mode: BookingMode;
   date: string; // yyyy-mm-dd
   slot: string; // human readable time slot

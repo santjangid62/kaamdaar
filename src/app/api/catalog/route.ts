@@ -51,7 +51,7 @@ export async function GET(req: Request) {
     }
     // array sort is stable, so the Admin panel's order holds inside each tier
     services = live
-      .map((service) => ({ ...service, availableInArea: covered.has(service.id) }))
+      .map((service) => ({ ...service, availableInArea: service.deliveryMode === "online" || covered.has(service.id) }))
       .sort((a, b) => Number(b.availableInArea) - Number(a.availableInArea));
   }
 

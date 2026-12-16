@@ -72,6 +72,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 
   const booking = await get<Booking>("bookings", id);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  const isOnline = booking.deliveryMode === "online";
 
   // Admin dashboard keeps its signed httpOnly session; customers and providers
   // must prove their Firebase phone identity on every mutation.
@@ -211,6 +212,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     if (typeof changes.status === "string" && !providerStatuses.has(changes.status)) {
       return NextResponse.json({ error: "Invalid provider booking status" }, { status: 403 });
     }
+    if (isOnline && (changes.status === "enroute" || changes.status === "arrived")) {
+      return NextResponse.json({ error: "Online classes do not use travel or arrival steps" }, { status: 409 });
+    }
     if (changes.status === "cancelled") {
       const reason = String((body.patch as Record<string, unknown>)?.cancellationReason ?? "").trim().slice(0, 500);
       if (reason.length < 10) {
@@ -293,15 +297,23 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       changes.startOtpExpiresAt = Date.now() + 5 * 60_000;
     }
     if (changes.status === "in_progress") {
-      if (booking.status !== "arrived" || !booking.startOtp ||
-          !booking.startOtpExpiresAt || Date.now() >= booking.startOtpExpiresAt) {
-        return NextResponse.json({ error: "Start OTP expired. Ask the customer for the newly generated OTP." }, { status: 409 });
+      if (isOnline) {
+        if (booking.status !== "accepted") {
+          return NextResponse.json({ error: "Online class can start only after it is accepted" }, { status: 409 });
+        }
+        changes.startedAt = Date.now();
+        changes.workSegments = [{ startedAt: Date.now() }];
+      } else {
+        if (booking.status !== "arrived" || !booking.startOtp ||
+            !booking.startOtpExpiresAt || Date.now() >= booking.startOtpExpiresAt) {
+          return NextResponse.json({ error: "Start OTP expired. Ask the customer for the newly generated OTP." }, { status: 409 });
+        }
+        if (!safeEqualText(String(body.patch?.startOtp ?? ""), booking.startOtp)) {
+          return NextResponse.json({ error: "A valid customer start OTP is required" }, { status: 403 });
+        }
+        changes.startedAt = Date.now();
+        changes.workSegments = [{ startedAt: Date.now() }];
       }
-      if (!safeEqualText(String(body.patch?.startOtp ?? ""), booking.startOtp)) {
-        return NextResponse.json({ error: "A valid customer start OTP is required" }, { status: 403 });
-      }
-      changes.startedAt = Date.now();
-      changes.workSegments = [{ startedAt: Date.now() }];
     }
     if (changes.status === "pending_confirm") {
       if (booking.status !== "in_progress") {
@@ -488,12 +500,11 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     if (!(pro.services ?? []).includes(booking.serviceId)) {
       return NextResponse.json({ error: "You are not eligible for this service" }, { status: 403 });
     }
-    if (!Number.isFinite(pro.lat) || !Number.isFinite(pro.lng) ||
-        Math.abs(pro.lat) > 90 || Math.abs(pro.lng) > 180) {
+    if (!isOnline && (!Number.isFinite(pro.lat) || !Number.isFinite(pro.lng) ||
+        Math.abs(pro.lat) > 90 || Math.abs(pro.lng) > 180)) {
       return NextResponse.json({ error: "Professional location is not configured" }, { status: 409 });
     }
-    // Use a fresh device fix when the Pro accepts; never trust the old
-    // profile pin as the starting point for the customer's live map.
+    // Use a fresh device fix when the Pro accepts; online classes do not need GPS.
     const acceptPoint = body.patch?.providerAcceptPoint;
     if (acceptPoint && (
       !Number.isFinite(acceptPoint.lat) || !Number.isFinite(acceptPoint.lng) ||
@@ -501,7 +512,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     )) {
       return NextResponse.json({ error: "Invalid GPS location from professional device" }, { status: 422 });
     }
-    if (!acceptPoint) {
+    if (!isOnline && !acceptPoint) {
       return NextResponse.json({ error: "Current GPS location is required to accept this job" }, { status: 422 });
     }
     // Freeze the Pro's public details, ETA and start OTP server-side so the
@@ -518,7 +529,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       );
     }
     if (pro) {
-      const distanceKm = booking.originPoint
+      const distanceKm = !isOnline && acceptPoint && booking.originPoint
         ? haversineKm(booking.originPoint, acceptPoint)
         : 0;
       const tier = providerTierOf(pro);
@@ -545,10 +556,17 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
           });
         }
       }
-      changes.providerPoint = { lat: acceptPoint.lat, lng: acceptPoint.lng, accuracy: acceptPoint.accuracy };
-      changes.livePoint = { lat: acceptPoint.lat, lng: acceptPoint.lng, accuracy: acceptPoint.accuracy };
-      changes.pingAt = Date.now();
-      changes.etaMinutes = etaMinutes(distanceKm);
+      if (isOnline) {
+        changes.providerPoint = undefined;
+        changes.livePoint = undefined;
+        changes.pingAt = undefined;
+        changes.etaMinutes = 0;
+      } else if (acceptPoint) {
+        changes.providerPoint = { lat: acceptPoint.lat, lng: acceptPoint.lng, accuracy: acceptPoint.accuracy };
+        changes.livePoint = { lat: acceptPoint.lat, lng: acceptPoint.lng, accuracy: acceptPoint.accuracy };
+        changes.pingAt = Date.now();
+        changes.etaMinutes = etaMinutes(distanceKm);
+      }
     }
     changes.notifiedIds = []; // withdrawn from every other Pro
     changes.acceptedAt =
@@ -613,7 +631,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         point: booking.originPoint,
         detail:
           changes.status === "accepted" && changes.providerName
-            ? `${String(changes.providerName)} accepted · ETA ${Number(changes.etaMinutes ?? 0)} min`
+            ? (isOnline
+                ? `${String(changes.providerName)} accepted · Online class`
+                : `${String(changes.providerName)} accepted · ETA ${Number(changes.etaMinutes ?? 0)} min`)
             : changes.status === "cancelled" ? String(changes.cancellationReason ?? "Booking cancelled") : undefined,
       }),
     );

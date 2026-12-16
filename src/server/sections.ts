@@ -555,6 +555,7 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
         tagline: s.tagline ?? "",
         description: s.description ?? "",
         unit: s.unit ?? "per task",
+        deliveryMode: s.deliveryMode === "online" ? "online" : "onsite",
         parent: s.parent ?? "",
         includes: (s.includes ?? []).join("\n"), // raw list for the form
         excludes: (s.excludes ?? []).join("\n"),
@@ -580,6 +581,7 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           { key: "priceLabel", label: "Regular", align: "right" },
           { key: "premiumPriceLabel", label: "Premium", align: "right" },
           { key: "duration", label: "Duration" },
+          { key: "deliveryMode", label: "Mode" },
           { key: "providers", label: "Providers", align: "right" },
           { key: "status", label: "Status" },
         ],
@@ -599,6 +601,7 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           { key: "price", label: "Regular price ₹", type: "number", required: true, help: "Sirf number, jaise 349 — site par “₹349 se shuru” dikh jayega. Commission (10%) ye nahi hai — ye customer ko lagta hai." },
           { key: "unit", label: "Price kis par", type: "select", options: ["per task", "per hour", "per visit"], default: "per task", help: "per task = ek poora kaam; per hour = ghante ke; per visit = har visit par. Rate ke saath wahi likhta hai." },
           { key: "duration", label: "Duration", help: "Kitna time lagta hai — jaise “60–90 min”. Card par clock icon ke saath dikhta hai." },
+          { key: "deliveryMode", label: "Service mode", type: "select", options: ["onsite", "online"], default: "onsite", help: "onsite = Pro customer ke address par jayega. online = live video class (teacher web/app se class chalayega; customer ko nearby location ki zarurat nahi)." },
           { key: "slots", label: "Duration slots (hourly service ke liye)", type: "list", help: "Optional. Hourly service par customer jo options chun sake — ek per line, jaise “30 minutes”, “1 hour”, “2 hours”. Detail page par chips ban jate hain." },
           { key: "icon", label: "Icon", type: "select", options: ICON_NAMES, help: "Service card ka icon (image na di ho to yahi dikhta hai). Image di to image hi upar rahegi." },
           { key: "image", label: "Image URL (optional)", help: "Poori image link https:// se — card aur detail page par wahi image dikhegi. Na di to colored icon tile dikhega." },

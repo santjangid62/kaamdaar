@@ -122,6 +122,31 @@ function rank(
 
 
 /**
+ * Online services (live classes/sessions) do not depend on distance. Every
+ * eligible service provider is ranked by rating, review volume and experience.
+ */
+export function matchOnlineProviders(
+  providers: Provider[],
+  serviceId: string,
+  preference: TierPreference = "both",
+): RankedMatch[] {
+  if (!serviceId) return [];
+  return providers
+    .filter((provider) => (provider.services ?? []).includes(serviceId))
+    .filter((provider) => tierMatches(preference, providerTierOf(provider)))
+    .map((provider) => ({
+      provider,
+      distanceKm: 0,
+      etaMinutes: 0,
+      score: matchScore(provider, 0, 1),
+    }))
+    .sort((a, b) => (b.provider.rating || 0) - (a.provider.rating || 0) ||
+      (b.provider.reviewCount ?? 0) - (a.provider.reviewCount ?? 0) ||
+      (b.provider.experience || 0) - (a.provider.experience || 0) ||
+      a.provider.id.localeCompare(b.provider.id));
+}
+
+/**
  * All eligible service Pros within five kilometres, ordered by nearest ring first.
  * `preference` keeps only the tier the customer asked to notify.
  */

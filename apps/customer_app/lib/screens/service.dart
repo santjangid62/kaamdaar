@@ -307,12 +307,14 @@ class _BookingScreenState extends State<BookingScreen> {
   bool _slotsLoading = false;
   String? _slotError;
 
+  bool get _isOnline => widget.service.deliveryMode == 'online';
+
   String _dateIso(DateTime value) =>
       '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 
   Future<void> _loadScheduledSlots() async {
     final address = _picked;
-    if (address?.lat == null || address?.lng == null) {
+    if (!_isOnline && (address?.lat == null || address?.lng == null)) {
       if (mounted) setState(() {
         _scheduledSlots = [];
         _slotError = 'Select an address with a saved map pin to check available slots.';
@@ -327,8 +329,8 @@ class _BookingScreenState extends State<BookingScreen> {
       final query = Uri(queryParameters: {
         'serviceId': widget.service.id,
         'date': _dateIso(_scheduledDate),
-        'lat': '${address!.lat}',
-        'lng': '${address.lng}',
+        if (!_isOnline) 'lat': '${address!.lat}',
+        if (!_isOnline) 'lng': '${address!.lng}',
       }).query;
       final data = await Api.get('/api/booking-slots?$query');
       final slots = ((data['slots'] as List?) ?? [])
@@ -428,8 +430,8 @@ class _BookingScreenState extends State<BookingScreen> {
   Future<void> _confirm() async {
     final user = _user;
     final addr = _picked;
-    if (user == null || addr == null) {
-      setState(() => _error = 'Select or add an address first.');
+    if (user == null || (!_isOnline && addr == null)) {
+      setState(() => _error = _isOnline ? 'Please log in to book.' : 'Select or add an address first.');
       return;
     }
     if (_scheduleSelected && (_slot.isEmpty || !_scheduledSlots.contains(_slot))) {
@@ -441,60 +443,74 @@ class _BookingScreenState extends State<BookingScreen> {
       _error = null;
     });
     try {
-      // Instant requests use a fresh device GPS fix at booking time.
-      // Scheduled requests keep the explicitly selected saved-address pin.
-      double? lat = addr.lat;
-      double? lng = addr.lng;
-      final bookingAddress = addr.toJson();
-      if (!_scheduleSelected) {
-        if (!await Geolocator.isLocationServiceEnabled()) {
-          throw Exception('Booking ke liye phone ka GPS/location ON karein.');
-        }
-        var permission = await Geolocator.checkPermission();
-        if (permission == LocationPermission.denied) {
-          permission = await Geolocator.requestPermission();
-        }
-        if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-          throw Exception('Nearby providers dhoondhne ke liye location permission Allow karein.');
-        }
-        final current = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.bestForNavigation,
-            timeLimit: Duration(seconds: 20),
-          ),
-        );
-        if (current.accuracy > 100) {
-          throw Exception('GPS accuracy abhi low hai (±${current.accuracy.round()} m). Open area mein jaakar dobara try karein.');
-        }
-        lat = current.latitude;
-        lng = current.longitude;
-        bookingAddress['lat'] = lat;
-        bookingAddress['lng'] = lng;
-        bookingAddress['label'] = 'Current location';
-        try {
-          final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
-            'format': 'jsonv2', 'lat': '${current.latitude}', 'lon': '${current.longitude}',
-            'zoom': '18', 'addressdetails': '1', 'accept-language': 'en',
-          });
-          final response = await http.get(uri, headers: {'User-Agent': 'Kaamdaar/1.0 (location lookup)'});
-          if (response.statusCode == 200) {
-            final data = jsonDecode(response.body) as Map<String, dynamic>;
-            final a = (data['address'] as Map?)?.cast<String, dynamic>() ?? {};
-            final street = [a['house_number'], a['road']].where((v) => v != null && '$v'.isNotEmpty).join(' ');
-            final locality = a['suburb'] ?? a['neighbourhood'] ?? a['quarter'] ?? a['village'] ?? a['town'] ?? '';
-            final city = a['city'] ?? a['town'] ?? a['village'] ?? a['state_district'] ?? addr.city;
-            bookingAddress['line1'] = [street, locality].where((v) => '$v'.isNotEmpty).join(', ');
-            bookingAddress['city'] = city;
-            bookingAddress['pincode'] = a['postcode'] ?? addr.pincode;
+      // Online classes need no address or GPS. On-site instant requests use a
+      // fresh device GPS fix; scheduled requests keep the saved-address pin.
+      double? lat;
+      double? lng;
+      late final Map<String, dynamic> bookingAddress;
+      if (_isOnline) {
+        bookingAddress = <String, dynamic>{
+          'id': 'online',
+          'label': 'Online session',
+          'line1': 'Online video class',
+          'city': 'Online',
+          'pincode': '',
+        };
+      } else {
+        final saved = addr!;
+        lat = saved.lat;
+        lng = saved.lng;
+        bookingAddress = saved.toJson();
+        if (!_scheduleSelected) {
+          if (!await Geolocator.isLocationServiceEnabled()) {
+            throw Exception('Booking ke liye phone ka GPS/location ON karein.');
           }
-        } catch (_) {
-          bookingAddress['line1'] = 'Current GPS location';
+          var permission = await Geolocator.checkPermission();
+          if (permission == LocationPermission.denied) {
+            permission = await Geolocator.requestPermission();
+          }
+          if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+            throw Exception('Nearby providers dhoondhne ke liye location permission Allow karein.');
+          }
+          final current = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.bestForNavigation,
+              timeLimit: Duration(seconds: 20),
+            ),
+          );
+          if (current.accuracy > 100) {
+            throw Exception('GPS accuracy abhi low hai (±${current.accuracy.round()} m). Open area mein jaakar dobara try karein.');
+          }
+          lat = current.latitude;
+          lng = current.longitude;
+          bookingAddress['lat'] = lat;
+          bookingAddress['lng'] = lng;
+          bookingAddress['label'] = 'Current location';
+          try {
+            final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
+              'format': 'jsonv2', 'lat': '${current.latitude}', 'lon': '${current.longitude}',
+              'zoom': '18', 'addressdetails': '1', 'accept-language': 'en',
+            });
+            final response = await http.get(uri, headers: {'User-Agent': 'Kaamdaar/1.0 (location lookup)'});
+            if (response.statusCode == 200) {
+              final data = jsonDecode(response.body) as Map<String, dynamic>;
+              final a = (data['address'] as Map?)?.cast<String, dynamic>() ?? {};
+              final street = [a['house_number'], a['road']].where((v) => v != null && '$v'.isNotEmpty).join(' ');
+              final locality = a['suburb'] ?? a['neighbourhood'] ?? a['quarter'] ?? a['village'] ?? a['town'] ?? '';
+              final city = a['city'] ?? a['town'] ?? a['village'] ?? a['state_district'] ?? saved.city;
+              bookingAddress['line1'] = [street, locality].where((v) => '$v'.isNotEmpty).join(', ');
+              bookingAddress['city'] = city;
+              bookingAddress['pincode'] = a['postcode'] ?? saved.pincode;
+            }
+          } catch (_) {
+            bookingAddress['line1'] = 'Current GPS location';
+          }
         }
-      }
-      if (lat == null || lng == null ||
-          !lat.isFinite || !lng.isFinite ||
-          lat.abs() > 90 || lng.abs() > 180) {
-        throw Exception('Selected address ka map location save nahi hai. Map pin ke saath address update karein.');
+        if (lat == null || lng == null ||
+            !lat.isFinite || !lng.isFinite ||
+            lat.abs() > 90 || lng.abs() > 180) {
+          throw Exception('Selected address ka map location save nahi hai. Map pin ke saath address update karein.');
+        }
       }
       final booking = await Api.createBooking({
         'userId': user.id,
@@ -512,7 +528,7 @@ class _BookingScreenState extends State<BookingScreen> {
         'status': 'dispatched',
         'createdAt': DateTime.now().millisecondsSinceEpoch,
         'dispatchedAt': DateTime.now().millisecondsSinceEpoch,
-        'originPoint': {'lat': lat, 'lng': lng},
+        if (!_isOnline) 'originPoint': {'lat': lat, 'lng': lng},
         'notes': _notes.text.trim(),
       });
       if (!mounted) return;

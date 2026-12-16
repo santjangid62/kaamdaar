@@ -8,6 +8,52 @@ import { CITY_CLUSTERS } from "./geo";
  */
 export const SERVICES: Service[] = [
   {
+    id: "online-maths-tutoring",
+    name: "Online Maths Tutoring",
+    category: "Online Learning",
+    tagline: "Live one-to-one maths class for your selected topic",
+    description:
+      "Book a verified teacher for a live online maths class. Share the class, chapter or doubt in the topic note and the teacher explains it step by step.",
+    includes: ["Live 1-to-1 online class", "Topic and doubt clearing", "Practice questions"],
+    excludes: ["In-person home visit", "Exam paper checking", "Printed study material"],
+    duration: "60 min",
+    durationMinutes: 60,
+    deliveryMode: "online",
+    price: 299,
+    unit: "per task",
+    popular: true,
+  },
+  {
+    id: "online-science-tutoring",
+    name: "Online Science Tutoring",
+    category: "Online Learning",
+    tagline: "Live science class for school topics and doubts",
+    description:
+      "A verified teacher takes a live online class for Physics, Chemistry or Biology topics. Add the class and topic so the teacher can prepare before the session.",
+    includes: ["Live 1-to-1 online class", "Concept explanation", "Doubt clearing"],
+    excludes: ["Lab practical session", "In-person home visit", "Exam paper checking"],
+    duration: "60 min",
+    durationMinutes: 60,
+    deliveryMode: "online",
+    price: 349,
+    unit: "per task",
+  },
+  {
+    id: "online-english-speaking",
+    name: "Online Spoken English Class",
+    category: "Online Learning",
+    tagline: "Live speaking practice with a verified teacher",
+    description:
+      "Practice spoken English in a live one-to-one online class. Tell the teacher your level and topic, such as interview practice or daily conversation.",
+    includes: ["Live 1-to-1 online class", "Speaking practice", "Simple feedback"],
+    excludes: ["In-person home visit", "Written exam coaching", "Certificate"],
+    duration: "45 min",
+    durationMinutes: 45,
+    deliveryMode: "online",
+    price: 299,
+    unit: "per task",
+  },
+  {
     id: "hourly-bookings",
     name: "Hourly Bookings",
     category: "Flexible Help",

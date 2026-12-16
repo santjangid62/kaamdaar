@@ -31,7 +31,9 @@ export function createBookingInvoicePdf(
     `Date: ${new Date(booking.paidAt ?? booking.completedAt ?? booking.createdAt).toLocaleDateString("en-IN")}`,
     `Customer: ${customerName || "Customer"}`,
     `Provider: ${booking.providerName || "Assigned professional"}`,
-    `Service address: ${booking.address?.line1 ?? ""}, ${booking.address?.city ?? ""} ${booking.address?.pincode ?? ""}`,
+    booking.deliveryMode === "online"
+      ? `Session: Online video class${booking.notes ? ` (${booking.notes.slice(0, 80)})` : ""}`
+      : `Service address: ${booking.address?.line1 ?? ""}, ${booking.address?.city ?? ""} ${booking.address?.pincode ?? ""}`,
     "",
     "DESCRIPTION                                      QTY       AMOUNT",
     "------------------------------------------------------------------",

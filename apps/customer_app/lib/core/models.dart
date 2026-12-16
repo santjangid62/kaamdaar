@@ -62,6 +62,7 @@ class ServiceItem {
   final String image;
   final String parent;
   final int durationMinutes;
+  final String deliveryMode;
 
   factory ServiceItem.fromJson(Map<String, dynamic> j) => ServiceItem(
         id: (j["id"] ?? "").toString(),
@@ -79,6 +80,7 @@ class ServiceItem {
         image: (j["image"] ?? "").toString(),
         parent: (j["parent"] ?? "").toString(),
         durationMinutes: _int(j["durationMinutes"]),
+        deliveryMode: (j["deliveryMode"] ?? "onsite").toString(),
       );
 
   const ServiceItem({
@@ -97,6 +99,7 @@ class ServiceItem {
     this.image = "",
     this.parent = "",
     this.durationMinutes = 0,
+    this.deliveryMode = "onsite",
   });
 }
 
@@ -273,6 +276,7 @@ class BookingItem {
   final String providerName;
   final List<String> providerServices;
   final AddressItem address;
+  final String deliveryMode;
   final String mode;
   final String date;
   final String slot;
@@ -321,6 +325,7 @@ class BookingItem {
         serviceName: (j["serviceName"] ?? "").toString(),
         providerId: (j["providerId"] ?? "").toString(),
         providerName: (j["providerName"] ?? "").toString(),
+        deliveryMode: (j["deliveryMode"] ?? "onsite").toString(),
         providerServices: _strList(j["providerServices"]),
         address: AddressItem.fromJson(
             (j["address"] as Map<String, dynamic>?) ?? const {}),
@@ -378,6 +383,7 @@ class BookingItem {
     this.providerName = "",
     this.providerServices = const [],
     required this.address,
+    this.deliveryMode = "onsite",
     this.mode = "instant",
     this.date = "",
     this.slot = "",

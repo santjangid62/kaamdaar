@@ -817,6 +817,10 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
                         const SizedBox(height: 14),
                         KeyedSubtree(key: _navigationSectionKey, child: _navigationCard(b)),
                       ],
+                      if (b.deliveryMode == 'online' && b.status == 'accepted') ...[
+                        const SizedBox(height: 14),
+                        CardBox(child: Text('Online class accepted. Tap Start Online Class when you are ready to teach.', style: TextStyle(color: PColors.blue, fontSize: 12.5))),
+                      ],
                       if (b.status == 'completed') ...[
                         const SizedBox(height: 14),
                         _invoiceCard(b),
@@ -1248,6 +1252,14 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     switch (b.status) {
       case 'accepted':
       case 'scheduled':
+        if (b.deliveryMode == 'online') {
+          return PrimaryBtn(
+            label: 'Start Online Class',
+            icon: Icons.videocam,
+            busy: _busy,
+            onPressed: () => _patch({'status': 'in_progress'}),
+          );
+        }
         return PrimaryBtn(
           label: 'Start Navigation',
           icon: Icons.navigation,

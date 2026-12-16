@@ -320,6 +320,7 @@ class BookingItem {
   final List<Map<String, dynamic>> serviceItems;
   final int? paymentVerifiedAt;
   final String notes;
+  final String deliveryMode;
   final double? customerLat;
   final double? customerLng;
 
@@ -334,6 +335,7 @@ class BookingItem {
         serviceName: (j["serviceName"] ?? "").toString(),
         providerId: (j["providerId"] ?? "").toString(),
         providerName: (j["providerName"] ?? "").toString(),
+        deliveryMode: (j["deliveryMode"] ?? "onsite").toString(),
         address: AddressItem.fromJson(
             (j["address"] as Map<String, dynamic>?) ?? const {}),
         mode: (j["mode"] ?? "instant").toString(),
@@ -392,6 +394,7 @@ class BookingItem {
     this.providerId = "",
     this.providerName = "",
     required this.address,
+    this.deliveryMode = "onsite",
     this.mode = "instant",
     this.date = "",
     this.slot = "",
@@ -427,6 +430,7 @@ class BookingItem {
     this.serviceItems = const [],
     this.paymentVerifiedAt,
     this.notes = "",
+    this.deliveryMode = "onsite",
     this.customerLat,
     this.customerLng,
   });

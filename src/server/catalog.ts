@@ -49,6 +49,8 @@ export function normalizeService(raw: Partial<ServiceRow> & { id: string }): Ser
     includes: Array.isArray(raw.includes) ? raw.includes : [],
     excludes: Array.isArray(raw.excludes) ? raw.excludes : [],
     duration: raw.duration?.trim() || "—",
+    durationMinutes: Number(raw.durationMinutes) > 0 ? Number(raw.durationMinutes) : undefined,
+    deliveryMode: raw.deliveryMode === "online" ? "online" : "onsite",
     price: Number.isFinite(price) && price > 0 ? price : 0,
     unit: UNITS.includes(raw.unit as PriceUnit) ? (raw.unit as PriceUnit) : "per task",
     popular: Boolean(raw.popular),

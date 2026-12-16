@@ -46,35 +46,43 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const serviceId = url.searchParams.get("serviceId") ?? "";
   const date = url.searchParams.get("date") ?? "";
-  const lat = Number(url.searchParams.get("lat"));
-  const lng = Number(url.searchParams.get("lng"));
-  if (!serviceId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(lat) || !Number.isFinite(lng)) {
-    return NextResponse.json({ error: "serviceId, date, lat and lng are required" }, { status: 422 });
+  if (!serviceId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return NextResponse.json({ error: "serviceId and date are required" }, { status: 422 });
   }
   const [year, month, day] = date.split("-").map(Number);
   const parsedDate = new Date(Date.UTC(year, month - 1, day));
   if (parsedDate.getUTCFullYear() !== year || parsedDate.getUTCMonth() !== month - 1 || parsedDate.getUTCDate() !== day) {
-    return NextResponse.json({ error: "A valid Jaipur booking date is required" }, { status: 422 });
-  }
-  const origin = { lat, lng };
-  if (!isInsideJaipur(origin)) {
-    return NextResponse.json({ error: "Kaamdaar is currently available in Jaipur only." }, { status: 422 });
+    return NextResponse.json({ error: "A valid booking date is required" }, { status: 422 });
   }
 
   const [services, providers, bookings] = await Promise.all([
-    all<Service & { durationMinutes?: number; active?: boolean }>("services"),
+    all<Service & { durationMinutes?: number; active?: boolean; deliveryMode?: string }>("services"),
     all<Provider & { activeBookingId?: string }>("providers"),
     all<Booking>("bookings"),
   ]);
   const service = services.find((row) => row.id === serviceId && !("parent" in row && row.parent) && row.active !== false);
   if (!service) return NextResponse.json({ error: "Selected service is unavailable" }, { status: 404 });
+  const isOnline = service.deliveryMode === "online";
+  const lat = Number(url.searchParams.get("lat"));
+  const lng = Number(url.searchParams.get("lng"));
+  if (!isOnline) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      return NextResponse.json({ error: "serviceId, date, lat and lng are required" }, { status: 422 });
+    }
+    if (!isInsideJaipur({ lat, lng })) {
+      return NextResponse.json({ error: "Kaamdaar is currently available in Jaipur only." }, { status: 422 });
+    }
+  }
+  const origin = { lat, lng };
 
   const duration = durationOf(service);
   const eligible = providers.filter((provider) =>
-    isInsideJaipur(provider) &&
     (provider.services ?? []).includes(serviceId) &&
-    Number.isFinite(provider.lat) && Number.isFinite(provider.lng) &&
-    haversineKm(origin, provider) <= 5
+    (isOnline || (
+      isInsideJaipur(provider) &&
+      Number.isFinite(provider.lat) && Number.isFinite(provider.lng) &&
+      haversineKm(origin, provider) <= 5
+    ))
   );
   const candidates = eligible.filter((provider) => {
     // Until a Pro marks the current job complete, do not advertise their time.
@@ -120,5 +128,5 @@ export async function GET(req: Request) {
     }
   }
 
-  return NextResponse.json({ date, serviceId, durationMinutes: duration, slots, serviceCity: "Jaipur" });
+  return NextResponse.json({ date, serviceId, durationMinutes: duration, slots, serviceCity: isOnline ? "Online" : "Jaipur" });
 }

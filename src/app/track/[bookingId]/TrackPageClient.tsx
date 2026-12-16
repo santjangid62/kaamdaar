@@ -7,20 +7,23 @@ import {
   BadgeCheck,
   CheckCircle2,
   Clock,
+  Download,
   Loader2,
   MapPin,
   RefreshCcw,
   ShieldCheck,
   ShoppingCart,
   Star,
+  Video,
   XCircle,
 } from "lucide-react";
 import { useApp } from "../../../components/AppProvider";
+import BookingReviewPanel from "../../../components/BookingReviewPanel";
 import DispatchMap, { type MapProviderMarker } from "../../../components/DispatchMap";
 import { fill, useLang } from "../../../lib/i18n";
 import { commissionOf } from "../../../lib/dispatch";
 import { haversineKm } from "../../../lib/geo";
-import { addServicesToBooking, listBookings, listServiceCatalog, updateBooking } from "../../../lib/store";
+import { addServicesToBooking, fetchBookingInvoice, listBookings, listServiceCatalog, updateBooking } from "../../../lib/store";
 import type { Booking, GeoPoint, Service } from "../../../lib/types";
 
 const STEPS = [
@@ -54,6 +57,7 @@ function TrackView() {
   const [cartServices, setCartServices] = useState<Service[]>([]);
   const [cartSelected, setCartSelected] = useState<string[]>([]);
   const [cartError, setCartError] = useState<string | null>(null);
+  const [invoiceBusy, setInvoiceBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!user) return;
@@ -202,6 +206,7 @@ function TrackView() {
   }
 
   const status = booking.status;
+  const isOnline = booking.deliveryMode === "online";
   const pro = booking.providerProfile;
   const otpValue = status === "arrived" ? booking.startOtp : status === "pending_confirm" ? booking.completeOtp : undefined;
   const otpExpiresAt = status === "arrived" ? booking.startOtpExpiresAt : status === "pending_confirm" ? booking.completeOtpExpiresAt : undefined;
@@ -214,6 +219,8 @@ function TrackView() {
       : status === "scheduled"
         ? -1
         : STEPS.indexOf(status as (typeof STEPS)[number]);
+  const ONLINE_STEPS = ["dispatched", "accepted", "in_progress", "pending_confirm", "completed"] as const;
+  const onlineStepIdx = ONLINE_STEPS.indexOf(status as (typeof ONLINE_STEPS)[number]);
 
   // live tracking: real distance from the Pro's last GPS ping, plus the audit
   // trail the server wrote for this job
@@ -267,8 +274,19 @@ function TrackView() {
         </div>
       )}
 
+      {/* online class stepper */}
+      {isOnline && !booking.dispatchFailedAt && status !== "cancelled" && onlineStepIdx >= 0 && (
+        <ol className="mt-4 flex flex-wrap gap-1.5">
+          {ONLINE_STEPS.map((st, i) => (
+            <li key={st} className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-normal ${i < onlineStepIdx ? "bg-green-50 text-green-700" : i === onlineStepIdx ? "bg-flame text-navy" : "bg-slate-100 text-slate-400"}`}>
+              {i < onlineStepIdx && <CheckCircle2 className="h-3.5 w-3.5" />}
+              {s.bookings.status[st] ?? st.replaceAll("_", " ")}
+            </li>
+          ))}
+        </ol>
+      )}
       {/* stepper */}
-      {stepIdx >= 0 && !booking.dispatchFailedAt && (
+      {!isOnline && stepIdx >= 0 && !booking.dispatchFailedAt && (
         <ol className="mt-4 flex flex-wrap gap-1.5">
           {STEPS.map((st, i) => (
             <li
@@ -291,7 +309,7 @@ function TrackView() {
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.15fr_1fr]">
         {/* ---------------- map / live track ---------------- */}
         <div className="space-y-4">
-          {origin && (status === "enroute" || status === "arrived" || status === "in_progress" || status === "accepted") ? (
+          {!isOnline && origin && (status === "enroute" || status === "arrived" || status === "in_progress" || status === "accepted") ? (
             <DispatchMap
               className="h-[42vh] min-h-[300px] w-full"
               center={origin}
@@ -301,13 +319,26 @@ function TrackView() {
             />
           ) : (
             <div className="card flex items-center gap-3 p-5 text-sm text-slate-500">
-              <MapPin className="h-5 w-5 shrink-0 text-flame-600" />
-              {booking.address.label}, {booking.address.city}
+              {isOnline ? <Video className="h-5 w-5 shrink-0 text-indigo-600" /> : <MapPin className="h-5 w-5 shrink-0 text-flame-600" />}
+              {isOnline ? <span><b className="text-slate-800">Online live class</b>{booking.notes ? ` · Topic: ${booking.notes}` : " · Teacher will start the class from their dashboard"}</span> : `${booking.address.label}, ${booking.address.city}`}
             </div>
           )}
 
+          {/* online class status banner */}
+          {isOnline && status === "accepted" && (
+            <div className="card p-5">
+              <p className="flex items-center gap-2 font-normal text-indigo-900"><Video className="h-5 w-5" /> Teacher accepted your online class</p>
+              <p className="mt-1 text-sm text-indigo-800">{pro?.name ?? "Your teacher"} jaldi class start karega. Class start hone par yahan status update ho jayega.</p>
+            </div>
+          )}
+          {isOnline && status === "pending_confirm" && (
+            <div className="card border-orange-200 bg-orange-50 p-5">
+              <p className="font-normal text-orange-900">Class complete — completion OTP shared with teacher</p>
+              <p className="mt-1 text-sm text-orange-800">Teacher ko upar dikh raha OTP batayein. Teacher verify karte hi class complete ho jayegi.</p>
+            </div>
+          )}
           {/* ETA banner */}
-          {(status === "enroute" || status === "accepted") && (
+          {!isOnline && (status === "enroute" || status === "accepted") && (
             <div className="card overflow-hidden p-0">
               <div className="flex items-center gap-3 bg-navy p-4 text-white">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-flame/20">
@@ -392,7 +423,7 @@ function TrackView() {
           )}
 
           {/* cancellation before start */}
-          {(status === "enroute" || status === "arrived") && (
+          {((status === "enroute" || status === "arrived") || (isOnline && status === "accepted")) && (
             <button
               type="button"
               onClick={() => void cancelBooking()}
@@ -524,7 +555,7 @@ function TrackView() {
 
           {status === "completed" && !booking.paidAt && (
             <div className="card p-5 text-sm text-slate-600">
-              Work completion verified. Provider se payment collection confirmation ka intezaar hai.
+              {isOnline ? "Online class complete ho gayi. Teacher payment report karega, phir Admin verify karke invoice ready karega." : "Work completion verified. Provider se payment collection confirmation ka intezaar hai."}
             </div>
           )}
 
@@ -543,12 +574,28 @@ function TrackView() {
                 })}
               </p>
               <div className="mt-4 flex flex-col gap-2">
-                <Link href="/profile?tab=current&booked=1" className="btn-primary justify-center">
+                <button type="button" disabled={invoiceBusy} onClick={async () => {
+                  setInvoiceBusy(true);
+                  try {
+                    const blob = await fetchBookingInvoice(booking.id);
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url; a.download = `Kaamdaar-Invoice-${booking.id}.pdf`; a.click();
+                    URL.revokeObjectURL(url);
+                  } catch (e) { window.alert(e instanceof Error ? e.message : "Invoice could not be downloaded."); }
+                  finally { setInvoiceBusy(false); }
+                }} className="btn-primary justify-center">
+                  <Download className="h-4 w-4" /> {invoiceBusy ? "Preparing invoice…" : "Download invoice"}
+                </button>
+                <Link href="/profile?tab=current&booked=1" className="btn-ghost justify-center">
                   {d.viewBookings}
                 </Link>
                 <Link href="/services" className="btn-ghost justify-center">
                   {s.common.browse}
                 </Link>
+              </div>
+              <div className="mt-4 text-left">
+                <BookingReviewPanel bookingId={booking.id} serviceName={booking.serviceName} />
               </div>
             </div>
           )}

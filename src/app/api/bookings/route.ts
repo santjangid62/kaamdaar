@@ -8,9 +8,9 @@ import { NextResponse } from "next/server";
 import { get, insert, listWhere, patch, ready } from "../../../server/db";
 import { commissionRate } from "../../../server/settings";
 import type { Address, Booking, GeoPoint, Provider, Service } from "../../../lib/types";
-import { matchProvidersInRings } from "../../../lib/match";
+import { matchOnlineProviders, matchProvidersInRings } from "../../../lib/match";
 import { amountForTier, priceForTier } from "../../../lib/pricing";
-import type { BookingMode, TierPreference } from "../../../lib/types";
+import type { BookingMode, ServiceDeliveryMode, TierPreference } from "../../../lib/types";
 import { isInsideJaipur } from "../../../lib/areas";
 import { tryH3Cell } from "../../../lib/h3";
 import { inc } from "../../../server/metrics";
@@ -212,9 +212,9 @@ export async function POST(req: Request) {
       return NextResponse.json(cached.body, { status: 200 });
     }
   }
-  const safeAddress = cleanAddress(body.address);
-  if (!body.serviceId || !safeAddress) {
-    return NextResponse.json({ error: "serviceId and address are required" }, { status: 422 });
+  const safeAddressInput = cleanAddress(body.address);
+  if (!body.serviceId) {
+    return NextResponse.json({ error: "serviceId is required" }, { status: 422 });
   }
 
   const catalogue = await getServices(true);
@@ -230,6 +230,14 @@ export async function POST(req: Request) {
     }
   }
   if (!parentService || parentService.active === false) return NextResponse.json({ error: "Selected main service is unavailable" }, { status: 422 });
+  const deliveryMode: ServiceDeliveryMode = parentService.deliveryMode === "online" ? "online" : "onsite";
+  const isOnline = deliveryMode === "online";
+  const safeAddress = safeAddressInput ?? (isOnline
+    ? { id: "online", label: "Online session", line1: "Online video session", city: "Online", pincode: "" }
+    : null);
+  if (!safeAddress) {
+    return NextResponse.json({ error: "serviceId and address are required" }, { status: 422 });
+  }
   const requestedIds = Array.isArray(body.selectedSubServiceIds)
     ? [...new Set(body.selectedSubServiceIds.map((sid) => String(sid ?? "").trim()).filter(Boolean))].slice(0, 30)
     : [];
@@ -259,18 +267,20 @@ export async function POST(req: Request) {
   // The customer never picks a Pro and never supplies the notify list. The
   // server builds a 5 km service-provider queue and progressively notifies
   // each 1 km ring for up to five minutes. First accept wins.
-  const origin = resolveOrigin({ originPoint: body.originPoint, address: safeAddress });
-  if (!origin) {
-    return NextResponse.json(
-      { error: "A location is required to find nearby professionals" },
-      { status: 422 },
-    );
-  }
-  if (!isInsideJaipur(origin)) {
-    return NextResponse.json(
-      { error: "Kaamdaar is currently available in Jaipur only. Please choose a Jaipur service address." },
-      { status: 422 },
-    );
+  const origin = isOnline ? null : resolveOrigin({ originPoint: body.originPoint, address: safeAddress });
+  if (!isOnline) {
+    if (!origin) {
+      return NextResponse.json(
+        { error: "A location is required to find nearby professionals" },
+        { status: 422 },
+      );
+    }
+    if (!isInsideJaipur(origin)) {
+      return NextResponse.json(
+        { error: "Kaamdaar is currently available in Jaipur only. Please choose a Jaipur service address." },
+        { status: 422 },
+      );
+    }
   }
 
   const requestedMode: BookingMode = body.mode === "scheduled" ? "scheduled" : body.mode === "recurring" ? "recurring" : "instant";
@@ -311,6 +321,7 @@ export async function POST(req: Request) {
       phone: (user as { phone?: string }).phone ?? "",
       serviceId: parentService.id,
       serviceName: combinedServiceName,
+      deliveryMode,
       selectedSubServiceIds: requestedIds,
       serviceItems,
       durationMinutes,
@@ -330,8 +341,8 @@ export async function POST(req: Request) {
       missedProviderIds: [],
       rejectedProviderIds: [],
       providerOfferHistory: [],
-      originPoint: origin,
-      originH3Cell: tryH3Cell(origin.lat, origin.lng),
+      originPoint: origin ?? undefined,
+      originH3Cell: origin ? tryH3Cell(origin.lat, origin.lng) : undefined,
       events: [newEvent("customer", "created", `Scheduled booking confirmed for ${date} · ${slot}; provider assignment will begin 5 hours before the slot`, { status: "scheduled" })],
     } as unknown as Record<string, unknown>);
     await insert("notifications", {
@@ -358,12 +369,18 @@ export async function POST(req: Request) {
   );
   // Build the service-specific 5 km candidate queue. Availability, GPS freshness,
   // wallet and FCM tokens are rechecked when each one-kilometre ring opens.
-  const candidates = matchProvidersInRings(
-    providers.filter((provider) => isInsideJaipur(provider) && provider.verified === true),
-    parentService.id,
-    origin,
-    tierPreference,
-  );
+  const candidates = isOnline
+    ? matchOnlineProviders(
+        providers.filter((provider) => provider.verified === true),
+        parentService.id,
+        tierPreference,
+      )
+    : matchProvidersInRings(
+        providers.filter((provider) => isInsideJaipur(provider) && provider.verified === true),
+        parentService.id,
+        origin,
+        tierPreference,
+      );
   if (candidates.length === 0) {
     return NextResponse.json(
       { error: "No Provider for this Service is Available Right Now, Try After Some Time" },
@@ -391,6 +408,7 @@ export async function POST(req: Request) {
     phone: (user as { phone?: string }).phone ?? "",
     serviceId: parentService.id,
     serviceName: combinedServiceName,
+    deliveryMode,
     selectedSubServiceIds: requestedIds,
     serviceItems,
     durationMinutes,
@@ -416,8 +434,8 @@ export async function POST(req: Request) {
     providerOfferHistory: [],
     dispatchRadiusKm: 0,
     dispatchedAt: now,
-    originPoint: origin,
-    originH3Cell: tryH3Cell(origin.lat, origin.lng),
+    originPoint: origin ?? undefined,
+    originH3Cell: origin ? tryH3Cell(origin.lat, origin.lng) : undefined,
     // first line of the audit trail the Admin log reads
     events: [
       newEvent(
