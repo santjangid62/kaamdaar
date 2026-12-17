@@ -341,7 +341,7 @@ export default function ProviderPortalPage() {
         setBusy(false);
         return;
       }
-      const otp = await sendOtp(normalized); if (otp) setShownOtp(otp); setOtpSent(true); setNotice("OTP sent. Please verify to continue.");
+      const otp = await sendOtp(normalized, "provider"); if (otp) setShownOtp(otp); setOtpSent(true); setNotice("OTP sent. Please verify to continue.");
     }
     catch (e) { setError(e instanceof Error ? e.message : "Firebase OTP send failed."); }
     finally { setBusy(false); }

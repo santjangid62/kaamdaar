@@ -45,8 +45,8 @@ async function authRequest(body: Record<string, unknown>) {
   return data;
 }
 
-export async function sendOtp(phone: string): Promise<string> {
-  const data = await authRequest({ action: "send_otp", phone, platform: "web" });
+export async function sendOtp(phone: string, role: "customer" | "provider" = "customer"): Promise<string> {
+  const data = await authRequest({ action: "send_otp", phone, role, platform: "web" });
   return String(data.otp ?? "");
 }
 
