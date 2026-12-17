@@ -120,7 +120,13 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const scheduledAt = booking.mode === "scheduled" ? scheduledStartAt(booking) : null;
     const scheduledCutoff = scheduledAt == null ? null : scheduledAt - 2 * 60 * 60_000;
     const isScheduledChange = booking.mode === "scheduled" && (changes.date !== undefined || changes.slot !== undefined);
-    if (isScheduledChange || (booking.mode === "scheduled" && changes.status === "cancelled")) {
+    // A scheduled booking whose slot has already passed can still be cancelled
+    // by the customer (it is effectively expired), even though the 2-hour
+    // pre-slot change window has closed.
+    const isExpiredScheduledCancellation =
+      booking.mode === "scheduled" && changes.status === "cancelled" &&
+      scheduledAt != null && now >= scheduledAt;
+    if (isScheduledChange || (booking.mode === "scheduled" && changes.status === "cancelled" && !isExpiredScheduledCancellation)) {
       if (scheduledCutoff == null || now > scheduledCutoff) {
         return NextResponse.json({ error: "Scheduled booking can only be rescheduled or cancelled at least 2 hours before its slot. Please contact Admin." }, { status: 409 });
       }

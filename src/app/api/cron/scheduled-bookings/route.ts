@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
-import { all, claimScheduledBooking, get, ready } from "../../../../server/db";
+import { all, claimBookingState, claimScheduledBooking, get, insert, ready, uid } from "../../../../server/db";
 import type { Booking, Provider } from "../../../../lib/types";
 import { matchProvidersInRings } from "../../../../lib/match";
 import { isInsideJaipur } from "../../../../lib/areas";
@@ -43,6 +43,52 @@ export async function GET(req: Request) {
     scheduledAssignmentAt?: number;
     scheduledAssignmentStatus?: string;
   }>("bookings");
+
+  // Cancel scheduled bookings whose slot has already passed without an
+  // assigned professional. They can no longer be dispatched, and leaving
+  // them live keeps customers stuck on the tracking screen.
+  const expired = bookings.filter((booking) =>
+    booking.mode === "scheduled" &&
+    ["scheduled", "dispatched"].includes(booking.status) &&
+    !(booking.providerId ?? "") &&
+    (booking.scheduledAt ?? 0) > 0 &&
+    (booking.scheduledAt ?? 0) <= now,
+  );
+  for (const booking of expired) {
+    const claimed = await claimBookingState(booking.id, { status: ["scheduled", "dispatched"], providerId: "" }, {
+      status: "cancelled",
+      cancelledAt: now,
+      cancelledBy: "system",
+      cancellationReason: "Scheduled slot expired before a professional could be assigned.",
+      scheduledAssignmentStatus: "cancelled",
+      dispatchFailedAt: now,
+      dispatchFailedMessage: "Scheduled slot expired before a professional could be assigned.",
+      events: appendEvents(booking.events, [
+        newEvent("system", "scheduled_slot_expired", "Scheduled slot expired before a professional could be assigned", { status: "cancelled" }),
+      ]),
+    });
+    if (!claimed) continue;
+    const users = await all<{ id: string; phone?: string }>("users");
+    const customer = users.find((user) => user.id === booking.userId);
+    try {
+      await insert("notifications", {
+        id: uid("ntf"),
+        type: "booking_cancelled_by_system",
+        title: "Scheduled booking cancelled",
+        message: `Your ${booking.serviceName} scheduled booking was cancelled because its slot expired before a professional could be assigned.`,
+        userId: booking.userId,
+        userName: customer?.phone ?? booking.phone ?? "Customer",
+        phone: customer?.phone ?? booking.phone ?? "",
+        platform: "Scheduled booking update",
+        bookingId: booking.id,
+        readAt: null,
+        createdAt: now,
+      });
+    } catch (error) {
+      console.error("[cron] expired scheduled booking notification failed", error);
+    }
+  }
+
   const due = bookings.filter((booking) =>
     booking.mode === "scheduled" &&
     booking.status === "scheduled" &&
