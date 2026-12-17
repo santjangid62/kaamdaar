@@ -349,13 +349,13 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                         children: [
                           _CatalogCountBadge(
                             label: '${leaves.length} service${leaves.length == 1 ? '' : 's'}',
-                            background: const Color(0xFFEAF1FF),
-                            foreground: const Color(0xFF315DB5),
+                            background: const Color(0xFF22344D),
+                            foreground: const Color(0xFF93C5FD),
                           ),
                           _CatalogCountBadge(
                             label: '$count online',
-                            background: const Color(0xFFE6F7EF),
-                            foreground: const Color(0xFF138653),
+                            background: const Color(0xFF243D31),
+                            foreground: const Color(0xFF4ADE80),
                           ),
                         ],
                       ),
@@ -623,10 +623,10 @@ class ProviderCountLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-    Icon(Icons.circle, size: 7, color: count == null ? KColors.textDim : (count! > 0 ? const Color(0xFF159B62) : Colors.redAccent)),
+    Icon(Icons.circle, size: 7, color: count == null ? KColors.textDim : (count! > 0 ? const Color(0xFF4ADE80) : Colors.redAccent)),
     const SizedBox(width: 5),
     Text(count == null ? 'Availability checking' : '$count providers online',
       style: TextStyle(fontSize: 10, fontWeight: FontWeight.normal,
-        color: count == null ? KColors.muted : (count! > 0 ? const Color(0xFF159B62) : Colors.redAccent))),
+        color: count == null ? KColors.muted : (count! > 0 ? const Color(0xFF4ADE80) : Colors.redAccent))),
   ]);
 }

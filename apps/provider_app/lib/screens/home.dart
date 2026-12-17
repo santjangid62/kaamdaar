@@ -618,12 +618,12 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                 child: Row(
                   children: [
                     const Icon(Icons.verified_user_outlined,
-                        color: Color(0xFFB45309), size: 18),
+                        color: PColors.amber, size: 18),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'KYC ${me.kycStatus} — admin approval ke baad profile par verified badge aayega.',
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF7C2D12)),
+                        style: const TextStyle(fontSize: 11.5, color: PColors.amber),
                       ),
                     ),
                   ],
@@ -739,7 +739,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
       height: 34,
       width: 1,
       margin: const EdgeInsets.symmetric(horizontal: 6),
-      color: const Color(0xFFEDF2F0));
+      color: PColors.card);
 
   Widget _stat(String label, String value, String sub) {
     final icon = switch (label) {
@@ -1591,7 +1591,7 @@ class _ProfileTabState extends State<ProfileTab> {
                         fontWeight: FontWeight.normal,
                         color: (me?.verified ?? false)
                             ? PColors.green
-                            : const Color(0xFF92400E)),
+                            : PColors.amber),
                   ),
                 ),
               ],

@@ -223,7 +223,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         height: 7,
                         width: _index == i ? 22 : 7,
                         decoration: BoxDecoration(
-                          color: _index == i ? PColors.flame : const Color(0xFFD1D9D6),
+                          color: _index == i ? PColors.flame : PColors.border,
                           borderRadius: BorderRadius.circular(99),
                         ),
                       );
@@ -373,7 +373,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ]),
             const Spacer(),
             Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(color: const Color(0xFFE9F5F1), borderRadius: BorderRadius.circular(30)),
+              decoration: BoxDecoration(color: const Color(0xFF243D31), borderRadius: BorderRadius.circular(30)),
               child: const Row(children: [Icon(Icons.trending_up, color: green, size: 14), SizedBox(width: 5), Text('PARTNER', style: TextStyle(color: green, fontSize: 10, fontWeight: FontWeight.normal))])),
           ]),
           const SizedBox(height: 30),
@@ -420,7 +420,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: PColors.border)),
                     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: green, width: 1.5)))),
               if (_hint != null && _otpSent) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_hint!, textAlign: TextAlign.center, style: const TextStyle(color: green, fontSize: 12, fontWeight: FontWeight.normal))),
-              if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: const Color(0xFF4A2B2E), borderRadius: BorderRadius.circular(10)), child: Text(_error!, style: const TextStyle(color: Color(0xFFCB3D48), fontSize: 12)))),
+              if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: const Color(0xFF4A2B2E), borderRadius: BorderRadius.circular(10)), child: Text(_error!, style: const TextStyle(color: Color(0xFFF87171), fontSize: 12)))),
               const SizedBox(height: 18),
               SizedBox(height: 54, child: ElevatedButton(
                 onPressed: _busy ? null : (_otpSent ? _verify : _sendOtp),

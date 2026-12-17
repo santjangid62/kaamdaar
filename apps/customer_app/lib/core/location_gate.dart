@@ -190,7 +190,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
                 const SizedBox(width: 10),
                 Expanded(child: Text(_ready && _accuracy != null
                   ? 'Verified · GPS accuracy ' + _accuracy!.toStringAsFixed(0) + ' metres'
-                  : _message, style: const TextStyle(color: Color(0xFF34445A),
+                  : _message, style: const TextStyle(color: KColors.text,
                     fontSize: 13, height: 1.45, fontWeight: FontWeight.normal))),
               ])),
             const SizedBox(height: 18),
@@ -232,7 +232,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
   Widget _step(IconData icon, String title, String subtitle, bool done) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(color: KColors.card, borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFE4EAF1))),
+      border: Border.all(color: KColors.border)),
     child: Row(children: [
       Container(width: 40, height: 40,
         decoration: BoxDecoration(color: widget.accent.withValues(alpha: .12),
