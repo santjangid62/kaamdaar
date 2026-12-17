@@ -287,7 +287,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   errorBuilder: (_, __, ___) => const Icon(Icons.home_repair_service, color: Colors.white))),
               const SizedBox(width: 12),
               const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('KAAMDAAR', style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.normal, letterSpacing: 1.5)),
+                Text('KAAMDAAR', style: TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.normal, letterSpacing: 1.5)),
                 Text('CUSTOMER APP', style: TextStyle(color: orange, fontSize: 10, fontWeight: FontWeight.normal, letterSpacing: 2)),
               ]),
               const Spacer(),
@@ -312,7 +312,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ]),
             ),
             const SizedBox(height: 28),
-            const Text('Welcome to Kaamdaar', style: TextStyle(color: ink, fontSize: 23, fontWeight: FontWeight.normal)),
+            const Text('Welcome to Kaamdaar', style: TextStyle(color: KColors.text, fontSize: 23, fontWeight: FontWeight.normal)),
             const SizedBox(height: 6),
             const Text('Enter your mobile number to continue securely.', style: TextStyle(color: muted, fontSize: 13)),
             const SizedBox(height: 20),
@@ -320,13 +320,13 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(color: KColors.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: KColors.border), boxShadow: const [BoxShadow(color: Color(0x0D14283F), blurRadius: 24, offset: Offset(0, 10))]),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Text('MOBILE NUMBER', style: TextStyle(color: ink, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.normal)),
+                const Text('MOBILE NUMBER', style: TextStyle(color: KColors.muted, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.normal)),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _phone, keyboardType: TextInputType.phone,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
                   onChanged: (_) => setState(() => _error = null),
-                  style: const TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.normal, letterSpacing: 1),
+                  style: const TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: 1),
                   decoration: InputDecoration(
                     prefixText: '+91  ', hintText: '98765 43210',
                     prefixStyle: const TextStyle(color: muted, fontWeight: FontWeight.normal),
@@ -345,9 +345,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Continue with OTP', style: TextStyle(fontSize: 15, fontWeight: FontWeight.normal)),
                 )),
                 const SizedBox(height: 14),
-                const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.lock_outline, color: Color(0xFF8794A5), size: 14), SizedBox(width: 6),
-                  Text('Your number is protected with secure OTP verification.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 10.5)),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  const Icon(Icons.lock_outline, color: Color(0xFF8794A5), size: 14), const SizedBox(width: 6),
+                  const Flexible(child: Text('Your number is protected with secure OTP verification.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 10.5))),
                 ]),
               ]),
             ),
@@ -421,9 +421,9 @@ class _OtpScreenState extends State<OtpScreen> {
         padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back, color: ink)),
+            IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back, color: KColors.text)),
             const SizedBox(width: 4),
-            const Text('Verify mobile number', style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.normal)),
+            const Text('Verify mobile number', style: TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.normal)),
           ]),
           const SizedBox(height: 28),
           Container(padding: const EdgeInsets.all(22),
@@ -442,12 +442,12 @@ class _OtpScreenState extends State<OtpScreen> {
           Container(padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(color: KColors.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: KColors.border), boxShadow: const [BoxShadow(color: Color(0x0D14283F), blurRadius: 24, offset: Offset(0, 10))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('ENTER 6-DIGIT OTP', style: TextStyle(color: ink, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.normal)),
+              const Text('ENTER 6-DIGIT OTP', style: TextStyle(color: KColors.muted, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.normal)),
               const SizedBox(height: 12),
               TextField(controller: _otp, focusNode: _otpFocus, keyboardType: TextInputType.number, textAlign: TextAlign.center, maxLength: 6, autofocus: true,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
                 onChanged: (value) { setState(() => _error = null); if (value.length == 6 && !_busy) _verify(); },
-                style: const TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.normal, letterSpacing: 13),
+                style: const TextStyle(color: KColors.text, fontSize: 27, fontWeight: FontWeight.w700, letterSpacing: 13),
                 decoration: InputDecoration(counterText: '', hintText: '• • • • • •', hintStyle: const TextStyle(color: Color(0xFFB5BFCA), letterSpacing: 7),
                   filled: true, fillColor: KColors.bg, contentPadding: const EdgeInsets.symmetric(vertical: 21),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),

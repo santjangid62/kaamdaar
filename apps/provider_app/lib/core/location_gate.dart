@@ -221,7 +221,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
         child: Icon(icon, color: widget.background, size: 21)),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(color: Color(0xFF1D2E43),
+        Text(title, style: const TextStyle(color: PColors.text,
           fontSize: 13, fontWeight: FontWeight.normal)),
         const SizedBox(height: 3),
         Text(subtitle, style: const TextStyle(color: PColors.muted, fontSize: 11, height: 1.35)),

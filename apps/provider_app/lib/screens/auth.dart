@@ -354,7 +354,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     const ink = Color(0xFF14283F);
     const muted = PColors.muted;
-    const green = Color(0xFF12856A);
+    const green = PColors.flame;
     const orange = Color(0xFFFF7A00);
     return Scaffold(
       backgroundColor: PColors.bg,
@@ -368,12 +368,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 errorBuilder: (_, __, ___) => const Icon(Icons.handyman, color: Colors.white))),
             const SizedBox(width: 12),
             const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('KAAMDAAR', style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.normal, letterSpacing: 1.5)),
+              Text('KAAMDAAR', style: TextStyle(color: PColors.text, fontSize: 18, fontWeight: FontWeight.normal, letterSpacing: 1.5)),
               Text('PARTNER NETWORK', style: TextStyle(color: green, fontSize: 10, fontWeight: FontWeight.normal, letterSpacing: 2)),
             ]),
             const Spacer(),
             Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(color: const Color(0xFF243D31), borderRadius: BorderRadius.circular(30)),
+              decoration: BoxDecoration(color: PColors.flame.withValues(alpha: .16), borderRadius: BorderRadius.circular(30)),
               child: const Row(children: [Icon(Icons.trending_up, color: green, size: 14), SizedBox(width: 5), Text('PARTNER', style: TextStyle(color: green, fontSize: 10, fontWeight: FontWeight.normal))])),
           ]),
           const SizedBox(height: 30),
@@ -389,20 +389,20 @@ class _LoginScreenState extends State<LoginScreen> {
             ]),
           ),
           const SizedBox(height: 28),
-          Text(_otpSent ? 'Verify your number' : 'Welcome, Partner', style: const TextStyle(color: ink, fontSize: 23, fontWeight: FontWeight.normal)),
+          Text(_otpSent ? 'Verify your number' : 'Welcome, Partner', style: const TextStyle(color: PColors.text, fontSize: 23, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           Text(_otpSent ? 'Enter the six-digit code sent to +91 ${_phone.text}.' : 'Sign in with your registered mobile number to receive jobs.', style: const TextStyle(color: muted, fontSize: 13)),
           const SizedBox(height: 20),
           Container(padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(color: PColors.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: PColors.border), boxShadow: const [BoxShadow(color: Color(0x0D14283F), blurRadius: 24, offset: Offset(0, 10))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(_otpSent ? '6-DIGIT OTP' : 'REGISTERED MOBILE NUMBER', style: const TextStyle(color: ink, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.normal)),
+              Text(_otpSent ? '6-DIGIT OTP' : 'REGISTERED MOBILE NUMBER', style: const TextStyle(color: PColors.muted, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.normal)),
               const SizedBox(height: 10),
               if (!_otpSent)
                 TextField(controller: _phone, keyboardType: TextInputType.phone,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
                   onChanged: (_) => setState(() => _error = null),
-                  style: const TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.normal, letterSpacing: 1),
+                  style: const TextStyle(color: PColors.text, fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: 1),
                   decoration: InputDecoration(prefixText: '+91  ', hintText: '98765 43210',
                     prefixStyle: const TextStyle(color: muted, fontWeight: FontWeight.normal),
                     filled: true, fillColor: PColors.bg, contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 17),
@@ -413,7 +413,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextField(controller: _otp, focusNode: _otpFocus, keyboardType: TextInputType.number, textAlign: TextAlign.center, maxLength: 6,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
                   onChanged: (v) { setState(() => _error = null); if (v.length == 6 && !_busy) _verify(); },
-                  style: const TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.normal, letterSpacing: 13),
+                  style: const TextStyle(color: PColors.text, fontSize: 27, fontWeight: FontWeight.w700, letterSpacing: 13),
                   decoration: InputDecoration(counterText: '', hintText: '• • • • • •', hintStyle: const TextStyle(color: Color(0xFFB5BFCA), letterSpacing: 7),
                     filled: true, fillColor: PColors.bg, contentPadding: const EdgeInsets.symmetric(vertical: 21),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
@@ -424,12 +424,15 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 18),
               SizedBox(height: 54, child: ElevatedButton(
                 onPressed: _busy ? null : (_otpSent ? _verify : _sendOtp),
-                style: ElevatedButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, disabledBackgroundColor: const Color(0xFF9CCFC1), elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+                style: ElevatedButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, disabledBackgroundColor: const Color(0xFFFFC28F), elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
                 child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text(_otpSent ? 'Verify & Continue' : 'Send OTP', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.normal)),
               )),
               if (_otpSent) TextButton(onPressed: _busy ? null : () => setState(() { _otpSent = false; _otp.clear(); _error = null; }), child: const Text('Change mobile number', style: TextStyle(color: green, fontWeight: FontWeight.normal))),
               const SizedBox(height: 8),
-              const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.lock_outline, color: muted, size: 14), SizedBox(width: 6), Text('Secure OTP authentication', style: TextStyle(color: muted, fontSize: 10.5))]),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.lock_outline, color: muted, size: 14), const SizedBox(width: 6),
+                const Flexible(child: Text('Secure OTP authentication', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 10.5))),
+              ]),
             ]),
           ),
           const SizedBox(height: 22),
