@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { all, ready, upsert } from "../../../../../server/db";
+import { find, ready, upsert } from "../../../../../server/db";
 import { normalizeIndianPhone } from "../../../../../server/firebase-auth";
 import { checkRateLimit, clientIp } from "../../../../../server/security";
 
@@ -21,8 +21,11 @@ export async function POST(req: Request) {
   if (!phone) {
     return NextResponse.json({ error: "A valid Indian mobile number is required" }, { status: 400 });
   }
-  const rows = await all<{ id: string; phone?: string; status?: string }>("adminUsers");
-  const admin = rows.find((r) => normalizeIndianPhone(r.phone ?? "") === phone);
+  const admins = await find<{ id: string; phone?: string; status?: string }>(
+    "adminUsers",
+    (r) => normalizeIndianPhone(r.phone ?? "") === phone,
+  );
+  const admin = admins[0];
   if (!admin || String(admin.status ?? "Active").toLowerCase() !== "active") {
     return NextResponse.json({ error: "No active admin account for this number" }, { status: 404 });
   }

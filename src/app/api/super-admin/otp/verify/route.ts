@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { find, ready, remove } from "../../../../../server/db";
+import { get, ready, remove } from "../../../../../server/db";
 import { normalizeIndianPhone } from "../../../../../server/firebase-auth";
 import { checkRateLimit, clientIp, safeEqualText } from "../../../../../server/security";
 import { SUPER_ADMIN_COOKIE, createSuperAdminSession } from "../../../../../lib/super-admin/auth";
@@ -28,11 +28,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "No super admin account for this number" }, { status: 404 });
   }
   const otpId = `super_admin:${phone}`;
-  const rows = await find<{ id: string; phone?: string; role?: string; otp?: string; expiresAt?: number }>(
+  const record = await get<{ id: string; phone?: string; role?: string; otp?: string; expiresAt?: number }>(
     "loginOtps" as never,
-    (r) => r.id === otpId || (normalizeIndianPhone(r.phone ?? "") === phone && r.role === "super_admin"),
+    otpId,
   );
-  const record = rows[0] ?? null;
   if (!record || !record.otp || !safeEqualText((body.otp ?? "").trim(), String(record.otp)) ||
       Number(record.expiresAt ?? 0) < Date.now()) {
     return NextResponse.json({ error: "Invalid or expired OTP" }, { status: 401 });

@@ -69,10 +69,11 @@ function cleanEnv(value: string | undefined): string {
 }
 
 const MONGODB_URI = cleanEnv(process.env.MONGODB_URI);
+const MONGODB_DB_ENV = cleanEnv(process.env.MONGODB_DB);
 
 /** Database name: MONGODB_DB wins, else the path in the URI (`…/kaamdaar`), else "kaamdaar". */
 function databaseName(uri: string): string {
-  if (cleanEnv(process.env.MONGODB_DB)) return cleanEnv(process.env.MONGODB_DB);
+  if (MONGODB_DB_ENV) return MONGODB_DB_ENV;
   try {
     const probe = new URL(uri.replace(/^mongodb(\+srv)?:\/\//, "https://"));
     const name = decodeURIComponent(probe.pathname.replace(/^\//, "")).split("?")[0];

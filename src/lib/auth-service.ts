@@ -1,5 +1,3 @@
-import { getFirebaseAuth, isFirebaseConfigured } from "./firebase";
-import { RecaptchaVerifier, signInWithPhoneNumber, type ConfirmationResult } from "firebase/auth";
 import type { User } from "./types";
 
 /**
@@ -9,9 +7,6 @@ import type { User } from "./types";
  * enabled there and the request arrives on a loopback host.
  */
 export const isDevPhoneAuth = process.env.NEXT_PUBLIC_DEV_PHONE_AUTH === "true";
-
-let confirmation: ConfirmationResult | null = null;
-let recaptcha: RecaptchaVerifier | null = null;
 
 let devOtpRequest: Promise<string | null> | null = null;
 
@@ -51,23 +46,25 @@ export async function sendOtp(phone: string, role: "customer" | "provider" = "cu
 }
 
 /** Completes Firebase OTP and asks the server to resolve the verified account. */
+export async function verifyOtp(phone: string, code: string): Promise<{ user: User; isNew: boolean }>;
+export async function verifyOtp(phone: string, code: string, role: "provider"): Promise<{ provider: import("./types").Provider }>;
 export async function verifyOtp(
   phone: string,
   code: string,
-): Promise<{ user: User; isNew: boolean }> {
+  role: "customer" | "provider" = "customer",
+): Promise<{ user: User; isNew: boolean } | { provider: import("./types").Provider }> {
   return authRequest({
     action: "verify_otp",
     phone,
     otp: code,
+    role,
     platform: "web",
   });
 }
 
+
 export function resetOtpFlow() {
-  if (isDevPhoneAuth) return;
-  confirmation = null;
-  recaptcha?.clear();
-  recaptcha = null;
+  // Backend OTP has replaced Firebase phone auth; nothing to reset.
 }
 
 /** Pair a customer browser with the one authorized native device. */
@@ -91,7 +88,4 @@ export async function pairBrowser(code: string): Promise<{ role: "customer" | "p
 }
 
 
-/** Verify Provider web OTP and request a secure provider web session. */
-export async function verifyProviderOtp(phone: string, code: string): Promise<{ provider: import("./types").Provider }> {
-  return authRequest({ action: "verify_otp", phone, otp: code, role: "provider", platform: "web" }) as Promise<{ provider: import("./types").Provider }>;
-}
+

@@ -4,7 +4,7 @@
  */
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { find, insert, ready, remove, upsert } from "../../../server/db";
+import { find, get, insert, ready, remove, upsert } from "../../../server/db";
 import type { Provider, User } from "../../../lib/types";
 import { createUserRegisteredNotification } from "../../../server/notifications";
 import { normalizeIndianPhone, verifyFirebasePhoneToken } from "../../../server/firebase-auth";
@@ -50,6 +50,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
   const platform = body.platform === "web" ? "web" : "mobile_app";
+  const role: "customer" | "provider" = body.role === "provider" ? "provider" : "customer";
 
   let phone = normalizeIndianPhone(body.phone ?? "");
   let verifiedUid = "";
@@ -93,12 +94,11 @@ export async function POST(req: Request) {
     if (!phone) {
       return NextResponse.json({ error: "A valid Indian mobile number is required" }, { status: 400 });
     }
-    verifiedUid = `dev:${body.role === "provider" ? "provider" : "customer"}:${phone}`;
+    verifiedUid = `dev:${role}:${phone}`;
   } else if (body.action === "send_otp") {
     if (!phone) {
       return NextResponse.json({ error: "A valid Indian mobile number is required" }, { status: 400 });
     }
-    const role = body.role === "provider" ? "provider" : "customer";
     if (role === "provider") {
       const found = await find<Provider & { id: string; phone?: string; status?: string }>(
         "providers",
@@ -128,16 +128,11 @@ export async function POST(req: Request) {
     if (!phone) {
       return NextResponse.json({ error: "A valid Indian mobile number is required" }, { status: 400 });
     }
-    const role = body.role === "provider" ? "provider" : "customer";
     const otpId = `${role}:${phone}`;
-    const record = await (async () => {
-      // find via all since get by id
-      const rows = await find<{ id: string; phone?: string; role?: string; otp?: string; expiresAt?: number }>(
-        "loginOtps" as never,
-        (r) => r.id === otpId || (normalizeIndianPhone(r.phone ?? "") === phone && r.role === role),
-      );
-      return rows[0] ?? null;
-    })();
+    const record = await get<{ id: string; phone?: string; role?: string; otp?: string; expiresAt?: number }>(
+      "loginOtps" as never,
+      otpId,
+    );
     if (!record || !record.otp || !safeEqualText((body.otp ?? "").trim(), String(record.otp)) ||
         Number(record.expiresAt ?? 0) < Date.now()) {
       return NextResponse.json({ error: "Invalid or expired OTP" }, { status: 401 });
@@ -159,11 +154,11 @@ export async function POST(req: Request) {
       const reason = error instanceof Error ? error.message : "Phone verification failed";
       try {
         await recordAudit({
-          actor: body.role === "provider" ? "provider" : "customer",
+          actor: role,
           action: "login",
           module: "Authentication",
           title: "Firebase phone verification failed",
-          description: `platform=${platform}; role=${body.role === "provider" ? "provider" : "customer"}; reason=${reason.slice(0, 220)}`,
+          description: `platform=${platform}; role=${role}; reason=${reason.slice(0, 220)}`,
           severity: "warning",
         });
       } catch (auditError) {

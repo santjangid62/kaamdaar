@@ -7,7 +7,7 @@ import {
   PlayCircle, RefreshCw, Search, Send, ShieldCheck, Star, Video, Wallet, XCircle, Smartphone, ExternalLink, FileText,
 } from "lucide-react";
 import type { Booking, Provider } from "../../lib/types";
-import { sendOtp, verifyProviderOtp, resetOtpFlow } from "../../lib/auth-service";
+import { sendOtp, verifyOtp, resetOtpFlow } from "../../lib/auth-service";
 import { registerWebPush } from "../../lib/web-push";
 
 type WalletData = { wallet: { balance: number; minimum?: number }; txns: Array<{
@@ -351,7 +351,7 @@ export default function ProviderPortalPage() {
     e.preventDefault(); setError(""); setBusy(true);
     try {
       const normalized = `+91${normalizePhoneInput(phone)}`;
-      await verifyProviderOtp(normalized, otp.trim());
+      await verifyOtp(normalized, otp.trim(), "provider");
       await resolveProvider(); setOtp(""); setOtpSent(false); setNotice("Provider login successful.");
     } catch (e) { setError(e instanceof Error ? e.message : "OTP verification failed."); }
     finally { setBusy(false); }
