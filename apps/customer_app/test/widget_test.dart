@@ -3,14 +3,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kaamdaar_customer/core/theme.dart';
 import 'package:kaamdaar_customer/core/api.dart';
 import 'package:kaamdaar_customer/main.dart';
+import 'package:kaamdaar_customer/screens/auth.dart';
 import 'package:kaamdaar_customer/screens/profile.dart';
 
 void main() {
   testWidgets('app boots to the splash screen', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await tester.pumpWidget(const KaamdaarApp());
-    expect(find.text('Kaamdaar'), findsOneWidget);
+    expect(find.byType(SplashScreen), findsOneWidget);
+    expect(find.text('HAR KAAM TURANT'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    // Let the best-effort session restore timeout finish so no timer is pending.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pump();
   });
 
   test('Indian PIN validation rejects invalid codes', () {

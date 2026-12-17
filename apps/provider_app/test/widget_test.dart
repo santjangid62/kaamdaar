@@ -8,8 +8,14 @@ void main() {
   testWidgets('provider app boots to the splash screen', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await tester.pumpWidget(const KaamdaarProviderApp());
-    expect(find.text('Kaamdaar'), findsOneWidget);
+    expect(find.byType(SplashScreen), findsOneWidget);
+    expect(find.text('HAR KAAM TURANT'), findsOneWidget);
+    expect(find.text('PROVIDER'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    // Let the best-effort session restore timeout finish so no timer is pending.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pump();
   });
 
   test('Indian mobile validation', () {
