@@ -215,6 +215,13 @@ class Api {
     return value.startsWith('/') ? '$baseUrl$value' : '$baseUrl/$value';
   }
 
+  /// Auth headers for private document downloads (GET requests).
+  static Future<Map<String, String>> authHeaders() async {
+    final headers = await _headers();
+    headers.remove('Content-Type');
+    return headers;
+  }
+
   static String e164(String phone) {
     final d = phone.replaceAll(RegExp(r'\D'), '');
     final ten = d.length > 10 ? d.substring(d.length - 10) : d;

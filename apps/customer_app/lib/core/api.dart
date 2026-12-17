@@ -54,6 +54,13 @@ class Api {
     return value.startsWith('/') ? '$baseUrl$value' : '$baseUrl/$value';
   }
 
+  /// Auth headers for private document downloads (GET requests).
+  static Future<Map<String, String>> authHeaders() async {
+    final headers = await _headers();
+    headers.remove('Content-Type');
+    return headers;
+  }
+
   static Future<Map<String, String>> _headers() async {
     final sessionToken = await _secureStorage.read(key: 'kaamdaar.device.session.token');
     if (sessionToken != null && sessionToken.isNotEmpty) {

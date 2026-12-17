@@ -784,7 +784,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     final full = Api.assetUrl(url);
     if (full.isEmpty) return;
     try {
-      final res = await http.get(Uri.parse(full));
+      final res = await http.get(Uri.parse(full), headers: await Api.authHeaders());
       if (res.statusCode != 200) throw Exception('Could not load certificate');
       if (!mounted) return;
       final isPdf = (res.headers['content-type'] ?? '').toLowerCase().contains('pdf') || full.toLowerCase().endsWith('.pdf');

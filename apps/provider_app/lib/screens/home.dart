@@ -1742,9 +1742,14 @@ class _ProfileTabState extends State<ProfileTab> {
   Future<void> _openDocument(String label, String url) async {
     final full = Api.assetUrl(url);
     if (full.isEmpty) return;
+    final isPdf = full.toLowerCase().endsWith('.pdf');
+    // Documents are private: images load with the provider's session headers.
+    final headers = await Api.authHeaders();
+    if (!mounted) return;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: PColors.card,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -1758,37 +1763,52 @@ class _ProfileTabState extends State<ProfileTab> {
                 ],
               ),
               const SizedBox(height: 8),
-              if (full.toLowerCase().endsWith('.pdf'))
+              if (isPdf)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Column(
                     children: [
                       const Icon(Icons.picture_as_pdf_outlined, size: 46, color: PColors.flame),
                       const SizedBox(height: 8),
+                      const Text('PDF document', style: TextStyle(fontSize: 13, color: PColors.muted)),
+                      const SizedBox(height: 12),
                       PrimaryBtn(
                         label: 'Open PDF',
                         icon: Icons.open_in_new,
-                        onPressed: () => launchUrl(Uri.parse(full), mode: LaunchMode.externalApplication),
+                        onPressed: () async {
+                          try {
+                            final uploadId = Uri.parse(full).pathSegments.last;
+                            final data = await Api.post('/api/uploads/$uploadId/link', const {});
+                            final link = Api.assetUrl((data['url'] ?? '').toString());
+                            if (link.isEmpty) throw Exception('Missing link');
+                            await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+                          } catch (_) {
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                const SnackBar(content: Text('Could not open this document. Please try again.')),
+                              );
+                            }
+                          }
+                        },
                       ),
                     ],
                   ),
                 )
               else
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.network(full, fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Text('Could not load this document.', style: TextStyle(color: PColors.muted)),
-                          )),
-                ),
-              if (!full.toLowerCase().endsWith('.pdf'))
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: TextButton.icon(
-                    onPressed: () => launchUrl(Uri.parse(full), mode: LaunchMode.externalApplication),
-                    icon: const Icon(Icons.open_in_new, size: 16),
-                    label: const Text('Open full size'),
+                Flexible(
+                  child: InteractiveViewer(
+                    maxScale: 4,
+                    child: Image.network(full, headers: headers, fit: BoxFit.contain,
+                        loadingBuilder: (context, child, progress) => progress == null
+                            ? child
+                            : const Padding(
+                                padding: EdgeInsets.all(24),
+                                child: CircularProgressIndicator(color: PColors.flame),
+                              ),
+                        errorBuilder: (_, __, ___) => const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Text('Could not load this document.', style: TextStyle(color: PColors.muted)),
+                            )),
                   ),
                 ),
             ],
