@@ -21,6 +21,7 @@ export async function POST(req: Request) {
   }
   const name = String(body.name ?? "").trim();
   const email = String(body.email ?? "").trim().toLowerCase();
+  const phone = String(body.phone ?? "").trim();
   const password = String(body.password ?? "");
   const role = String(body.role ?? "Operations");
   const status = String(body.status ?? "Active");
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
   const row = await insert("adminUsers", {
     name,
     email,
+    phone,
     role,
     status,
     permissions,

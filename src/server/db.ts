@@ -57,11 +57,22 @@ export const COLLECTIONS: Collection[] = [
 export type Store = Partial<Record<Collection, Record<string, Doc>>> & { seeded?: boolean };
 export type Doc = Record<string, unknown> & { id: string };
 
-const MONGODB_URI = process.env.MONGODB_URI?.trim() || "";
+function cleanEnv(value: string | undefined): string {
+  const trimmed = (value ?? "").trim();
+  // Netlify/Atlas env vars are sometimes pasted with surrounding quotes, which
+  // makes MongoClient reject the string as an invalid scheme. Strip them.
+  if ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+const MONGODB_URI = cleanEnv(process.env.MONGODB_URI);
 
 /** Database name: MONGODB_DB wins, else the path in the URI (`…/kaamdaar`), else "kaamdaar". */
 function databaseName(uri: string): string {
-  if (process.env.MONGODB_DB?.trim()) return process.env.MONGODB_DB.trim();
+  if (cleanEnv(process.env.MONGODB_DB)) return cleanEnv(process.env.MONGODB_DB);
   try {
     const probe = new URL(uri.replace(/^mongodb(\+srv)?:\/\//, "https://"));
     const name = decodeURIComponent(probe.pathname.replace(/^\//, "")).split("?")[0];

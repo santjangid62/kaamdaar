@@ -17,6 +17,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const changes: Record<string, unknown> = {};
   if (typeof body.name === "string") changes.name = body.name.trim();
   if (typeof body.email === "string") changes.email = body.email.trim().toLowerCase();
+  if (typeof body.phone === "string") changes.phone = body.phone.trim();
   if (typeof body.role === "string") changes.role = body.role;
   if (typeof body.status === "string") changes.status = body.status;
   if (Array.isArray(body.permissions)) changes.permissions = body.permissions.map(String);
