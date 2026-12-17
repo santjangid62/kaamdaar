@@ -46,7 +46,6 @@ async function authRequest(body: Record<string, unknown>) {
 }
 
 export async function sendOtp(phone: string): Promise<string> {
-  if (isDevPhoneAuth) return "";
   const data = await authRequest({ action: "send_otp", phone, platform: "web" });
   return String(data.otp ?? "");
 }
@@ -56,9 +55,6 @@ export async function verifyOtp(
   phone: string,
   code: string,
 ): Promise<{ user: User; isNew: boolean }> {
-  if (isDevPhoneAuth) {
-    return authRequest({ action: "dev_verify", phone, otp: code, platform: "web" }) as Promise<{ user: User; isNew: boolean }>;
-  }
   return authRequest({
     action: "verify_otp",
     phone,
@@ -97,8 +93,5 @@ export async function pairBrowser(code: string): Promise<{ role: "customer" | "p
 
 /** Verify Provider web OTP and request a secure provider web session. */
 export async function verifyProviderOtp(phone: string, code: string): Promise<{ provider: import("./types").Provider }> {
-  if (isDevPhoneAuth) {
-    return authRequest({ action: "dev_verify", phone, otp: code, role: "provider", platform: "web" }) as Promise<{ provider: import("./types").Provider }>;
-  }
   return authRequest({ action: "verify_otp", phone, otp: code, role: "provider", platform: "web" }) as Promise<{ provider: import("./types").Provider }>;
 }

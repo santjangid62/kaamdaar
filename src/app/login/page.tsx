@@ -16,7 +16,7 @@ import {
 import { useApp } from "../../components/AppProvider";
 import { fill, useLang } from "../../lib/i18n";
 import { isFirebaseConfigured } from "../../lib/firebase";
-import { getDevOtp, isDevPhoneAuth, pairBrowser, sendOtp, verifyOtp } from "../../lib/auth-service";
+import { pairBrowser, sendOtp, verifyOtp } from "../../lib/auth-service";
 import { isValidIndianMobile, toE164Indian } from "../../lib/validation";
 
 type Step = "phone" | "otp" | "pair";
@@ -37,17 +37,12 @@ function LoginFlow() {
   const [pairCode, setPairCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [devOtp, setDevOtp] = useState<string | null>(null);
+  const [shownOtp, setShownOtp] = useState<string | null>(null);
   const otpAttempted = useRef("");
 
   useEffect(() => {
     if (user && !handledRedirect.current) router.replace(next);
   }, [user, next, router]);
-
-  useEffect(() => {
-    if (!isDevPhoneAuth) return;
-    void getDevOtp().then(setDevOtp);
-  }, []);
 
   const phone = toE164Indian(digits);
   const brand = s.login.brand;
@@ -61,7 +56,7 @@ function LoginFlow() {
     setBusy(true);
     try {
       const otp = await sendOtp(toE164Indian(raw));
-      if (otp) setDevOtp(otp);
+      if (otp) setShownOtp(otp);
       setCode("");
       otpAttempted.current = "";
       setStep("otp");
@@ -359,9 +354,9 @@ function LoginFlow() {
                   </p>
                 )}
 
-                {devOtp && (
+                {shownOtp && (
                   <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-normal text-amber-700">
-                    Dev mode — use OTP {devOtp}.
+                    Use OTP {shownOtp} to sign in.
                   </p>
                 )}
 
@@ -402,7 +397,7 @@ function LoginFlow() {
                       setBusy(true);
                       try {
                         const otp = await sendOtp(phone);
-                        if (otp) setDevOtp(otp);
+                        if (otp) setShownOtp(otp);
                         setError(null);
                         otpAttempted.current = "";
                       } finally {

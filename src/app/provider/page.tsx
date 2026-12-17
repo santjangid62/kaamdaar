@@ -7,7 +7,7 @@ import {
   PlayCircle, RefreshCw, Search, Send, ShieldCheck, Star, Video, Wallet, XCircle, Smartphone, ExternalLink, FileText,
 } from "lucide-react";
 import type { Booking, Provider } from "../../lib/types";
-import { getDevOtp, isDevPhoneAuth, sendOtp, verifyProviderOtp, resetOtpFlow } from "../../lib/auth-service";
+import { sendOtp, verifyProviderOtp, resetOtpFlow } from "../../lib/auth-service";
 import { registerWebPush } from "../../lib/web-push";
 
 type WalletData = { wallet: { balance: number; minimum?: number }; txns: Array<{
@@ -45,7 +45,7 @@ export default function ProviderPortalPage() {
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
-  const [devOtp, setDevOtp] = useState<string | null>(null);
+  const [shownOtp, setShownOtp] = useState<string | null>(null);
   const [provider, setProvider] = useState<Provider | null>(null);
   const [docPreview, setDocPreview] = useState<{ label: string; url: string } | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -151,11 +151,6 @@ export default function ProviderPortalPage() {
     }, 0);
     return () => window.clearTimeout(timer);
   }, [resolveProvider]);
-
-  useEffect(() => {
-    if (!isDevPhoneAuth) return;
-    void getDevOtp().then(setDevOtp);
-  }, []);
 
   useEffect(() => {
     if (step !== "dashboard" || !provider) return;
@@ -346,7 +341,7 @@ export default function ProviderPortalPage() {
         setBusy(false);
         return;
       }
-      const otp = await sendOtp(normalized); if (otp) setDevOtp(otp); setOtpSent(true); setNotice("OTP sent. Please verify to continue.");
+      const otp = await sendOtp(normalized); if (otp) setShownOtp(otp); setOtpSent(true); setNotice("OTP sent. Please verify to continue.");
     }
     catch (e) { setError(e instanceof Error ? e.message : "Firebase OTP send failed."); }
     finally { setBusy(false); }
@@ -506,7 +501,7 @@ export default function ProviderPortalPage() {
               <button type="button" onClick={backToPhone} className="w-full rounded-xl border p-3 text-sm font-normal text-slate-600">Change mobile number</button>
             </form>
           )}
-          {devOtp && otpSent && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-normal text-amber-700">Dev mode — use OTP {devOtp}.</p>}
+          {shownOtp && otpSent && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-normal text-amber-700">Use OTP {shownOtp} to sign in.</p>}
           {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         </div>
       </div>

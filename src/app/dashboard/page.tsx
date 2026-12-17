@@ -30,6 +30,7 @@ function DashboardContent() {
   const { user, ready, location, refreshUser } = useApp();
   const { s } = useLang();
   const setup = params.get("setup") === "1";
+  const profileComplete = !!user?.firstName?.trim();
   const booked = params.get("booked") === "1";
   const [activeSection, setActiveSection] = useState(params.get("section") ?? (booked ? "bookings" : "profile"));
   const rawTab = params.get("tab");
@@ -45,6 +46,11 @@ function DashboardContent() {
   useEffect(() => {
     if (booked) document.getElementById("bookings")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [booked]);
+
+  useEffect(() => {
+    if (!user || profileComplete) return;
+    if (activeSection === "bookings") setActiveSection("profile");
+  }, [user, profileComplete, activeSection]);
 
   useEffect(() => {
     if (!user) return;
@@ -119,7 +125,7 @@ function DashboardContent() {
   return (
     <div className="min-h-[calc(100vh-80px)] bg-offwhite">
       <div className="section-shell py-8 sm:py-10">
-        {setup && <div className="mb-5 flex items-start gap-3 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-800"><CheckCircle2 className="h-5 w-5 shrink-0" /><div><p className="font-normal">Complete your profile</p><p className="mt-0.5">Your number is verified and saved. Add your basic details below so we can personalise your bookings — email is optional.</p></div></div>}
+        {(!profileComplete || setup) && <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"><CheckCircle2 className="h-5 w-5 shrink-0" /><div><p className="font-normal">Complete your profile</p><p className="mt-0.5">Your number is verified and saved. Add your name below before you can view or create bookings — email and photo are optional.</p></div></div>}
         {booked && <div className="mb-5 flex items-start gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-800"><CheckCircle2 className="h-5 w-5 shrink-0" /><div><p className="font-normal">Booking created</p><p className="mt-0.5">Your Pro has been notified. Track it under My bookings below.</p></div></div>}
 
         <section className="sticky top-20 z-20 mb-6 overflow-hidden rounded-3xl bg-gradient-to-r from-navy via-blue-700 to-blue-600 p-5 text-white shadow-[0_20px_50px_-24px_rgba(6,47,88,0.55)] sm:p-6">
