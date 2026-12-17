@@ -246,9 +246,9 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                       duration: const Duration(milliseconds: 240),
                       width: 48, height: 48,
                       decoration: BoxDecoration(
-                        color: active ? KColors.navy : const Color(0xFFFFF3E8),
+                        color: active ? KColors.navy : const Color(0xFF4A3A2A),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: active ? KColors.navy : const Color(0xFFFFE2C7)),
+                        border: Border.all(color: active ? KColors.flame : KColors.border),
                       ),
                       child: Icon(category == 'All' ? Icons.grid_view_rounded : _catalogIconFor(Api.categoryIconKeys[category]?.isNotEmpty == true ? Api.categoryIconKeys[category]! : category), size: 22,
                         color: active ? Colors.white : _catalogAccent(category)),
@@ -294,12 +294,12 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(child: Text(category, style: const TextStyle(
-                color: KColors.navy, fontSize: 17, fontWeight: FontWeight.normal,
+                color: KColors.text, fontSize: 17, fontWeight: FontWeight.normal,
               ))),
               if (selectedCategory != null)
                 TextButton(onPressed: () => setState(() => _selectedCategory = 'All'), child: const Text('View all')),
               if (selectedCategory == null)
-                Text('${bundles.length} collections', style: const TextStyle(color: Colors.black45, fontSize: 11)),
+                Text('${bundles.length} collections', style: const TextStyle(color: KColors.muted, fontSize: 11)),
             ]),
             const SizedBox(height: 10),
             GridView.builder(
@@ -326,21 +326,21 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(7, 11, 7, 9),
                     decoration: BoxDecoration(
-                      color: Colors.white, borderRadius: BorderRadius.circular(17),
-                      border: Border.all(color: const Color(0xFFE8EDF4)),
-                      boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.045), blurRadius: 14, offset: const Offset(0, 5))],
+                      color: KColors.card, borderRadius: BorderRadius.circular(17),
+                      border: Border.all(color: KColors.border),
+                      boxShadow: [BoxShadow(color: KColors.text.withOpacity(.045), blurRadius: 14, offset: const Offset(0, 5))],
                     ),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Container(
                         width: 48, height: 48,
-                        decoration: BoxDecoration(color: const Color(0xFFFFF3E8), borderRadius: BorderRadius.circular(15)),
+                        decoration: BoxDecoration(color: const Color(0xFF4A3A2A), borderRadius: BorderRadius.circular(15)),
                         child: Icon(_catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
                           size: 25, color: KColors.flame),
                       ),
                       const SizedBox(height: 7),
                       Text(bundle.name, maxLines: 2, textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.normal, color: KColors.navy)),
+                        style: const TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.normal, color: KColors.text)),
                       const SizedBox(height: 4),
                                       Wrap(
                         alignment: WrapAlignment.center,
@@ -477,14 +477,14 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
     final children = _children(selected.id);
     final shownServices = children.isEmpty ? [selected] : children;
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
+      backgroundColor: KColors.bg,
       appBar: AppBar(
-        backgroundColor: Colors.white, elevation: 0,
+        backgroundColor: KColors.card, elevation: 0,
         leading: IconButton(
           tooltip: 'Close', onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.close_rounded, color: KColors.navy),
+          icon: const Icon(Icons.close_rounded, color: KColors.text),
         ),
-        title: Text(widget.title, style: const TextStyle(color: KColors.navy, fontWeight: FontWeight.normal)),
+        title: Text(widget.title, style: const TextStyle(color: KColors.text, fontWeight: FontWeight.normal)),
       ),
       body: Row(children: [
         SizedBox(
@@ -505,17 +505,17 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
                   curve: Curves.easeInOutCubic,
                   padding: const EdgeInsets.fromLTRB(8, 16, 8, 16),
                   decoration: BoxDecoration(
-                    color: active ? Colors.white : const Color(0xFFF5F7FB),
+                    color: active ? KColors.cardAlt : KColors.bg,
                     border: Border(left: BorderSide(color: active ? KColors.flame : Colors.transparent, width: 4)),
                   ),
                   child: Column(children: [
                     Icon(_catalogIconFor(item.icon.isEmpty ? item.name : item.icon),
-                      color: active ? KColors.flame : Colors.black54, size: 24),
+                      color: active ? KColors.flame : KColors.muted, size: 24),
                     const SizedBox(height: 7),
                     Text(item.name, textAlign: TextAlign.center, maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 10, fontWeight: active ? FontWeight.normal : FontWeight.normal,
-                        color: active ? KColors.navy : Colors.black54)),
+                        color: active ? KColors.text : KColors.muted)),
                   ]),
                 ),
               );
@@ -524,7 +524,7 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
         ),
         Expanded(
           child: Container(
-            color: Colors.white,
+            color: KColors.bg,
             child: ListView.separated(
               padding: const EdgeInsets.fromLTRB(10, 12, 12, 24),
               itemCount: shownServices.length,
@@ -532,9 +532,9 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
               itemBuilder: (context, index) {
                 final service = shownServices[index];
                 return Card(
-                  margin: EdgeInsets.zero, elevation: 0, color: Colors.white,
+                  margin: EdgeInsets.zero, elevation: 0, color: KColors.card,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18),
-                    side: const BorderSide(color: Color(0xFFE8EDF4))),
+                    side: const BorderSide(color: KColors.border)),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(18),
                     onTap: () => widget.onServiceTap(service),
@@ -564,12 +564,12 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
                       const SizedBox(width: 9),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(service.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal, color: KColors.navy)),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal, color: KColors.text)),
                         const SizedBox(height: 4),
                         Text(service.price == 0 ? 'Price on request' : 'Starting ₹${service.price}',
-                          style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                          style: const TextStyle(fontSize: 10, color: KColors.muted)),
                       ])),
-                      const Icon(Icons.chevron_right, color: Colors.black38),
+                      const Icon(Icons.chevron_right, color: KColors.textDim),
                     ]),
                     const SizedBox(height: 7),
                     ProviderCountLabel(count: _counts[service.id]),
@@ -623,10 +623,10 @@ class ProviderCountLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-    Icon(Icons.circle, size: 7, color: count == null ? Colors.black26 : (count! > 0 ? const Color(0xFF159B62) : Colors.redAccent)),
+    Icon(Icons.circle, size: 7, color: count == null ? KColors.textDim : (count! > 0 ? const Color(0xFF159B62) : Colors.redAccent)),
     const SizedBox(width: 5),
     Text(count == null ? 'Availability checking' : '$count providers online',
       style: TextStyle(fontSize: 10, fontWeight: FontWeight.normal,
-        color: count == null ? Colors.black45 : (count! > 0 ? const Color(0xFF159B62) : Colors.redAccent))),
+        color: count == null ? KColors.muted : (count! > 0 ? const Color(0xFF159B62) : Colors.redAccent))),
   ]);
 }

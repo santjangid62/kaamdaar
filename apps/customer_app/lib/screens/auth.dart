@@ -171,7 +171,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Text(sub,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                                fontSize: 15, height: 1.5, color: Colors.black54)),
+                                fontSize: 15, height: 1.5, color: KColors.muted)),
                       ],
                     ),
                   );
@@ -190,7 +190,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   decoration: BoxDecoration(
                     color: i == _index
                         ? const Color(0xFFFF7A00)
-                        : Colors.black12,
+                        : KColors.border,
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -272,10 +272,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     const ink = Color(0xFF14283F);
-    const muted = Color(0xFF718096);
+    const muted = KColors.muted;
     const orange = Color(0xFFFF7A00);
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: KColors.bg,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(22, 22, 22, 28),
@@ -303,7 +303,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 borderRadius: BorderRadius.circular(24),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: Colors.white.withOpacity(.12), borderRadius: BorderRadius.circular(14)),
+                Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: KColors.card.withOpacity(.12), borderRadius: BorderRadius.circular(14)),
                   child: const Icon(Icons.home_repair_service_rounded, color: Colors.white, size: 27)),
                 const SizedBox(height: 18),
                 const Text('Your home,\nyour comfort.', style: TextStyle(color: Colors.white, fontSize: 27, height: 1.12, fontWeight: FontWeight.normal)),
@@ -318,7 +318,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFE5EAF0)), boxShadow: const [BoxShadow(color: Color(0x0D14283F), blurRadius: 24, offset: Offset(0, 10))]),
+              decoration: BoxDecoration(color: KColors.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: KColors.border), boxShadow: const [BoxShadow(color: Color(0x0D14283F), blurRadius: 24, offset: Offset(0, 10))]),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Text('MOBILE NUMBER', style: TextStyle(color: ink, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.normal)),
                 const SizedBox(height: 10),
@@ -330,10 +330,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   decoration: InputDecoration(
                     prefixText: '+91  ', hintText: '98765 43210',
                     prefixStyle: const TextStyle(color: muted, fontWeight: FontWeight.normal),
-                    filled: true, fillColor: const Color(0xFFF5F7FA),
+                    filled: true, fillColor: KColors.bg,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 17),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE6EBF1))),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: KColors.border)),
                     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: orange, width: 1.5)),
                   ),
                 ),
@@ -354,7 +354,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 24),
             const Text('By continuing, you agree to our Terms & Privacy Policy.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 11)),
             const SizedBox(height: 8),
-            const Text('© Unique IT Solutions  •  Kaamdaar', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF9AA5B2), fontSize: 10)),
+            const Text('© Unique IT Solutions  •  Kaamdaar', textAlign: TextAlign.center, style: TextStyle(color: KColors.muted, fontSize: 10)),
           ]),
         ),
       ),
@@ -413,10 +413,10 @@ class _OtpScreenState extends State<OtpScreen> {
   @override
   Widget build(BuildContext context) {
     const ink = Color(0xFF14283F);
-    const muted = Color(0xFF718096);
+    const muted = KColors.muted;
     const orange = Color(0xFFFF7A00);
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: KColors.bg,
       body: SafeArea(child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -440,7 +440,7 @@ class _OtpScreenState extends State<OtpScreen> {
           Text('Code sent to +91 ${widget.phone.replaceAll('+91', '')}', style: const TextStyle(color: muted, fontSize: 13)),
           const SizedBox(height: 18),
           Container(padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFE5EAF0)), boxShadow: const [BoxShadow(color: Color(0x0D14283F), blurRadius: 24, offset: Offset(0, 10))]),
+            decoration: BoxDecoration(color: KColors.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: KColors.border), boxShadow: const [BoxShadow(color: Color(0x0D14283F), blurRadius: 24, offset: Offset(0, 10))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('ENTER 6-DIGIT OTP', style: TextStyle(color: ink, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.normal)),
               const SizedBox(height: 12),
@@ -449,9 +449,9 @@ class _OtpScreenState extends State<OtpScreen> {
                 onChanged: (value) { setState(() => _error = null); if (value.length == 6 && !_busy) _verify(); },
                 style: const TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.normal, letterSpacing: 13),
                 decoration: InputDecoration(counterText: '', hintText: '• • • • • •', hintStyle: const TextStyle(color: Color(0xFFB5BFCA), letterSpacing: 7),
-                  filled: true, fillColor: const Color(0xFFF5F7FA), contentPadding: const EdgeInsets.symmetric(vertical: 21),
+                  filled: true, fillColor: KColors.bg, contentPadding: const EdgeInsets.symmetric(vertical: 21),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFE6EBF1))),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: KColors.border)),
                   focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: orange, width: 1.5)))),
               if (widget.devCode.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Demo OTP: ${widget.devCode}', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF176B65), fontSize: 12, fontWeight: FontWeight.normal))),
               if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFCB3D48), fontSize: 12))),
@@ -464,7 +464,7 @@ class _OtpScreenState extends State<OtpScreen> {
             ]),
           ),
           const SizedBox(height: 22),
-          const Text('© Unique IT Solutions  •  Kaamdaar', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF9AA5B2), fontSize: 10)),
+          const Text('© Unique IT Solutions  •  Kaamdaar', textAlign: TextAlign.center, style: TextStyle(color: KColors.muted, fontSize: 10)),
         ]),
       )),
     );

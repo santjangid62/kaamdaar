@@ -441,13 +441,18 @@ function TrackView() {
           {pro && status !== "cancelled" && (
             <div className="card p-5">
               <div className="flex items-start gap-3">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-base font-normal text-white">
-                  {pro.name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .slice(0, 2)
-                    .join("")}
-                </span>
+                {pro.profilePhoto ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={pro.profilePhoto} alt={pro.name} className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-blue-100" />
+                ) : (
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-base font-normal text-white">
+                    {pro.name
+                      .split(" ")
+                      .map((n) => n[0])
+                      .slice(0, 2)
+                      .join("")}
+                  </span>
+                )}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-normal text-slate-900">{pro.name}</h3>
@@ -477,6 +482,16 @@ function TrackView() {
                     </span>
                     <span>{fill(d.jobsCount, { n: pro.jobs })}</span>
                   </p>
+                  {pro.policeVerified && pro.policeVerificationDoc && (
+                    <a
+                      href={pro.policeVerificationDoc}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-normal text-emerald-700 hover:bg-emerald-100"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" /> View police verification certificate
+                    </a>
+                  )}
                 </div>
               </div>
               {pro.reviews.length > 0 && (

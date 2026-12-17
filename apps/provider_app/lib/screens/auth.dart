@@ -94,8 +94,7 @@ class _SplashScreenState extends State<SplashScreen> {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                  color: Colors.white24, borderRadius: BorderRadius.circular(999)),
+              decoration: BoxDecoration(color: PColors.cardAlt, borderRadius: BorderRadius.circular(999)),
               child: const Text('PROVIDER',
                   style: TextStyle(
                       color: Colors.white,
@@ -199,12 +198,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             style: const TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.normal,
-                                color: PColors.ink)),
+                                color: PColors.text)),
                         const SizedBox(height: 12),
                         Text(sub,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                                color: Colors.black54, fontSize: 14, height: 1.5)),
+                                color: PColors.muted, fontSize: 14, height: 1.5)),
                       ],
                     ),
                   );
@@ -236,7 +235,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       TextButton(
                           onPressed: _done,
                           child: const Text('Skip',
-                              style: TextStyle(color: Colors.black45))),
+                              style: TextStyle(color: PColors.muted))),
                       const Spacer(),
                       SizedBox(
                         width: 150,
@@ -354,11 +353,11 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     const ink = Color(0xFF14283F);
-    const muted = Color(0xFF718096);
+    const muted = PColors.muted;
     const green = Color(0xFF12856A);
     const orange = Color(0xFFFF7A00);
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
+      backgroundColor: PColors.bg,
       body: SafeArea(child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 28),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -381,7 +380,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Container(padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF102A43), Color(0xFF176B65)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(24)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: Colors.white.withOpacity(.12), borderRadius: BorderRadius.circular(14)),
+              Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: PColors.card.withOpacity(.12), borderRadius: BorderRadius.circular(14)),
                 child: const Icon(Icons.workspace_premium_outlined, color: Color(0xFFFFC857), size: 27)),
               const SizedBox(height: 18),
               const Text('Your skills.\nYour earning.', style: TextStyle(color: Colors.white, fontSize: 27, height: 1.12, fontWeight: FontWeight.normal)),
@@ -395,7 +394,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Text(_otpSent ? 'Enter the six-digit code sent to +91 ${_phone.text}.' : 'Sign in with your registered mobile number to receive jobs.', style: const TextStyle(color: muted, fontSize: 13)),
           const SizedBox(height: 20),
           Container(padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFE5EAF0)), boxShadow: const [BoxShadow(color: Color(0x0D14283F), blurRadius: 24, offset: Offset(0, 10))]),
+            decoration: BoxDecoration(color: PColors.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: PColors.border), boxShadow: const [BoxShadow(color: Color(0x0D14283F), blurRadius: 24, offset: Offset(0, 10))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(_otpSent ? '6-DIGIT OTP' : 'REGISTERED MOBILE NUMBER', style: const TextStyle(color: ink, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.normal)),
               const SizedBox(height: 10),
@@ -406,9 +405,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: const TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.normal, letterSpacing: 1),
                   decoration: InputDecoration(prefixText: '+91  ', hintText: '98765 43210',
                     prefixStyle: const TextStyle(color: muted, fontWeight: FontWeight.normal),
-                    filled: true, fillColor: const Color(0xFFF5F7FA), contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 17),
+                    filled: true, fillColor: PColors.bg, contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 17),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE6EBF1))),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: PColors.border)),
                     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: green, width: 1.5))))
               else
                 TextField(controller: _otp, focusNode: _otpFocus, keyboardType: TextInputType.number, textAlign: TextAlign.center, maxLength: 6,
@@ -416,12 +415,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   onChanged: (v) { setState(() => _error = null); if (v.length == 6 && !_busy) _verify(); },
                   style: const TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.normal, letterSpacing: 13),
                   decoration: InputDecoration(counterText: '', hintText: '• • • • • •', hintStyle: const TextStyle(color: Color(0xFFB5BFCA), letterSpacing: 7),
-                    filled: true, fillColor: const Color(0xFFF5F7FA), contentPadding: const EdgeInsets.symmetric(vertical: 21),
+                    filled: true, fillColor: PColors.bg, contentPadding: const EdgeInsets.symmetric(vertical: 21),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFE6EBF1))),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: PColors.border)),
                     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: green, width: 1.5)))),
               if (_hint != null && _otpSent) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_hint!, textAlign: TextAlign.center, style: const TextStyle(color: green, fontSize: 12, fontWeight: FontWeight.normal))),
-              if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: const Color(0xFFFFF0F0), borderRadius: BorderRadius.circular(10)), child: Text(_error!, style: const TextStyle(color: Color(0xFFCB3D48), fontSize: 12)))),
+              if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: const Color(0xFF4A2B2E), borderRadius: BorderRadius.circular(10)), child: Text(_error!, style: const TextStyle(color: Color(0xFFCB3D48), fontSize: 12)))),
               const SizedBox(height: 18),
               SizedBox(height: 54, child: ElevatedButton(
                 onPressed: _busy ? null : (_otpSent ? _verify : _sendOtp),
@@ -436,7 +435,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 22),
           const Text('By continuing, you agree to our Terms & Privacy Policy.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 11)),
           const SizedBox(height: 8),
-          const Text('© Unique IT Solutions  •  Kaamdaar Partner', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF9AA5B2), fontSize: 10)),
+          const Text('© Unique IT Solutions  •  Kaamdaar Partner', textAlign: TextAlign.center, style: TextStyle(color: PColors.muted, fontSize: 10)),
         ]),
       )),
     );
@@ -561,7 +560,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 padding: const EdgeInsets.all(18),
                 children: [
                   const Text('Basic details to get started',
-                      style: TextStyle(color: Colors.black54, fontSize: 12.5)),
+                      style: TextStyle(color: PColors.muted, fontSize: 12.5)),
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: _name,
@@ -607,7 +606,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   const SizedBox(height: 8),
                   const Text(
                       'Jaipur mein pehle 3 km aur zaroorat par 5 km tak ke customer requests milenge.',
-                      style: TextStyle(fontSize: 11, color: Colors.black45)),
+                      style: TextStyle(fontSize: 11, color: PColors.muted)),
                   const SizedBox(height: 18),
                   const Text('Select service categories',
                       style: TextStyle(fontWeight: FontWeight.normal, fontSize: 14)),
@@ -615,7 +614,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   if (_catalog.isEmpty)
                     CardBox(
                         child: Text(KaamdaarLanguage.text('No services in the catalogue yet. Ask the admin to add services.', 'No services in the catalogue yet. Ask the admin to add services.', 'कैटलॉग में अभी सेवाएँ नहीं हैं। एडमिन से सेवाएँ जोड़ने को कहें।'),
-                            style: TextStyle(color: Colors.black54, fontSize: 12.5)))
+                            style: TextStyle(color: PColors.muted, fontSize: 12.5)))
                   else
                     Wrap(
                       spacing: 8,
@@ -646,7 +645,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   const SizedBox(height: 10),
                   const Text(
                     'Documents (Aadhaar / PAN / photo) admin dashboard se verify hote hain — approval ke baad aapko live requests milna shuru ho jayenge.',
-                    style: TextStyle(fontSize: 11, color: Colors.black45),
+                    style: TextStyle(fontSize: 11, color: PColors.muted),
                   ),
                 ],
               ),

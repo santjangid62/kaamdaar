@@ -320,6 +320,11 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           kycStatus: p.kycStatus ?? "Pending",
           policeVerified: p.policeVerified ? "true" : "false",
           verified: p.verified ? "true" : "false",
+          profilePhoto: p.profilePhoto ?? "",
+          docAadhaar: p.docAadhaar ?? "",
+          docDrivingLicence: p.docDrivingLicence ?? "",
+          docPoliceVerification: p.docPoliceVerification ?? "",
+          docAddressProof: p.docAddressProof ?? "",
         };
         return detail
           ? { ...base, police: p.policeVerified ? "Verified" : "No", hourly: inr(p.hourlyRate ?? 0) }
@@ -332,6 +337,7 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           : "Providers onboarded by the company — nobody self-registers.",
         columns: detail
           ? [
+              { key: "profilePhoto", label: "Photo" },
               { key: "name", label: "Provider" },
               { key: "tierLabel", label: "Tier" },
               { key: "phone", label: "Phone" },
@@ -343,8 +349,8 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
               { key: "kyc", label: "KYC" },
             ]
           : [
+              { key: "profilePhoto", label: "Photo" },
               { key: "name", label: "Provider" },
-              { key: "tierLabel", label: "Tier" },
               { key: "service", label: "Services" },
               { key: "area", label: "Area" },
               { key: "rating", label: "Rating", align: "right" },
@@ -365,6 +371,11 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           { key: "lng", label: "Longitude", type: "number", help: "Map ki exact location (decimal, jaise 75.7836). 2–3 km radius ka hisaab isi se hota hai." },
           { key: "hourlyRate", label: "Hourly rate ₹", type: "number", help: "Ye rate user ko accept ke baad dikhta hai. Sirf number daalein." },
           { key: "experience", label: "Experience (yrs)", type: "number", help: "Saal ka anubhav — profile card par “X yrs” likha aata hai." },
+          { key: "profilePhoto", label: "Provider photo", type: "image", help: "Admin upload kare — customer ko provider accept karne ke baad yahi photo dikhti hai." },
+          { key: "docAadhaar", label: "Aadhaar card", type: "file", help: "Aadhaar card ki photo ya PDF upload karein (max 5 MB)." },
+          { key: "docDrivingLicence", label: "Driving licence", type: "file", help: "Driving licence ki photo ya PDF upload karein." },
+          { key: "docPoliceVerification", label: "Police verification certificate", type: "file", help: "Police verification certificate. Police verified on hone par customer ise booking me dekh sakta hai." },
+          { key: "docAddressProof", label: "Address proof", type: "file", help: "Address proof (bijli ka bill / rent agreement) upload karein." },
           { key: "kycStatus", label: "KYC", type: "select", options: ["Pending", "Verified", "Rejected"], help: "Documents check karne ke baad: Verified = kaam shuru kar sakta hai; Pending = ruk jata hai; Rejected = naya document mangwana hai." },
           { key: "policeVerified", label: "Police verified", type: "toggle", help: "On sirf tab jab police verification certificate check ho chuka ho — user ko badge dikhta hai (galti se on mat karna)." },
           { key: "verified", label: "Platform verified", type: "toggle", help: "On = Kaamdaar ka blue verified badge user ko dikhega." },
@@ -390,6 +401,11 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           // raw values for the KYC edit form
           kycStatus: p.kycStatus ?? "Pending",
           verified: p.verified ? "true" : "false",
+          profilePhoto: p.profilePhoto ?? "",
+          docAadhaar: p.docAadhaar ?? "",
+          docDrivingLicence: p.docDrivingLicence ?? "",
+          docPoliceVerification: p.docPoliceVerification ?? "",
+          docAddressProof: p.docAddressProof ?? "",
         }));
       return {
         title: "KYC Queue",
@@ -405,6 +421,11 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
         collection: "providers",
         fields: [
           { key: "kycStatus", label: "KYC decision", type: "select", options: ["Pending", "Verified", "Rejected"], help: "Documents dekh kar final decision: Verified hi karne par provider live ho jata hai. Ye queue sirf unnon ki hai jinka abhi verify nahi hua." },
+          { key: "profilePhoto", label: "Provider photo", type: "image", help: "Provider ki profile photo upload karein." },
+          { key: "docAadhaar", label: "Aadhaar card", type: "file", help: "Aadhaar card ki photo ya PDF." },
+          { key: "docDrivingLicence", label: "Driving licence", type: "file", help: "Driving licence ki photo ya PDF." },
+          { key: "docPoliceVerification", label: "Police verification certificate", type: "file", help: "Police verification certificate." },
+          { key: "docAddressProof", label: "Address proof", type: "file", help: "Address proof document." },
           { key: "verified", label: "Platform verified", type: "toggle", help: "KYC ke saath platform badge bhi dena ho to on karein." },
         ],
         kpis: [

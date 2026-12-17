@@ -233,10 +233,14 @@ class ProviderProfile {
   final int reviewCount;
   final List<ReviewItem> reviews;
   final double distanceKm;
+  final String profilePhoto;
+  final String policeVerificationDoc;
 
   factory ProviderProfile.fromJson(Map<String, dynamic> j) => ProviderProfile(
         id: (j["id"] ?? "").toString(),
         name: (j["name"] ?? "").toString(),
+        profilePhoto: (j["profilePhoto"] ?? "").toString(),
+        policeVerificationDoc: (j["policeVerificationDoc"] ?? "").toString(),
         rating: _num(j["rating"]).toDouble(),
         jobs: _int(j["jobs"]),
         experience: _int(j["experience"]),
@@ -263,6 +267,8 @@ class ProviderProfile {
     this.reviewCount = 0,
     this.reviews = const [],
     this.distanceKm = 0,
+    this.profilePhoto = "",
+    this.policeVerificationDoc = "",
   });
 }
 

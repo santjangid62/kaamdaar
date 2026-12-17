@@ -1,57 +1,144 @@
-/// Kaamdaar brand theme — navy + flame orange, matching the web app.
+/// Kaamdaar brand theme — dark charcoal surfaces with flame orange accents.
 library;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class KColors {
-  static const navy = Color(0xFF0B2240);
+  static const bg = Color(0xFF2B3036);
+  static const card = Color(0xFF343A40);
+  static const cardAlt = Color(0xFF3E454C);
+  static const border = Color(0xFF4B535B);
+  static const text = Color(0xFFF4F6F8);
+  static const muted = Color(0xFFA9B2BC);
+  static const textDim = Color(0xFF7C8690);
+
+  static const navy = Color(0xFF142A45);
+  static const navySoft = Color(0xFF1D3550);
   static const flame = Color(0xFFFF7A00);
   static const flameDark = Color(0xFFF08A24);
   static const amber = Color(0xFFFBBF24);
-  static const offwhite = Color(0xFFF4F6F9);
-  static const green = Color(0xFF16A34A);
-  static const red = Color(0xFFDC2626);
-  static const blue = Color(0xFF2563EB);
+  static const offwhite = Color(0xFFF4F6F8);
+  static const green = Color(0xFF22C55E);
+  static const red = Color(0xFFF06565);
+  static const blue = Color(0xFF60A5FA);
 }
 
 ThemeData kamTheme() {
   final base = ThemeData(
     useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: KColors.flame,
+    brightness: Brightness.dark,
+    colorScheme: const ColorScheme.dark(
       primary: KColors.flame,
-      secondary: KColors.navy,
-      surface: Colors.white,
+      onPrimary: Colors.white,
+      secondary: KColors.flame,
+      surface: KColors.card,
+      onSurface: KColors.text,
+      error: KColors.red,
     ),
-    scaffoldBackgroundColor: const Color(0xFFF5F7FB),
+    scaffoldBackgroundColor: KColors.bg,
+    canvasColor: KColors.bg,
+    dividerColor: KColors.border,
+    hintColor: KColors.muted,
   );
   return base.copyWith(
     appBarTheme: const AppBarTheme(
-      backgroundColor: KColors.navy,
+      backgroundColor: Color(0xFF1C2126),
       foregroundColor: Colors.white,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
+      systemOverlayStyle: SystemUiOverlayStyle.light,
       titleTextStyle: TextStyle(
         color: Colors.white,
         fontSize: 18,
         fontWeight: FontWeight.w700,
       ),
+      iconTheme: IconThemeData(color: Colors.white),
+    ),
+    textTheme: base.textTheme.apply(
+      bodyColor: KColors.text,
+      displayColor: KColors.text,
+    ),
+    iconTheme: const IconThemeData(color: KColors.text),
+    dividerTheme: const DividerThemeData(color: KColors.border, thickness: 1),
+    listTileTheme: const ListTileThemeData(
+      textColor: KColors.text,
+      iconColor: KColors.text,
+      subtitleTextStyle: TextStyle(color: KColors.muted, fontSize: 12.5),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: KColors.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      titleTextStyle: const TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.w700),
+      contentTextStyle: const TextStyle(color: KColors.muted, fontSize: 13.5, height: 1.45),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: KColors.card,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: KColors.cardAlt,
+      contentTextStyle: const TextStyle(color: KColors.text),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: KColors.card,
+      hintStyle: const TextStyle(color: KColors.muted, fontSize: 13),
+      labelStyle: const TextStyle(color: KColors.muted),
+      prefixIconColor: KColors.muted,
+      suffixIconColor: KColors.muted,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0xFFE5EAF1)),
+        borderSide: const BorderSide(color: KColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0xFFE5EAF1)),
+        borderSide: const BorderSide(color: KColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: const BorderSide(color: KColors.flame, width: 1.8),
       ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: KColors.flame,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: KColors.flame.withOpacity(.45),
+        disabledForegroundColor: Colors.white70,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: KColors.text,
+        side: const BorderSide(color: KColors.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: KColors.flame),
+    ),
+    chipTheme: base.chipTheme.copyWith(
+      backgroundColor: KColors.cardAlt,
+      selectedColor: KColors.flame.withOpacity(.2),
+      labelStyle: const TextStyle(color: KColors.text, fontSize: 12),
+      side: const BorderSide(color: KColors.border),
+    ),
+    datePickerTheme: const DatePickerThemeData(
+      backgroundColor: KColors.card,
+      headerBackgroundColor: Color(0xFF1C2126),
+      headerForegroundColor: Colors.white,
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: KColors.flame),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: KColors.flame,
+      foregroundColor: Colors.white,
     ),
   );
 }
@@ -90,7 +177,7 @@ class PrimaryBtn extends StatelessWidget {
             ? const SizedBox(
                 width: 22,
                 height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.4, color: KColors.navy),
+                child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
               )
             : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
@@ -107,7 +194,7 @@ class GhostBtn extends StatelessWidget {
   final VoidCallback? onPressed;
   final Color color;
 
-  const GhostBtn({super.key, required this.label, this.onPressed, this.color = KColors.navy});
+  const GhostBtn({super.key, required this.label, this.onPressed, this.color = KColors.text});
 
   @override
   Widget build(BuildContext context) {
@@ -147,11 +234,11 @@ Color kStatusColor(String status) {
       return KColors.flame;
     case 'enroute':
     case 'arrived':
-      return const Color(0xFF7C3AED);
+      return const Color(0xFFA78BFA);
     case 'in_progress':
-      return KColors.navy;
+      return const Color(0xFF38BDF8);
     case 'pending_confirm':
-      return const Color(0xFF0891B2);
+      return const Color(0xFF22D3EE);
     case 'completed':
       return KColors.green;
     default:
@@ -169,12 +256,12 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: c.withOpacity(.12),
+        color: c.withOpacity(.16),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         kStatusLabels[status] ?? status,
-        style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.normal),
+        style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -200,27 +287,33 @@ class CardBox extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: KColors.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor ?? const Color(0xFFE8EDF4)),
+        border: Border.all(color: borderColor ?? KColors.border),
         boxShadow: [
           BoxShadow(
-            color: KColors.navy.withOpacity(.045),
-            blurRadius: 24,
+            color: Colors.black.withOpacity(.18),
+            blurRadius: 18,
             offset: const Offset(0, 8),
           ),
         ],
       ),
-      child: child,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: KColors.text),
+        child: IconTheme.merge(
+          data: const IconThemeData(color: KColors.text),
+          child: child,
+        ),
+      ),
     );
     if (onTap == null) return card;
     // InkWell needs a Material ancestor for its splash and tap feedback.
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: card,
       ),
     );

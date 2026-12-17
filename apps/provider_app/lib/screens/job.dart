@@ -857,8 +857,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
         const Icon(Icons.timer_outlined, color: PColors.green, size: 25),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(KaamdaarLanguage.text('Work duration', 'Work duration', 'काम की अवधि'), style: TextStyle(fontWeight: FontWeight.normal, color: PColors.ink)),
-          Text(KaamdaarLanguage.text('Timer starts from server-recorded work start time', 'Timer starts from server-recorded work start time', 'टाइमर सर्वर पर दर्ज काम शुरू होने के समय से चलेगा'), style: TextStyle(fontSize: 10.5, color: Colors.black54)),
+          Text(KaamdaarLanguage.text('Work duration', 'Work duration', 'काम की अवधि'), style: TextStyle(fontWeight: FontWeight.normal, color: PColors.text)),
+          Text(KaamdaarLanguage.text('Timer starts from server-recorded work start time', 'Timer starts from server-recorded work start time', 'टाइमर सर्वर पर दर्ज काम शुरू होने के समय से चलेगा'), style: TextStyle(fontSize: 10.5, color: PColors.muted)),
         ])),
         Text('$hours:$minutes:$seconds', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.normal, color: PColors.green)),
       ]),
@@ -891,7 +891,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
           Row(children: [
             const Icon(Icons.navigation_rounded, color: PColors.green, size: 21),
             const SizedBox(width: 7),
-            const Expanded(child: Text('Turn-by-turn navigation', style: TextStyle(fontWeight: FontWeight.normal, color: PColors.ink))),
+            const Expanded(child: Text('Turn-by-turn navigation', style: TextStyle(fontWeight: FontWeight.normal, color: PColors.text))),
             if (_routeLoading) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
             IconButton(
               tooltip: 'Refresh route',
@@ -905,16 +905,16 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
             decoration: BoxDecoration(color: PColors.green.withValues(alpha: .10), borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_roadInstruction(_roadSteps[_roadStepIndex]),
-                style: const TextStyle(fontWeight: FontWeight.normal, fontSize: 15, color: PColors.ink)),
+                style: const TextStyle(fontWeight: FontWeight.normal, fontSize: 15, color: PColors.text)),
               const SizedBox(height: 5),
               Text('Next turn in ${_metersLabel((_roadSteps[_roadStepIndex]['distance'] as num?)?.toDouble())}',
-                style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+                style: const TextStyle(fontSize: 11.5, color: PColors.muted)),
             ]),
           ) else if (_routeError != null)
             Text('Route unavailable: $_routeError. Check internet and refresh.',
               style: const TextStyle(fontSize: 11, color: PColors.red))
           else
-            const Text('Preparing driving route…', style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+            const Text('Preparing driving route…', style: TextStyle(fontSize: 11.5, color: PColors.muted)),
           const SizedBox(height: 10),
           SizedBox(
             height: 250,
@@ -946,7 +946,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
           ),
           const SizedBox(height: 6),
           const Text('Live location updates are active. Follow the route shown here and tap “I Have Arrived” when you reach the customer.',
-              style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+              style: TextStyle(fontSize: 11.5, color: PColors.muted)),
         ],
       ),
     );
@@ -991,8 +991,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
   Widget _pill(String label, String value) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .18),
+      decoration: BoxDecoration(color: PColors.card.withValues(alpha: .18),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -1014,8 +1013,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
         children: [
           CircleAvatar(
             radius: 22,
-            backgroundColor: PColors.ink.withValues(alpha: .08),
-            child: const Icon(Icons.person, color: PColors.ink, size: 20),
+            backgroundColor: PColors.cardAlt,
+            child: const Icon(Icons.person, color: PColors.text, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1026,13 +1025,13 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
                     style: const TextStyle(
                         fontWeight: FontWeight.normal, fontSize: 14)),
                 Text('Booking #${b.id}',
-                    style: const TextStyle(fontSize: 11, color: Colors.black38)),
+                    style: const TextStyle(fontSize: 11, color: PColors.textDim)),
               ],
             ),
           ),
           IconButton(
             onPressed: () => Clipboard.setData(ClipboardData(text: b.phone)),
-            icon: const Icon(Icons.copy, size: 18, color: Colors.black45),
+            icon: const Icon(Icons.copy, size: 18, color: PColors.muted),
           ),
         ],
       ),
@@ -1056,7 +1055,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
           ),
           const SizedBox(height: 8),
           Text(b.address.oneLine,
-              style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+              style: const TextStyle(fontSize: 12.5, color: PColors.muted)),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
@@ -1067,11 +1066,11 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
           ),
           const SizedBox(height: 6),
           Text('${b.date} • ${b.slot}',
-              style: const TextStyle(fontSize: 12, color: Colors.black45)),
+              style: const TextStyle(fontSize: 12, color: PColors.muted)),
           if (b.notes.isNotEmpty) ...[
             const Divider(height: 20),
             Text('Customer note: ${b.notes}',
-                style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                style: const TextStyle(fontSize: 12, color: PColors.muted)),
           ],
         ],
       ),
@@ -1088,7 +1087,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
               style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13.5)),
           const SizedBox(height: 4),
           const Text('Kaam shuru karne se pehle customer se OTP lein.',
-              style: TextStyle(fontSize: 11.5, color: Colors.black45)),
+              style: TextStyle(fontSize: 11.5, color: PColors.muted)),
           const SizedBox(height: 10),
           TextField(
             controller: _otp,
@@ -1114,7 +1113,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
               style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13.5)),
           const SizedBox(height: 6),
           const Text('Customer ko app par mila OTP lein aur yahan enter karein.',
-              style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+              style: TextStyle(fontSize: 11.5, color: PColors.muted)),
           const SizedBox(height: 10),
           TextField(
             controller: _completionOtp,
@@ -1185,7 +1184,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
             style: TextStyle(
                 fontSize: bold ? 14 : 12.5,
                 fontWeight: bold ? FontWeight.normal : FontWeight.normal,
-                color: bold ? PColors.green : Colors.black87)),
+                color: bold ? PColors.green : PColors.text)),
       ],
     );
   }
@@ -1199,10 +1198,10 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Rate the Customer', style: TextStyle(fontWeight: FontWeight.normal, color: PColors.ink)),
+          const Text('Rate the Customer', style: TextStyle(fontWeight: FontWeight.normal, color: PColors.text)),
           const SizedBox(height: 4),
           const Text('Optional feedback helps Kaamdaar maintain service quality.',
-              style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+              style: TextStyle(fontSize: 11.5, color: PColors.muted)),
           Row(
             children: List.generate(5, (index) => IconButton(
               onPressed: () => setState(() => _customerRating = index + 1),
@@ -1310,7 +1309,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
           const SizedBox(height: 8),
           PrimaryBtn(label: 'Work Completed', icon: Icons.check_circle_outline, busy: _busy, onPressed: _completeWork),
           const SizedBox(height: 8),
-          const Text('Customer ko completion OTP dikhega — verify karte hi payment lega.', style: TextStyle(fontSize: 11, color: Colors.black45)),
+          const Text('Customer ko completion OTP dikhega — verify karte hi payment lega.', style: TextStyle(fontSize: 11, color: PColors.muted)),
         ]);
       case 'pending_confirm':
         return const SizedBox.shrink();

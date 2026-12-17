@@ -109,9 +109,9 @@ class _KaamdaarMobileBookingFlowState extends State<KaamdaarMobileBookingFlow> {
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFFFFF8E8), borderRadius: BorderRadius.circular(14), border: Border.all(color: KColors.flame.withValues(alpha: .5))),
+      decoration: BoxDecoration(color: const Color(0xFF4A3A2A), borderRadius: BorderRadius.circular(14), border: Border.all(color: KColors.flame.withValues(alpha: .5))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Kaamdaar Bot · Booking', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.navy)),
+        const Text('Kaamdaar Bot · Booking', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
         const SizedBox(height: 8),
         if (_step == 0) _action('सेवा बुक करें', _loadServices),
         if (_step == 1) ...[
@@ -146,7 +146,7 @@ class _KaamdaarMobileBookingFlowState extends State<KaamdaarMobileBookingFlow> {
           const Text('Booking details जाँचें'),
           Text('${_service?.name ?? ''}\n${_mode == 'instant' ? 'अभी' : '$_date · $_slot'}\n${_address?.oneLine ?? ''}\nशुरुआती कीमत: ₹${_service?.price ?? 0}'),
           const SizedBox(height: 8),
-          const Text('अंतिम कीमत server तय करेगा। Confirm करने पर provider dispatch request जाएगी।', style: TextStyle(fontSize: 12, color: Colors.black54)),
+          const Text('अंतिम कीमत server तय करेगा। Confirm करने पर provider dispatch request जाएगी।', style: TextStyle(fontSize: 12, color: KColors.muted)),
           _action('हाँ, booking confirm करें', _confirmBooking),
         ],
         if (_step == 6) ...[

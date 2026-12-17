@@ -68,7 +68,7 @@ class _ProviderFeedbackScreenState extends State<ProviderFeedbackScreen> with Si
   }
 
   Widget _complaintList() {
-    if (_complaints.isEmpty) return Center(child: Text(KaamdaarLanguage.text('No complaints linked to your bookings.', 'No complaints linked to your bookings.', 'आपकी बुकिंग से जुड़ी कोई शिकायत नहीं है।'), style: TextStyle(color: Colors.black54)));
+    if (_complaints.isEmpty) return Center(child: Text(KaamdaarLanguage.text('No complaints linked to your bookings.', 'No complaints linked to your bookings.', 'आपकी बुकिंग से जुड़ी कोई शिकायत नहीं है।'), style: TextStyle(color: PColors.muted)));
     return RefreshIndicator(onRefresh: _load, child: ListView.separated(
       padding: const EdgeInsets.all(14), itemCount: _complaints.length,
       separatorBuilder: (_, __) => const SizedBox(height: 9),
@@ -79,14 +79,14 @@ class _ProviderFeedbackScreenState extends State<ProviderFeedbackScreen> with Si
         return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text((c['issue'] ?? 'Customer complaint').toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.normal, color: PColors.ink))),
+              style: const TextStyle(fontWeight: FontWeight.normal, color: PColors.text))),
             Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               decoration: BoxDecoration(color: (closed ? PColors.green : PColors.amber).withValues(alpha: .12), borderRadius: BorderRadius.circular(30)),
               child: Text(status, style: TextStyle(fontSize: 10, fontWeight: FontWeight.normal, color: closed ? PColors.green : PColors.amber))),
           ]),
           const SizedBox(height: 7),
-          Text('Customer: ${c['customer'] ?? 'Customer'}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
-          Text('Booking: ${c['bookingId'] ?? c['booking'] ?? '—'}  •  ${_date(c['createdAt'])}', style: const TextStyle(fontSize: 11, color: Colors.black45)),
+          Text('Customer: ${c['customer'] ?? 'Customer'}', style: const TextStyle(fontSize: 12, color: PColors.muted)),
+          Text('Booking: ${c['bookingId'] ?? c['booking'] ?? '—'}  •  ${_date(c['createdAt'])}', style: const TextStyle(fontSize: 11, color: PColors.muted)),
           if ((c['adminResponse'] ?? '').toString().trim().isNotEmpty) ...[
             const Divider(height: 20),
             const Text('Admin response', style: TextStyle(fontWeight: FontWeight.normal, color: PColors.green)),
@@ -137,7 +137,7 @@ class _ProviderFeedbackScreenState extends State<ProviderFeedbackScreen> with Si
   }
 
   Widget _authoredReviewList() {
-    if (_authoredReviews.isEmpty) return Center(child: Text(KaamdaarLanguage.text('You have not rated any customers yet.', 'You have not rated any customers yet.', 'आपने अभी तक किसी ग्राहक को रेटिंग नहीं दी है।'), style: TextStyle(color: Colors.black54)));
+    if (_authoredReviews.isEmpty) return Center(child: Text(KaamdaarLanguage.text('You have not rated any customers yet.', 'You have not rated any customers yet.', 'आपने अभी तक किसी ग्राहक को रेटिंग नहीं दी है।'), style: TextStyle(color: PColors.muted)));
     return RefreshIndicator(onRefresh: _load, child: ListView.separated(
       padding: const EdgeInsets.all(14), itemCount: _authoredReviews.length,
       separatorBuilder: (_, __) => const SizedBox(height: 9),
@@ -150,22 +150,22 @@ class _ProviderFeedbackScreenState extends State<ProviderFeedbackScreen> with Si
             Expanded(child: Text((r['customerName'] ?? r['customer'] ?? 'Customer').toString(), style: const TextStyle(fontWeight: FontWeight.normal))),
             Row(children: List.generate(5, (n) => Icon(n < rating ? Icons.star_rounded : Icons.star_border_rounded, size: 16, color: PColors.amber))),
           ]),
-          if ((r['service'] ?? '').toString().isNotEmpty) Text(r['service'].toString(), style: const TextStyle(fontSize: 11, color: Colors.black45)),
+          if ((r['service'] ?? '').toString().isNotEmpty) Text(r['service'].toString(), style: const TextStyle(fontSize: 11, color: PColors.muted)),
           const SizedBox(height: 6),
           Text((r['text'] ?? 'No written feedback').toString(), style: const TextStyle(fontSize: 12.5)),
           const SizedBox(height: 5),
-          Text('Submitted ${_date(r['createdAt'])}${r['editedAt'] == null ? '' : ' • Edited'}', style: const TextStyle(fontSize: 10.5, color: Colors.black45)),
+          Text('Submitted ${_date(r['createdAt'])}${r['editedAt'] == null ? '' : ' • Edited'}', style: const TextStyle(fontSize: 10.5, color: PColors.muted)),
           const SizedBox(height: 8),
           if (canEdit) Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(
             onPressed: () => _editAuthoredReview(r), icon: const Icon(Icons.edit_outlined, size: 16), label: const Text('Edit once')))
-          else Align(alignment: Alignment.centerRight, child: Text(KaamdaarLanguage.text('Editing used • Locked', 'Editing used • Locked', 'संपादन हो चुका • लॉक'), style: TextStyle(fontSize: 11, color: Colors.black45, fontWeight: FontWeight.normal))),
+          else Align(alignment: Alignment.centerRight, child: Text(KaamdaarLanguage.text('Editing used • Locked', 'Editing used • Locked', 'संपादन हो चुका • लॉक'), style: TextStyle(fontSize: 11, color: PColors.muted, fontWeight: FontWeight.normal))),
         ]));
       },
     ));
   }
 
   Widget _reviewList() {
-    if (_reviews.isEmpty) return Center(child: Text(KaamdaarLanguage.text('No customer reviews yet.', 'No customer reviews yet.', 'अभी कोई ग्राहक समीक्षा नहीं है।'), style: TextStyle(color: Colors.black54)));
+    if (_reviews.isEmpty) return Center(child: Text(KaamdaarLanguage.text('No customer reviews yet.', 'No customer reviews yet.', 'अभी कोई ग्राहक समीक्षा नहीं है।'), style: TextStyle(color: PColors.muted)));
     return RefreshIndicator(onRefresh: _load, child: ListView.separated(
       padding: const EdgeInsets.all(14), itemCount: _reviews.length,
       separatorBuilder: (_, __) => const SizedBox(height: 9),
@@ -177,11 +177,11 @@ class _ProviderFeedbackScreenState extends State<ProviderFeedbackScreen> with Si
             Expanded(child: Text((r['author'] ?? r['name'] ?? 'Customer').toString(), style: const TextStyle(fontWeight: FontWeight.normal))),
             Row(children: List.generate(5, (n) => Icon(n < rating ? Icons.star_rounded : Icons.star_border_rounded, size: 16, color: PColors.amber))),
           ]),
-          if ((r['service'] ?? '').toString().isNotEmpty) Text(r['service'].toString(), style: const TextStyle(fontSize: 11, color: Colors.black45)),
+          if ((r['service'] ?? '').toString().isNotEmpty) Text(r['service'].toString(), style: const TextStyle(fontSize: 11, color: PColors.muted)),
           const SizedBox(height: 6),
           Text((r['text'] ?? 'No written feedback').toString(), style: const TextStyle(fontSize: 12.5)),
           const SizedBox(height: 5),
-          Text(_date(r['createdAt']), style: const TextStyle(fontSize: 10.5, color: Colors.black45)),
+          Text(_date(r['createdAt']), style: const TextStyle(fontSize: 10.5, color: PColors.muted)),
         ]));
       },
     ));

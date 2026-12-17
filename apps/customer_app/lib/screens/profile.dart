@@ -188,7 +188,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: TextStyle(fontWeight: FontWeight.normal, color: Colors.red),
                     ),
                     const SizedBox(height: 6),
-                    Text(_loadError!, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                    Text(_loadError!, style: const TextStyle(fontSize: 12, color: KColors.muted)),
                     const SizedBox(height: 8),
                     Align(
                       alignment: Alignment.centerRight,
@@ -218,7 +218,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         CircleAvatar(
                           radius: 30,
-                          backgroundColor: Colors.white24,
+                          backgroundColor: KColors.cardAlt,
                           backgroundImage: _profileImage(u?.photo ?? ''),
                           child: (u?.photo.isNotEmpty ?? false)
                               ? null
@@ -360,7 +360,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text(value,
                 style: const TextStyle(fontWeight: FontWeight.normal, fontSize: 16)),
             Text(label,
-                style: const TextStyle(fontSize: 11, color: Colors.black45)),
+                style: const TextStyle(fontSize: 11, color: KColors.muted)),
           ],
         ),
       ),
@@ -381,8 +381,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.normal,
-                  color: danger ? KColors.red : Colors.black87)),
-          trailing: const Icon(Icons.chevron_right, color: Colors.black38, size: 20),
+                  color: danger ? KColors.red : KColors.text)),
+          trailing: const Icon(Icons.chevron_right, color: KColors.textDim, size: 20),
         ),
       ),
     );
@@ -487,10 +487,10 @@ class _AddressesScreenState extends State<AddressesScreen> {
                     padding: EdgeInsets.symmetric(vertical: 40),
                     child: Column(
                       children: [
-                        Icon(Icons.location_off_outlined, size: 44, color: Colors.black26),
+                        Icon(Icons.location_off_outlined, size: 44, color: KColors.textDim),
                         SizedBox(height: 8),
                         Text(KaamdaarLanguage.text('No saved addresses yet', 'No saved addresses yet', 'अभी कोई पता सेव नहीं है'),
-                            style: TextStyle(color: Colors.black45)),
+                            style: TextStyle(color: KColors.muted)),
                       ],
                     ),
                   )
@@ -529,7 +529,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                     const SizedBox(height: 2),
                                     Text(a.oneLine,
                                         style: const TextStyle(
-                                            color: Colors.black54, fontSize: 12.5)),
+                                            color: KColors.muted, fontSize: 12.5)),
                                   ],
                                 ),
                               ),
@@ -663,7 +663,7 @@ class _AddressFormState extends State<AddressForm> {
             ),
             const SizedBox(height: 6),
             const Text('Only valid 6-digit Indian PIN codes are accepted.',
-                style: TextStyle(fontSize: 11, color: Colors.black45)),
+                style: TextStyle(fontSize: 11, color: KColors.muted)),
             const SizedBox(height: 14),
             PrimaryBtn(label: 'Save Address', busy: _busy, onPressed: _submit),
           ],

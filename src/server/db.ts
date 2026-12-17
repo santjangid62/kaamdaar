@@ -45,12 +45,13 @@ export type Collection =
   | "adminPushTokens"
   | "auditLogs"
   | "settings"
+  | "uploads"
   | "postalLocations";
 
 export const COLLECTIONS: Collection[] = [
   "users", "addresses", "bookings", "providers", "services", "categories", "subcategories",
   "reviews", "complaints", "banners", "faqs", "pages", "campaigns", "notifications",
-  "payouts", "wallets", "walletTxns", "walletTopups", "providerPayments", "loginOtps", "deviceSessions", "idempotencyKeys", "adminUsers", "adminPushTokens", "auditLogs", "settings",
+  "payouts", "wallets", "walletTxns", "walletTopups", "providerPayments", "loginOtps", "deviceSessions", "idempotencyKeys", "adminUsers", "adminPushTokens", "auditLogs", "settings", "uploads",
 ];
 
 export type Store = Partial<Record<Collection, Record<string, Doc>>> & { seeded?: boolean };

@@ -130,7 +130,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                     child: LinearProgressIndicator(
                       value: progress,
                       minHeight: 5,
-                      backgroundColor: Colors.white12,
+                      backgroundColor: PColors.cardAlt,
                       valueColor: AlwaysStoppedAnimation(
                           _left <= 10 ? PColors.red : PColors.flame),
                     ),
@@ -186,8 +186,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                   const SizedBox(height: 22),
                   Container(
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: .06),
+                    decoration: BoxDecoration(color: PColors.card.withValues(alpha: .06),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: Colors.white12),
                     ),

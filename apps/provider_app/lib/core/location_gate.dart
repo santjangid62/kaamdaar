@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
+import 'theme.dart';
+
 /// Shared blocking location gate for Customer and Provider apps.
 class LocationGate extends StatefulWidget {
   final Widget child;
@@ -123,7 +125,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F6FA),
+      backgroundColor: PColors.bg,
       body: SafeArea(child: Center(child: SingleChildScrollView(
         padding: const EdgeInsets.all(22),
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460),
@@ -134,15 +136,15 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
                   blurRadius: 22, offset: const Offset(0, 10))]),
               child: const Icon(Icons.my_location_rounded, color: Colors.white, size: 36)),
             const SizedBox(height: 22),
-            const Text('LOCATION VERIFICATION', style: TextStyle(color: Color(0xFF64748B),
+            const Text('LOCATION VERIFICATION', style: TextStyle(color: PColors.muted,
               fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.normal)),
             const SizedBox(height: 9),
             const Text('Verify your current location', textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF10243A), fontSize: 25,
+              style: TextStyle(color: PColors.text, fontSize: 25,
                 height: 1.15, fontWeight: FontWeight.normal)),
             const SizedBox(height: 10),
             const Text('For accurate nearby services and safe bookings, verify this device location before continuing to Kaamdaar.',
-              textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF64748B),
+              textAlign: TextAlign.center, style: TextStyle(color: PColors.muted,
                 fontSize: 14, height: 1.55)),
             const SizedBox(height: 24),
             _step(Icons.lock_outline_rounded, 'Location permission',
@@ -159,13 +161,13 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
               child: LinearProgressIndicator(minHeight: 4)),
             Container(width: double.infinity, padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
-                color: _ready ? const Color(0xFFE8F8EF) : const Color(0xFFFFF7E8),
+                color: _ready ? const Color(0xFF243D31) : const Color(0xFF4A3A2A),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _ready ? const Color(0xFFB7E5C8) : const Color(0xFFF4D9A6))),
+                border: Border.all(color: _ready ? const Color(0xFF2F5A44) : const Color(0xFF5A4826))),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(_ready ? Icons.check_circle_rounded :
                   (_checking ? Icons.radar_rounded : Icons.info_outline_rounded),
-                  color: _ready ? const Color(0xFF16834A) : const Color(0xFF9A6500)),
+                  color: _ready ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24)),
                 const SizedBox(width: 10),
                 Expanded(child: Text(_ready && _accuracy != null
                   ? 'Verified · GPS accuracy ' + _accuracy!.toStringAsFixed(0) + ' metres'
@@ -199,7 +201,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
             ],
             const SizedBox(height: 20),
             const Text('Login and dashboard unlock only after location verification.',
-              textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF8491A2), fontSize: 11)),
+              textAlign: TextAlign.center, style: TextStyle(color: PColors.muted, fontSize: 11)),
             const SizedBox(height: 12),
             const Text('© Unique IT Solutions · A Unit of Unique Computers, The Best One',
               textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF9AA5B3), fontSize: 9)),
@@ -210,7 +212,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
 
   Widget _step(IconData icon, String title, String subtitle, bool done) => Container(
     padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16),
+    decoration: BoxDecoration(color: PColors.card, borderRadius: BorderRadius.circular(16),
       border: Border.all(color: const Color(0xFFE4EAF1))),
     child: Row(children: [
       Container(width: 40, height: 40,
@@ -222,10 +224,10 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
         Text(title, style: const TextStyle(color: Color(0xFF1D2E43),
           fontSize: 13, fontWeight: FontWeight.normal)),
         const SizedBox(height: 3),
-        Text(subtitle, style: const TextStyle(color: Color(0xFF8491A2), fontSize: 11, height: 1.35)),
+        Text(subtitle, style: const TextStyle(color: PColors.muted, fontSize: 11, height: 1.35)),
       ])),
       Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
-        color: done ? const Color(0xFF16834A) : const Color(0xFFB5C0CC), size: 20),
+        color: done ? const Color(0xFF4ADE80) : const Color(0xFFB5C0CC), size: 20),
     ]),
   );
 }

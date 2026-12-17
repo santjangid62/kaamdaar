@@ -108,12 +108,22 @@ class ProviderItem {
   final int hourlyRate;
   final int reviewCount;
   final double distanceKm;
+  final String profilePhoto;
+  final String docAadhaar;
+  final String docDrivingLicence;
+  final String docPoliceVerification;
+  final String docAddressProof;
 
   factory ProviderItem.fromJson(Map<String, dynamic> j, {double distance = 0}) =>
       ProviderItem(
         id: (j["id"] ?? "").toString(),
         name: (j["name"] ?? "").toString(),
         phone: (j["phone"] ?? "").toString(),
+        profilePhoto: (j["profilePhoto"] ?? "").toString(),
+        docAadhaar: (j["docAadhaar"] ?? "").toString(),
+        docDrivingLicence: (j["docDrivingLicence"] ?? "").toString(),
+        docPoliceVerification: (j["docPoliceVerification"] ?? "").toString(),
+        docAddressProof: (j["docAddressProof"] ?? "").toString(),
         kycStatus: (j["kycStatus"] ?? "Pending").toString(),
         services: _strList(j["services"]),
         lat: _num(j["lat"]).toDouble(),
@@ -134,6 +144,11 @@ class ProviderItem {
     required this.id,
     required this.name,
     this.phone = "",
+    this.profilePhoto = "",
+    this.docAadhaar = "",
+    this.docDrivingLicence = "",
+    this.docPoliceVerification = "",
+    this.docAddressProof = "",
     this.kycStatus = "Pending",
     this.services = const [],
     this.lat = 0,

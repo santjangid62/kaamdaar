@@ -85,7 +85,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                         children: [
                           CircleAvatar(
                             radius: 24,
-                            backgroundColor: Colors.white24,
+                            backgroundColor: KColors.cardAlt,
                             child: Text(
                               (_first.text.trim().isEmpty
                                       ? 'K'
@@ -215,7 +215,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 const Text(
                     'Aap ye details baad me Profile tab se badal sakte hain.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.black45, fontSize: 11.5)),
+                    style: TextStyle(color: KColors.muted, fontSize: 11.5)),
               ],
             ),
           ),
@@ -248,7 +248,7 @@ class _StepDot extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = active
         ? KColors.flame
-        : (dim ? const Color(0xFFE2E8F0) : KColors.green);
+        : (dim ? KColors.border : KColors.green);
     return Column(
       children: [
         Container(
@@ -261,11 +261,11 @@ class _StepDot extends StatelessWidget {
                   style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.normal,
-                      color: Colors.black45))
+                      color: KColors.muted))
               : Icon(
                   active ? Icons.person_outline : Icons.check,
                   size: 14,
-                  color: active ? KColors.navy : Colors.white,
+                  color: active ? Colors.white : KColors.muted,
                 ),
         ),
         const SizedBox(height: 4),
@@ -273,7 +273,7 @@ class _StepDot extends StatelessWidget {
             style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.normal,
-                color: active ? KColors.navy : Colors.black38)),
+                color: active ? KColors.navy : KColors.textDim)),
       ],
     );
   }
@@ -288,7 +288,7 @@ class _StepLine extends StatelessWidget {
     return Container(
       height: 2,
       margin: const EdgeInsets.only(bottom: 16, left: 6, right: 6),
-      color: dim ? const Color(0xFFE2E8F0) : const Color(0xFFFFC9A3),
+      color: dim ? KColors.border : const Color(0xFFFFC9A3),
     );
   }
 }

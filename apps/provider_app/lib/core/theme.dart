@@ -1,55 +1,140 @@
-/// Kaamdaar Provider theme — green brand, matching the web Pro panel.
+/// Kaamdaar Provider theme — dark charcoal surfaces with flame orange accents.
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class PColors {
+  static const bg = Color(0xFF2B3036);
+  static const card = Color(0xFF343A40);
+  static const cardAlt = Color(0xFF3E454C);
+  static const border = Color(0xFF4B535B);
+  static const text = Color(0xFFF4F6F8);
+  static const muted = Color(0xFFA9B2BC);
+  static const textDim = Color(0xFF7C8690);
+
   static const green = Color(0xFFFF7A00);
-  static const greenDark = Color(0xFF0B2240);
-  static const ink = Color(0xFF0B2240);
+  static const greenDark = Color(0xFF142A45);
+  static const ink = Color(0xFF16283F);
   static const amber = Color(0xFFFBBF24);
-  static const red = Color(0xFFDC2626);
-  static const blue = Color(0xFF2563EB);
-  static const surface = Color(0xFFF4F6F9);
+  static const red = Color(0xFFF06565);
+  static const blue = Color(0xFF60A5FA);
+  static const surface = Color(0xFF2B3036);
   static const flame = Color(0xFFFF7A00);
 }
 
 ThemeData providerTheme() {
   final base = ThemeData(
     useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: PColors.flame,
+    brightness: Brightness.dark,
+    colorScheme: const ColorScheme.dark(
       primary: PColors.flame,
-      secondary: PColors.ink,
-      surface: Colors.white,
+      onPrimary: Colors.white,
+      secondary: PColors.flame,
+      surface: PColors.card,
+      onSurface: PColors.text,
+      error: PColors.red,
     ),
-    scaffoldBackgroundColor: const Color(0xFFF5F7FB),
+    scaffoldBackgroundColor: PColors.bg,
+    canvasColor: PColors.bg,
+    dividerColor: PColors.border,
+    hintColor: PColors.muted,
   );
   return base.copyWith(
     appBarTheme: const AppBarTheme(
-      backgroundColor: PColors.ink,
+      backgroundColor: Color(0xFF1C2126),
       foregroundColor: Colors.white,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle:
-          TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.normal),
+      systemOverlayStyle: SystemUiOverlayStyle.light,
+      titleTextStyle: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+      iconTheme: IconThemeData(color: Colors.white),
+    ),
+    textTheme: base.textTheme.apply(
+      bodyColor: PColors.text,
+      displayColor: PColors.text,
+    ),
+    iconTheme: const IconThemeData(color: PColors.text),
+    dividerTheme: const DividerThemeData(color: PColors.border, thickness: 1),
+    listTileTheme: const ListTileThemeData(
+      textColor: PColors.text,
+      iconColor: PColors.text,
+      subtitleTextStyle: TextStyle(color: PColors.muted, fontSize: 12.5),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: PColors.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      titleTextStyle: const TextStyle(color: PColors.text, fontSize: 18, fontWeight: FontWeight.w700),
+      contentTextStyle: const TextStyle(color: PColors.muted, fontSize: 13.5, height: 1.45),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: PColors.card,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: PColors.cardAlt,
+      contentTextStyle: const TextStyle(color: PColors.text),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: PColors.card,
+      hintStyle: const TextStyle(color: PColors.muted, fontSize: 13),
+      labelStyle: const TextStyle(color: PColors.muted),
+      prefixIconColor: PColors.muted,
+      suffixIconColor: PColors.muted,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0xFFE8EDF4)),
+        borderSide: const BorderSide(color: PColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0xFFE8EDF4)),
+        borderSide: const BorderSide(color: PColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: const BorderSide(color: PColors.flame, width: 1.8),
       ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: PColors.flame,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: PColors.flame.withOpacity(.45),
+        disabledForegroundColor: Colors.white70,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: PColors.text,
+        side: const BorderSide(color: PColors.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: PColors.flame),
+    ),
+    chipTheme: base.chipTheme.copyWith(
+      backgroundColor: PColors.cardAlt,
+      selectedColor: PColors.flame.withOpacity(.2),
+      labelStyle: const TextStyle(color: PColors.text, fontSize: 12),
+      side: const BorderSide(color: PColors.border),
+    ),
+    datePickerTheme: const DatePickerThemeData(
+      backgroundColor: PColors.card,
+      headerBackgroundColor: Color(0xFF1C2126),
+      headerForegroundColor: Colors.white,
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: PColors.flame),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: PColors.flame,
+      foregroundColor: Colors.white,
     ),
   );
 }
@@ -82,7 +167,7 @@ class PrimaryBtn extends StatelessWidget {
           disabledBackgroundColor: color.withValues(alpha: .45),
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.normal),
+          textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
         ),
         child: busy
             ? const SizedBox(
@@ -107,7 +192,7 @@ class GhostBtn extends StatelessWidget {
     super.key,
     required this.label,
     this.onPressed,
-    this.color = PColors.ink,
+    this.color = PColors.text,
   });
 
   @override
@@ -119,7 +204,7 @@ class GhostBtn extends StatelessWidget {
         side: BorderSide(color: color.withValues(alpha: .4)),
         minimumSize: const Size.fromHeight(48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.normal),
+        textStyle: const TextStyle(fontWeight: FontWeight.w700),
       ),
       child: Text(label),
     );
@@ -146,27 +231,33 @@ class CardBox extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: PColors.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor ?? const Color(0xFFE9EDF3)),
+        border: Border.all(color: borderColor ?? PColors.border),
         boxShadow: [
           BoxShadow(
-            color: PColors.ink.withValues(alpha: .045),
-            blurRadius: 24,
+            color: Colors.black.withValues(alpha: .18),
+            blurRadius: 18,
             offset: const Offset(0, 8),
           ),
         ],
       ),
-      child: child,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: PColors.text),
+        child: IconTheme.merge(
+          data: const IconThemeData(color: PColors.text),
+          child: child,
+        ),
+      ),
     );
     if (onTap == null) return card;
     // InkWell paints its splash through Material; keep CardBox safe in every tab.
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: card,
       ),
     );
@@ -196,11 +287,11 @@ Color jobStatusColor(String status) {
       return PColors.blue;
     case 'enroute':
     case 'arrived':
-      return const Color(0xFF7C3AED);
+      return const Color(0xFFA78BFA);
     case 'in_progress':
-      return PColors.ink;
+      return const Color(0xFF38BDF8);
     case 'pending_confirm':
-      return const Color(0xFF0891B2);
+      return const Color(0xFF22D3EE);
     case 'completed':
       return PColors.green;
     default:
@@ -218,12 +309,12 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: c.withValues(alpha: .12),
+        color: c.withValues(alpha: .16),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         jobStatusLabels[status] ?? status,
-        style: TextStyle(color: c, fontSize: 11.5, fontWeight: FontWeight.normal),
+        style: TextStyle(color: c, fontSize: 11.5, fontWeight: FontWeight.w600),
       ),
     );
   }

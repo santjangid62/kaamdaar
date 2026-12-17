@@ -43,6 +43,8 @@ export function toProfile(provider: Provider, distanceKm: number): ProviderProfi
     reviewCount: provider.reviewCount ?? provider.jobs,
     reviews: provider.reviews ?? [],
     distanceKm,
+    profilePhoto: provider.profilePhoto,
+    policeVerificationDoc: provider.policeVerified ? provider.docPoliceVerification : undefined,
   };
 }
 

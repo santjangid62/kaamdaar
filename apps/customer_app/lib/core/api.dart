@@ -46,6 +46,14 @@ class Api {
     defaultValue: 'https://kaamdaar.netlify.app',
   );
 
+  /// Resolve a server-relative asset path (/api/uploads/...) to a full URL.
+  static String assetUrl(String path) {
+    final value = path.trim();
+    if (value.isEmpty) return '';
+    if (value.startsWith('http://') || value.startsWith('https://') || value.startsWith('data:')) return value;
+    return value.startsWith('/') ? '$baseUrl$value' : '$baseUrl/$value';
+  }
+
   static Future<Map<String, String>> _headers() async {
     final sessionToken = await _secureStorage.read(key: 'kaamdaar.device.session.token');
     if (sessionToken != null && sessionToken.isNotEmpty) {

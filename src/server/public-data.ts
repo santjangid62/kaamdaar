@@ -5,7 +5,7 @@ const PUBLIC_PROVIDER_FIELDS = [
   "id", "name", "services", "tier", "lat", "lng", "city", "h3Cell",
   "rating", "jobs", "experience", "verified", "policeVerified", "hourlyRate",
   "reviewCount", "activeBookingId", "availabilityStatus", "availabilityUpdatedAt",
-  "status",
+  "status", "profilePhoto",
 ] as const;
 
 /** Public roster shape: no phone, push tokens, live GPS or private review rows. */

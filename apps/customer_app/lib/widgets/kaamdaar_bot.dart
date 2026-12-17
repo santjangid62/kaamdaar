@@ -47,7 +47,7 @@ class _KaamdaarBotLauncherState extends State<KaamdaarBotLauncher> {
             onTap: () => _showBot(context),
             child: const SizedBox(
               width: 54, height: 54,
-              child: Icon(Icons.smart_toy_rounded, color: KColors.navy, size: 31),
+              child: Icon(Icons.smart_toy_rounded, color: KColors.text, size: 31),
             ),
           ),
         ),
@@ -149,13 +149,13 @@ class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
     return SafeArea(
       child: Container(
         height: MediaQuery.sizeOf(context).height * .72,
-        decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        decoration: const BoxDecoration(color: KColors.card, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         child: Column(children: [
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(color: KColors.navy, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+            decoration: const BoxDecoration(color: KColors.text, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
             child: const Row(children: [
-              CircleAvatar(backgroundColor: KColors.flame, child: Icon(Icons.smart_toy_rounded, color: KColors.navy)),
+              CircleAvatar(backgroundColor: KColors.flame, child: Icon(Icons.smart_toy_rounded, color: KColors.text)),
               SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Kaamdaar Bot', style: TextStyle(color: Colors.white, fontWeight: FontWeight.normal)),
@@ -176,7 +176,7 @@ class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
                   padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
                   constraints: const BoxConstraints(maxWidth: 290),
                   decoration: BoxDecoration(
-                    color: mine ? KColors.blue : const Color(0xFFF1F5F9),
+                    color: mine ? KColors.blue : KColors.cardAlt,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(item['text'] ?? '', style: TextStyle(color: mine ? Colors.white : KColors.navy)),

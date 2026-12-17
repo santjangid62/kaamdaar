@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:convert';
 
 import '../core/api.dart';
@@ -142,7 +143,7 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
                   color: const Color(0xFF111820).withOpacity(.97),
                   borderRadius: BorderRadius.circular(42),
                   border: Border.all(color: Colors.white.withOpacity(.15), width: 1.2),
-                  boxShadow: [BoxShadow(color: PColors.ink.withOpacity(.24), blurRadius: 28, offset: const Offset(0, 10))],
+                  boxShadow: [BoxShadow(color: PColors.text.withOpacity(.24), blurRadius: 28, offset: const Offset(0, 10))],
                 ),
                 child: Row(children: [
                   _providerNavItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
@@ -445,7 +446,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.wifi_off, size: 40, color: Colors.black26),
+              const Icon(Icons.wifi_off, size: 40, color: PColors.textDim),
               const SizedBox(height: 10),
               Text(_error!, textAlign: TextAlign.center),
               const SizedBox(height: 14),
@@ -471,7 +472,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                   begin: Alignment.topLeft, end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(24),
-                boxShadow: [BoxShadow(color: PColors.ink.withValues(alpha: .20), blurRadius: 20, offset: const Offset(0, 9))],
+                boxShadow: [BoxShadow(color: PColors.text.withValues(alpha: .20), blurRadius: 20, offset: const Offset(0, 9))],
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
@@ -487,15 +488,14 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                         style: TextStyle(fontSize: 11.5, color: Colors.white.withValues(alpha: .70)))),
                     ])),
                   ])),
-                  Container(width: 46, height: 46, decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(15),
+                  Container(width: 46, height: 46, decoration: BoxDecoration(color: PColors.card.withValues(alpha: .12), borderRadius: BorderRadius.circular(15),
                     border: Border.all(color: Colors.white.withValues(alpha: .18))),
                     child: const Icon(Icons.handyman_rounded, color: Color(0xFFFFB15C), size: 25)),
                 ]),
                 const SizedBox(height: 18),
                 Container(
                   padding: const EdgeInsets.fromLTRB(13, 10, 8, 10),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: .10), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: .14))),
+                  decoration: BoxDecoration(color: PColors.card.withValues(alpha: .10), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: .14))),
                   child: Row(children: [
                     Container(width: 9, height: 9, decoration: BoxDecoration(
                       color: _available ? const Color(0xFF4ADE80) : Colors.white54, shape: BoxShape.circle)),
@@ -553,7 +553,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                           ),
                           child: Icon(Icons.notifications_off_outlined,
                               size: 19,
-                              color: today.isEmpty ? Colors.black38 : PColors.red),
+                              color: today.isEmpty ? PColors.textDim : PColors.red),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -572,7 +572,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                                         horizontal: 7, vertical: 1),
                                     decoration: BoxDecoration(
                                       color: (today.isEmpty
-                                              ? Colors.black12
+                                              ? PColors.border
                                               : PColors.red)
                                           .withValues(alpha: .12),
                                       borderRadius: BorderRadius.circular(999),
@@ -582,7 +582,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.normal,
                                             color: today.isEmpty
-                                                ? Colors.black54
+                                                ? PColors.muted
                                                 : PColors.red)),
                                   ),
                                 ],
@@ -595,7 +595,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                    fontSize: 11.5, color: Colors.black45),
+                                    fontSize: 11.5, color: PColors.muted),
                               ),
                             ],
                           ),
@@ -634,7 +634,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
               children: [
                 Text(KaamdaarLanguage.text('New Service Requests', 'Naye Service Requests'),
                     style: TextStyle(
-                        fontWeight: FontWeight.normal, fontSize: 15, color: PColors.ink)),
+                        fontWeight: FontWeight.normal, fontSize: 15, color: PColors.text)),
                 const SizedBox(width: 8),
                 if (_offers.isNotEmpty)
                   Container(
@@ -656,7 +656,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
               CardBox(
                 child: Row(
                   children: [
-                    const Icon(Icons.notifications_none, color: Colors.black38),
+                    const Icon(Icons.notifications_none, color: PColors.textDim),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -681,7 +681,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
               const SizedBox(height: 14),
               Text(KaamdaarLanguage.text('Ongoing Job', 'Chalta Hua Kaam'),
                   style: TextStyle(
-                      fontWeight: FontWeight.normal, fontSize: 15, color: PColors.ink)),
+                      fontWeight: FontWeight.normal, fontSize: 15, color: PColors.text)),
               const SizedBox(height: 8),
               ..._active.map((b) => Padding(
                     padding: const EdgeInsets.only(bottom: 10),
@@ -708,7 +708,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                        fontSize: 11.5, color: Colors.black45)),
+                                        fontSize: 11.5, color: PColors.muted)),
                               ],
                             ),
                           ),
@@ -760,12 +760,12 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
           ),
           const SizedBox(height: 6),
           Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.normal, color: PColors.ink)),
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.normal, color: PColors.text)),
           const SizedBox(height: 2),
           Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10, color: Colors.black54, fontWeight: FontWeight.normal)),
+              style: const TextStyle(fontSize: 10, color: PColors.muted, fontWeight: FontWeight.normal)),
           Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 9, color: Colors.black38)),
+              style: const TextStyle(fontSize: 9, color: PColors.textDim)),
         ],
       ),
     );
@@ -817,7 +817,7 @@ class _OfferCard extends StatelessWidget {
                         style: const TextStyle(
                             fontWeight: FontWeight.normal, fontSize: 14)),
                     Text(booking.phone.isEmpty ? '' : '+91 ${booking.phone}',
-                        style: const TextStyle(fontSize: 11.5, color: Colors.black45)),
+                        style: const TextStyle(fontSize: 11.5, color: PColors.muted)),
                   ],
                 ),
               ),
@@ -833,13 +833,13 @@ class _OfferCard extends StatelessWidget {
                   children: [
                     Icon(Icons.timer_outlined,
                         size: 12,
-                        color: seconds <= 15 ? PColors.red : Colors.black54),
+                        color: seconds <= 15 ? PColors.red : PColors.muted),
                     const SizedBox(width: 3),
                     Text('${seconds}s',
                         style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.normal,
-                            color: seconds <= 15 ? PColors.red : Colors.black54)),
+                            color: seconds <= 15 ? PColors.red : PColors.muted)),
                   ],
                 ),
               ),
@@ -848,30 +848,30 @@ class _OfferCard extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(Icons.location_on_outlined, size: 14, color: Colors.black45),
+              const Icon(Icons.location_on_outlined, size: 14, color: PColors.muted),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(booking.address.oneLine,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+                    style: const TextStyle(fontSize: 11.5, color: PColors.muted)),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Row(
             children: [
-              const Icon(Icons.event_outlined, size: 14, color: Colors.black45),
+              const Icon(Icons.event_outlined, size: 14, color: PColors.muted),
               const SizedBox(width: 4),
               Text('${booking.date} • ${booking.slot}',
-                  style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+                  style: const TextStyle(fontSize: 11.5, color: PColors.muted)),
             ],
           ),
           const SizedBox(height: 10),
           Row(
             children: [
               Text(KaamdaarLanguage.text('You earn', 'Aapki kamai'),
-                  style: TextStyle(fontSize: 11.5, color: Colors.black45)),
+                  style: TextStyle(fontSize: 11.5, color: PColors.muted)),
               const SizedBox(width: 6),
               Text(rupees(me - commissionOf(me)),
                   style: const TextStyle(
@@ -880,7 +880,7 @@ class _OfferCard extends StatelessWidget {
                       color: PColors.green)),
               const SizedBox(width: 4),
               Text('(${rupees(me)} − 10%)',
-                  style: const TextStyle(fontSize: 10.5, color: Colors.black38)),
+                  style: const TextStyle(fontSize: 10.5, color: PColors.textDim)),
             ],
           ),
           const SizedBox(height: 12),
@@ -989,7 +989,7 @@ class _JobsTabState extends State<JobsTab> {
               alignment: Alignment.centerLeft,
               child: Text(KaamdaarLanguage.text('My Jobs', 'Mere Kaam'),
                   style: TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.normal, color: PColors.ink)),
+                      fontSize: 18, fontWeight: FontWeight.normal, color: PColors.text)),
             ),
           ),
           Row(
@@ -1002,7 +1002,7 @@ class _JobsTabState extends State<JobsTab> {
                   selected: active,
                   selectedColor: PColors.flame,
                   labelStyle: TextStyle(
-                      color: active ? Colors.white : Colors.black54,
+                      color: active ? Colors.white : PColors.muted,
                       fontWeight: FontWeight.normal,
                       fontSize: 12),
                   onSelected: (_) => setState(() => _filter = e.key),
@@ -1020,11 +1020,11 @@ class _JobsTabState extends State<JobsTab> {
                           padding: const EdgeInsets.all(30),
                           children: [
                             const SizedBox(height: 60),
-                            Icon(Icons.work_off_outlined, size: 44, color: Colors.black26),
+                            Icon(Icons.work_off_outlined, size: 44, color: PColors.textDim),
                             SizedBox(height: 8),
                             Center(
                                 child: Text(KaamdaarLanguage.text('No jobs here yet', 'Abhi koi kaam nahi hai'),
-                                    style: TextStyle(color: Colors.black45))),
+                                    style: TextStyle(color: PColors.muted))),
                           ],
                         )
                       : ListView(
@@ -1068,7 +1068,7 @@ class _JobsTabState extends State<JobsTab> {
                                                 Text('${b.date} • ${b.slot}',
                                                     style: const TextStyle(
                                                         fontSize: 11.5,
-                                                        color: Colors.black45)),
+                                                        color: PColors.muted)),
                                               ],
                                             ),
                                           ),
@@ -1079,7 +1079,7 @@ class _JobsTabState extends State<JobsTab> {
                                                   style: const TextStyle(
                                                       fontWeight: FontWeight.normal,
                                                       fontSize: 14,
-                                                      color: PColors.ink)),
+                                                      color: PColors.text)),
                                               const SizedBox(height: 3),
                                               StatusChip(status: b.status),
                                             ],
@@ -1204,9 +1204,9 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
                     const SizedBox(height: 12), GhostBtn(label: 'Retry', onPressed: _load, color: PColors.flame),
                   ])
                 : ListView(padding: const EdgeInsets.all(16), children: [
-                    Text(KaamdaarLanguage.text('Cancelled Bookings & Missed', 'Cancelled aur Missed Bookings'), style: TextStyle(fontSize: 21, fontWeight: FontWeight.normal, color: PColors.ink)),
+                    Text(KaamdaarLanguage.text('Cancelled Bookings & Missed', 'Cancelled aur Missed Bookings'), style: TextStyle(fontSize: 21, fontWeight: FontWeight.normal, color: PColors.text)),
                     const SizedBox(height: 4),
-                    Text(KaamdaarLanguage.text('Offers you cancelled or declined, plus requests you missed', 'Aapke cancel/decline kiye gaye aur miss hue requests'), style: TextStyle(fontSize: 12, color: Colors.black45)),
+                    Text(KaamdaarLanguage.text('Offers you cancelled or declined, plus requests you missed', 'Aapke cancel/decline kiye gaye aur miss hue requests'), style: TextStyle(fontSize: 12, color: PColors.muted)),
                     const SizedBox(height: 14),
                     Row(children: [
                       Expanded(child: _missedStat('Today', '$today')),
@@ -1262,8 +1262,8 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
                             const SizedBox(width: 10),
                             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(b.serviceName, style: const TextStyle(fontWeight: FontWeight.normal)),
-                              Text('${b.id} · ${b.phone}', style: const TextStyle(fontSize: 11, color: Colors.black45)),
-                              Text('${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year} · ${d.hour.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}', style: const TextStyle(fontSize: 11, color: Colors.black45)),
+                              Text('${b.id} · ${b.phone}', style: const TextStyle(fontSize: 11, color: PColors.muted)),
+                              Text('${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year} · ${d.hour.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}', style: const TextStyle(fontSize: 11, color: PColors.muted)),
                             ])),
                             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                               StatusChip(status: missed ? 'missed' : 'rejected'),
@@ -1279,7 +1279,7 @@ class _MissedBookingsTabState extends State<MissedBookingsTab> {
 
   Widget _missedStat(String label, String value) => CardBox(
     child: Column(children: [
-      Text(label, style: const TextStyle(fontSize: 10, color: Colors.black45)),
+      Text(label, style: const TextStyle(fontSize: 10, color: PColors.muted)),
       const SizedBox(height: 4),
       Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.normal, color: PColors.red)),
     ]),
@@ -1341,7 +1341,7 @@ class _WalletTabState extends State<WalletTab> {
           children: [
             Text(KaamdaarLanguage.text('My Wallet', 'Mera Wallet'),
                 style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.normal, color: PColors.ink)),
+                    fontSize: 18, fontWeight: FontWeight.normal, color: PColors.text)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(20),
@@ -1380,7 +1380,7 @@ class _WalletTabState extends State<WalletTab> {
             if (_txns.isEmpty)
               CardBox(
                   child: Text(KaamdaarLanguage.text('No transactions yet', 'Abhi koi transaction nahi hai'),
-                      style: TextStyle(color: Colors.black45, fontSize: 12.5)))
+                      style: TextStyle(color: PColors.muted, fontSize: 12.5)))
             else
               ..._txns.take(20).map((t) {
                 final credit = t.amount >= 0;
@@ -1408,7 +1408,7 @@ class _WalletTabState extends State<WalletTab> {
                                       .split('.')
                                       .first,
                                   style: const TextStyle(
-                                      fontSize: 10.5, color: Colors.black38)),
+                                      fontSize: 10.5, color: PColors.textDim)),
                             ],
                           ),
                         ),
@@ -1538,11 +1538,16 @@ class _ProfileTabState extends State<ProfileTab> {
                 CircleAvatar(
                   radius: 28,
                   backgroundColor: PColors.green.withValues(alpha: .14),
-                  child: Text(
-                    (me?.name.isNotEmpty ?? false) ? me!.name[0].toUpperCase() : 'P',
-                    style: const TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.normal, color: PColors.green),
-                  ),
+                  backgroundImage: (me?.profilePhoto.isNotEmpty ?? false)
+                      ? NetworkImage(Api.assetUrl(me!.profilePhoto))
+                      : null,
+                  child: (me?.profilePhoto.isNotEmpty ?? false)
+                      ? null
+                      : Text(
+                          (me?.name.isNotEmpty ?? false) ? me!.name[0].toUpperCase() : 'P',
+                          style: const TextStyle(
+                              fontSize: 22, fontWeight: FontWeight.bold, color: PColors.green),
+                        ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -1555,7 +1560,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       const SizedBox(height: 2),
                       Text('+91 ${_user?.phone ?? ''}',
                           style:
-                              const TextStyle(fontSize: 12, color: Colors.black45)),
+                              const TextStyle(fontSize: 12, color: PColors.muted)),
                       const SizedBox(height: 6),
                       Row(
                         children: [
@@ -1565,7 +1570,7 @@ class _ProfileTabState extends State<ProfileTab> {
                                   fontSize: 12, fontWeight: FontWeight.normal)),
                           Text(' • ${me?.jobs ?? 0} jobs',
                               style: const TextStyle(
-                                  fontSize: 11.5, color: Colors.black45)),
+                                  fontSize: 11.5, color: PColors.muted)),
                         ],
                       ),
                     ],
@@ -1614,7 +1619,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 const Divider(height: 22),
                 Row(
                   children: [
-                    const Icon(Icons.location_on_outlined, size: 16, color: Colors.black45),
+                    const Icon(Icons.location_on_outlined, size: 16, color: PColors.muted),
                     const SizedBox(width: 6),
                     Expanded(
                         child: Text(me?.city ?? '—',
@@ -1625,12 +1630,36 @@ class _ProfileTabState extends State<ProfileTab> {
                 Row(
                   children: [
                     const Icon(Icons.workspace_premium_outlined,
-                        size: 16, color: Colors.black45),
+                        size: 16, color: PColors.muted),
                     const SizedBox(width: 6),
                     Text('${me?.experience ?? 0} years experience',
                         style: const TextStyle(fontSize: 12.5)),
                   ],
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          CardBox(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.folder_shared_outlined, size: 18, color: PColors.flame),
+                    SizedBox(width: 8),
+                    Text('My documents',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text('Uploaded by Kaamdaar Admin. Tap a document to view it.',
+                    style: TextStyle(fontSize: 11.5, color: PColors.muted)),
+                const SizedBox(height: 8),
+                _documentTile('Aadhaar card', Icons.badge_outlined, me?.docAadhaar ?? ''),
+                _documentTile('Driving licence', Icons.directions_car_outlined, me?.docDrivingLicence ?? ''),
+                _documentTile('Police verification certificate', Icons.verified_user_outlined, me?.docPoliceVerification ?? ''),
+                _documentTile('Address proof', Icons.home_work_outlined, me?.docAddressProof ?? ''),
               ],
             ),
           ),
@@ -1672,6 +1701,103 @@ class _ProfileTabState extends State<ProfileTab> {
     );
   }
 
+  Widget _documentTile(String label, IconData icon, String url) {
+    final hasDoc = url.trim().isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: hasDoc ? () => _openDocument(label, url) : null,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: PColors.cardAlt,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: PColors.border),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 19, color: hasDoc ? PColors.flame : PColors.textDim),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(label,
+                    style: TextStyle(fontSize: 13, color: hasDoc ? PColors.text : PColors.textDim)),
+              ),
+              if (hasDoc)
+                const Row(
+                  children: [
+                    Text('View', style: TextStyle(fontSize: 12, color: PColors.flame, fontWeight: FontWeight.bold)),
+                    Icon(Icons.chevron_right, size: 18, color: PColors.flame),
+                  ],
+                )
+              else
+                const Text('Not uploaded', style: TextStyle(fontSize: 11, color: PColors.textDim)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openDocument(String label, String url) async {
+    final full = Api.assetUrl(url);
+    if (full.isEmpty) return;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: PColors.card,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold))),
+                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (full.toLowerCase().endsWith('.pdf'))
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.picture_as_pdf_outlined, size: 46, color: PColors.flame),
+                      const SizedBox(height: 8),
+                      PrimaryBtn(
+                        label: 'Open PDF',
+                        icon: Icons.open_in_new,
+                        onPressed: () => launchUrl(Uri.parse(full), mode: LaunchMode.externalApplication),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(full, fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text('Could not load this document.', style: TextStyle(color: PColors.muted)),
+                          )),
+                ),
+              if (!full.toLowerCase().endsWith('.pdf'))
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: TextButton.icon(
+                    onPressed: () => launchUrl(Uri.parse(full), mode: LaunchMode.externalApplication),
+                    icon: const Icon(Icons.open_in_new, size: 16),
+                    label: const Text('Open full size'),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _tile(IconData icon, String label, VoidCallback onTap,
       {bool danger = false}) {
     return Padding(
@@ -1686,8 +1812,8 @@ class _ProfileTabState extends State<ProfileTab> {
               style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.normal,
-                  color: danger ? PColors.red : Colors.black87)),
-          trailing: const Icon(Icons.chevron_right, size: 20, color: Colors.black38),
+                  color: danger ? PColors.red : PColors.text)),
+          trailing: const Icon(Icons.chevron_right, size: 20, color: PColors.textDim),
         ),
       ),
     );

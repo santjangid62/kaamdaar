@@ -68,6 +68,13 @@ export interface Provider {
   kycStatus?: "Pending" | "Verified" | "Rejected";
   kycReviewedAt?: number;
   kycReviewedBy?: string;
+  /** Provider profile photo uploaded by Admin (/api/uploads/<id> or https URL). */
+  profilePhoto?: string;
+  /** KYC documents uploaded by Admin; viewable by Admin and by the Pro in their app. */
+  docAadhaar?: string;
+  docDrivingLicence?: string;
+  docPoliceVerification?: string;
+  docAddressProof?: string;
   hourlyRate?: number; // ₹/hr shown to the user after accept
   reviewCount?: number;
   reviews?: ProviderReview[];
@@ -91,6 +98,10 @@ export interface ProviderProfile {
   reviewCount: number;
   reviews: ProviderReview[];
   distanceKm: number;
+  /** Frozen when the Pro accepts, so the customer sees who is coming. */
+  profilePhoto?: string;
+  /** Shown to the customer after acceptance as proof of police verification. */
+  policeVerificationDoc?: string;
 }
 
 export interface GeoPoint {

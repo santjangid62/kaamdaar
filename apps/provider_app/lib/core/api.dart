@@ -207,6 +207,14 @@ class Api {
   /* ----------------------------- auth ----------------------------- */
 
   /// Backend expects E.164 (+91XXXXXXXXXX) — accept any user input shape.
+  /// Resolve a server-relative asset path (/api/uploads/...) to a full URL.
+  static String assetUrl(String path) {
+    final value = path.trim();
+    if (value.isEmpty) return '';
+    if (value.startsWith('http://') || value.startsWith('https://') || value.startsWith('data:')) return value;
+    return value.startsWith('/') ? '$baseUrl$value' : '$baseUrl/$value';
+  }
+
   static String e164(String phone) {
     final d = phone.replaceAll(RegExp(r'\D'), '');
     final ten = d.length > 10 ? d.substring(d.length - 10) : d;

@@ -384,6 +384,13 @@ export function BookingTable({
                       <StatusPill status={v} tone={typeof r.tone === "string" ? r.tone : undefined} />
                     ) : c.key === "rating" ? (
                       <span className="font-normal text-navy">⭐ {v}</span>
+                    ) : c.key === "profilePhoto" ? (
+                      v ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={String(v)} alt={String(r.name ?? "Provider")} className="h-10 w-10 rounded-full border border-slate-200 object-cover" />
+                      ) : (
+                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-[11px] text-slate-400">—</span>
+                      )
                     ) : (
                       String(v ?? "—")
                     )}
