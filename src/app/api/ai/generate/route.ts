@@ -3,6 +3,9 @@ import { getAdminSession } from "../../../../lib/admin/auth";
 import { hasPermission } from "../../../../lib/admin/permissions";
 import { checkRateLimit } from "../../../../server/security";
 
+const AI_TIMEOUT_MS = 15_000;
+const MAX_CONTENT_LENGTH = 4000;
+
 type Body = {
   section?: string;
   field?: string;
@@ -69,10 +72,12 @@ export async function POST(req: Request) {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({ model: "gpt-4o-mini", messages: [{ role: "system", content: "You are a professional marketplace content writer." }, { role: "user", content: prompt }], max_tokens: 350 }),
+      // Never let a slow AI call hang the request.
+      signal: AbortSignal.timeout(AI_TIMEOUT_MS),
     });
     if (!upstream.ok) return NextResponse.json({ error: `AI provider returned ${upstream.status}` }, { status: 502 });
     const data = await upstream.json() as { choices?: Array<{ message?: { content?: string } }> };
-    const content = data.choices?.[0]?.message?.content?.trim();
+    const content = data.choices?.[0]?.message?.content?.trim().slice(0, MAX_CONTENT_LENGTH);
     if (!content) return NextResponse.json({ error: "AI returned empty content." }, { status: 502 });
     return NextResponse.json({ content });
   } catch {

@@ -14,6 +14,8 @@ import { checkRateLimit, clientIp } from "../../../server/security";
  */
 
 const MODEL = "gpt-4o-mini";
+const AI_TIMEOUT_MS = 20_000;
+const MAX_REPLY_LENGTH = 4000;
 
 interface Body {
   message?: string;
@@ -110,6 +112,8 @@ export async function POST(req: Request): Promise<NextResponse> {
         Authorization: `Bearer ${key}`,
       },
       body: JSON.stringify({ model: MODEL, messages, max_tokens: 500, temperature: 0.4 }),
+      // Never let a slow AI call hang the request.
+      signal: AbortSignal.timeout(AI_TIMEOUT_MS),
     });
     if (!res.ok) {
       return NextResponse.json({ reply: null, ai: false, error: `upstream ${res.status}` });
@@ -117,7 +121,8 @@ export async function POST(req: Request): Promise<NextResponse> {
     const data = (await res.json()) as {
       choices?: Array<{ message?: { content?: string } }>;
     };
-    const reply = data.choices?.[0]?.message?.content?.trim() ?? null;
+    const raw = data.choices?.[0]?.message?.content?.trim() ?? null;
+    const reply = raw ? raw.slice(0, MAX_REPLY_LENGTH) : null;
     return NextResponse.json({ reply, ai: true });
   } catch {
     return NextResponse.json({ reply: null, ai: false, error: "network" });
