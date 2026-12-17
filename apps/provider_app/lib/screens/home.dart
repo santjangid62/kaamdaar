@@ -188,6 +188,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
   bool _refreshing = false;
   String? _error;
   String _locationLabel = 'Detecting your location…';
+  Map<String, String> _photoHeaders = const {};
   Timer? _ticker;
   Timer? _poll;
   Timer? _locationPoll;
@@ -338,6 +339,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
         wallet = await walletFuture;
       } catch (_) {}
       if (!mounted) return;
+      _photoHeaders = await Api.authHeaders();
       ProviderState.provider = me;
       ProviderState.user = user;
       setState(() {
@@ -376,6 +378,14 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
       }
     }
+  }
+
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return KaamdaarLanguage.text('Good Morning', 'Namaste');
+    if (hour < 17) return KaamdaarLanguage.text('Good Afternoon', 'Namaste');
+    if (hour < 21) return KaamdaarLanguage.text('Good Evening', 'Shubh Sandhya');
+    return KaamdaarLanguage.text('Good Night', 'Shubh Ratri');
   }
 
   Future<void> _accept(BookingItem b) async {
@@ -477,7 +487,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${KaamdaarLanguage.text('Good Morning', 'Namaste')}, ${_user?.firstName.isNotEmpty == true ? _user!.firstName : me.name.split(' ').first}!',
+                    Text('${_greeting()}, ${_user?.firstName.isNotEmpty == true ? _user!.firstName : me.name.split(' ').first}!',
                       style: const TextStyle(fontSize: 19, fontWeight: FontWeight.normal, color: Colors.white)),
                     const SizedBox(height: 5),
                     InkWell(onTap: _detectProviderLocation, child: Row(children: [
@@ -488,9 +498,12 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                         style: TextStyle(fontSize: 11.5, color: Colors.white.withValues(alpha: .70)))),
                     ])),
                   ])),
-                  Container(width: 46, height: 46, decoration: BoxDecoration(color: PColors.card.withValues(alpha: .12), borderRadius: BorderRadius.circular(15),
+                  Container(width: 46, height: 46, clipBehavior: Clip.antiAlias, decoration: BoxDecoration(color: PColors.card.withValues(alpha: .12), borderRadius: BorderRadius.circular(15),
                     border: Border.all(color: Colors.white.withValues(alpha: .18))),
-                    child: const Icon(Icons.handyman_rounded, color: Color(0xFFFFB15C), size: 25)),
+                    child: (me.profilePhoto.trim().isNotEmpty)
+                        ? Image.network(Api.assetUrl(me.profilePhoto), headers: _photoHeaders, fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Icon(Icons.handyman_rounded, color: Color(0xFFFFB15C), size: 25))
+                        : const Icon(Icons.handyman_rounded, color: Color(0xFFFFB15C), size: 25)),
                 ]),
                 const SizedBox(height: 18),
                 Container(
@@ -661,7 +674,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                     Expanded(
                       child: Text(
                         'Abhi koi request nahi. Online rahein — aapke 3 km radius me booking aate hi yahan aa jayegi.',
-                        style: TextStyle(fontSize: 12, color: Colors.black.withValues(alpha: .55)),
+                        style: TextStyle(fontSize: 12, color: PColors.muted),
                       ),
                     ),
                   ],
@@ -1443,6 +1456,7 @@ class _ProfileTabState extends State<ProfileTab> {
   SessionUser? _user;
   bool _loading = true;
   String? _error;
+  Map<String, String> _photoHeaders = const {};
 
   @override
   void initState() {
@@ -1454,6 +1468,7 @@ class _ProfileTabState extends State<ProfileTab> {
     if (mounted) setState(() { _loading = _me == null; _error = null; });
     try {
       final user = await Api.restoreSession();
+      _photoHeaders = await Api.authHeaders();
       if (user == null) {
         if (mounted) setState(() => _error = 'Session expired. Please log in again.');
         return;
@@ -1607,6 +1622,7 @@ class _ProfileTabState extends State<ProfileTab> {
                           height: 56,
                           fit: BoxFit.cover,
                           cacheWidth: 240,
+                          headers: _photoHeaders,
                           errorBuilder: (_, __, ___) => _initials(me),
                         )
                       : _initials(me),
@@ -1780,7 +1796,14 @@ class _ProfileTabState extends State<ProfileTab> {
           ),
           child: Row(
             children: [
-              Icon(icon, size: 19, color: hasDoc ? PColors.flame : PColors.textDim),
+              if (hasDoc && url.trim().toLowerCase().contains(RegExp(r'\.(png|jpe?g|webp|gif)(\?|$)')))
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Image.network(Api.assetUrl(url), headers: _photoHeaders, width: 34, height: 34, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Icon(icon, size: 19, color: PColors.flame)),
+                )
+              else
+                Icon(icon, size: 19, color: hasDoc ? PColors.flame : PColors.textDim),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(label,

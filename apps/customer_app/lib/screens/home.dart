@@ -192,8 +192,10 @@ class _HomeScreenState extends State<HomeScreen> {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getInt('kaamdaar_customer_home_tab');
       if (!mounted || saved == null || saved < 0 || saved > 4) return;
-      // Migrate the old three-tab profile index (2) to the new Profile index (4).
-      final restored = saved == 2 ? 4 : saved;
+      // Never restore the blank placeholder index (2). Migrate old saved values.
+      int restored = saved;
+      if (saved == 2) restored = 4;
+      if (restored == 2 || restored < 0 || restored > 4) restored = 0;
       setState(() {
         _tab = restored;
         _visitedTabs.add(restored);
@@ -281,7 +283,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: Stack(children: [
         IndexedStack(
-          index: _tab.clamp(0, pages.length - 1),
+                        index: (_tab == 2 ? 0 : _tab).clamp(0, pages.length - 1),
           children: pages,
         ),
       ]),
@@ -701,7 +703,7 @@ class _HomeTabState extends State<_HomeTab> {
                     controller: _search,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                      hintText: _searchHints[_searchHintIndex],
+                      hintText: _searchHints.isEmpty ? '' : _searchHints[_searchHintIndex % _searchHints.length],
                       hintStyle: const TextStyle(color: KColors.muted, fontSize: 13),
                       prefixIcon: const Icon(Icons.search_rounded, color: KColors.text),
                       suffixIcon: _search.text.isEmpty ? null : IconButton(

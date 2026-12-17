@@ -45,40 +45,10 @@ async function authRequest(body: Record<string, unknown>) {
   return data;
 }
 
-export async function sendOtp(phone: string): Promise<void> {
-  if (isDevPhoneAuth) return;
-  if (!isFirebaseConfigured) {
-    throw new Error("Firebase Phone Auth is not configured. Add the Firebase web app credentials first.");
-  }
-  const auth = getFirebaseAuth();
-  if (!recaptcha) recaptcha = new RecaptchaVerifier(auth, "kaamdaar-recaptcha", { size: "invisible" });
-  try {
-    confirmation = await signInWithPhoneNumber(auth, phone, recaptcha);
-  } catch (error) {
-    confirmation = null;
-    try { recaptcha.clear(); } catch { /* verifier may already be cleared */ }
-    recaptcha = null;
-    const code = error && typeof error === "object" && "code" in error
-      ? String((error as { code?: unknown }).code ?? "unknown")
-      : "unknown";
-
-    if (code === "auth/billing-not-enabled") {
-      throw new Error(
-        "Firebase is blocking SMS OTP because Cloud Billing is not linked to this project. " +
-        "For real mobile numbers, the project owner must link a Cloud Billing account. " +
-        "For no-SMS testing, add a fictional number (not an existing subscriber number) " +
-        "under Firebase Console > Authentication > Phone numbers for testing, using its exact +91 format and test code. " +
-        "This is a Firebase project setting, not an app-code error.",
-      );
-    }
-    if (code === "auth/unauthorized-domain") {
-      throw new Error(
-        "This website domain is not authorized in Firebase Authentication. " +
-        "Add the current Kaamdaar domain under Firebase Console > Authentication > Settings > Authorized domains.",
-      );
-    }
-    throw new Error(`Firebase OTP request failed (${code})`);
-  }
+export async function sendOtp(phone: string): Promise<string> {
+  if (isDevPhoneAuth) return "";
+  const data = await authRequest({ action: "send_otp", phone, platform: "web" });
+  return String(data.otp ?? "");
 }
 
 /** Completes Firebase OTP and asks the server to resolve the verified account. */
@@ -89,16 +59,10 @@ export async function verifyOtp(
   if (isDevPhoneAuth) {
     return authRequest({ action: "dev_verify", phone, otp: code, platform: "web" }) as Promise<{ user: User; isNew: boolean }>;
   }
-  if (!isFirebaseConfigured || !confirmation) {
-    throw new Error("OTP session expired. Request a new code.");
-  }
-  const credential = await confirmation.confirm(code);
-  confirmation = null;
-  const idToken = await credential.user.getIdToken(true);
   return authRequest({
-    action: "verify",
+    action: "verify_otp",
     phone,
-    idToken,
+    otp: code,
     platform: "web",
   });
 }
@@ -136,9 +100,5 @@ export async function verifyProviderOtp(phone: string, code: string): Promise<{ 
   if (isDevPhoneAuth) {
     return authRequest({ action: "dev_verify", phone, otp: code, role: "provider", platform: "web" }) as Promise<{ provider: import("./types").Provider }>;
   }
-  if (!isFirebaseConfigured || !confirmation) throw new Error("OTP session expired. Request a new code.");
-  const credential = await confirmation.confirm(code);
-  confirmation = null;
-  const idToken = await credential.user.getIdToken(true);
-  return authRequest({ action: "verify", phone, idToken, role: "provider", platform: "web" }) as Promise<{ provider: import("./types").Provider }>;
+  return authRequest({ action: "verify_otp", phone, otp: code, role: "provider", platform: "web" }) as Promise<{ provider: import("./types").Provider }>;
 }

@@ -231,84 +231,19 @@ class Api {
   static String? _phoneVerificationId;
 
   static Future<String> sendOtp(String phone) async {
-    _phoneVerificationId = null;
-    if (_qaMobileAuthEnabled && kDebugMode) {
-      await FirebaseAuth.instance.signOut();
-      return '123456';
-    }
-    final auth = FirebaseAuth.instance;
-    await auth.signOut();
-    if (kDebugMode && _firebasePhoneAuthTesting) {
-      await auth.setSettings(appVerificationDisabledForTesting: true);
-    }
-    final completed = Completer<void>();
-    await auth.verifyPhoneNumber(
-      phoneNumber: e164(phone),
-      timeout: const Duration(seconds: 60),
-      verificationCompleted: (credential) async {
-        try { await auth.signInWithCredential(credential); } catch (_) {}
-        if (!completed.isCompleted) completed.complete();
-      },
-      verificationFailed: (error) {
-        final rawMessage = error.message ?? '';
-        final isAndroidClientBlocked = rawMessage.contains('are blocked') ||
-            rawMessage.contains('API_KEY_ANDROID_APP_BLOCKED');
-        final message = isAndroidClientBlocked
-            ? 'Firebase has blocked this Android build. Add this app package name and the QA APK signing SHA-1 in Firebase Project Settings and Google Cloud > APIs & Services > Credentials > Firebase Android API key restrictions, then rebuild the APK.'
-            : switch (error.code) {
-          'billing-not-enabled' || 'auth/billing-not-enabled' =>
-            'Firebase billing is not enabled. For QA, use a fictional number configured in Firebase Console and install the QA debug APK.',
-          'invalid-phone-number' => 'Enter a valid Indian mobile number.',
-          'too-many-requests' => 'Firebase temporarily limited sign-in attempts. Please try again later.',
-          _ => 'Firebase verification failed (${error.code}): ${error.message ?? 'Please try again.'}',
-        };
-        if (!completed.isCompleted) completed.completeError(ApiException(message));
-      },
-      codeSent: (verificationId, resendToken) {
-        _phoneVerificationId = verificationId;
-        if (!completed.isCompleted) completed.complete();
-      },
-      codeAutoRetrievalTimeout: (verificationId) {
-        _phoneVerificationId = verificationId;
-        if (!completed.isCompleted) completed.complete();
-      },
-    );
-    await completed.future;
-    return '';
+    final data = await post('/api/auth', {
+      'action': 'send_otp',
+      'phone': e164(phone),
+      'role': 'provider',
+      'platform': 'mobile_app',
+    });
+    return (data['otp'] ?? '').toString();
   }
 
   static Future<SessionUser> verifyOtp(String phone, String code) async {
-    if (_qaMobileAuthEnabled && kDebugMode) {
-      final device = await _deviceDetails();
-      final data = await post('/api/auth', {
-        'action': 'qa_verify', 'phone': e164(phone), 'otp': code.trim(),
-        'role': 'provider', 'platform': 'mobile_app', ...device,
-      });
-      final token = (data['sessionToken'] ?? '').toString();
-      if (token.isEmpty) throw ApiException('QA session token was not returned.');
-      await _secureStorage.write(key: 'kaamdaar.device.session.token', value: token);
-      final provider = data['provider'];
-      if (provider is! Map<String, dynamic>) throw ApiException('Provider profile was not returned');
-      final user = SessionUser(
-        id: (provider['id'] ?? '').toString(),
-        phone: (provider['phone'] ?? e164(phone)).toString(),
-        firstName: (provider['name'] ?? '').toString(),
-      );
-      await saveSession(user);
-      return user;
-    }
-    final auth = FirebaseAuth.instance;
-    final current = auth.currentUser;
-    if (current == null || e164(current.phoneNumber ?? '') != e164(phone)) {
-      final verificationId = _phoneVerificationId;
-      if (verificationId == null) throw ApiException('OTP session expired. Please resend.');
-      await auth.signInWithCredential(PhoneAuthProvider.credential(verificationId: verificationId, smsCode: code.trim()));
-    }
-    final idToken = await auth.currentUser?.getIdToken(true);
-    if (idToken == null) throw ApiException('Firebase phone verification did not complete.');
     final device = await _deviceDetails();
     final data = await post('/api/auth', {
-      'action': 'verify', 'phone': e164(phone), 'idToken': idToken,
+      'action': 'verify_otp', 'phone': e164(phone), 'otp': code.trim(),
       'role': 'provider', 'platform': 'mobile_app', ...device,
     });
     final sessionToken = (data['sessionToken'] ?? '').toString();
@@ -322,7 +257,6 @@ class Api {
       firstName: (provider['name'] ?? '').toString(),
     );
     await saveSession(user);
-    _phoneVerificationId = null;
     return user;
   }
   /* --------------------------- session ---------------------------- */

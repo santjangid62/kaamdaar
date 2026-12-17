@@ -4,7 +4,7 @@
  */
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { find, insert, ready } from "../../../server/db";
+import { find, insert, ready, remove, upsert } from "../../../server/db";
 import type { Provider, User } from "../../../lib/types";
 import { createUserRegisteredNotification } from "../../../server/notifications";
 import { normalizeIndianPhone, verifyFirebasePhoneToken } from "../../../server/firebase-auth";
@@ -94,6 +94,56 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "A valid Indian mobile number is required" }, { status: 400 });
     }
     verifiedUid = `dev:${body.role === "provider" ? "provider" : "customer"}:${phone}`;
+  } else if (body.action === "send_otp") {
+    if (!phone) {
+      return NextResponse.json({ error: "A valid Indian mobile number is required" }, { status: 400 });
+    }
+    const role = body.role === "provider" ? "provider" : "customer";
+    if (role === "provider") {
+      const found = await find<Provider & { id: string; phone?: string; status?: string }>(
+        "providers",
+        (p) => normalizeIndianPhone(p.phone ?? "") === phone,
+      );
+      if (!found[0]) {
+        return NextResponse.json(
+          { error: "You are not Registered with Kaamdaar as Provider" },
+          { status: 403 },
+        );
+      }
+    }
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    const otpId = `${role}:${phone}`;
+    await upsert("loginOtps" as never, otpId, {
+      phone,
+      role,
+      otp,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 5 * 60 * 1000,
+    } as Record<string, unknown>);
+    // Contact number is saved in DB on first login (verify step creates the
+    // customer record). Returning the OTP lets the client show it on screen
+    // without Firebase SMS during this testing phase.
+    return NextResponse.json({ otp, expiresInSec: 300 });
+  } else if (body.action === "verify_otp") {
+    if (!phone) {
+      return NextResponse.json({ error: "A valid Indian mobile number is required" }, { status: 400 });
+    }
+    const role = body.role === "provider" ? "provider" : "customer";
+    const otpId = `${role}:${phone}`;
+    const record = await (async () => {
+      // find via all since get by id
+      const rows = await find<{ id: string; phone?: string; role?: string; otp?: string; expiresAt?: number }>(
+        "loginOtps" as never,
+        (r) => r.id === otpId || (normalizeIndianPhone(r.phone ?? "") === phone && r.role === role),
+      );
+      return rows[0] ?? null;
+    })();
+    if (!record || !record.otp || !safeEqualText((body.otp ?? "").trim(), String(record.otp)) ||
+        Number(record.expiresAt ?? 0) < Date.now()) {
+      return NextResponse.json({ error: "Invalid or expired OTP" }, { status: 401 });
+    }
+    await remove("loginOtps" as never, record.id);
+    verifiedUid = `otp:${role}:${phone}`;
   } else if (body.action === "verify") {
     if (!body.idToken) {
       return NextResponse.json({ error: "A valid Firebase verification token is required" }, { status: 401 });

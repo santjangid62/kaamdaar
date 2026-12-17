@@ -60,7 +60,8 @@ function LoginFlow() {
     }
     setBusy(true);
     try {
-      await sendOtp(toE164Indian(raw));
+      const otp = await sendOtp(toE164Indian(raw));
+      if (otp) setDevOtp(otp);
       setCode("");
       otpAttempted.current = "";
       setStep("otp");
@@ -400,7 +401,8 @@ function LoginFlow() {
                     onClick={async () => {
                       setBusy(true);
                       try {
-                        await sendOtp(phone);
+                        const otp = await sendOtp(phone);
+                        if (otp) setDevOtp(otp);
                         setError(null);
                         otpAttempted.current = "";
                       } finally {
