@@ -1442,6 +1442,7 @@ class _ProfileTabState extends State<ProfileTab> {
   ProviderItem? _me;
   SessionUser? _user;
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -1450,20 +1451,37 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   Future<void> _load() async {
+    if (mounted) setState(() { _loading = _me == null; _error = null; });
     try {
       final user = await Api.restoreSession();
-      if (user == null) return;
+      if (user == null) {
+        if (mounted) setState(() => _error = 'Session expired. Please log in again.');
+        return;
+      }
       final me = await Api.me(user.phone);
       if (!mounted) return;
       setState(() {
         _user = user;
         _me = me;
+        if (me == null) _error = 'Provider profile not found for this mobile number.';
       });
-    } catch (_) {
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e is ApiException
+            ? e.message
+            : 'Could not load profile. Please check your connection and try again.');
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  Widget _initials(ProviderItem? me) => Center(
+        child: Text(
+          (me?.name.isNotEmpty ?? false) ? me!.name[0].toUpperCase() : 'P',
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: PColors.green),
+        ),
+      );
 
   Future<void> _pairBrowser() async {
     try {
@@ -1524,30 +1542,74 @@ class _ProfileTabState extends State<ProfileTab> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
+    if (_loading && _me == null) {
       return const Center(child: CircularProgressIndicator(color: PColors.green));
     }
     final me = _me;
+    if (me == null) {
+      return SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            CardBox(
+              child: Column(
+                children: [
+                  const Icon(Icons.cloud_off_rounded, size: 34, color: PColors.flame),
+                  const SizedBox(height: 10),
+                  Text(_error ?? 'Could not load profile.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 13, color: PColors.muted)),
+                  const SizedBox(height: 12),
+                  PrimaryBtn(label: 'Retry', icon: Icons.refresh, onPressed: _load),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return SafeArea(
-      child: ListView(
+      child: RefreshIndicator(
+        color: PColors.flame,
+        onRefresh: _load,
+        child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 26),
         children: [
+          if (_error != null) Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: CardBox(
+              child: Row(
+                children: [
+                  const Icon(Icons.error_outline, color: PColors.red, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(_error!, style: const TextStyle(fontSize: 12, color: PColors.muted))),
+                  TextButton(onPressed: _load, child: const Text('Retry', style: TextStyle(color: PColors.flame, fontWeight: FontWeight.bold))),
+                ],
+              ),
+            ),
+          ),
           CardBox(
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: PColors.green.withValues(alpha: .14),
-                  backgroundImage: (me?.profilePhoto.isNotEmpty ?? false)
-                      ? NetworkImage(Api.assetUrl(me!.profilePhoto))
-                      : null,
-                  child: (me?.profilePhoto.isNotEmpty ?? false)
-                      ? null
-                      : Text(
-                          (me?.name.isNotEmpty ?? false) ? me!.name[0].toUpperCase() : 'P',
-                          style: const TextStyle(
-                              fontSize: 22, fontWeight: FontWeight.bold, color: PColors.green),
-                        ),
+                Container(
+                  width: 56,
+                  height: 56,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: PColors.green.withValues(alpha: .14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: (me != null && me.profilePhoto.trim().isNotEmpty)
+                      ? Image.network(
+                          Api.assetUrl(me.profilePhoto),
+                          key: ValueKey(me.profilePhoto),
+                          width: 56,
+                          height: 56,
+                          fit: BoxFit.cover,
+                          cacheWidth: 240,
+                          errorBuilder: (_, __, ___) => _initials(me),
+                        )
+                      : _initials(me),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -1697,6 +1759,7 @@ class _ProfileTabState extends State<ProfileTab> {
           }),
           _tile(Icons.logout, 'Logout', _logout, danger: true),
         ],
+      ),
       ),
     );
   }
