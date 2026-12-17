@@ -3,7 +3,7 @@
  * DELETE /api/admin/data/:collection/:id → remove a row
  */
 import { NextResponse } from "next/server";
-import { COLLECTIONS, get, patch, ready, remove, type Collection } from "../../../../../../server/db";
+import { COLLECTIONS, all, get, patch, ready, remove, type Collection } from "../../../../../../server/db";
 import { sanitizeRow } from "../../../../../../server/sanitize";
 import { categoryIconKey } from "../../../../../../lib/service-icons";
 import { isAuthed, getAdminSession } from "../../../../../../lib/admin/auth";
@@ -11,6 +11,7 @@ import { COLLECTION_PERMISSION } from "../../../../../../lib/admin/permissions";
 import { hasPermission } from "../../../../../../lib/admin/permissions";
 import { recordAudit } from "../../../../../../server/audit";
 import { cleanAdminUserBody, clearAdminDataCaches, redactRow } from "../../../../../../server/admin-data";
+import { translateToHindi } from "../../../../../../server/ai-translate";
 
 function isCollection(value: string): value is Collection {
   return (COLLECTIONS as string[]).includes(value);
@@ -66,6 +67,29 @@ export async function PATCH(
   }
   if (collection === "subcategories" && (!clean.icon || String(clean.icon).trim() === "")) {
     clean.icon = categoryIconKey(String(clean.name ?? existing?.name ?? ""), String(clean.categoryName ?? existing?.categoryName ?? ""));
+  }
+  if (collection === "services") {
+    if (typeof clean.category === "string") {
+      const categoryName = clean.category.trim();
+      if (categoryName) {
+        const cats = await all("categories");
+        const cat = cats.find((c) => String((c as { name?: string }).name ?? "").trim().toLowerCase() === categoryName.toLowerCase());
+        if (cat) clean.categoryId = (cat as { id: string }).id;
+      }
+    }
+    if (typeof clean.subcategoryId !== "string" || !String(clean.subcategoryId).trim()) {
+      const catName = typeof clean.category === "string" ? clean.category.trim().toLowerCase() : String(existing?.category ?? "").trim().toLowerCase();
+      if (catName) {
+        const subs = await all("subcategories");
+        const matching = subs.filter((sc) => String((sc as { categoryName?: string }).categoryName ?? "").trim().toLowerCase() === catName);
+        if (matching.length === 1) clean.subcategoryId = (matching[0] as { id: string }).id;
+      }
+    }
+    if (typeof clean.nameHi === "string" && !clean.nameHi.trim()) {
+      const fallbackName = typeof clean.name === "string" ? clean.name.trim() : "";
+      const fallback = fallbackName || String(existing?.name ?? "");
+      if (fallback.trim()) clean.nameHi = await translateToHindi(fallback);
+    }
   }
 
   const row = await patch(collection, id, clean);

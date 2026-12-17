@@ -528,6 +528,7 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
     case "sub-services": {
       const allServices = await all<ServiceRow>("services");
       const catRows = await all<{ name: string; active: boolean }>("categories");
+      const subRows = await all<{ id: string; name: string; categoryId?: string; categoryName?: string }>("subcategories");
       // Category dropdown = admin categories ∪ categories already in use
       const categoryOptions = [
         ...new Set([
@@ -537,6 +538,9 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
       ]
         .sort()
         .map((name) => ({ value: name, label: name }));
+      const subcategoryOptions = subRows
+        .map((sc) => ({ value: sc.id, label: `${sc.name}${sc.categoryName ? ` (${sc.categoryName})` : ""}` }))
+        .sort((a, b) => a.label.localeCompare(b.label));
       // Parent dropdown = main services only (a sub-service can't nest)
       const parentOptions = allServices
         .filter((s) => !s.parent)
@@ -547,6 +551,7 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
         name: s.name,
         nameHi: s.nameHi ?? "",
         category: s.parent || s.category,
+        subcategoryId: s.subcategoryId ?? "",
         price: Number(s.price ?? 0), // raw for the edit form
         priceLabel: inr(s.price ?? 0), // displayed
         premiumPrice: Number(s.premiumPrice ?? 0),
@@ -559,7 +564,7 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
         parent: s.parent ?? "",
         includes: (s.includes ?? []).join("\n"), // raw list for the form
         excludes: (s.excludes ?? []).join("\n"),
-        slots: (s.slots ?? []).join("\n"),
+        slots: (s.slots ?? []).join(","),
         icon: s.icon ?? "",
         image: s.image ?? "",
         popular: s.popular ? "true" : "false",
@@ -589,10 +594,9 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
         collection: "services",
         fields: [
           { key: "name", label: "Service name (English)", required: true, help: "Customer ko jo dikhana hai — jaise “Kitchen Cleaning”. URL slug (link) naam se hi ban jayega." },
-          { key: "nameHi", label: "Service name (Hindi)" },
-          { key: "categoryId", label: "Category ID" },
-          { key: "subcategoryId", label: "Subcategory ID" },
+          { key: "nameHi", label: "Service name (Hindi)", help: "Hindi title auto-translate ho jayega; aap chahein to edit kar sakte hain." },
           { key: "category", label: "Category", type: "select", options: categoryOptions, required: true, help: "Sirf wahi categories dropdown me aati hain jo aapne Categories section me add ki hain. Nayi category chahiye to pehle Categories → Add karein, phir yahan refresh karke choose karein." },
+          { key: "subcategoryId", label: "Subcategory", type: "select", options: subcategoryOptions, help: "Optional. Subcategory name se choose karein; ID auto-save hoga." },
           { key: "tagline", label: "Tagline", help: "Ek chhoti selling line — card par naam ke neeche dikhti hai. Optional." },
           { key: "description", label: "Description", type: "textarea", full: true, help: "Service detail page par puri jankari. Kya hota hai is service me, kaise karte hain." },
           { key: "includes", label: "Kya shamil hai (Includes)", type: "list", help: "Ek point per line. Booking box aur detail page par green ticks me dikhta hai. Jaise: “Platform and sink” / “Hob and chimney exterior”." },
@@ -600,9 +604,9 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           { key: "premiumPrice", label: "Premium price ₹", type: "number", help: "Premium Providers is service ke liye ye rate charge karte hain (branded rate). Khaali chhodein to Premium Pro bhi base price hi lega." },
           { key: "price", label: "Regular price ₹", type: "number", required: true, help: "Sirf number, jaise 349 — site par “₹349 se shuru” dikh jayega. Commission (10%) ye nahi hai — ye customer ko lagta hai." },
           { key: "unit", label: "Price kis par", type: "select", options: ["per task", "per hour", "per visit"], default: "per task", help: "per task = ek poora kaam; per hour = ghante ke; per visit = har visit par. Rate ke saath wahi likhta hai." },
-          { key: "duration", label: "Duration", help: "Kitna time lagta hai — jaise “60–90 min”. Card par clock icon ke saath dikhta hai." },
+          { key: "duration", label: "Duration", type: "select", options: ["30 min", "45 min", "60 min", "90 min", "120 min", "180 min"], help: "Kitna time lagta hai — card par clock icon ke saath dikhta hai." },
           { key: "deliveryMode", label: "Service mode", type: "select", options: ["onsite", "online"], default: "onsite", help: "onsite = Pro customer ke address par jayega. online = live video class (teacher web/app se class chalayega; customer ko nearby location ki zarurat nahi)." },
-          { key: "slots", label: "Duration slots (hourly service ke liye)", type: "list", help: "Optional. Hourly service par customer jo options chun sake — ek per line, jaise “30 minutes”, “1 hour”, “2 hours”. Detail page par chips ban jate hain." },
+          { key: "slots", label: "Duration slots (hourly service ke liye)", type: "multiselect", options: ["30 minutes", "1 hour", "1.5 hours", "2 hours", "3 hours"], help: "Optional. Customer jo options chun sake — multiple select kar sakte hain. Detail page par chips ban jate hain." },
           { key: "icon", label: "Icon", type: "select", options: ICON_NAMES, help: "Service card ka icon (image na di ho to yahi dikhta hai). Image di to image hi upar rahegi." },
           { key: "image", label: "Image URL (optional)", help: "Poori image link https:// se — card aur detail page par wahi image dikhegi. Na di to colored icon tile dikhega." },
           { key: "parent", label: "Parent service (sirf Sub Service ke liye)", type: "select", options: parentOptions, help: "Agar ye Sub Service hai to apni main service choose karein (dropdown me sabhi services hain). Main service banane par khaali chhodein." },

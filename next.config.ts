@@ -10,7 +10,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   /* config options here */
   poweredByHeader: false,
-  allowedDevOrigins: ["127.0.0.1"],
+  allowedDevOrigins: ["127.0.0.1", "localhost", "192.168.1.9"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

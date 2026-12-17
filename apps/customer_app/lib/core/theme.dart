@@ -26,12 +26,12 @@ ThemeData kamTheme() {
   );
   return base.copyWith(
     appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.white,
-      foregroundColor: KColors.navy,
+      backgroundColor: KColors.navy,
+      foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
-        color: KColors.navy,
+        color: Colors.white,
         fontSize: 18,
         fontWeight: FontWeight.w700,
       ),

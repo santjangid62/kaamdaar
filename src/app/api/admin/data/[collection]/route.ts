@@ -16,6 +16,7 @@ import { COLLECTION_PERMISSION } from "../../../../../lib/admin/permissions";
 import { hasPermission } from "../../../../../lib/admin/permissions";
 import { ensureProviderWallet } from "../../../../../server/wallet";
 import { cleanAdminUserBody, clearAdminDataCaches, redactRow } from "../../../../../server/admin-data";
+import { translateToHindi } from "../../../../../server/ai-translate";
 
 function isCollection(value: string): value is Collection {
   return (COLLECTIONS as string[]).includes(value);
@@ -104,6 +105,31 @@ export async function POST(req: Request, ctx: { params: Promise<{ collection: st
       clean.includes = Array.isArray(clean.includes) ? clean.includes : [];
       clean.excludes = Array.isArray(clean.excludes) ? clean.excludes : [];
       clean.price = typeof clean.price === "number" ? clean.price : 0;
+      // Auto-derive category ID from the selected category name so admins
+      // never have to type IDs by hand.
+      if (typeof clean.category === "string") {
+        const categoryName = clean.category.trim();
+        if (categoryName) {
+          const cats = await all("categories");
+          const cat = cats.find((c) => String((c as { name?: string }).name ?? "").trim().toLowerCase() === categoryName.toLowerCase());
+          if (cat) clean.categoryId = (cat as { id: string }).id;
+        }
+      }
+      // Auto-derive subcategory ID when the admin does not pick one.
+      if (typeof clean.subcategoryId !== "string" || !String(clean.subcategoryId).trim()) {
+        if (typeof clean.category === "string") {
+          const categoryName = clean.category.trim().toLowerCase();
+          if (categoryName) {
+            const subs = await all("subcategories");
+            const matching = subs.filter((sc) => String((sc as { categoryName?: string }).categoryName ?? "").trim().toLowerCase() === categoryName);
+            if (matching.length === 1) clean.subcategoryId = (matching[0] as { id: string }).id;
+          }
+        }
+      }
+      // Auto-translate the Hindi title when the admin leaves it blank.
+      if (typeof clean.nameHi !== "string" || !String(clean.nameHi).trim()) {
+        if (typeof clean.name === "string" && clean.name.trim()) clean.nameHi = await translateToHindi(clean.name);
+      }
     }
     // display order defaults to “last” unless the admin picked one
     if (typeof clean.order !== "number") {

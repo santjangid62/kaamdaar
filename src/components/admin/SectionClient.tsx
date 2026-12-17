@@ -24,6 +24,8 @@ function initialForm(def: SectionDef, row?: Record<string, string | number>): Fo
       state[f.key] = "";
     } else if (f.type === "list" && Array.isArray(value)) {
       state[f.key] = (value as unknown as string[]).join("\n");
+    } else if (f.type === "multiselect" && Array.isArray(value)) {
+      state[f.key] = (value as unknown as string[]).join(",");
     } else {
       state[f.key] = String(value);
     }
@@ -47,6 +49,11 @@ function toPayload(def: SectionDef, form: FormState): Record<string, unknown> {
       payload[f.key] = raw
         .split("\n")
         .map((line) => line.trim().replace(/^[•\-]\s*/, ""))
+        .filter(Boolean);
+    } else if (f.type === "multiselect") {
+      payload[f.key] = raw
+        .split(",")
+        .map((v) => v.trim())
         .filter(Boolean);
     } else if (f.key === "services") {
       payload[f.key] = raw ? raw.split(",").map((s) => s.trim()).filter(Boolean) : [];
@@ -82,6 +89,29 @@ function FieldInput({ field, value, onChange }: { field: Field; value: string; o
         className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-400"
       >
         <option value="">{field.required ? "— select —" : "— none —"}</option>
+        {(field.options ?? []).map((o) => {
+          const opt = typeof o === "string" ? { value: o, label: o } : o;
+          return (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          );
+        })}
+      </select>
+    );
+  }
+  if (field.type === "multiselect") {
+    const selected = new Set(value.split(",").map((v) => v.trim()).filter(Boolean));
+    return (
+      <select
+        multiple
+        value={Array.from(selected)}
+        onChange={(e) => {
+          const vals = Array.from(e.target.selectedOptions).map((o) => o.value);
+          onChange(vals.join(","));
+        }}
+        className="h-24 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-400"
+      >
         {(field.options ?? []).map((o) => {
           const opt = typeof o === "string" ? { value: o, label: o } : o;
           return (

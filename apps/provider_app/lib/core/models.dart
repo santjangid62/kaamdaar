@@ -430,7 +430,6 @@ class BookingItem {
     this.serviceItems = const [],
     this.paymentVerifiedAt,
     this.notes = "",
-    this.deliveryMode = "onsite",
     this.customerLat,
     this.customerLng,
   });

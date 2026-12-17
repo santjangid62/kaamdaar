@@ -281,11 +281,8 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: Stack(children: [
         IndexedStack(
-          index: _tab,
-          children: [
-            for (var i = 0; i < pages.length; i++)
-              if (_visitedTabs.contains(i)) pages[i] else const SizedBox.shrink(),
-          ],
+          index: _tab.clamp(0, pages.length - 1),
+          children: pages,
         ),
       ]),
       bottomNavigationBar: SafeArea(
@@ -299,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xD9111820),
+                  color: const Color(0xCC111820),
                   borderRadius: BorderRadius.circular(42),
                   border: Border.all(color: Colors.white.withOpacity(.15), width: 1.2),
                   boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.24), blurRadius: 22, offset: const Offset(0, 7))],

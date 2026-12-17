@@ -27,12 +27,12 @@ ThemeData providerTheme() {
   );
   return base.copyWith(
     appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.white,
-      foregroundColor: PColors.ink,
+      backgroundColor: PColors.ink,
+      foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: false,
       titleTextStyle:
-          TextStyle(color: PColors.ink, fontSize: 18, fontWeight: FontWeight.normal),
+          TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.normal),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

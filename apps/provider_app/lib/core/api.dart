@@ -110,14 +110,34 @@ class Api {
     return fallback;
   }
 
+  /// POST is a write operation: it is NOT retried automatically, because a
+  /// retry after a lost response could create a duplicate booking, payment or
+  /// charge. Only a timeout is applied so the call cannot hang forever; a
+  /// transport failure is converted into a friendly error.
   static Future<Map<String, dynamic>> post(String path, Map body) async {
-    final r = await http
-        .post(Uri.parse('$baseUrl$path'), headers: await _headers(), body: jsonEncode(body));
-    final data = _decode(r);
-    if (r.statusCode >= 400) {
-      throw ApiException(_errorMessage(r, data), r.statusCode);
+    try {
+      final r = await http
+          .post(Uri.parse('$baseUrl$path'),
+              headers: await _headers(), body: jsonEncode(body))
+          .timeout(const Duration(seconds: 30));
+      final data = _decode(r);
+      if (r.statusCode >= 400) {
+        throw ApiException(_errorMessage(r, data), r.statusCode);
+      }
+      return data;
+    } on SocketException {
+      throw ApiException(
+        'Internet connection is temporarily unavailable. Please check your network and try again.',
+      );
+    } on TimeoutException {
+      throw ApiException(
+        'Request timed out. Please check your network and try again.',
+      );
+    } on http.ClientException {
+      throw ApiException(
+        'Internet connection is temporarily unavailable. Please check your network and try again.',
+      );
     }
-    return data;
   }
 
   /// GET requests are safe to retry after transient mobile-network failures.
@@ -159,13 +179,29 @@ class Api {
   }
 
   static Future<Map<String, dynamic>> patch(String path, Map body) async {
-    final r = await http
-        .patch(Uri.parse('$baseUrl$path'), headers: await _headers(), body: jsonEncode(body));
-    final data = _decode(r);
-    if (r.statusCode >= 400) {
-      throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
+    try {
+      final r = await http
+          .patch(Uri.parse('$baseUrl$path'),
+              headers: await _headers(), body: jsonEncode(body))
+          .timeout(const Duration(seconds: 30));
+      final data = _decode(r);
+      if (r.statusCode >= 400) {
+        throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
+      }
+      return data;
+    } on SocketException {
+      throw ApiException(
+        'Internet connection is temporarily unavailable. Please check your network and try again.',
+      );
+    } on TimeoutException {
+      throw ApiException(
+        'Request timed out. Please check your network and try again.',
+      );
+    } on http.ClientException {
+      throw ApiException(
+        'Internet connection is temporarily unavailable. Please check your network and try again.',
+      );
     }
-    return data;
   }
 
   /* ----------------------------- auth ----------------------------- */
@@ -312,7 +348,9 @@ class Api {
 
   static Future<void> clearSession() async {
     try {
-      await http.delete(Uri.parse('$baseUrl/api/auth/session'), headers: await _headers());
+      await http
+          .delete(Uri.parse('$baseUrl/api/auth/session'), headers: await _headers())
+          .timeout(const Duration(seconds: 15));
     } catch (_) {
       // Local logout must still complete if the network is unavailable.
     }

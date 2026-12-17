@@ -66,3 +66,6 @@ next-env.d.ts
 /atlas-uri.txt
 # local secret files
 secret_*.txt
+
+# flutter gradle build output
+apps/*/android/build/

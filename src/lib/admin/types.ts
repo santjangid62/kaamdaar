@@ -12,7 +12,7 @@ export type FieldOption = string | { value: string; label: string };
 export interface Field {
   key: string;
   label: string;
-  type?: "text" | "number" | "select" | "textarea" | "toggle" | "list";
+  type?: "text" | "number" | "select" | "textarea" | "toggle" | "list" | "multiselect";
   options?: FieldOption[];
   readonly?: boolean;
   /** hint shown under the input — tells the admin what to enter */
