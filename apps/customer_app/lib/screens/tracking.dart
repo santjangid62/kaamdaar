@@ -2,6 +2,7 @@
 library;
 /// in progress → OTP confirm → completed, mirroring the web /track page.
 import 'dart:async';
+import 'dart:ui' show FontFeature;
 import '../core/app_language.dart';
 import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
@@ -29,6 +30,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   BookingItem? _booking;
   SessionUser? _user;
   Timer? _poll;
+  Timer? _ticker;
   bool _loading = true;
   bool _busy = false;
   bool _refreshing = false;
@@ -49,6 +51,9 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _startedAt != null) setState(() {});
+    });
     _saveActiveTrackingId();
     _init();
   }
@@ -65,6 +70,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
+    _ticker?.cancel();
     _reviewText.dispose();
     _complaintText.dispose();
     super.dispose();
@@ -141,9 +147,9 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
           _serviceRating = ((savedReview['serviceRating'] ?? 0) as num).toInt();
           _reviewText.text = (savedReview['text'] ?? '').toString();
         }
-        if (b?.startedAt != null && _startedAt == null) {
-          _startedAt = DateTime.fromMillisecondsSinceEpoch(b!.startedAt!);
-        }
+        _startedAt = b?.startedAt == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(b!.startedAt!);
       });
       if (mounted && b != null) {
         final otp = b.status == 'arrived' ? b.startOtp : b.status == 'pending_confirm' ? b.completeOtp : null;
@@ -459,6 +465,10 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                         padding: const EdgeInsets.all(16),
                         children: [
                           _statusCard(b),
+                          if (_startedAt != null && ['in_progress', 'pending_confirm'].contains(b.status)) ...[
+                            const SizedBox(height: 14),
+                            _serviceTimerCard(),
+                          ],
                           if (b.mode == 'scheduled' && ['scheduled', 'accepted', 'dispatched'].contains(b.status)) ...[
                             const SizedBox(height: 14),
                             _scheduledControlsCard(b),
@@ -582,6 +592,32 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       label: 'Back to Home',
       onPressed: () => Navigator.of(context).pop(),
       color: KColors.text,
+    );
+  }
+
+  Widget _serviceTimerCard() {
+    final started = _startedAt;
+    if (started == null) return const SizedBox.shrink();
+    final diff = DateTime.now().difference(started);
+    final elapsed = diff.isNegative ? Duration.zero : diff;
+    final h = elapsed.inHours.toString().padLeft(2, '0');
+    final m = (elapsed.inMinutes % 60).toString().padLeft(2, '0');
+    final s = (elapsed.inSeconds % 60).toString().padLeft(2, '0');
+    return CardBox(
+      child: Row(children: [
+        Container(width: 44, height: 44,
+          decoration: BoxDecoration(color: KColors.flame.withOpacity(.10), borderRadius: BorderRadius.circular(13)),
+          child: const Icon(Icons.timer_outlined, color: KColors.flame)),
+        const SizedBox(width: 12),
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Service timer', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+          SizedBox(height: 2),
+          Text('Synced with your professional\'s work start time',
+            style: TextStyle(fontSize: 11, color: KColors.muted)),
+        ])),
+        Text('$h:$m:$s',
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: KColors.flame, fontFeatures: [FontFeature.tabularFigures()])),
+      ]),
     );
   }
 

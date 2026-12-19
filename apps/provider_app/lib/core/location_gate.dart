@@ -161,7 +161,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
               child: LinearProgressIndicator(minHeight: 4)),
             Container(width: double.infinity, padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
-                color: _ready ? const Color(0xFF243D31) : const Color(0xFF4A3A2A),
+                color: _ready ? const Color(0xFF243D31) : PColors.cardAlt,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: _ready ? const Color(0xFF2F5A44) : const Color(0xFF5A4826))),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -171,7 +171,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
                 const SizedBox(width: 10),
                 Expanded(child: Text(_ready && _accuracy != null
                   ? 'Verified · GPS accuracy ' + _accuracy!.toStringAsFixed(0) + ' metres'
-                  : _message, style: const TextStyle(color: PColors.text,
+                  : _message, style: TextStyle(color: _ready ? Colors.white : PColors.text,
                     fontSize: 13, height: 1.45, fontWeight: FontWeight.normal))),
               ])),
             const SizedBox(height: 18),

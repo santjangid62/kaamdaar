@@ -9,7 +9,8 @@
  * - `fields` describe the add/edit form for editable sections.
  */
 import { all, ready } from "./db";
-import { commissionRate } from "./settings";
+import { commissionRate, gstConfig } from "./settings";
+import { gstSummary } from "../lib/billing";
 import type { ServiceRow } from "./catalog";
 import { ICON_NAMES } from "../lib/service-icons";
 import { migrateLegacyBlockedCustomers } from "./suspension";
@@ -159,6 +160,52 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           { label: "In progress", value: String(bookings.filter((b) => b.status === "in_progress").length) },
         ],
       };
+    case "missed-bookings": {
+      const rows: Array<Record<string, string | number>> = [];
+      for (const b of bookings) {
+        const history = b.providerOfferHistory ?? [];
+        const missedIds = new Set([
+          ...(b.missedProviderIds ?? []),
+          ...history.filter((h) => h.outcome === "missed").map((h) => h.providerId),
+        ]);
+        if (!missedIds.size) continue;
+        const customer = users.find((u) => u.id === b.userId);
+        for (const pid of missedIds) {
+          const pro = providers.find((p) => p.id === pid);
+          const outcome = history.find((h) => h.providerId === pid && h.outcome === "missed");
+          rows.push({
+            id: `${b.id}-${pid}`,
+            booking: bookingCode(b.id),
+            customer: customer ? (fullName(customer) || customer.phone) : b.userId,
+            service: b.serviceName,
+            provider: pro?.name ?? pid,
+            outcome: "Missed — no response",
+            bookingStatus: b.status,
+            when: dateFmt(outcome?.at ?? b.createdAt),
+          });
+        }
+      }
+      rows.sort((a, b) => String(b.when).localeCompare(String(a.when)));
+      return {
+        title: "Missed Bookings",
+        description: "Offers that expired without a provider response, recorded per provider from real dispatch history.",
+        columns: [
+          { key: "booking", label: "Booking" },
+          { key: "customer", label: "Customer" },
+          { key: "service", label: "Service" },
+          { key: "provider", label: "Provider" },
+          { key: "outcome", label: "Outcome" },
+          { key: "bookingStatus", label: "Booking status" },
+          { key: "when", label: "When" },
+        ],
+        rows,
+        readOnly: true,
+        kpis: [
+          { label: "Missed offers", value: String(rows.length) },
+          { label: "Bookings affected", value: String(new Set(rows.map((r) => String(r.booking))).size) },
+        ],
+      };
+    }
     case "cancelled-bookings":
       return {
         title: "Cancelled Bookings",
@@ -940,6 +987,174 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
         ],
         rows,
         readOnly: true,
+      };
+    }
+
+    /* GST, COUPONS & SERVICE AREAS -------------------------------- */
+    case "coupons": {
+      const rows = await all<Record<string, unknown>>("coupons");
+      const asList = (v: unknown) => Array.isArray(v) ? v.join(", ") : String(v ?? "");
+      return {
+        title: "Coupons",
+        description: "Create and manage discount coupons. Discounts are validated and applied on the server.",
+        columns: [
+          { key: "code", label: "Code" },
+          { key: "name", label: "Name" },
+          { key: "discount", label: "Discount" },
+          { key: "minOrderLabel", label: "Min order", align: "right" },
+          { key: "maxDiscountLabel", label: "Max discount", align: "right" },
+          { key: "usage", label: "Used / limit" },
+          { key: "validToLabel", label: "Valid until" },
+          { key: "status", label: "Status" },
+        ],
+        rows: rows.map((r) => ({
+          ...r,
+          discount: r.type === "fixed" ? inr(Number(r.value ?? 0)) : `${Number(r.value ?? 0)}%`,
+          minOrder: Number(r.minOrder ?? 0),
+          minOrderLabel: Number(r.minOrder ?? 0) > 0 ? inr(Number(r.minOrder)) : "—",
+          maxDiscount: Number(r.maxDiscount ?? 0),
+          maxDiscountLabel: Number(r.maxDiscount ?? 0) > 0 ? inr(Number(r.maxDiscount)) : "—",
+          usage: `${Number(r.usedCount ?? 0)} / ${Number(r.usageLimit ?? 0) > 0 ? Number(r.usageLimit) : "∞"}`,
+          validFrom: String(r.validFrom ?? ""),
+          validTo: String(r.validTo ?? ""),
+          validToLabel: String(r.validTo ?? "—"),
+          applicableServices: Array.isArray(r.applicableServices) ? r.applicableServices.join("\n") : String(r.applicableServices ?? ""),
+          applicableCategories: Array.isArray(r.applicableCategories) ? r.applicableCategories.join("\n") : String(r.applicableCategories ?? ""),
+          active: r.active === false ? "false" : "true",
+          status: r.active === false ? "Inactive" : "Active",
+        })),
+        collection: "coupons",
+        fields: [
+          { key: "code", label: "Coupon code", required: true, help: "Customer enters this code at checkout, e.g. WELCOME10." },
+          { key: "name", label: "Coupon name", help: "Display name shown with the discount." },
+          { key: "description", label: "Description", type: "textarea", full: true },
+          { key: "type", label: "Discount type", type: "select", options: ["percent", "fixed"], default: "percent", required: true, help: "percent = % of subtotal; fixed = flat rupee amount." },
+          { key: "value", label: "Discount value", type: "number", required: true, help: "10 for 10% or 50 for ₹50 flat." },
+          { key: "minOrder", label: "Minimum booking amount ₹", type: "number" },
+          { key: "maxDiscount", label: "Maximum discount ₹", type: "number", help: "0 = no cap." },
+          { key: "validFrom", label: "Valid from (YYYY-MM-DD)" },
+          { key: "validTo", label: "Valid until (YYYY-MM-DD)" },
+          { key: "usageLimit", label: "Usage limit", type: "number", help: "0 = unlimited." },
+          { key: "usedCount", label: "Times used", type: "number" },
+          { key: "applicableServices", label: "Applicable service IDs", type: "list", help: "Optional. One service ID per line. Blank = all services." },
+          { key: "applicableCategories", label: "Applicable categories", type: "list", help: "Optional. One category name per line. Blank = all categories." },
+          { key: "active", label: "Active", type: "toggle" },
+        ],
+        kpis: [
+          { label: "Coupons", value: String(rows.length) },
+          { label: "Active", value: String(rows.filter((r) => r.active !== false).length) },
+        ],
+      };
+    }
+    case "coupon-ads": {
+      const rows = await all<Record<string, unknown>>("couponAds");
+      return {
+        title: "Coupon Advertisements",
+        description: "Promotional banners linked to coupons. Only active ads inside their date range are shown.",
+        columns: [
+          { key: "title", label: "Title" },
+          { key: "couponCode", label: "Coupon" },
+          { key: "placement", label: "Placement" },
+          { key: "startDate", label: "Start" },
+          { key: "endDate", label: "End" },
+          { key: "status", label: "Status" },
+        ],
+        rows: rows.map((r) => ({
+          ...r,
+          active: r.active === false ? "false" : "true",
+          status: r.active === false ? "Inactive" : "Active",
+        })),
+        collection: "couponAds",
+        fields: [
+          { key: "title", label: "Ad title", required: true },
+          { key: "description", label: "Description", type: "textarea", full: true },
+          { key: "image", label: "Banner image URL" },
+          { key: "couponCode", label: "Linked coupon code", required: true },
+          { key: "placement", label: "Placement", type: "select", options: ["customer-home", "customer-web-home", "services", "category", "app-home", "checkout"], default: "customer-home", required: true },
+          { key: "startDate", label: "Start date (YYYY-MM-DD)" },
+          { key: "endDate", label: "End date (YYYY-MM-DD)" },
+          { key: "active", label: "Active", type: "toggle" },
+        ],
+      };
+    }
+    case "service-areas": {
+      const rows = await all<Record<string, unknown>>("serviceAreas");
+      return {
+        title: "Service Areas",
+        description: "Active coverage configured centrally for website, apps and bookings.",
+        columns: [
+          { key: "city", label: "City" },
+          { key: "district", label: "District" },
+          { key: "state", label: "State" },
+          { key: "country", label: "Country" },
+          { key: "locality", label: "Locality" },
+          { key: "pincode", label: "PIN" },
+          { key: "radiusLabel", label: "Radius", align: "right" },
+          { key: "status", label: "Status" },
+        ],
+        rows: rows.map((r) => ({
+          ...r,
+          radiusKm: Number(r.radiusKm ?? 50),
+          radiusLabel: `${Number(r.radiusKm ?? 50)} km`,
+          active: r.active === false ? "false" : "true",
+          status: r.active === false ? "Inactive" : "Active",
+        })),
+        collection: "serviceAreas",
+        fields: [
+          { key: "country", label: "Country", default: "India", required: true },
+          { key: "state", label: "State", required: true },
+          { key: "district", label: "District" },
+          { key: "city", label: "City" },
+          { key: "locality", label: "Locality / area" },
+          { key: "pincode", label: "PIN code" },
+          { key: "lat", label: "Centre latitude", type: "number" },
+          { key: "lng", label: "Centre longitude", type: "number" },
+          { key: "radiusKm", label: "Coverage radius km", type: "number", default: "50" },
+          { key: "active", label: "Active", type: "toggle" },
+        ],
+      };
+    }
+    case "gst-settings": {
+      const rows = (await all<{ id: string; key: string; value: string; scope: string }>("settings"))
+        .filter((s) => s.id.startsWith("gst_") || s.id === "cgst_rate" || s.id === "sgst_rate");
+      const gst = await gstConfig();
+      return {
+        title: "GST & Tax Settings",
+        description: `Current GST: ${gst.enabled ? `${gst.gstRate}% (CGST ${gst.cgstRate}% + SGST ${gst.sgstRate}%)` : "Disabled"}. Changes apply to new bookings.`,
+        columns: [
+          { key: "key", label: "Setting" },
+          { key: "value", label: "Value" },
+          { key: "scope", label: "Scope" },
+        ],
+        rows,
+        collection: "settings",
+        fields: [
+          { key: "key", label: "Setting", readonly: true },
+          { key: "value", label: "Value", required: true, help: "gst_enabled = true/false; gst_rate = 5; cgst_rate = 2.5; sgst_rate = 2.5." },
+          { key: "scope", label: "Scope", readonly: true },
+        ],
+      };
+    }
+    case "gst-reports": {
+      const summary = gstSummary(bookings, "monthly");
+      return {
+        title: "GST Reports",
+        description: "Monthly GST summary from paid invoices. Export monthly, quarterly or annual reports as CSV, Excel or PDF from /api/admin/gst-report?period=monthly&format=csv.",
+        columns: [
+          { key: "period", label: "Period" },
+          { key: "invoices", label: "Invoices", align: "right" },
+          { key: "taxableAmount", label: "Taxable", align: "right" },
+          { key: "cgst", label: "CGST", align: "right" },
+          { key: "sgst", label: "SGST", align: "right" },
+          { key: "totalGst", label: "Total GST", align: "right" },
+          { key: "grandTotal", label: "Grand total", align: "right" },
+        ],
+        rows: summary.map((r, i) => ({ id: `${r.period}-${i}`, period: r.period, invoices: r.invoices, taxableAmount: inr(r.taxableAmount), cgst: inr(r.cgst), sgst: inr(r.sgst), totalGst: inr(r.totalGst), grandTotal: inr(r.grandTotal) })),
+        readOnly: true,
+        kpis: [
+          { label: "Invoices", value: String(summary.reduce((s, r) => s + r.invoices, 0)) },
+          { label: "Total GST", value: inr(summary.reduce((s, r) => s + r.totalGst, 0)) },
+        ],
       };
     }
 

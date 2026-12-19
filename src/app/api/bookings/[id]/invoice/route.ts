@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { get, ready } from "../../../../../server/db";
+import { claimInvoiceNumber, get, nextSequence, ready } from "../../../../../server/db";
+import { financialYear, invoiceNumberFor } from "../../../../../lib/billing";
 import { firebaseIdentityFromRequest } from "../../../../../server/firebase-auth";
 import { isAuthed } from "../../../../../lib/admin/auth";
 import { createBookingInvoicePdf } from "../../../../../server/invoice-pdf";
@@ -31,6 +32,19 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     customerName = [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() || "Customer";
   }
 
+  // Allocate the sequential invoice number once, safely under concurrent requests.
+  if (!booking.invoiceNumber) {
+    const fy = financialYear(booking.paidAt ?? booking.completedAt ?? Date.now());
+    const seq = await nextSequence(`invoice_${fy}`);
+    const candidate = invoiceNumberFor(fy, seq);
+    const claimed = await claimInvoiceNumber(booking.id, candidate);
+    if (claimed) {
+      booking.invoiceNumber = candidate;
+    } else {
+      const fresh = await get<Booking>("bookings", id);
+      booking.invoiceNumber = fresh?.invoiceNumber ?? candidate;
+    }
+  }
   const pdf = createBookingInvoicePdf(booking, customerName);
   // Copy into a concrete ArrayBuffer so the Web Response BodyInit type is portable.
   const body = Uint8Array.from(pdf).buffer;
@@ -38,7 +52,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="Kaamdaar-Invoice-${booking.id}.pdf"`,
+      "Content-Disposition": `attachment; filename="${(booking.invoiceNumber ?? `Kaamdaar-Invoice-${booking.id}`).replace(/[^A-Za-z0-9-]/g, "-")}.pdf"`,
       "Cache-Control": "private, no-store",
     },
   });

@@ -25,6 +25,8 @@
 .flutter-sdk/
 .flutter-install.log
 .flutter-version.log
+# locally built APKs served during testing
+/public/downloads/
 # local run logs
 /.logs/
 # debug

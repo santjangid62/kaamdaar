@@ -46,9 +46,31 @@ export async function getSettingsMap(): Promise<Record<string, string>> {
   return { ...map };
 }
 
+let gstCache: { value: { enabled: boolean; gstRate: number; cgstRate: number; sgstRate: number }; at: number } | null = null;
+/** Live GST configuration (Admin → GST & Tax Settings). */
+export async function gstConfig(): Promise<{ enabled: boolean; gstRate: number; cgstRate: number; sgstRate: number }> {
+  const now = Date.now();
+  if (gstCache && now - gstCache.at < SETTINGS_CACHE_MS) return gstCache.value;
+  const map = await getSettingsMap();
+  const flag = String(map.gst_enabled ?? "true").trim().toLowerCase();
+  const enabled = !["false", "0", "no", "off"].includes(flag);
+  const gstRate = Number(map.gst_rate ?? "5");
+  const cgstRate = Number(map.cgst_rate ?? "2.5");
+  const sgstRate = Number(map.sgst_rate ?? "2.5");
+  const value = {
+    enabled,
+    gstRate: Number.isFinite(gstRate) && gstRate >= 0 ? gstRate : 5,
+    cgstRate: Number.isFinite(cgstRate) && cgstRate >= 0 ? cgstRate : 2.5,
+    sgstRate: Number.isFinite(sgstRate) && sgstRate >= 0 ? sgstRate : 2.5,
+  };
+  gstCache = { value, at: now };
+  return value;
+}
+
 /** Clear cached settings so admin updates take effect quickly. */
 export function clearSettingsCache(): void {
   minWalletCache = null;
   commissionRateCache = null;
   allSettingsCache = null;
+  gstCache = null;
 }

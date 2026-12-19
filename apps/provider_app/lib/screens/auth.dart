@@ -424,7 +424,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 18),
               SizedBox(height: 54, child: ElevatedButton(
                 onPressed: _busy ? null : (_otpSent ? _verify : _sendOtp),
-                style: ElevatedButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, disabledBackgroundColor: const Color(0xFFFFC28F), elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+                style: ElevatedButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, disabledBackgroundColor: const Color(0xFFFFC28F), disabledForegroundColor: const Color(0xFF7C3A00), elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
                 child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text(_otpSent ? 'Verify & Continue' : 'Send OTP', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.normal)),
               )),
               if (_otpSent) TextButton(onPressed: _busy ? null : () => setState(() { _otpSent = false; _otp.clear(); _error = null; }), child: const Text('Change mobile number', style: TextStyle(color: green, fontWeight: FontWeight.normal))),

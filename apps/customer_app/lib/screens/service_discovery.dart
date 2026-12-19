@@ -76,7 +76,6 @@ IconData _catalogIconFor(String key) {
     'baby': Icons.child_care_rounded,
     'car': Icons.directions_car_rounded,
     'chefhat': Icons.restaurant_rounded,
-    'clock': Icons.access_time_rounded,
     'droplets': Icons.water_drop_rounded,
     'feather': Icons.cleaning_services_rounded,
     'file': Icons.description_rounded,
@@ -90,6 +89,37 @@ IconData _catalogIconFor(String key) {
     'sprout': Icons.eco_rounded,
     'star': Icons.auto_awesome_rounded,
     'tv': Icons.tv_rounded,
+    'clock': Icons.access_time_rounded,
+    'hourly-bookings': Icons.access_time_rounded,
+    'kitchen-cleaning': Icons.kitchen_rounded,
+    'kitchen-prep': Icons.restaurant_rounded,
+    'utensils': Icons.restaurant_rounded,
+    'bathroom-cleaning': Icons.bathtub_rounded,
+    'sweeping-mopping': Icons.cleaning_services_rounded,
+    'dusting-wiping': Icons.cleaning_services_rounded,
+    'window-cleaning': Icons.window_rounded,
+    'balcony-cleaning': Icons.home_rounded,
+    'fan-cleaning': Icons.toys_rounded,
+    'ironing-folding': Icons.air_rounded,
+    'wardrobe-cleaning': Icons.checkroom_rounded,
+    'fridge-cleaning': Icons.kitchen_rounded,
+    'kitchen-cabinet-cleaning': Icons.kitchen_rounded,
+    'car-surface-cleaning': Icons.directions_car_rounded,
+    'pre-party-express-clean': Icons.celebration_rounded,
+    'after-party-express-clean': Icons.cleaning_services_rounded,
+    'packing-unpacking': Icons.inventory_2_rounded,
+    'plant-care': Icons.eco_rounded,
+    'hair-styling': Icons.content_cut_rounded,
+    'beauty-services': Icons.auto_awesome_rounded,
+    'baby-care': Icons.child_care_rounded,
+    'child-care': Icons.child_care_rounded,
+    'tutoring': Icons.school_rounded,
+    'document-services': Icons.description_rounded,
+    'tv-repair': Icons.tv_rounded,
+    'cctv-installation': Icons.camera_alt_rounded,
+    'puja-services': Icons.local_florist_rounded,
+    'jewellery-repair': Icons.diamond_rounded,
+    'music-classes': Icons.music_note_rounded,
   };
   if (named.containsKey(value)) return named[value]!;
   if (value.contains('ac') || value.contains('air')) return Icons.ac_unit;
@@ -108,10 +138,31 @@ IconData _catalogIconFor(String key) {
   return Icons.home_repair_service;
 }
 
+String _categoryIdForName(String name) {
+  for (final r in Api.categoryRecords) {
+    if ((r['name'] ?? '').toString() == name) return (r['id'] ?? '').toString();
+  }
+  return name;
+}
+
+List<Map<String, dynamic>> _subcategoriesForCategory(String category, List<Map<String, dynamic>> source) {
+  final list = source.isNotEmpty ? source : Api.subcategoryRecords;
+  final cid = _categoryIdForName(category);
+  final out = list.where((s) {
+    final scCatId = (s['categoryId'] ?? '').toString();
+    final scCatName = (s['categoryName'] ?? '').toString();
+    return scCatId == cid || scCatName == category;
+  }).toList();
+  out.sort((a, b) => ((a['order'] is num) ? (a['order'] as num).toInt() : 0)
+      .compareTo((b['order'] is num) ? (b['order'] as num).toInt() : 0));
+  return out;
+}
+
 /// Fast, category-led discovery with Kaamdaar's own brand identity.
 class BlinkitStyleServiceCatalog extends StatefulWidget {
   final List<ServiceItem> services;
   final List<String> categories;
+  final List<Map<String, dynamic>> subcategories;
   final Map<String, int> providerCounts;
   final double? latitude;
   final double? longitude;
@@ -119,6 +170,7 @@ class BlinkitStyleServiceCatalog extends StatefulWidget {
 
   const BlinkitStyleServiceCatalog({
     super.key, required this.services, required this.categories,
+    this.subcategories = const [],
     required this.providerCounts, this.latitude, this.longitude,
     required this.onServiceTap,
   });
@@ -129,6 +181,7 @@ class BlinkitStyleServiceCatalog extends StatefulWidget {
 
 class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog> {
   String _selectedCategory = 'All';
+  String? _selectedSubcategory;
   final ScrollController _categoryScrollController = ScrollController();
   final Map<String, GlobalKey> _categoryKeys = {};
   late Map<String, int> _counts = Map<String, int>.from(widget.providerCounts);
@@ -173,7 +226,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
   }
 
   void _selectCategory(String category) {
-    setState(() => _selectedCategory = category);
+    setState(() { _selectedCategory = category; _selectedSubcategory = null; });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final key = _categoryKeys[category];
       final targetContext = key?.currentContext;
@@ -246,7 +299,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                       duration: const Duration(milliseconds: 240),
                       width: 48, height: 48,
                       decoration: BoxDecoration(
-                        color: active ? KColors.navy : const Color(0xFF4A3A2A),
+                        color: active ? KColors.navy : KColors.cardAlt,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: active ? KColors.flame : KColors.border),
                       ),
@@ -284,11 +337,18 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: visibleCategories.map((category) {
         final categoryRoots = roots.where((root) => root.category.trim() == category).toList();
-        final bundles = categoryRoots.expand((root) {
+        var bundles = categoryRoots.expand((root) {
           final children = _children(root.id);
           return children.isEmpty ? [root] : children;
         }).toList();
-        if (bundles.isEmpty) return const SizedBox.shrink();
+        final subs = _subcategoriesForCategory(category, widget.subcategories);
+        // Only apply the subcategory filter to the category it belongs to;
+        // otherwise every other category would lose its service tiles.
+        if (_selectedSubcategory != null &&
+            subs.any((s) => (s['id'] ?? '').toString() == _selectedSubcategory)) {
+          bundles = bundles.where((b) => b.subcategoryId == _selectedSubcategory).toList();
+        }
+        if (bundles.isEmpty && subs.isEmpty) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.only(bottom: 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -302,6 +362,39 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                 Text('${bundles.length} collections', style: const TextStyle(color: KColors.muted, fontSize: 11)),
             ]),
             const SizedBox(height: 10),
+            if (subs.isNotEmpty) ...[
+              SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: subs.length + 1,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      final belongsHere = _selectedSubcategory != null &&
+                          subs.any((s) => (s['id'] ?? '').toString() == _selectedSubcategory);
+                      final active = !belongsHere;
+                      return ChoiceChip(
+                        label: const Text('All'),
+                        selected: active,
+                        onSelected: (_) => setState(() => _selectedSubcategory = null),
+                      );
+                    }
+                    final sub = subs[index - 1];
+                    final id = (sub['id'] ?? '').toString();
+                    final active = _selectedSubcategory == id;
+                    return ChoiceChip(
+                      avatar: Icon(_catalogIconFor((sub['icon'] ?? sub['name'] ?? '').toString()), size: 16),
+                      label: Text((sub['name'] ?? '').toString()),
+                      selected: active,
+                      onSelected: (_) => setState(() => _selectedSubcategory = id),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (bundles.isNotEmpty)
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -319,6 +412,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => _CategoryBrowseScreen(
                       title: bundle.name, services: widget.services, bundle: bundle,
+                      subcategories: widget.subcategories,
                       providerCounts: _counts, latitude: widget.latitude, longitude: widget.longitude,
                       onServiceTap: widget.onServiceTap,
                     ),
@@ -333,9 +427,21 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Container(
                         width: 48, height: 48,
-                        decoration: BoxDecoration(color: const Color(0xFF4A3A2A), borderRadius: BorderRadius.circular(15)),
-                        child: Icon(_catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
-                          size: 25, color: KColors.flame),
+                        decoration: BoxDecoration(color: KColors.cardAlt, borderRadius: BorderRadius.circular(15)),
+                        clipBehavior: Clip.antiAlias,
+                        child: bundle.image.trim().isNotEmpty
+                            ? Image.network(
+                                bundle.image,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Icon(
+                                  _catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
+                                  size: 25, color: KColors.flame,
+                                ),
+                              )
+                            : Icon(
+                                _catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
+                                size: 25, color: KColors.flame,
+                              ),
                       ),
                       const SizedBox(height: 7),
                       Text(bundle.name, maxLines: 2, textAlign: TextAlign.center,
@@ -378,6 +484,7 @@ class _CategoryBrowseScreen extends StatefulWidget {
   final String title;
   final List<ServiceItem> services;
   final ServiceItem bundle;
+  final List<Map<String, dynamic>> subcategories;
   final Map<String, int> providerCounts;
   final double? latitude;
   final double? longitude;
@@ -385,6 +492,7 @@ class _CategoryBrowseScreen extends StatefulWidget {
 
   const _CategoryBrowseScreen({
     required this.title, required this.services, required this.bundle,
+    this.subcategories = const [],
     required this.providerCounts, this.latitude, this.longitude,
     required this.onServiceTap,
   });
@@ -405,7 +513,18 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedId = widget.bundle.id;
+    final subs = _subcategoriesForCategory(widget.bundle.category, widget.subcategories);
+    if (subs.isNotEmpty) {
+      final candidate = widget.bundle.subcategoryId;
+      if (candidate.isNotEmpty &&
+          subs.any((s) => (s['id'] ?? '').toString() == candidate)) {
+        _selectedId = candidate;
+      } else {
+        _selectedId = (subs.first['id'] ?? '').toString();
+      }
+    } else {
+      _selectedId = widget.bundle.id;
+    }
     if (widget.latitude != null && widget.longitude != null) {
       _countTimer = Timer.periodic(const Duration(seconds: 30), (_) => _refreshCounts());
     }
@@ -461,21 +580,39 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Show every sibling subcategory in the same parent group. The tapped
-    // subcategory remains selected on entry, so users can switch without Back.
-    final categoryRoots = widget.services.where((item) =>
-      item.parent.isEmpty && item.category.trim() == widget.bundle.category.trim()).toList();
-    final allSubcategories = categoryRoots.expand((root) {
-      final children = _children(root.id);
-      return children.isEmpty ? [root] : children;
-    }).toList();
-    final leftItems = allSubcategories.isNotEmpty ? allSubcategories : [widget.bundle];
+    // Use admin-managed subcategory records for this category when available,
+    // so the left rail mirrors the web's subcategory list.
+    final subs = _subcategoriesForCategory(widget.bundle.category, widget.subcategories);
+    List<ServiceItem> leftItems;
+    if (subs.isNotEmpty) {
+      leftItems = subs.map((s) => ServiceItem(
+        id: (s['id'] ?? '').toString(),
+        name: (s['name'] ?? '').toString(),
+        category: widget.bundle.category,
+        icon: (s['icon'] ?? '').toString(),
+      )).toList();
+    } else {
+      final categoryRoots = widget.services.where((item) =>
+        item.parent.isEmpty && item.category.trim() == widget.bundle.category.trim()).toList();
+      final allSubcategories = categoryRoots.expand((root) {
+        final children = _children(root.id);
+        return children.isEmpty ? [root] : children;
+      }).toList();
+      leftItems = allSubcategories.isNotEmpty ? allSubcategories : [widget.bundle];
+    }
     ServiceItem selected = leftItems.first;
     for (final item in leftItems) {
       if (item.id == _selectedId) { selected = item; break; }
     }
-    final children = _children(selected.id);
-    final shownServices = children.isEmpty ? [selected] : children;
+    final isSubcategory = subs.any((s) => (s['id'] ?? '').toString() == selected.id);
+    List<ServiceItem> shownServices;
+    if (isSubcategory) {
+      shownServices = widget.services.where((s) => s.subcategoryId == selected.id).toList();
+      if (shownServices.isEmpty) shownServices = [widget.bundle];
+    } else {
+      final children = _children(selected.id);
+      shownServices = children.isEmpty ? [selected] : children;
+    }
     return Scaffold(
       backgroundColor: KColors.bg,
       appBar: AppBar(
@@ -484,7 +621,8 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
           tooltip: 'Close', onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.close_rounded, color: KColors.text),
         ),
-        title: Text(widget.title, style: const TextStyle(color: KColors.text, fontWeight: FontWeight.normal)),
+        title: Text(widget.bundle.category.isNotEmpty ? widget.bundle.category : widget.title,
+            style: const TextStyle(color: KColors.text, fontWeight: FontWeight.normal)),
       ),
       body: Row(children: [
         SizedBox(

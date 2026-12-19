@@ -107,6 +107,14 @@ function ProvidersFlow() {
   const [tierFilter, setTierFilter] = useState<TierPreference>(
     tierParam === "premium" ? "premium" : tierParam === "regular" ? "regular" : "both",
   );
+  const [couponCode, setCouponCode] = useState("");
+  const [couponInput, setCouponInput] = useState("");
+  const [couponName, setCouponName] = useState("");
+  const [couponDiscount, setCouponDiscount] = useState(0);
+  const [couponMessage, setCouponMessage] = useState<string | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [gst, setGst] = useState({ enabled: true, gstRate: 5, cgstRate: 2.5, sgstRate: 2.5 });
+  const [couponsAvailable, setCouponsAvailable] = useState<Array<{ code: string; name: string; discount: number }>>([]);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string>("");
   const [useTempAddress, setUseTempAddress] = useState(false);
@@ -199,6 +207,75 @@ function ProvidersFlow() {
     : item.price;
   const bookingTotal = (service ? priceOf(service) : 0) +
     selectedAddOns.reduce((sum, item) => sum + priceOf(item), 0);
+  const discountApplied = Math.min(couponDiscount, bookingTotal);
+  const taxableAmount = Math.max(0, bookingTotal - discountApplied);
+  const cgstAmount = gst.enabled ? Math.round(taxableAmount * gst.cgstRate) / 100 : 0;
+  const sgstAmount = gst.enabled ? Math.round(taxableAmount * gst.sgstRate) / 100 : 0;
+  const totalGst = Math.round((cgstAmount + sgstAmount) * 100) / 100;
+  const grandTotal = Math.round((taxableAmount + totalGst) * 100) / 100;
+
+  useEffect(() => {
+    const fromUrl = (search.get("coupon") ?? "").trim().toUpperCase();
+    if (fromUrl) setCouponInput(fromUrl);
+  }, [search, service]);
+
+  useEffect(() => {
+    if (!service) return;
+    let cancelled = false;
+    const params = new URLSearchParams({ serviceId: service.id, amount: String(bookingTotal), category: service.category });
+    if (service.categoryId) params.set("categoryId", service.categoryId);
+    if (selectedSubServiceIds.length) params.set("serviceIds", selectedSubServiceIds.join(","));
+    void fetch(`/api/coupons?${params.toString()}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        if (data.gst) setGst(data.gst);
+        setCouponsAvailable(Array.isArray(data.coupons) ? data.coupons : []);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [service, tierFilter, selectedSubServiceIds, bookingTotal]);
+
+  const applyCoupon = async (rawCode: string) => {
+    const code = rawCode.trim().toUpperCase();
+    if (!service || !code) {
+      setCouponCode("");
+      setCouponName("");
+      setCouponDiscount(0);
+      setCouponMessage(null);
+      return;
+    }
+    setCouponBusy(true);
+    setCouponMessage(null);
+    try {
+      const res = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          serviceId: service.id,
+          serviceIds: selectedSubServiceIds,
+          categoryId: service.categoryId,
+          category: service.category,
+          amount: bookingTotal,
+        }),
+      });
+      const data = await res.json().catch(() => ({})) as { ok?: boolean; error?: string; discount?: number; coupon?: { name?: string } };
+      if (!res.ok || !data.ok) throw new Error(data.error || "Coupon is not valid");
+      setCouponCode(code);
+      setCouponInput(code);
+      setCouponName(data.coupon?.name || code);
+      setCouponDiscount(Math.round(Number(data.discount ?? 0)));
+      setCouponMessage(`Coupon applied: ₹${Math.round(Number(data.discount ?? 0))} off`);
+    } catch (error) {
+      setCouponCode("");
+      setCouponName("");
+      setCouponDiscount(0);
+      setCouponMessage(error instanceof Error ? error.message : "Coupon is not valid");
+    } finally {
+      setCouponBusy(false);
+    }
+  };
   const minutesFor = (item: Service) => {
     const explicit = Number((item as Service & { durationMinutes?: number }).durationMinutes);
     if (explicit > 0) return explicit;
@@ -328,6 +405,7 @@ function ProvidersFlow() {
         slot: timeParam ?? "ASAP",
         amount: bookingTotal,
         tierPreference: tierFilter,
+        couponCode: couponCode || undefined,
         selectedSubServiceIds,
         notes: isOnline ? bookingNotes.trim() : undefined,
         status: "dispatched",
@@ -484,6 +562,38 @@ function ProvidersFlow() {
             <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-blue-100 pt-3 text-sm">
               <span className="text-slate-600">Estimated total: <b className="text-slate-900">₹{bookingTotal}</b></span>
               <span className="text-slate-600">Estimated time: <b className="text-slate-900">{bookingDuration ? `${bookingDuration} min` : service.duration}</b></span>
+            </div>
+          </div>
+        )}
+        {phase === "idle" && (
+          <div className="mb-5 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-4">
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="min-w-[180px] flex-1 text-xs font-normal text-slate-700">Coupon code
+                <input value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="e.g. WELCOME10" className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" />
+              </label>
+              <button type="button" disabled={couponBusy} onClick={() => void applyCoupon(couponInput)} className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-normal text-white disabled:opacity-50">{couponBusy ? "Checking…" : "Apply"}</button>
+              {couponCode && <button type="button" onClick={() => void applyCoupon("")} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-600">Remove</button>}
+            </div>
+            {couponMessage && <p className={`mt-2 text-xs font-normal ${couponCode ? "text-emerald-700" : "text-rose-700"}`}>{couponMessage}</p>}
+            {couponsAvailable.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {couponsAvailable.map((c) => (
+                  <button key={c.code} type="button" onClick={() => void applyCoupon(c.code)} className={`rounded-full border px-3 py-1 text-[11px] font-normal ${couponCode === c.code ? "border-emerald-600 bg-emerald-600 text-white" : "border-emerald-200 bg-white text-emerald-800"}`}>
+                    {c.code} · {c.name} (−₹{c.discount})
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="mt-3 border-t border-emerald-100 pt-3 text-sm">
+              <div className="flex justify-between py-0.5 text-xs text-slate-600"><span>Service amount</span><span>₹{bookingTotal}</span></div>
+              {discountApplied > 0 && <div className="flex justify-between py-0.5 text-xs text-emerald-700"><span>Coupon discount{couponCode ? ` (${couponCode})` : ""}</span><span>-₹{discountApplied}</span></div>}
+              <div className="flex justify-between py-0.5 text-xs text-slate-600"><span>Taxable amount</span><span>₹{taxableAmount}</span></div>
+              {gst.enabled && totalGst > 0 && <>
+                <div className="flex justify-between py-0.5 text-xs text-slate-600"><span>CGST ({gst.cgstRate}%)</span><span>₹{cgstAmount}</span></div>
+                <div className="flex justify-between py-0.5 text-xs text-slate-600"><span>SGST ({gst.sgstRate}%)</span><span>₹{sgstAmount}</span></div>
+                <div className="flex justify-between py-0.5 text-xs text-slate-600"><span>Total GST ({gst.gstRate}%)</span><span>₹{totalGst}</span></div>
+              </>}
+              <div className="mt-1 flex justify-between border-t border-emerald-100 pt-2 text-sm font-normal text-slate-900"><span>Grand total payable</span><span>₹{grandTotal}</span></div>
             </div>
           </div>
         )}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PlacementAds from "../../components/PlacementAds";
 import ServicesExplorer from "../../components/ServicesExplorer";
 import ServicesHero from "../../components/ServicesHero";
 import { connection } from "next/server";
@@ -31,6 +32,7 @@ export default async function ServicesPage({
     <>
       <ServicesHero />
       <div className="section-shell py-10">
+      <PlacementAds placement={category !== "All" ? "category" : "services"} />
       <ServicesExplorer
         initialQuery={q}
         initialCategory={category}

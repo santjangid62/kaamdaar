@@ -396,11 +396,14 @@ class _OtpScreenState extends State<OtpScreen> {
     if (code.length != 6) { setState(() => _error = 'Enter the 6-digit OTP sent to your mobile'); return; }
     setState(() { _busy = true; _error = null; });
     try {
+      // Load the saved language in parallel with OTP verification.
+      final languageFuture = KaamdaarLanguage.load();
       final result = await Api.verifyOtp(widget.phone, code);
       if (!mounted) return;
       final Widget destination = (result.isNew || result.user.firstName.trim().isEmpty)
           ? ProfileSetupScreen(user: result.user) : const HomeScreen(homeTab: 0);
-      final prefsLanguage = await KaamdaarLanguage.load();
+      String prefsLanguage = '';
+      try { prefsLanguage = await languageFuture; } catch (_) {}
       final Widget next = prefsLanguage.isEmpty
           ? LanguageSelectionScreen(next: destination)
           : destination;

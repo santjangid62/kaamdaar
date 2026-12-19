@@ -28,6 +28,7 @@ export const NAV: NavGroup[] = [
       { slug: "live-locations", label: "Live Locations", icon: "MapPin" },
       { slug: "cancelled-bookings", label: "Cancelled Bookings", icon: "CircleX" },
       { slug: "cancellation-requests", label: "Cancellation Requests", icon: "ClipboardCheck" },
+      { slug: "missed-bookings", label: "Missed Bookings", icon: "CircleX" },
     ],
   },
   {
@@ -76,6 +77,10 @@ export const NAV: NavGroup[] = [
       { slug: "payment-confirmations", label: "Booking Payment Checks", icon: "ShieldCheck" },
       { slug: "wallet-transactions", label: "Wallet Transactions", icon: "Wallet" },
       { slug: "commission-revenue", label: "Commission & Revenue", icon: "ChartPie" },
+      { slug: "coupons", label: "Coupons", icon: "Tag" },
+      { slug: "coupon-ads", label: "Coupon Ads", icon: "ImageIcon" },
+      { slug: "gst-settings", label: "GST & Tax Settings", icon: "Settings" },
+      { slug: "gst-reports", label: "GST Reports", icon: "FileText" },
     ],
   },
   {
@@ -108,6 +113,7 @@ export const NAV: NavGroup[] = [
       { slug: "admin-users", label: "Admin Users", icon: "Users" },
       { slug: "roles-permissions", label: "Roles & Permissions", icon: "Shield" },
       { slug: "system-settings", label: "System Settings", icon: "Settings" },
+      { slug: "service-areas", label: "Service Areas", icon: "MapPin" },
     ],
   },
 ];

@@ -52,6 +52,86 @@ registerSeeder((store) => {
 
   settings.catalog_schema_version ??= { id: "catalog_schema_version", key: "Catalogue schema version", value: "2", scope: "System", updatedAt: Date.now() };
 
+  /* GST defaults — 5% (CGST 2.5% + SGST 2.5%), editable from Admin */
+  const gstDefaults = [
+    ["gst_enabled", "GST enabled", "true"],
+    ["gst_rate", "GST rate (%)", "5"],
+    ["cgst_rate", "CGST rate (%)", "2.5"],
+    ["sgst_rate", "SGST rate (%)", "2.5"],
+  ] as const;
+  for (const [id, key, value] of gstDefaults) {
+    if (!settings[id]) settings[id] = { id, key, value, scope: "Tax", updatedAt: 0 };
+  }
+
+  /* Initial service area: Jaipur, Rajasthan, India (Super Admin can edit this). */
+  const serviceAreas = (store.serviceAreas ??= {});
+  if (Object.keys(serviceAreas).length === 0) {
+    serviceAreas["jaipur-rajasthan"] = {
+      id: "jaipur-rajasthan",
+      country: "India",
+      state: "Rajasthan",
+      district: "Jaipur",
+      city: "Jaipur",
+      locality: "",
+      pincode: "",
+      lat: 26.9124,
+      lng: 75.7873,
+      radiusKm: 45,
+      active: true,
+      note: "Initial launch service area",
+      updatedAt: Date.now(),
+    };
+  }
+
+  /* Sample coupons and promotional ads for testing (Requirement 25). */
+  const coupons = (store.coupons ??= {});
+  if (Object.keys(coupons).length === 0) {
+    const from = new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const to = new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const firstCategory = SERVICE_CATEGORIES[0] ?? "Cleaning";
+    const sample = [
+      {
+        id: "welcome10", code: "WELCOME10", name: "Welcome 10% off", description: "Test coupon: 10% off your booking (max ₹100).",
+        type: "percent", value: 10, minOrder: 299, maxDiscount: 100, usageLimit: 1000, usedCount: 0,
+        applicableServices: [], applicableCategories: [], active: true, validFrom: from, validTo: to,
+      },
+      {
+        id: "flat50", code: "FLAT50", name: "Flat ₹50 off", description: "Test coupon: flat ₹50 off orders above ₹499.",
+        type: "fixed", value: 50, minOrder: 499, maxDiscount: 50, usageLimit: 1000, usedCount: 0,
+        applicableServices: [], applicableCategories: [], active: true, validFrom: from, validTo: to,
+      },
+      {
+        id: "clean20", code: "CLEAN20", name: "20% off Cleaning", description: `Test coupon: 20% off ${firstCategory} services (max ₹200).`,
+        type: "percent", value: 20, minOrder: 799, maxDiscount: 200, usageLimit: 500, usedCount: 0,
+        applicableServices: [], applicableCategories: [firstCategory], active: true, validFrom: from, validTo: to,
+      },
+    ];
+    for (const row of sample) coupons[row.id] = { ...row, updatedAt: Date.now() };
+  }
+  const couponAds = (store.couponAds ??= {});
+  if (Object.keys(couponAds).length === 0) {
+    const from = new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const to = new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    couponAds["welcome10-home"] = {
+      id: "welcome10-home", title: "Welcome offer — 10% off",
+      description: "Use WELCOME10 at checkout and save 10% (up to ₹100). Test promotion.",
+      image: "", placement: "customer-home", couponCode: "WELCOME10",
+      startDate: from, endDate: to, active: true, clicks: 0, updatedAt: Date.now(),
+    };
+    couponAds["flat50-web"] = {
+      id: "flat50-web", title: "Flat ₹50 off your first booking",
+      description: "Apply FLAT50 on orders above ₹499. Test promotion.",
+      image: "", placement: "customer-web-home", couponCode: "FLAT50",
+      startDate: from, endDate: to, active: true, clicks: 0, updatedAt: Date.now(),
+    };
+    couponAds["clean20-services"] = {
+      id: "clean20-services", title: "20% off Cleaning services",
+      description: "Use CLEAN20 on Cleaning services above ₹799. Test promotion.",
+      image: "", placement: "services", couponCode: "CLEAN20",
+      startDate: from, endDate: to, active: true, clicks: 0, updatedAt: Date.now(),
+    };
+  }
+
   const siteSettings = [
     ["site_name", "Site name", "Kaamdaar", "Branding"],
     ["site_tagline", "Site tagline", "Har Kaam Turant", "Branding"],

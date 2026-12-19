@@ -297,6 +297,15 @@ class _BookingScreenState extends State<BookingScreen> {
   AddressItem? _picked;
   SessionUser? _user;
   final _notes = TextEditingController();
+  final _couponCtrl = TextEditingController();
+  String _tierPreference = 'both';
+  List<Map<String, dynamic>> _applicableCoupons = [];
+  String _couponCode = '';
+  int _couponDiscount = 0;
+  bool _couponBusy = false;
+  String? _couponMessage;
+  bool _gstEnabled = true;
+  double _gstRate = 5, _cgstRate = 2.5, _sgstRate = 2.5;
   String _slot = 'ASAP';
   bool _scheduleSelected = false;
   DateTime _scheduledDate = DateTime.now().add(const Duration(days: 1));
@@ -399,6 +408,8 @@ class _BookingScreenState extends State<BookingScreen> {
             );
         _loading = false;
       });
+      await _loadCoupons();
+      if (mounted) setState(() {});
       if (_scheduleSelected) await _loadScheduledSlots();
     } catch (e) {
       if (mounted) {
@@ -410,9 +421,103 @@ class _BookingScreenState extends State<BookingScreen> {
     }
   }
 
-  int get _totalAmount => widget.service.price + _subServices
+  int _priceOf(ServiceItem item) {
+    if (_tierPreference == 'premium' && item.premiumPrice > 0) return item.premiumPrice;
+    return item.price;
+  }
+
+  /// Subtotal before coupon and GST for the selected service tier.
+  int get _totalAmount => _priceOf(widget.service) + _subServices
       .where((item) => _selectedSubServiceIds.contains(item.id))
-      .fold<int>(0, (sum, item) => sum + item.price);
+      .fold<int>(0, (sum, item) => sum + _priceOf(item));
+
+  double _round2(double v) => (v * 100).round() / 100;
+  int get _discountApplied => _couponDiscount > _totalAmount ? _totalAmount : _couponDiscount;
+  double get _taxableAmount => _round2((_totalAmount - _discountApplied).clamp(0, 1 << 30).toDouble());
+  double get _cgstAmount => _gstEnabled ? _round2(_taxableAmount * _cgstRate / 100) : 0;
+  double get _sgstAmount => _gstEnabled ? _round2(_taxableAmount * _sgstRate / 100) : 0;
+  double get _totalGst => _round2(_cgstAmount + _sgstAmount);
+  double get _grandTotal => _round2(_taxableAmount + _totalGst);
+  String _money(double v) => '₹${v.toStringAsFixed(v == v.roundToDouble() ? 0 : 2)}';
+
+  Future<void> _loadCoupons() async {
+    try {
+      final ids = [widget.service.id, ..._selectedSubServiceIds];
+      final data = await Api.coupons(
+        serviceId: widget.service.id,
+        serviceIds: ids,
+        categoryId: widget.service.categoryId,
+        category: widget.service.category,
+        amount: _totalAmount,
+      );
+      final gst = (data['gst'] as Map?)?.cast<String, dynamic>() ?? {};
+      _gstEnabled = gst['enabled'] != false;
+      _gstRate = (gst['gstRate'] as num?)?.toDouble() ?? 5;
+      _cgstRate = (gst['cgstRate'] as num?)?.toDouble() ?? 2.5;
+      _sgstRate = (gst['sgstRate'] as num?)?.toDouble() ?? 2.5;
+      _applicableCoupons = ((data['coupons'] as List?) ?? [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      if (_couponCode.isNotEmpty &&
+          !_applicableCoupons.any((c) => (c['code'] ?? '').toString().toUpperCase() == _couponCode.toUpperCase())) {
+        _couponCode = '';
+        _couponDiscount = 0;
+        _couponMessage = null;
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _refreshCoupons({bool revalidate = false}) async {
+    await _loadCoupons();
+    if (revalidate && _couponCode.isNotEmpty) await _applyCoupon(_couponCode);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _applyCoupon([String? raw]) async {
+    final code = (raw ?? _couponCtrl.text).trim().toUpperCase();
+    if (code.isEmpty) {
+      setState(() {
+        _couponCode = '';
+        _couponDiscount = 0;
+        _couponMessage = null;
+      });
+      return;
+    }
+    setState(() {
+      _couponBusy = true;
+      _couponMessage = null;
+    });
+    try {
+      final data = await Api.validateCoupon(
+        code: code,
+        serviceId: widget.service.id,
+        serviceIds: [widget.service.id, ..._selectedSubServiceIds],
+        amount: _totalAmount,
+        category: widget.service.category,
+      );
+      if (!mounted) return;
+      setState(() {
+        _couponCode = code;
+        _couponDiscount = ((data['discount'] as num?) ?? 0).round();
+        _couponCtrl.text = code;
+        _couponMessage = 'Coupon applied: ${data['discount']} off';
+      });
+    } catch (e) {
+      if (mounted) setState(() {
+        _couponCode = '';
+        _couponDiscount = 0;
+        _couponMessage = e.toString();
+      });
+    } finally {
+      if (mounted) setState(() => _couponBusy = false);
+    }
+  }
+
+  Future<void> _changeTier(String tier) async {
+    setState(() => _tierPreference = tier);
+    await _refreshCoupons(revalidate: true);
+  }
 
   int _minutes(ServiceItem item) {
     if (item.durationMinutes > 0) return item.durationMinutes;
@@ -433,6 +538,11 @@ class _BookingScreenState extends State<BookingScreen> {
     }
     if (_scheduleSelected && (_slot.isEmpty || !_scheduledSlots.contains(_slot))) {
       setState(() => _error = 'Please select an available scheduled time slot.');
+      return;
+    }
+    // Requirement: no booking can be created while device location is OFF.
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      if (mounted) setState(() => _error = 'Location services are OFF. Please turn on GPS/location to create a booking.');
       return;
     }
     setState(() {
@@ -521,6 +631,8 @@ class _BookingScreenState extends State<BookingScreen> {
         'date': _dateIso(_scheduleSelected ? _scheduledDate : DateTime.now()),
         'slot': _scheduleSelected ? _slot : 'ASAP',
         'amount': _totalAmount,
+        'tierPreference': _tierPreference,
+        if (_couponCode.isNotEmpty) 'couponCode': _couponCode,
         'selectedSubServiceIds': _selectedSubServiceIds.toList(),
         'status': 'dispatched',
         'createdAt': DateTime.now().millisecondsSinceEpoch,
@@ -641,6 +753,17 @@ class _BookingScreenState extends State<BookingScreen> {
     }
   }
 
+  Widget _billRow(String label, String value, {bool bold = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(children: [
+        Text(label, style: TextStyle(fontSize: bold ? 14 : 12.5, fontWeight: bold ? FontWeight.bold : FontWeight.normal, color: bold ? KColors.text : KColors.muted)),
+        const Spacer(),
+        Text(value, style: TextStyle(fontSize: bold ? 16 : 12.5, fontWeight: bold ? FontWeight.bold : FontWeight.normal, color: bold ? KColors.text : KColors.text)),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.service;
@@ -677,6 +800,47 @@ class _BookingScreenState extends State<BookingScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 14),
+                CardBox(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        const Text('Service type', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(color: KColors.amber.withOpacity(.25), borderRadius: BorderRadius.circular(999)),
+                          child: const Text('Premium available', style: TextStyle(fontSize: 10, color: KColors.navy, fontWeight: FontWeight.bold)),
+                        ),
+                      ]),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 8, children: [
+                        ChoiceChip(
+                          label: const Text('Both'),
+                          selected: _tierPreference == 'both',
+                          selectedColor: KColors.flame.withOpacity(.2),
+                          onSelected: (_) => _changeTier('both'),
+                        ),
+                        ChoiceChip(
+                          label: Text('Regular ${rupees(widget.service.price)}'),
+                          selected: _tierPreference == 'regular',
+                          selectedColor: KColors.flame.withOpacity(.2),
+                          onSelected: (_) => _changeTier('regular'),
+                        ),
+                        if (widget.service.premiumPrice > 0)
+                          ChoiceChip(
+                            label: Text('Premium ${rupees(widget.service.premiumPrice)}'),
+                            selected: _tierPreference == 'premium',
+                            selectedColor: KColors.amber.withOpacity(.35),
+                            onSelected: (_) => _changeTier('premium'),
+                          ),
+                      ]),
+                      const SizedBox(height: 6),
+                      const Text('Regular = standard verified Pros at the base price. Premium = branded Premium Pros at a higher rate.', style: TextStyle(fontSize: 11, color: KColors.muted, height: 1.35)),
+                    ],
+                  ),
+                ),
                 if (_subServices.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   CardBox(
@@ -690,13 +854,16 @@ class _BookingScreenState extends State<BookingScreen> {
                           contentPadding: EdgeInsets.zero,
                           dense: true,
                           value: _selectedSubServiceIds.contains(item.id),
-                          onChanged: (checked) => setState(() {
-                            if (checked == true) { _selectedSubServiceIds.add(item.id); }
-                            else { _selectedSubServiceIds.remove(item.id); }
-                          }),
+                          onChanged: (checked) {
+                            setState(() {
+                              if (checked == true) { _selectedSubServiceIds.add(item.id); }
+                              else { _selectedSubServiceIds.remove(item.id); }
+                            });
+                            _refreshCoupons(revalidate: true);
+                          },
                           title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.normal, fontSize: 13)),
                           subtitle: Text(item.duration.isEmpty ? 'Additional service' : item.duration, style: const TextStyle(fontSize: 11)),
-                          secondary: Text('+ ${rupees(item.price)}', style: const TextStyle(fontWeight: FontWeight.normal, color: KColors.flame)),
+                          secondary: Text('+ ${rupees(_priceOf(item))}', style: const TextStyle(fontWeight: FontWeight.normal, color: KColors.flame)),
                         )),
                         const Divider(height: 18),
                         Row(children: [
@@ -813,16 +980,61 @@ class _BookingScreenState extends State<BookingScreen> {
                 ),
                 const SizedBox(height: 16),
                 CardBox(
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Total Amount',
-                          style: TextStyle(fontWeight: FontWeight.normal)),
-                      const Spacer(),
-                      Text(rupees(_totalAmount),
-                          style: const TextStyle(
-                              fontWeight: FontWeight.normal,
-                              fontSize: 18,
-                              color: KColors.text)),
+                      const Text('Coupon', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _couponCtrl,
+                            textCapitalization: TextCapitalization.characters,
+                            decoration: const InputDecoration(hintText: 'Enter coupon code'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          onPressed: _couponBusy ? null : () => _applyCoupon(),
+                          style: FilledButton.styleFrom(backgroundColor: KColors.flame, foregroundColor: Colors.white),
+                          child: const Text('Apply'),
+                        ),
+                      ]),
+                      if (_couponMessage != null) ...[
+                        const SizedBox(height: 6),
+                        Text(_couponMessage!, style: TextStyle(fontSize: 11.5, color: _couponCode.isEmpty ? KColors.red : KColors.green)),
+                      ],
+                      if (_applicableCoupons.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(spacing: 8, runSpacing: 6, children: _applicableCoupons.map((c) {
+                          final code = (c['code'] ?? '').toString();
+                          final selected = _couponCode.toUpperCase() == code.toUpperCase();
+                          return ChoiceChip(
+                            label: Text('$code · ${c['name'] ?? ''}'),
+                            selected: selected,
+                            selectedColor: KColors.green.withOpacity(.18),
+                            onSelected: (_) => _applyCoupon(selected ? '' : code),
+                          );
+                        }).toList()),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                CardBox(
+                  child: Column(
+                    children: [
+                      _billRow('Service amount', _money(_totalAmount.toDouble())),
+                      if (_discountApplied > 0)
+                        _billRow('Coupon discount${_couponCode.isNotEmpty ? ' (${_couponCode})' : ''}', '- ${_money(_discountApplied.toDouble())}'),
+                      _billRow('Taxable amount', _money(_taxableAmount)),
+                      if (_gstEnabled && _totalGst > 0) ...[
+                        _billRow('CGST (${_cgstRate}%)', _money(_cgstAmount)),
+                        _billRow('SGST (${_sgstRate}%)', _money(_sgstAmount)),
+                        _billRow('Total GST (${_gstRate}%)', _money(_totalGst)),
+                      ],
+                      const Divider(height: 16),
+                      _billRow('Grand total payable', _money(_grandTotal), bold: true),
                     ],
                   ),
                 ),

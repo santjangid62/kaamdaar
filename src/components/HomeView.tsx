@@ -101,6 +101,17 @@ export default function HomeView({
   const [tiles, setTiles] = useState<Service[]>(() => initialServices.slice(0, 10));
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [heroIndex, setHeroIndex] = useState(0);
+  const [homeAds, setHomeAds] = useState<Array<{ id: string; title: string; description?: string; image?: string; couponCode?: string }>>([]);
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/ads?placement=customer-web-home", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data && Array.isArray(data.ads)) setHomeAds(data.ads);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
   useEffect(() => {
     const timer = window.setInterval(() => setHeroIndex((i) => (i + 1) % HERO_IMAGES.length), 5000);
     return () => window.clearInterval(timer);
@@ -214,6 +225,22 @@ export default function HomeView({
           </div>
         </div>
       </section>
+
+      {homeAds.length > 0 && (
+        <section className="section-shell bg-offwhite pt-6">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {homeAds.map((ad) => (
+              <Link key={ad.id} href={`/services${ad.couponCode ? `?coupon=${encodeURIComponent(ad.couponCode)}` : ""}`} className="card flex items-center justify-between gap-3 border-amber-200 bg-gradient-to-r from-amber-50 to-white p-4 transition hover:-translate-y-0.5">
+                <div className="min-w-0">
+                  <p className="text-sm font-normal text-navy">{ad.title}</p>
+                  {ad.description && <p className="mt-1 line-clamp-2 text-xs text-slate-600">{ad.description}</p>}
+                </div>
+                {ad.couponCode && <span className="shrink-0 rounded-full border border-amber-300 bg-white px-3 py-1 text-xs font-normal text-amber-800">{ad.couponCode}</span>}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ── all categories ─────────────────────────────────── */}
       <section className="section-shell bg-offwhite py-14">

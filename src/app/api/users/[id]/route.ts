@@ -1,6 +1,6 @@
 /** PATCH /api/users/:id — profile update with the same validation as the UI. */
 import { NextResponse } from "next/server";
-import { patch, ready } from "../../../../server/db";
+import { get, patch, ready } from "../../../../server/db";
 import { firebaseIdentityFromRequest } from "../../../../server/firebase-auth";
 import { safeUser } from "../../../../server/public-data";
 import type { User } from "../../../../lib/types";
@@ -10,6 +10,19 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHOTO_DATA = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const PHOTO_URL = /^https:\/\/[^\s]+$/i;
 const MAX_PHOTO_BYTES = 1.5 * 1024 * 1024;
+
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  await ready();
+  const { id } = await ctx.params;
+  const identity = await firebaseIdentityFromRequest(req);
+  if (!identity) return NextResponse.json({ error: "Firebase sign-in is required" }, { status: 401 });
+  if (identity.role !== "customer" || identity.accountId !== id) {
+    return NextResponse.json({ error: "You can only read your own profile" }, { status: 403 });
+  }
+  const user = await get<User & Record<string, unknown>>("users", id);
+  if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+  return NextResponse.json({ user: safeUser(user) });
+}
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   await ready();
@@ -66,6 +79,17 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     } else {
       return NextResponse.json({ error: "Photo must be a PNG, JPEG or WebP image" }, { status: 422 });
     }
+  }
+
+  if (typeof body.notificationsEnabled === "boolean") {
+    changes.notificationsEnabled = body.notificationsEnabled;
+  }
+  if (typeof body.themePreference === "string") {
+    const theme = body.themePreference.trim().toLowerCase();
+    if (!["light", "dark", "system"].includes(theme)) {
+      return NextResponse.json({ error: "themePreference must be light, dark or system" }, { status: 422 });
+    }
+    changes.themePreference = theme;
   }
 
   if (Object.keys(changes).length === 0) {

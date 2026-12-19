@@ -2,6 +2,7 @@
 library;
 import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
@@ -22,6 +23,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   SessionUser? _user;
   List<BookingItem> _bookings = [];
   bool _loading = true;
+  bool _notificationsEnabled = true;
   String? _loadError;
 
   @override
@@ -41,7 +43,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       user = await Api.restoreSession();
       if (user != null) {
-        try { user = await Api.refreshProfile(user.phone); } catch (_) {}
+        try {
+          final refreshed = await Api.refreshProfile(user.phone);
+          if (refreshed != null) user = refreshed;
+        } catch (_) {}
+        final current = user;
+        if (current != null) {
+          try {
+            final profile = await Api.userProfile(current.id);
+            _notificationsEnabled = profile['notificationsEnabled'] != false;
+          } catch (_) {}
+        }
       }
       final bookings = user == null
           ? <BookingItem>[]
@@ -227,7 +239,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ? u!.name[0].toUpperCase()
                                       : 'K',
                                   style: const TextStyle(
-                                      color: Colors.white,
+                                      color: KColors.text,
                                       fontSize: 24,
                                       fontWeight: FontWeight.normal),
                                 ),
@@ -271,7 +283,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               borderRadius: BorderRadius.circular(999)),
                           child: const Text('Verified account',
                               style: TextStyle(
-                                  color: Colors.white,
+                                  color: KColors.text,
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.normal)),
                         ),
@@ -301,9 +313,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   MaterialPageRoute(builder: (_) => const AddressesScreen()));
               _load();
             }),
-            _tile(Icons.notifications_none, 'Notifications', () {
-              _soon();
-            }),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: CardBox(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.notifications_active_outlined, color: KColors.navy, size: 22),
+                  title: const Text('Notifications', style: TextStyle(fontSize: 14, fontWeight: FontWeight.normal, color: KColors.text)),
+                  subtitle: Text(_notificationsEnabled ? 'On — booking and offer alerts' : 'Off — only essential booking updates', style: const TextStyle(fontSize: 11.5, color: KColors.muted)),
+                  value: _notificationsEnabled,
+                  activeThumbColor: KColors.flame,
+                  onChanged: _setNotifications,
+                ),
+              ),
+            ),
             _tile(Icons.payment, 'Payment Methods', () {
               _soon();
             }),
@@ -344,6 +368,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _setNotifications(bool value) async {
+    final user = _user;
+    if (user == null) return;
+    setState(() => _notificationsEnabled = value);
+    try {
+      await Api.updateProfile(user.id, {'notificationsEnabled': value});
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _notificationsEnabled = !value);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
   }
 
   void _soon() => ScaffoldMessenger.of(context)
@@ -567,6 +604,60 @@ class _AddressFormState extends State<AddressForm> {
   final _city = TextEditingController(text: 'Jaipur');
   final _pincode = TextEditingController();
   bool _busy = false;
+  bool _detecting = false;
+  double? _lat;
+  double? _lng;
+  String? _locationStatus;
+
+  Future<void> _detectLocation() async {
+    setState(() {
+      _detecting = true;
+      _locationStatus = 'Detecting your location…';
+    });
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('Location services are OFF. Turn on GPS/location first.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception('Allow location permission to auto-detect your address.');
+      }
+      final fix = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      if (fix.accuracy > 150) {
+        throw Exception('GPS signal is weak. Move outdoors and retry.');
+      }
+      _lat = fix.latitude;
+      _lng = fix.longitude;
+      String line = '';
+      String city = '';
+      String pincode = '';
+      try {
+        final data = await Api.reverseGeocode(fix.latitude, fix.longitude);
+        line = (data['label'] ?? data['area'] ?? '').toString();
+        city = (data['city'] ?? '').toString();
+        pincode = (data['pincode'] ?? '').toString();
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        if (line.trim().isNotEmpty) _line1.text = line.trim();
+        if (city.trim().isNotEmpty) _city.text = city.trim();
+        if (pincode.trim().isNotEmpty) _pincode.text = pincode.trim();
+        _locationStatus = 'Location detected: ${fix.latitude.toStringAsFixed(5)}, ${fix.longitude.toStringAsFixed(5)}. Check the fields and save.';
+      });
+    } catch (e) {
+      if (mounted) setState(() => _locationStatus = e.toString());
+    } finally {
+      if (mounted) setState(() => _detecting = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -586,8 +677,9 @@ class _AddressFormState extends State<AddressForm> {
         if (_line2.text.trim().isNotEmpty) 'line2': _line2.text.trim(),
         'city': _city.text.trim(),
         'pincode': _pincode.text.trim(),
-        'lat': 26.9124,
-        'lng': 75.7873,
+        'lat': _lat ?? 26.9124,
+        'lng': _lng ?? 75.7873,
+        'area': _line2.text.trim().isEmpty ? null : _line2.text.trim(),
         'isDefault': false,
       });
       if (ok && mounted) Navigator.pop(context, true);
@@ -611,9 +703,23 @@ class _AddressFormState extends State<AddressForm> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Add Address',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.normal)),
-            const SizedBox(height: 14),
+            Row(children: [
+              const Expanded(child: Text('Add Address',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.normal))),
+              TextButton.icon(
+                onPressed: _detecting ? null : _detectLocation,
+                icon: _detecting
+                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.my_location_rounded, size: 16),
+                label: const Text('Auto Detect Location'),
+              ),
+            ]),
+            if (_locationStatus != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(_locationStatus!, style: TextStyle(fontSize: 11.5, color: _lat != null ? KColors.green : KColors.muted)),
+              ),
+            const SizedBox(height: 6),
             DropdownButtonFormField<String>(
               initialValue: 'Home',
               items: const ['Home', 'Office', 'Other']

@@ -56,11 +56,15 @@ class ServiceItem {
   final List<String> excludes;
   final String duration;
   final int price;
+  final int premiumPrice;
+  final double rating;
   final String unit;
   final bool popular;
   final String icon;
   final String image;
   final String parent;
+  final String categoryId;
+  final String subcategoryId;
   final int durationMinutes;
   final String deliveryMode;
 
@@ -74,11 +78,15 @@ class ServiceItem {
         excludes: _strList(j["excludes"]),
         duration: (j["duration"] ?? "").toString(),
         price: _int(j["price"]),
+        premiumPrice: _int(j["premiumPrice"]),
+        rating: _num(j["rating"]).toDouble(),
         unit: (j["unit"] ?? "per task").toString(),
         popular: j["popular"] == true,
         icon: (j["icon"] ?? "").toString(),
         image: (j["image"] ?? "").toString(),
         parent: (j["parent"] ?? "").toString(),
+        categoryId: (j["categoryId"] ?? "").toString(),
+        subcategoryId: (j["subcategoryId"] ?? "").toString(),
         durationMinutes: _int(j["durationMinutes"]),
         deliveryMode: (j["deliveryMode"] ?? "onsite").toString(),
       );
@@ -93,11 +101,15 @@ class ServiceItem {
     this.excludes = const [],
     this.duration = "",
     this.price = 0,
+    this.premiumPrice = 0,
+    this.rating = 0,
     this.unit = "per task",
     this.popular = false,
     this.icon = "",
     this.image = "",
     this.parent = "",
+    this.categoryId = "",
+    this.subcategoryId = "",
     this.durationMinutes = 0,
     this.deliveryMode = "onsite",
   });

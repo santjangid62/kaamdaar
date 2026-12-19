@@ -6,7 +6,11 @@
  */
 import { NextResponse } from "next/server";
 import { get, insert, listWhere, patch, ready } from "../../../server/db";
-import { commissionRate } from "../../../server/settings";
+import { commissionRate, gstConfig } from "../../../server/settings";
+import { calculateBill } from "../../../lib/billing";
+import { couponCodeOf, incrementCouponUsage, validateCouponCode } from "../../../server/coupons";
+import { isPointServiceable, SERVICE_UNAVAILABLE_MESSAGE } from "../../../server/service-areas";
+import type { Coupon } from "../../../lib/types";
 import type { Address, Booking, GeoPoint, Provider, Service } from "../../../lib/types";
 import { matchOnlineProviders, matchProvidersInRings } from "../../../lib/match";
 import { amountForTier, priceForTier } from "../../../lib/pricing";
@@ -251,6 +255,23 @@ export async function POST(req: Request) {
   // the base rate and is re-priced if a Premium Pro accepts (see the PATCH route).
   const pricedTier = tierPreference === "premium" ? "premium" as const : "regular" as const;
   const amount = amountForTier(selectedRows, pricedTier);
+  const couponCodeInput = String(body.couponCode ?? "").trim().slice(0, 60);
+  let couponRow: Coupon | null = null;
+  let discount = 0;
+  if (couponCodeInput) {
+    const result = await validateCouponCode(couponCodeInput, {
+      amount,
+      serviceIds: selectedRows.map((s) => s.id),
+      categoryIds: selectedRows.map((s) => String(s.categoryId ?? "")).filter(Boolean),
+      categoryNames: selectedRows.map((s) => String(s.category ?? "")).filter(Boolean),
+    });
+    if (!result.ok) {
+      return NextResponse.json({ error: result.reason ?? "Coupon code is not valid" }, { status: 422 });
+    }
+    couponRow = result.coupon;
+    discount = result.discount;
+  }
+  const bill = calculateBill(amount, discount, await gstConfig());
   const durationMinutes = selectedRows.reduce((sum, s) => sum + Math.max(0, Number((s as Service & { durationMinutes?: number }).durationMinutes) || (() => {
     const matches = String(s.duration ?? "").match(/\d+/g) ?? [];
     return matches.length ? Math.round(matches.map(Number).reduce((a,b)=>a+b,0) / matches.length) : 0;
@@ -275,9 +296,18 @@ export async function POST(req: Request) {
         { status: 422 },
       );
     }
-    if (!isInsideJaipur(origin)) {
+    const serviceable = await isPointServiceable({
+      lat: origin.lat,
+      lng: origin.lng,
+      city: safeAddress.city,
+      state: safeAddress.state,
+      district: safeAddress.city,
+      pincode: safeAddress.pincode,
+      area: safeAddress.area,
+    });
+    if (!serviceable) {
       return NextResponse.json(
-        { error: "Kaamdaar is currently available in Jaipur only. Please choose a Jaipur service address." },
+        { error: SERVICE_UNAVAILABLE_MESSAGE, code: "OUTSIDE_SERVICE_AREA" },
         { status: 422 },
       );
     }
@@ -326,9 +356,18 @@ export async function POST(req: Request) {
       serviceItems,
       durationMinutes,
       duration: durationMinutes ? `${durationMinutes} min` : "—",
-      amount: Math.round(amount),
+      subtotal: bill.subtotal,
+      discount: bill.discount,
+      couponCode: couponRow ? couponCodeOf(couponRow) : undefined,
+      couponName: couponRow?.name ?? undefined,
+      taxableAmount: bill.taxableAmount,
+      cgst: bill.cgst,
+      sgst: bill.sgst,
+      totalGst: bill.totalGst,
+      grandTotal: bill.grandTotal,
+      amount: bill.grandTotal,
       paymentStatus: "unpaid",
-      commission: Math.round((amount * rate) / 100),
+      commission: Math.round((bill.grandTotal * rate) / 100),
       status: "scheduled",
       tierPreference,
       createdAt: Date.now(),
@@ -358,6 +397,7 @@ export async function POST(req: Request) {
       readAt: null,
       createdAt: Date.now(),
     });
+    if (couponRow) await incrementCouponUsage(couponRow);
     inc("bookings.created.scheduled");
     return NextResponse.json({ booking, scheduled: true, providerAssignmentAt: scheduledAt - 5 * 60 * 60_000 });
   }
@@ -413,10 +453,19 @@ export async function POST(req: Request) {
     serviceItems,
     durationMinutes,
     duration: durationMinutes ? `${durationMinutes} min` : "—",
-    amount: Math.round(amount),
+    subtotal: bill.subtotal,
+    discount: bill.discount,
+    couponCode: couponRow ? couponCodeOf(couponRow) : undefined,
+    couponName: couponRow?.name ?? undefined,
+    taxableAmount: bill.taxableAmount,
+    cgst: bill.cgst,
+    sgst: bill.sgst,
+    totalGst: bill.totalGst,
+    grandTotal: bill.grandTotal,
+    amount: bill.grandTotal,
     tierPreference,
     paymentStatus: "unpaid",
-    commission: Math.round((amount * rate) / 100),
+    commission: Math.round((bill.grandTotal * rate) / 100),
     status: "dispatched",
     createdAt: now,
     // Dispatcher opens the 1 km ring immediately, then expands every 40 seconds.
@@ -449,6 +498,7 @@ export async function POST(req: Request) {
 
   // Start the first one-kilometre ring immediately; later rings advance
   // from customer/provider polling and explicit provider rejections.
+  if (couponRow) await incrementCouponUsage(couponRow);
   await advanceProviderDispatch(booking.id);
   inc("bookings.created.instant");
   const currentBooking = await get<Booking>("bookings", booking.id) ?? booking;

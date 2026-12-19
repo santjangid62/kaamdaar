@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'theme.dart';
+import 'api.dart';
 
 /// Shared blocking location gate for Customer and Provider apps.
 class LocationGate extends StatefulWidget {
@@ -105,6 +106,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool('kaamdaar.location.verified', true);
       } catch (_) {}
+      unawaited(_checkServiceArea(fix));
     } on _GateError catch (e) {
       if (mounted) setState(() => _message = e.message);
     } on TimeoutException {
@@ -114,6 +116,32 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
     } finally {
       _busy = false;
       if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  /// Requirement 4: show the service-unavailable popup outside active areas.
+  Future<void> _checkServiceArea(Position fix) async {
+    try {
+      final data = await Api.serviceArea(fix.latitude, fix.longitude);
+      if (data['available'] == false && mounted) {
+        final message = (data['message'] ??
+                'Our Services are not available in your Area right now. Sorry, we will be back here soon.')
+            .toString();
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            icon: const Icon(Icons.location_off_rounded, color: KColors.flame, size: 36),
+            title: const Text('Service not available'),
+            content: Text(message, textAlign: TextAlign.center),
+            actions: [
+              FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+            ],
+          ),
+        );
+      }
+    } catch (_) {
+      // Network errors must not block the app entry.
     }
   }
 
@@ -180,7 +208,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
               child: LinearProgressIndicator(minHeight: 4)),
             Container(width: double.infinity, padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
-                color: _ready ? const Color(0xFF243D31) : const Color(0xFF4A3A2A),
+                color: _ready ? const Color(0xFF243D31) : KColors.cardAlt,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: _ready ? const Color(0xFF2F5A44) : const Color(0xFF5A4826))),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -190,7 +218,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
                 const SizedBox(width: 10),
                 Expanded(child: Text(_ready && _accuracy != null
                   ? 'Verified · GPS accuracy ' + _accuracy!.toStringAsFixed(0) + ' metres'
-                  : _message, style: const TextStyle(color: KColors.text,
+                  : _message, style: TextStyle(color: _ready ? Colors.white : KColors.text,
                     fontSize: 13, height: 1.45, fontWeight: FontWeight.normal))),
               ])),
             const SizedBox(height: 18),

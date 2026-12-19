@@ -5,29 +5,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class PColors {
-  static const bg = Color(0xFF2B3036);
-  static const card = Color(0xFF343A40);
-  static const cardAlt = Color(0xFF3E454C);
-  static const border = Color(0xFF4B535B);
-  static const text = Color(0xFFF4F6F8);
-  static const muted = Color(0xFFA9B2BC);
-  static const textDim = Color(0xFF7C8690);
+  // Provider identity: greenish palette (Requirement 20), distinct from the
+  // customer app's navy/orange branding.
+  static const bg = Color(0xFFF2FAF5);
+  static const card = Color(0xFFFFFFFF);
+  static const cardAlt = Color(0xFFE6F6EE);
+  static const border = Color(0xFFBFE2D1);
+  static const text = Color(0xFF0B2A1E);
+  static const muted = Color(0xFF557166);
+  static const textDim = Color(0xFF90ADA0);
 
-  static const green = Color(0xFFFF7A00);
-  static const greenDark = Color(0xFF142A45);
-  static const ink = Color(0xFF16283F);
-  static const amber = Color(0xFFFBBF24);
-  static const red = Color(0xFFF06565);
-  static const blue = Color(0xFF60A5FA);
-  static const surface = Color(0xFF2B3036);
-  static const flame = Color(0xFFFF7A00);
+  static const green = Color(0xFF0E9F6E);
+  static const greenDark = Color(0xFF045B3A);
+  static const ink = Color(0xFF0B2A1E);
+  static const amber = Color(0xFFFFCD38);
+  static const red = Color(0xFFDC4545);
+  static const blue = Color(0xFF1A7F6B);
+  static const surface = Color(0xFFF2FAF5);
+  static const flame = Color(0xFF0E9F6E);
 }
 
 ThemeData providerTheme() {
   final base = ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
-    colorScheme: const ColorScheme.dark(
+    brightness: Brightness.light,
+    colorScheme: const ColorScheme.light(
       primary: PColors.flame,
       onPrimary: Colors.white,
       secondary: PColors.flame,
@@ -42,7 +44,7 @@ ThemeData providerTheme() {
   );
   return base.copyWith(
     appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFF1C2126),
+      backgroundColor: PColors.greenDark,
       foregroundColor: Colors.white,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -128,7 +130,7 @@ ThemeData providerTheme() {
     ),
     datePickerTheme: const DatePickerThemeData(
       backgroundColor: PColors.card,
-      headerBackgroundColor: Color(0xFF1C2126),
+      headerBackgroundColor: PColors.greenDark,
       headerForegroundColor: Colors.white,
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(color: PColors.flame),

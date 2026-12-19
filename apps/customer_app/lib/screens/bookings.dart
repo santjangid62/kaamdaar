@@ -107,7 +107,9 @@ class _BookingsScreenState extends State<BookingsScreen> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
               children: [KaamdaarLanguage.text('All', 'Sabhi'), KaamdaarLanguage.text('Upcoming', 'Aane Wali'), KaamdaarLanguage.text('Completed', 'Complete')].asMap().entries.map((e) {
                 final active = _tab == e.key;
                 return Padding(
@@ -124,6 +126,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                   ),
                 );
               }).toList(),
+              ),
             ),
           ),
           Expanded(
@@ -190,18 +193,23 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                                           CrossAxisAlignment.start,
                                                       children: [
                                                         Text(b.serviceName,
+                                                            maxLines: 1,
+                                                            overflow: TextOverflow.ellipsis,
                                                             style: const TextStyle(
                                                                 fontWeight:
                                                                     FontWeight.normal,
                                                                 fontSize: 14.5)),
                                                         Text(
                                                             '${b.date} • ${b.slot}',
+                                                            maxLines: 1,
+                                                            overflow: TextOverflow.ellipsis,
                                                             style: const TextStyle(
                                                                 color: KColors.muted,
                                                                 fontSize: 12)),
                                                       ],
                                                     ),
                                                   ),
+                                                  const SizedBox(width: 8),
                                                   Text(rupees(b.amount),
                                                       style: const TextStyle(
                                                           fontWeight: FontWeight.normal,
@@ -212,17 +220,27 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                               Row(
                                                 children: [
                                                   StatusChip(status: b.status),
+                                                  const SizedBox(width: 6),
                                                   const Spacer(),
                                                   if (['dispatched', 'accepted', 'scheduled', 'enroute', 'arrived'].contains(b.status))
                                                     TextButton(
+                                                      style: TextButton.styleFrom(
+                                                        minimumSize: const Size(0, 32),
+                                                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                      ),
                                                       onPressed: () => _cancelBooking(b),
                                                       child: const Text('Cancel', style: TextStyle(color: KColors.red, fontSize: 12)),
                                                     ),
-                                                  const Text('View details',
+                                                  const Flexible(
+                                                    child: Text('View details',
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
                                                       style: TextStyle(
                                                           color: KColors.blue,
                                                           fontSize: 12,
                                                           fontWeight: FontWeight.normal)),
+                                                  ),
                                                   const Icon(Icons.chevron_right,
                                                       size: 16, color: KColors.blue),
                                                 ],

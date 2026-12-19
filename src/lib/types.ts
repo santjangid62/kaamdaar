@@ -157,6 +157,57 @@ export interface User {
   suspensionReason?: string | null;
   /** Customer asked Admin to reactivate the suspended account. */
   unsuspendRequest?: { requestedAt: number; status: "pending" } | null;
+  /** Customer notification switch; marketing alerts are skipped when false. */
+  notificationsEnabled?: boolean;
+  /** Preferred app theme, saved across logins. */
+  themePreference?: "light" | "dark" | "system";
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  name?: string;
+  description?: string;
+  /** percent = percentage of subtotal; fixed = flat rupee amount. */
+  type: "percent" | "fixed";
+  value: number;
+  minOrder?: number;
+  maxDiscount?: number;
+  validFrom?: string | number;
+  validTo?: string | number;
+  usageLimit?: number;
+  usedCount?: number;
+  applicableServices?: string[] | string;
+  applicableCategories?: string[] | string;
+  active?: boolean;
+}
+
+export interface CouponAd {
+  id: string;
+  title: string;
+  description?: string;
+  image?: string;
+  placement: string;
+  couponCode?: string;
+  startDate?: string | number;
+  endDate?: string | number;
+  active?: boolean;
+  clicks?: number;
+}
+
+export interface ServiceArea {
+  id: string;
+  country?: string;
+  state?: string;
+  district?: string;
+  city?: string;
+  locality?: string;
+  pincode?: string;
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+  active?: boolean;
+  note?: string;
 }
 
 export type BookingMode = "instant" | "scheduled" | "recurring";
@@ -212,6 +263,19 @@ export interface Booking {
   amount: number;
   /** Immutable price/time snapshot of the parent service and selected add-ons. */
   selectedSubServiceIds?: string[];
+  /** GST + coupon breakdown snapshot (server-calculated). */
+  subtotal?: number;
+  discount?: number;
+  couponCode?: string;
+  couponName?: string;
+  taxableAmount?: number;
+  cgst?: number;
+  sgst?: number;
+  totalGst?: number;
+  grandTotal?: number;
+  /** Sequential invoice number, e.g. Kaamdaar/2026-27/0000001. */
+  invoiceNumber?: string;
+  invoiceIssuedAt?: number;
   serviceItems?: Array<{ id: string; name: string; price: number; durationMinutes: number; serviceId?: string; description?: string; quantity?: number; unitPrice?: number; additional?: boolean }>;
   durationMinutes?: number;
   status: BookingStatus;

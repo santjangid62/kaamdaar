@@ -15,11 +15,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = Number(process.env.APK_PORT || 54140);
 const files = {
   "/kaamdaar-customer.apk": {
-    file: path.join(root, "apps/customer_app/build/app/outputs/flutter-apk/app-debug.apk"),
+    file: path.join(root, "apps/customer_app/build/app/outputs/flutter-apk/app-release.apk"),
     label: "Kaamdaar Customer app (APK)",
   },
   "/kaamdaar-provider.apk": {
-    file: path.join(root, "apps/provider_app/build/app/outputs/flutter-apk/app-debug.apk"),
+    file: path.join(root, "apps/provider_app/build/app/outputs/flutter-apk/app-release.apk"),
     label: "Kaamdaar Provider app (APK)",
   },
 };

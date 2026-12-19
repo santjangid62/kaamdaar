@@ -1,7 +1,9 @@
 /** PATCH /api/bookings/:id — dispatch lifecycle updates (owner-checked). */
 import { NextResponse } from "next/server";
 import { all, claimDispatchedBooking, claimProviderBooking, get, insert, listWhere, patch, ready, releaseProviderBooking, uid } from "../../../../server/db";
-import { commissionRate, minWallet } from "../../../../server/settings";
+import { commissionRate, gstConfig, minWallet } from "../../../../server/settings";
+import { calculateBill } from "../../../../lib/billing";
+import { couponCodeOf, validateCouponCode } from "../../../../server/coupons";
 import { amountForTier, priceForTier, providerTierOf } from "../../../../lib/pricing";
 import { debitCommission, type WalletTxn } from "../../../../server/wallet";
 import { etaMinutes, generateOtp, toProfile } from "../../../../lib/dispatch";
@@ -552,10 +554,35 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
           .map((serviceId) => catalogue.find((row) => row.id === serviceId))
           .filter((row): row is Service => Boolean(row));
         const priced = Math.round(amountForTier(rows, tier));
-        if (priced > 0 && priced !== booking.amount) {
+        const priorSubtotal = Math.round(Number(booking.subtotal ?? booking.amount ?? 0));
+        if (priced > 0 && priced !== priorSubtotal) {
           const rate = await commissionRate();
-          changes.amount = priced;
-          changes.commission = Math.round((priced * rate) / 100);
+          let discount = 0;
+          let coupon = null;
+          if (booking.couponCode) {
+            const result = await validateCouponCode(booking.couponCode, {
+              amount: priced,
+              serviceIds: rows.map((row) => row.id),
+              categoryIds: rows.map((row) => String((row as Service & { categoryId?: string }).categoryId ?? "")).filter(Boolean),
+              categoryNames: rows.map((row) => String(row.category ?? "")).filter(Boolean),
+            });
+            if (result.ok) {
+              discount = result.discount;
+              coupon = result.coupon;
+            }
+          }
+          const bill = calculateBill(priced, discount, await gstConfig());
+          changes.subtotal = bill.subtotal;
+          changes.discount = bill.discount;
+          changes.couponCode = coupon ? couponCodeOf(coupon) : booking.couponCode;
+          changes.couponName = coupon?.name ?? booking.couponName;
+          changes.taxableAmount = bill.taxableAmount;
+          changes.cgst = bill.cgst;
+          changes.sgst = bill.sgst;
+          changes.totalGst = bill.totalGst;
+          changes.grandTotal = bill.grandTotal;
+          changes.amount = bill.grandTotal;
+          changes.commission = Math.round((bill.grandTotal * rate) / 100);
           changes.serviceItems = (booking.serviceItems ?? []).map((item) => {
             const row = catalogue.find((candidate) => candidate.id === item.id);
             return row ? { ...item, price: priceForTier(row, tier) } : item;
@@ -673,7 +700,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // The Pro becomes available immediately after tapping Work Completed
   // (pending_confirm), not after the customer enters the completion OTP.
   if (booking.providerId && (
-    ["pending_confirm", "completed", "cancelled", "dispatched"].includes(String(changes.status ?? "")) ||
+    ["completed", "cancelled", "dispatched"].includes(String(changes.status ?? "")) ||
     (actorRole === "customer" && (changes.date !== undefined || changes.slot !== undefined))
   )) {
     await releaseProviderBooking(booking.providerId, id);

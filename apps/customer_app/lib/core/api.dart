@@ -94,7 +94,8 @@ class Api {
             : 'Mobile device';
     final details = <String, dynamic>{'deviceId': id, 'deviceName': name};
     try {
-      final position = await Geolocator.getLastKnownPosition();
+      final position = await Geolocator.getLastKnownPosition()
+          .timeout(const Duration(milliseconds: 500));
       if (position != null) {
         details['latitude'] = position.latitude;
         details['longitude'] = position.longitude;
@@ -311,7 +312,7 @@ class Api {
     final token = await _secureStorage.read(key: 'kaamdaar.device.session.token');
     if (raw == null || token == null || token.isEmpty) return null;
     try {
-      await get('/api/auth/session');
+      await get('/api/auth/session').timeout(const Duration(seconds: 2));
     } on ApiException catch (error) {
       if (error.status == 401) {
         await p.remove(_kSession);
@@ -328,19 +329,28 @@ class Api {
     return cached;
   }
 
-  static Future<void> clearSession() async {
+  static Future<void> _revokeSession(Map<String, String> headers) async {
     try {
       await http
-          .delete(Uri.parse('$baseUrl/api/auth/session'), headers: await _headers())
-          .timeout(const Duration(seconds: 15));
+          .delete(Uri.parse('$baseUrl/api/auth/session'), headers: headers)
+          .timeout(const Duration(seconds: 6));
     } catch (_) {
-      // Local logout must still complete if the network is unavailable.
+      // Best-effort server revoke; local logout already finished.
     }
+  }
+
+  /// Fast logout: clear local state first, then revoke the server session in
+  /// the background so signing out never waits on the network.
+  static Future<void> clearSession() async {
+    final headers = await _headers();
     cached = null;
     final p = await SharedPreferences.getInstance();
-    await p.remove(_kSession);
-    await p.remove('kaamdaar.qa.mobile.token');
-    await _secureStorage.delete(key: 'kaamdaar.device.session.token');
+    await Future.wait([
+      p.remove(_kSession),
+      p.remove('kaamdaar.qa.mobile.token'),
+      _secureStorage.delete(key: 'kaamdaar.device.session.token'),
+    ]);
+    unawaited(_revokeSession(headers));
   }
 
   static Future<Map<String, dynamic>> createPairingCode() async {
@@ -372,20 +382,110 @@ class Api {
 
   static final Map<String, String> categoryIconKeys = <String, String>{};
   static final Map<String, String> subcategoryIconKeys = <String, String>{};
+  /// Admin-managed category records (ordered, active) — same source as the web.
+  static List<Map<String, dynamic>> categoryRecords = <Map<String, dynamic>>[];
+  /// Admin-managed subcategory records — same source as the web.
+  static List<Map<String, dynamic>> subcategoryRecords = <Map<String, dynamic>>[];
 
   static Future<List<String>> categories() async {
     final data = await get('/api/catalog');
+    final records = ((data['categoryRecords'] as List?) ?? [])
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+    final subs = ((data['subcategories'] as List?) ?? [])
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+    categoryRecords = records;
+    subcategoryRecords = subs;
     categoryIconKeys
       ..clear()
-      ..addEntries(((data['categoryRecords'] as List?) ?? []).whereType<Map>()
+      ..addEntries(records
         .where((row) => (row['icon'] ?? '').toString().trim().isNotEmpty)
         .map((row) => MapEntry((row['name'] ?? '').toString(), (row['icon'] ?? '').toString())));
+    // Fall back to categoryIconKey-derived keys for records missing an icon.
+    for (final row in records) {
+      final name = (row['name'] ?? '').toString();
+      if (name.isEmpty) continue;
+      if (!categoryIconKeys.containsKey(name)) {
+        final icon = (row['icon'] ?? '').toString().trim();
+        if (icon.isNotEmpty) categoryIconKeys[name] = icon;
+      }
+    }
     subcategoryIconKeys
       ..clear()
-      ..addEntries(((data['subcategories'] as List?) ?? []).whereType<Map>()
+      ..addEntries(subs
         .where((row) => (row['icon'] ?? '').toString().trim().isNotEmpty)
         .map((row) => MapEntry((row['id'] ?? '').toString(), (row['icon'] ?? '').toString())));
+    // Prefer admin-managed category records (ordered, active) so the app shows
+    // the same categories, in the same order, as the web. Fall back to the
+    // derived name list only when no records exist.
+    if (records.isNotEmpty) {
+      return records
+          .map((row) => (row['name'] ?? '').toString())
+          .where((name) => name.isNotEmpty)
+          .toList();
+    }
     return ((data['categories'] as List?) ?? []).map((e) => '$e').toList();
+  }
+
+  /* ------------------- service area, coupons, ads ------------------- */
+
+  /// Checks whether the current device location is inside an active service area.
+  static Future<Map<String, dynamic>> serviceArea(double lat, double lng) =>
+      get('/api/service-areas?lat=$lat&lng=$lng');
+
+  static Future<Map<String, dynamic>> reverseGeocode(double lat, double lng) =>
+      get('/api/geocode?lat=$lat&lng=$lng');
+
+  /// Own profile with saved preferences (notification switch, theme).
+  static Future<Map<String, dynamic>> userProfile(String userId) async {
+    final data = await get('/api/users/${Uri.encodeComponent(userId)}');
+    return ((data['user'] as Map?) ?? const {}).cast<String, dynamic>();
+  }
+
+  /// Applicable coupons + live GST configuration for a booking context.
+  static Future<Map<String, dynamic>> coupons({
+    required String serviceId,
+    List<String> serviceIds = const [],
+    String categoryId = '',
+    String category = '',
+    required int amount,
+  }) {
+    final query = Uri(queryParameters: {
+      'serviceId': serviceId,
+      if (serviceIds.isNotEmpty) 'serviceIds': serviceIds.join(','),
+      if (categoryId.isNotEmpty) 'categoryId': categoryId,
+      if (category.isNotEmpty) 'category': category,
+      'amount': '$amount',
+    }).query;
+    return get('/api/coupons?$query');
+  }
+
+  static Future<Map<String, dynamic>> validateCoupon({
+    required String code,
+    required String serviceId,
+    List<String> serviceIds = const [],
+    required int amount,
+    String category = '',
+  }) async {
+    final data = await post('/api/coupons/validate', {
+      'code': code,
+      'serviceId': serviceId,
+      'serviceIds': serviceIds,
+      'amount': amount,
+      if (category.isNotEmpty) 'category': category,
+    });
+    return data;
+  }
+
+  static Future<List<Map<String, dynamic>>> ads(String placement) async {
+    final data = await get('/api/ads?placement=${Uri.encodeComponent(placement)}');
+    return ((data['ads'] as List?) ?? [])
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
   }
 
   /* -------------------------- providers ------------------------- */

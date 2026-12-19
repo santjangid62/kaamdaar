@@ -107,7 +107,6 @@ IconData iconFor(String key) {
     'baby': Icons.child_care_rounded,
     'car': Icons.directions_car_rounded,
     'chefhat': Icons.restaurant_rounded,
-    'clock': Icons.access_time_rounded,
     'droplets': Icons.water_drop_rounded,
     'feather': Icons.cleaning_services_rounded,
     'file': Icons.description_rounded,
@@ -121,6 +120,38 @@ IconData iconFor(String key) {
     'sprout': Icons.eco_rounded,
     'star': Icons.auto_awesome_rounded,
     'tv': Icons.tv_rounded,
+    'clock': Icons.access_time_rounded,
+    // Web parity: admin-chosen icon keys from src/lib/service-icons.ts
+    'hourly-bookings': Icons.access_time_rounded,
+    'kitchen-cleaning': Icons.kitchen_rounded,
+    'kitchen-prep': Icons.restaurant_rounded,
+    'utensils': Icons.restaurant_rounded,
+    'bathroom-cleaning': Icons.bathtub_rounded,
+    'sweeping-mopping': Icons.cleaning_services_rounded,
+    'dusting-wiping': Icons.cleaning_services_rounded,
+    'window-cleaning': Icons.window_rounded,
+    'balcony-cleaning': Icons.home_rounded,
+    'fan-cleaning': Icons.toys_rounded,
+    'ironing-folding': Icons.air_rounded,
+    'wardrobe-cleaning': Icons.checkroom_rounded,
+    'fridge-cleaning': Icons.kitchen_rounded,
+    'kitchen-cabinet-cleaning': Icons.kitchen_rounded,
+    'car-surface-cleaning': Icons.directions_car_rounded,
+    'pre-party-express-clean': Icons.celebration_rounded,
+    'after-party-express-clean': Icons.cleaning_services_rounded,
+    'packing-unpacking': Icons.inventory_2_rounded,
+    'plant-care': Icons.eco_rounded,
+    'hair-styling': Icons.content_cut_rounded,
+    'beauty-services': Icons.auto_awesome_rounded,
+    'baby-care': Icons.child_care_rounded,
+    'child-care': Icons.child_care_rounded,
+    'tutoring': Icons.school_rounded,
+    'document-services': Icons.description_rounded,
+    'tv-repair': Icons.tv_rounded,
+    'cctv-installation': Icons.camera_alt_rounded,
+    'puja-services': Icons.local_florist_rounded,
+    'jewellery-repair': Icons.diamond_rounded,
+    'music-classes': Icons.music_note_rounded,
   };
   if (named.containsKey(k)) return named[k]!;
   if (k.contains('ac') || k.contains('air')) return Icons.ac_unit;
@@ -306,7 +337,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(children: [
                   _navItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
                   _navItem(1, Icons.receipt_long_rounded, KaamdaarLanguage.text('Bookings', 'Bookings')),
-                  Expanded(child: Center(child: _aiBotNavButton(context))),
+                  // heightFactor: 1 keeps this slot at the button height; a plain
+                  // Center would stretch to the full screen height because the
+                  // Row passes loose height constraints, leaving the body 0 px.
+                  Expanded(child: Center(heightFactor: 1, child: _aiBotNavButton(context))),
                   _navItem(3, Icons.star_rounded, KaamdaarLanguage.text('Reviews', 'Reviews')),
                   _navItem(4, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
                 ]),
@@ -339,7 +373,10 @@ class _HomeTabState extends State<_HomeTab> {
   Map<String, int> _providerCounts = {};
   List<ServiceItem> _services = [];
   List<String> _categories = [];
+  List<Map<String, dynamic>> _subcategories = [];
+  List<Map<String, dynamic>> _homeAds = [];
   List<BookingItem> _recent = [];
+  double _minRating = 0;
   SessionUser? _user;
   bool _loading = true;
   String? _error;
@@ -471,7 +508,8 @@ class _HomeTabState extends State<_HomeTab> {
       final categoriesFuture = Api.categories();
       final user = await userFuture;
       final services = await servicesFuture;
-      try { await categoriesFuture; } catch (_) {}
+      List<String> categoryNames = const [];
+      try { categoryNames = await categoriesFuture; } catch (_) {}
       Map<String, int> providerCounts = {};
       if (_latitude != null && _longitude != null) {
         try {
@@ -483,6 +521,8 @@ class _HomeTabState extends State<_HomeTab> {
           // Catalogue remains usable if availability is temporarily unreachable.
         }
       }
+      List<Map<String, dynamic>> ads = [];
+      try { ads = await Api.ads('customer-home'); } catch (_) {}
       List<BookingItem> recent = [];
       if (user != null) {
         final bookingsFuture = Api.userBookings(user.id);
@@ -497,8 +537,14 @@ class _HomeTabState extends State<_HomeTab> {
         // so selecting a main category shows every service beneath it.
         _services = services;
         _providerCounts = providerCounts;
-        _categories = services.where((s) => s.parent.isEmpty && s.category.trim().isNotEmpty)
-            .map((s) => s.category.trim()).toSet().toList()..sort();
+        // Mirror the web: use the admin-managed category list (ordered, active)
+        // so the app shows the same categories, in the same order, as the web.
+        _categories = categoryNames.isNotEmpty
+            ? categoryNames
+            : (services.where((s) => s.parent.isEmpty && s.category.trim().isNotEmpty)
+                .map((s) => s.category.trim()).toSet().toList()..sort());
+        _subcategories = List<Map<String, dynamic>>.from(Api.subcategoryRecords);
+        _homeAds = ads;
         _recent = recent;
         _error = null;
       });
@@ -508,6 +554,10 @@ class _HomeTabState extends State<_HomeTab> {
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  List<ServiceItem> get _visibleServices => _minRating <= 0
+      ? _services
+      : _services.where((s) => s.rating > 0 && s.rating >= _minRating).toList();
 
   List<ServiceItem> get _filtered {
     final q = _search.text.trim().toLowerCase();
@@ -532,7 +582,8 @@ class _HomeTabState extends State<_HomeTab> {
           s.category.trim() == _selectedCategory || categoryIds.contains(s.id);
       final matchesQuery = q.isEmpty || s.name.toLowerCase().contains(q) ||
           s.category.toLowerCase().contains(q) || s.tagline.toLowerCase().contains(q);
-      return matchesCategory && matchesQuery;
+      final matchesRating = _minRating <= 0 || (s.rating > 0 && s.rating >= _minRating);
+      return matchesCategory && matchesQuery && matchesRating;
     }).toList();
   }
 
@@ -744,7 +795,24 @@ class _HomeTabState extends State<_HomeTab> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                const Text('Rating:', style: TextStyle(fontSize: 12, color: KColors.muted)),
+                const SizedBox(width: 8),
+                ...<double>[0.0, 3.0, 4.0, 4.5].map((r) => Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(r == 0 ? 'All' : '${r.toStringAsFixed(1)}★+'),
+                    selected: _minRating == r,
+                    selectedColor: KColors.amber.withOpacity(.35),
+                    onSelected: (_) => setState(() => _minRating = r),
+                  ),
+                )),
+              ]),
+            ),
+            const SizedBox(height: 12),
 
             if (!filtering && _recent.isNotEmpty) ...[
               const Text('Your active booking', style: TextStyle(
@@ -780,54 +848,44 @@ class _HomeTabState extends State<_HomeTab> {
               const SizedBox(height: 7),
             ],
             if (!filtering) ...[
-              // Sponsored placement reserved for future ad-network inventory.
-              Container(
-                margin: const EdgeInsets.only(bottom: 16),
+              // Admin-managed coupon advertisements for the app home placement.
+              ..._homeAds.map((ad) => Container(
+                margin: const EdgeInsets.only(bottom: 12),
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF0B2240), Color(0xFF155B55), Color(0xFFFF7A00)],
+                    colors: [Color(0xFF045B3A), Color(0xFF0E9F6E), Color(0xFFFFCD38)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   boxShadow: [BoxShadow(color: KColors.text.withOpacity(.12), blurRadius: 16, offset: const Offset(0, 7))],
                 ),
-                child: Stack(children: [
-                  Positioned(right: -18, top: -24,
-                    child: Icon(Icons.play_circle_fill_rounded, size: 142, color: Colors.white.withOpacity(.10))),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 13, 16, 15),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(color: KColors.card.withOpacity(.18), borderRadius: BorderRadius.circular(7)),
-                          child: const Text('ADVERTISEMENT', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.normal, letterSpacing: .8))),
-                        const Spacer(),
-                        const Text('Unique IT Solutions', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.normal)),
-                      ]),
-                      const SizedBox(height: 12),
-                      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                        Container(width: 62, height: 62,
-                          decoration: BoxDecoration(color: KColors.card.withOpacity(.16), borderRadius: BorderRadius.circular(15),
-                            border: Border.all(color: Colors.white.withOpacity(.24))),
-                          child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 42)),
-                        const SizedBox(width: 13),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(KaamdaarLanguage.text('Grow Your Business with Smart Technology', 'Grow Your Business with Smart Technology', 'स्मार्ट टेक्नोलॉजी से अपना व्यवसाय बढ़ाएँ'),
-                            maxLines: 2, style: TextStyle(color: Colors.white, fontSize: 15, height: 1.2, fontWeight: FontWeight.normal)),
-                          SizedBox(height: 5),
-                          Text('Websites • Apps • Software • Automation',
-                            maxLines: 2, style: TextStyle(color: Colors.white70, fontSize: 10.5, height: 1.3)),
-                        ])),
-                      ]),
-                      const SizedBox(height: 10),
-                      const Text('Sponsored video preview · Unique IT Solutions',
-                        style: TextStyle(color: Colors.white60, fontSize: 9)),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 13, 16, 15),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(color: KColors.card.withOpacity(.18), borderRadius: BorderRadius.circular(7)),
+                        child: const Text('OFFER', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.normal, letterSpacing: .8))),
+                      const Spacer(),
+                      if ((ad['couponCode'] ?? '').toString().isNotEmpty)
+                        Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+                          child: Text((ad['couponCode'] ?? '').toString(),
+                            style: const TextStyle(color: Color(0xFF045B3A), fontSize: 11, fontWeight: FontWeight.bold))),
                     ]),
-                  ),
-                ]),
-              ),
+                    const SizedBox(height: 10),
+                    Text((ad['title'] ?? '').toString(),
+                      maxLines: 2, style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.2, fontWeight: FontWeight.normal)),
+                    if ((ad['description'] ?? '').toString().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text((ad['description'] ?? '').toString(),
+                        maxLines: 2, style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.3)),
+                    ],
+                  ]),
+                ),
+              )),
               if (_loading)
                 const Padding(padding: EdgeInsets.symmetric(vertical: 40),
                   child: Center(child: CircularProgressIndicator(color: KColors.flame)))
@@ -840,7 +898,8 @@ class _HomeTabState extends State<_HomeTab> {
                 ]))
               else
                 BlinkitStyleServiceCatalog(
-                  services: _services, categories: _categories,
+                  services: _visibleServices, categories: _categories,
+                  subcategories: _subcategories,
                   providerCounts: _providerCounts,
                   latitude: _latitude, longitude: _longitude,
                   onServiceTap: _open,

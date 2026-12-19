@@ -1,4 +1,5 @@
 import type { Booking } from "../lib/types";
+import { bookingBill } from "../lib/billing";
 
 type InvoiceItem = { name: string; price: number; quantity?: number; description?: string };
 
@@ -27,7 +28,8 @@ export function createBookingInvoicePdf(
     "KAAMDAAR - SERVICE INVOICE",
     "Har kaam Turant",
     "",
-    `Invoice: ${booking.id}`,
+    `Invoice No: ${booking.invoiceNumber ?? booking.id}`,
+    `Booking Ref: ${booking.id}`,
     `Date: ${new Date(booking.paidAt ?? booking.completedAt ?? booking.createdAt).toLocaleDateString("en-IN")}`,
     `Customer: ${customerName || "Customer"}`,
     `Provider: ${booking.providerName || "Assigned professional"}`,
@@ -47,9 +49,30 @@ export function createBookingInvoicePdf(
     lines.push(`${name} ${qty}   ${money(Number(item.price) || 0)}`);
     if (item.description) lines.push(`  ${ascii(item.description).slice(0, 70)}`);
   }
+  const bill = bookingBill(booking);
+  const gstRate = booking.taxableAmount && Number(booking.totalGst) > 0
+    ? Math.round(((Number(booking.cgst ?? 0) + Number(booking.sgst ?? 0)) * 100) / Math.max(1, Number(booking.taxableAmount)) * 10) / 10
+    : 0;
   lines.push(
     "------------------------------------------------------------------",
-    `TOTAL AMOUNT: ${money(booking.amount)}`,
+    `Service amount (subtotal): ${money(bill.subtotal)}`,
+  );
+  if (bill.discount > 0) {
+    lines.push(`Coupon discount${booking.couponCode ? ` (${booking.couponCode})` : ""}: -${money(bill.discount)}`);
+  }
+  lines.push(
+    `Taxable amount: ${money(bill.taxableAmount)}`,
+  );
+  if (bill.totalGst > 0) {
+    const cgstRate = gstRate > 0 ? gstRate / 2 : 0;
+    lines.push(
+      `CGST (${cgstRate}%): ${money(bill.cgst)}`,
+      `SGST (${cgstRate}%): ${money(bill.sgst)}`,
+      `Total GST (${gstRate}%): ${money(bill.totalGst)}`,
+    );
+  }
+  lines.push(
+    `GRAND TOTAL PAYABLE: ${money(bill.grandTotal)}`,
     `Payment method: ${String(booking.paymentMethod ?? "Not recorded").toUpperCase()}`,
     `Payment status: ${String(booking.paymentStatus ?? "unpaid").toUpperCase()}`,
     "",

@@ -21,7 +21,7 @@ const num=(v:number)=>v.toLocaleString("en-IN");
 const sections: {title:string;items:[string,string,typeof Users][]}[] = [
   {title:"Platform Operations",items:[["Bookings","/admin/all-bookings",ClipboardList],["Live Operations","/admin/live-bookings",Activity],["Customers","/admin/customers",Users],["Suspended Accounts","/admin/suspended-accounts",UserX],["Providers","/admin/service-providers",BriefcaseBusiness],["Services Catalogue","/admin/services",BookOpen],["Pricing & Commission","/admin/pricing-commission",Banknote]]},
   {title:"Finance & Trust",items:[["Payments & Wallets","/admin/payments",Wallet],["Provider Payouts","/admin/provider-payouts",Banknote],["KYC Management","/admin/kyc-queue",ShieldCheck],["Reviews & Ratings","/admin/reviews",Star],["Complaints","/admin/customer-complaints",Headphones]]},
-  {title:"Control Centre",items:[["Admin Users","/admin/admin-users",Users],["Roles & Permissions","/admin/roles-permissions",ShieldCheck],["Reports & Insights","/admin/reports",FileBarChart],["Notifications","/admin/notifications",Bell],["System Settings","/admin/system-settings",Settings],["Activity Logs","/admin/activity-log",Activity]]},
+  {title:"Control Centre",items:[["Admin Users","/admin/admin-users",Users],["Roles & Permissions","/admin/roles-permissions",ShieldCheck],["Reports & Insights","/admin/reports",FileBarChart],["Notifications","/admin/notifications",Bell],["Service Areas","/super-admin/service-areas",MapPin],["System Settings","/admin/system-settings",Settings],["Activity Logs","/admin/activity-log",Activity]]},
 ];
 const METRIC_TONES: Record<string,{bg:string;icon:string}> = {
   blue:{bg:"from-blue-500 to-blue-700",icon:"text-white"},
@@ -118,7 +118,8 @@ export default function SuperAdminDashboard(){
          <button onClick={exportReport} disabled={!data} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-normal text-white transition hover:bg-blue-700 disabled:opacity-50"><Download size={14}/> Export CSV</button>
          <button onClick={()=>void share()} disabled={!data} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-600 transition hover:bg-slate-50"><Share2 size={14}/> Share</button>
          <button onClick={()=>window.print()} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-600 transition hover:bg-slate-50"><Printer size={14}/> Print</button>
-         <Link href="/super-admin/admins" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-600 transition hover:bg-slate-50"><Users size={14}/> Manage Admins</Link>
+         <Link href="/super-admin/service-areas" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-600 transition hover:bg-slate-50"><MapPin size={14}/> Service Areas</Link>
+          <Link href="/super-admin/admins" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-600 transition hover:bg-slate-50"><Users size={14}/> Manage Admins</Link>
          <button onClick={()=>void logout()} className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-normal text-red-600 transition hover:bg-red-50"><LogOut size={14}/> Logout</button>
        </div>
      </div>

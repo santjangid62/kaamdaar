@@ -109,7 +109,7 @@ class _KaamdaarMobileBookingFlowState extends State<KaamdaarMobileBookingFlow> {
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFF4A3A2A), borderRadius: BorderRadius.circular(14), border: Border.all(color: KColors.flame.withValues(alpha: .5))),
+      decoration: BoxDecoration(color: KColors.cardAlt, borderRadius: BorderRadius.circular(14), border: Border.all(color: KColors.flame.withValues(alpha: .5))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Kaamdaar Bot · Booking', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
         const SizedBox(height: 8),

@@ -156,6 +156,9 @@ export async function PATCH(req: Request) {
   if (body.availabilityStatus === "available" && !provider.verified) {
     return NextResponse.json({ error: "KYC approval is required before receiving jobs" }, { status: 403 });
   }
+  if (body.availabilityStatus === "available" && (provider as Provider & { activeBookingId?: string }).activeBookingId) {
+    return NextResponse.json({ error: "Complete or cancel your active job before going online for new requests" }, { status: 409 });
+  }
   const updated = await patch<Provider>("providers", provider.id, {
     availabilityStatus: body.availabilityStatus,
     availabilityUpdatedAt: Date.now(),

@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { get, insert, patch, ready, uid } from "../../../../../server/db";
 import { getServices } from "../../../../../server/catalog";
-import { commissionRate } from "../../../../../server/settings";
+import { commissionRate, gstConfig } from "../../../../../server/settings";
+import { calculateBill } from "../../../../../lib/billing";
+import { validateCouponCode } from "../../../../../server/coupons";
+import type { Service } from "../../../../../lib/types";
 import { appendEvents, newEvent } from "../../../../../server/events";
 import { generateOtp } from "../../../../../lib/dispatch";
 import { firebaseIdentityFromRequest } from "../../../../../server/firebase-auth";
@@ -158,7 +161,22 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const now = Date.now();
   const rate = await commissionRate();
   const addedTotal = proposal.total;
-  const newAmount = Math.round(booking.amount + addedTotal);
+  const priorSubtotal = Math.round(Number(booking.subtotal ?? booking.amount ?? 0));
+  const newSubtotal = priorSubtotal + addedTotal;
+  const serviceIdList = [booking.serviceId, ...(booking.selectedSubServiceIds ?? []), ...proposal.items.map((row) => row.serviceId)];
+  const catalogue = await getServices(true);
+  const categoryIds = serviceIdList.map((sid) => String((catalogue.find((s) => s.id === sid) as (Service & { categoryId?: string }) | undefined)?.categoryId ?? "")).filter(Boolean);
+  const categoryNames = serviceIdList.map((sid) => String(catalogue.find((s) => s.id === sid)?.category ?? "")).filter(Boolean);
+  let discount = 0;
+  let coupon = null;
+  if (booking.couponCode) {
+    const result = await validateCouponCode(booking.couponCode, {
+      amount: newSubtotal, serviceIds: serviceIdList, categoryIds, categoryNames,
+    });
+    if (result.ok) { discount = result.discount; coupon = result.coupon; }
+  }
+  const bill = calculateBill(newSubtotal, discount, await gstConfig());
+  const newAmount = bill.grandTotal;
   const priorItems = Array.isArray(booking.serviceItems) ? booking.serviceItems : [];
   const addedItems = proposal.items.map((row, index) => ({
     id: `additional_${proposal.id}_${index + 1}`,
@@ -179,6 +197,15 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     newEvent("customer", "additional_work_accepted", `Customer approved additional work worth ₹${addedTotal}; work timer restarted`),
   ]);
   const updated = await patch("bookings", id, {
+    subtotal: bill.subtotal,
+    discount: bill.discount,
+    couponCode: coupon?.code ?? booking.couponCode,
+    couponName: coupon?.name ?? booking.couponName,
+    taxableAmount: bill.taxableAmount,
+    cgst: bill.cgst,
+    sgst: bill.sgst,
+    totalGst: bill.totalGst,
+    grandTotal: bill.grandTotal,
     amount: newAmount,
     commission: Math.round((newAmount * rate) / 100),
     serviceName: [booking.serviceName, ...proposal.items.map((row) => row.name)].join(" + "),

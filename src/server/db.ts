@@ -46,12 +46,17 @@ export type Collection =
   | "auditLogs"
   | "settings"
   | "uploads"
-  | "postalLocations";
+  | "postalLocations"
+  | "coupons"
+  | "couponAds"
+  | "serviceAreas"
+  | "invoiceCounters";
 
 export const COLLECTIONS: Collection[] = [
   "users", "addresses", "bookings", "providers", "services", "categories", "subcategories",
   "reviews", "complaints", "banners", "faqs", "pages", "campaigns", "notifications",
   "payouts", "wallets", "walletTxns", "walletTopups", "providerPayments", "loginOtps", "deviceSessions", "idempotencyKeys", "adminUsers", "adminPushTokens", "auditLogs", "settings", "uploads",
+  "coupons", "couponAds", "serviceAreas", "invoiceCounters",
 ];
 
 export type Store = Partial<Record<Collection, Record<string, Doc>>> & { seeded?: boolean };
@@ -769,6 +774,63 @@ export async function consumeDevicePairingCode<T = Doc>(hash: string, now: numbe
   return result;
 }
 
+/** Atomically increment and return a named counter (used for invoice numbers). */
+export async function nextSequence(key: string): Promise<number> {
+  if (MONGODB_URI) {
+    const collection = (await mongoDb()).collection<Document>("invoiceCounters");
+    const row = await collection.findOneAndUpdate(
+      { _id: key } as never,
+      { $inc: { seq: 1 }, $setOnInsert: { id: key }, $set: { updatedAt: Date.now() } },
+      { upsert: true, returnDocument: "after", includeResultMetadata: false },
+    );
+    return Number((row as unknown as { seq?: number } | null)?.seq ?? 1);
+  }
+  let seq = 1;
+  const run = async () => {
+    const store = await readStore();
+    const list = (store.invoiceCounters ??= {});
+    const current = list[key];
+    seq = Number(current?.seq ?? 0) + 1;
+    list[key] = { id: key, seq, updatedAt: Date.now() } as Doc;
+    await writeStore(store);
+  };
+  queue = queue.then(run, run);
+  await queue;
+  return seq;
+}
+
+/** Set an invoice number once; concurrent callers cannot overwrite an existing number. */
+export async function claimInvoiceNumber(bookingId: string, invoiceNumber: string): Promise<boolean> {
+  const now = Date.now();
+  if (MONGODB_URI) {
+    const collection = (await mongoDb()).collection<Document>("bookings");
+    const filter = {
+      $and: [
+        { $or: [{ _id: bookingId }, { id: bookingId }] },
+        { $or: [{ invoiceNumber: { $exists: false } }, { invoiceNumber: null }, { invoiceNumber: "" }] },
+      ],
+    } as Document;
+    const res = await collection.findOneAndUpdate(
+      filter as never,
+      { $set: { invoiceNumber, invoiceIssuedAt: now, updatedAt: now } },
+      { returnDocument: "after", includeResultMetadata: false },
+    );
+    return Boolean(res);
+  }
+  let claimed = false;
+  const run = async () => {
+    const store = await readStore();
+    const current = store.bookings?.[bookingId];
+    if (!current || current.invoiceNumber) return;
+    store.bookings![bookingId] = { ...current, invoiceNumber, invoiceIssuedAt: now, updatedAt: now } as Doc;
+    await writeStore(store);
+    claimed = true;
+  };
+  queue = queue.then(run, run);
+  await queue;
+  return claimed;
+}
+
 /** Insert-or-update by explicit id (used by upserts such as settings). */
 export async function upsert<T extends Record<string, unknown>>(
   col: Collection,
@@ -994,6 +1056,8 @@ export async function ready(): Promise<void> {
       throw new Error("[db] MONGODB_URI is required in production; refusing ephemeral file storage.");
     }
     await engine.seed();
+    const { runMigrations } = await import("./migrations");
+    await runMigrations();
     await ensureIndexes();
   })();
   try {

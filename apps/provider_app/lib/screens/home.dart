@@ -184,6 +184,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
   List<BookingItem> _all = [];
   WalletInfo? _wallet;
   bool _available = true;
+  bool _busy = false;
   bool _loading = true;
   bool _refreshing = false;
   String? _error;
@@ -352,6 +353,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
         _active = jobs.where((b) => b.providerId == me.id && b.isLive).toList();
         _wallet = wallet;
         _available = me.availabilityStatus == "available";
+        _busy = me.availabilityStatus == "busy";
         _error = null;
       });
     } catch (e) {
@@ -511,16 +513,16 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                   decoration: BoxDecoration(color: PColors.card.withValues(alpha: .10), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: .14))),
                   child: Row(children: [
                     Container(width: 9, height: 9, decoration: BoxDecoration(
-                      color: _available ? const Color(0xFF4ADE80) : Colors.white54, shape: BoxShape.circle)),
+                      color: _busy ? const Color(0xFFFFCD38) : (_available ? const Color(0xFF4ADE80) : Colors.white54), shape: BoxShape.circle)),
                     const SizedBox(width: 9),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(_available ? KaamdaarLanguage.text('You are Online', 'Aap Online hain') : KaamdaarLanguage.text('You are Offline', 'Aap Offline hain'),
+                      Text(_busy ? KaamdaarLanguage.text('On a job — Busy', 'Kaam par vyast hain') : (_available ? KaamdaarLanguage.text('You are Online', 'Aap Online hain') : KaamdaarLanguage.text('You are Offline', 'Aap Offline hain')),
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.normal, fontSize: 13)),
-                      Text(_available ? KaamdaarLanguage.text('New service requests are enabled', 'Naye service requests milenge') : KaamdaarLanguage.text('Turn on to receive nearby jobs', 'Nearby jobs ke liye Online karein'),
+                      Text(_busy ? KaamdaarLanguage.text('New requests are paused until this job is completed', 'Naye requests tab tak ruke hain jab tak ye kaam poora na ho') : (_available ? KaamdaarLanguage.text('New service requests are enabled', 'Naye service requests milenge') : KaamdaarLanguage.text('Turn on to receive nearby jobs', 'Nearby jobs ke liye Online karein')),
                         style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: 10.5)),
                     ])),
-                    Switch(value: _available, activeThumbColor: const Color(0xFF4ADE80),
-                      onChanged: _setAvailability),
+                    Switch(value: _busy ? false : _available, activeThumbColor: const Color(0xFF4ADE80),
+                      onChanged: _busy ? null : _setAvailability),
                   ]),
                 ),
               ]),
@@ -1494,7 +1496,7 @@ class _ProfileTabState extends State<ProfileTab> {
   Widget _initials(ProviderItem? me) => Center(
         child: Text(
           (me?.name.isNotEmpty ?? false) ? me!.name[0].toUpperCase() : 'P',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: PColors.green),
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: PColors.greenDark),
         ),
       );
 

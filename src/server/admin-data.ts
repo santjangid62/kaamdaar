@@ -3,6 +3,7 @@ import type { Collection } from "./db";
 import { hashPassword } from "../lib/admin/password";
 import { clearCatalogCache } from "./catalog";
 import { clearSettingsCache } from "./settings";
+import { clearServiceAreaCache } from "./service-areas";
 
 /** Never return password hashes or device push tokens to the browser. */
 export function redactRow(collection: string, row: Record<string, unknown> | null): Record<string, unknown> | null {
@@ -42,4 +43,5 @@ export function cleanAdminUserBody(body: Record<string, unknown>): { ok: true; c
 export function clearAdminDataCaches(collection: Collection): void {
   if (collection === "services" || collection === "categories" || collection === "subcategories") clearCatalogCache();
   if (collection === "settings") clearSettingsCache();
+  if (collection === "serviceAreas") clearServiceAreaCache();
 }

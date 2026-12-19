@@ -18,7 +18,13 @@ export async function GET(req: Request) {
     { $or: [{ userId: customer.id }, { phone }, { phone: phone.slice(3) }] },
     (row) => row.userId === customer.id || Boolean(row.phone && (row.phone === phone || row.phone === phone.slice(3))),
   );
-  const notifications = rows
+  // Respect the customer's notification switch. Essential transactional and
+  // security messages are still delivered; marketing/promotional rows are not.
+  const essential = /^(booking|payment|order|security|account|otp|login|suspension|cancellation|refund|complaint|additional_work|scheduled|provider_|wallet|service)/i;
+  const allowed = customer.notificationsEnabled === false
+    ? rows.filter((row) => essential.test(String(row.type ?? "")))
+    : rows;
+  const notifications = allowed
     .sort((a, b) => Number(b.createdAt ?? 0) - Number(a.createdAt ?? 0))
     .slice(0, 100);
   return NextResponse.json({ notifications, unread: notifications.filter((row) => !row.readAt).length });
