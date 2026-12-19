@@ -71,7 +71,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       colors: [KColors.navy, Color(0xFF173A6B)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -201,7 +201,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(_error!,
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: KColors.red, fontSize: 12.5)),
                   ),
                 ],
@@ -212,7 +212,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     busy: _busy,
                     onPressed: _busy ? null : _submit),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                     'Aap ye details baad me Profile tab se badal sakte hain.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: KColors.muted, fontSize: 11.5)),
@@ -258,7 +258,7 @@ class _StepDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           child: dim
               ? Text('$n',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.normal,
                       color: KColors.muted))

@@ -41,7 +41,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
       ]),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: KColors.flame))
+          ? Center(child: CircularProgressIndicator(color: KColors.flame))
           : _error != null
               ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)))
               : _rows.isEmpty
@@ -78,18 +78,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 Icon(complaintId.isNotEmpty ? Icons.support_agent_rounded : Icons.notifications_active_rounded,
                                     color: KColors.flame, size: 19),
                                 const SizedBox(width: 8),
-                                Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.normal, color: KColors.text))),
-                                if (unread) Container(width: 8, height: 8, decoration: const BoxDecoration(color: KColors.flame, shape: BoxShape.circle)),
+                                Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text))),
+                                if (unread) Container(width: 8, height: 8, decoration: BoxDecoration(color: KColors.flame, shape: BoxShape.circle)),
                               ]),
                               const SizedBox(height: 8),
-                              Text(message, style: const TextStyle(fontSize: 12.5, height: 1.4, color: KColors.text)),
+                              Text(message, style: TextStyle(fontSize: 12.5, height: 1.4, color: KColors.text)),
                               if (complaintId.isNotEmpty) ...[
                                 const SizedBox(height: 7),
-                                Text('${KaamdaarLanguage.text('Complaint ID', 'Complaint ID')}: $complaintId', style: const TextStyle(fontSize: 11, color: KColors.green, fontWeight: FontWeight.normal)),
+                                Text('${KaamdaarLanguage.text('Complaint ID', 'Complaint ID')}: $complaintId', style: TextStyle(fontSize: 11, color: KColors.green, fontWeight: FontWeight.normal)),
                               ],
                               const SizedBox(height: 7),
                               Text('${created.day.toString().padLeft(2, '0')}/${created.month.toString().padLeft(2, '0')}/${created.year}  •  ${TimeOfDay.fromDateTime(created).format(context)}',
-                                  style: const TextStyle(fontSize: 10.5, color: KColors.muted)),
+                                  style: TextStyle(fontSize: 10.5, color: KColors.muted)),
                             ]),
                           );
                         },

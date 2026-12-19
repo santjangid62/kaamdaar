@@ -10,7 +10,7 @@ import { advanceProviderDispatch } from "../../../../server/dispatch";
 import { tryH3Cell } from "../../../../lib/h3";
 import { newEvent } from "../../../../server/events";
 import { haversineKm } from "../../../../lib/geo";
-import { isInsideJaipur } from "../../../../lib/areas";
+import { isPointServiceable, SERVICE_UNAVAILABLE_MESSAGE } from "../../../../server/service-areas";
 
 const TEST_CUSTOMER_PHONE = "+919999999999";
 
@@ -30,8 +30,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "serviceId, lat and lng are required" }, { status: 422 });
   }
   const origin: GeoPoint = { lat, lng };
-  if (!isInsideJaipur(origin)) {
-    return NextResponse.json({ error: "Location must be inside Jaipur" }, { status: 422 });
+  if (!(await isPointServiceable(origin))) {
+    return NextResponse.json({ error: SERVICE_UNAVAILABLE_MESSAGE, code: "OUTSIDE_SERVICE_AREA" }, { status: 422 });
   }
 
   const catalogue = await all<Service & { parent?: string; active?: boolean; durationMinutes?: number }>("services");
@@ -61,8 +61,12 @@ export async function POST(req: Request) {
   const amount = amountForTier([service as Service], pricedTier);
 
   const providers = await all<Provider & { activeBookingId?: string; fcmTokens?: string[] }>("providers");
+  const serviceableProviderIds = new Set<string>();
+  await Promise.all(providers.map(async (p) => {
+    if (p.verified === true && await isPointServiceable({ lat: p.lat, lng: p.lng })) serviceableProviderIds.add(p.id);
+  }));
   const candidates = matchProvidersInRings(
-    providers.filter((p) => isInsideJaipur(p) && p.verified === true),
+    providers.filter((p) => serviceableProviderIds.has(p.id)),
     serviceId,
     origin,
     tierPreference,

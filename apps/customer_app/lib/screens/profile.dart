@@ -138,11 +138,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: const Text('Choose language / Language select karein'),
         children: [
           SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'en'),
-            child: Row(children: [const Icon(Icons.language), const SizedBox(width: 12), const Text('English'), if (current == 'en') const Spacer(), if (current == 'en') const Icon(Icons.check, color: KColors.green)])),
+            child: Row(children: [const Icon(Icons.language), const SizedBox(width: 12), const Text('English'), if (current == 'en') const Spacer(), if (current == 'en') Icon(Icons.check, color: KColors.green)])),
           SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'hinglish'),
-            child: Row(children: [const Icon(Icons.chat_bubble_outline), const SizedBox(width: 12), const Text('Hinglish'), if (current == 'hinglish') const Spacer(), if (current == 'hinglish') const Icon(Icons.check, color: KColors.green)])),
+            child: Row(children: [const Icon(Icons.chat_bubble_outline), const SizedBox(width: 12), const Text('Hinglish'), if (current == 'hinglish') const Spacer(), if (current == 'hinglish') Icon(Icons.check, color: KColors.green)])),
           SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'hi'),
-            child: Row(children: [const Icon(Icons.translate_rounded), const SizedBox(width: 12), const Text('हिन्दी (Hindi)'), if (current == 'hi') const Spacer(), if (current == 'hi') const Icon(Icons.check, color: KColors.green)])),
+            child: Row(children: [const Icon(Icons.translate_rounded), const SizedBox(width: 12), const Text('हिन्दी (Hindi)'), if (current == 'hi') const Spacer(), if (current == 'hi') Icon(Icons.check, color: KColors.green)])),
         ],
       ),
     );
@@ -179,7 +179,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: KColors.flame));
+      return Center(child: CircularProgressIndicator(color: KColors.flame));
     }
     final u = _user;
     final done = _bookings.where((b) => b.status == 'completed').length;
@@ -200,7 +200,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: TextStyle(fontWeight: FontWeight.normal, color: Colors.red),
                     ),
                     const SizedBox(height: 6),
-                    Text(_loadError!, style: const TextStyle(fontSize: 12, color: KColors.muted)),
+                    Text(_loadError!, style: TextStyle(fontSize: 12, color: KColors.muted)),
                     const SizedBox(height: 8),
                     Align(
                       alignment: Alignment.centerRight,
@@ -216,7 +216,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                     colors: [KColors.navy, Color(0xFF173A6B)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight),
@@ -238,7 +238,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   (u?.name.isNotEmpty ?? false)
                                       ? u!.name[0].toUpperCase()
                                       : 'K',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       color: KColors.text,
                                       fontSize: 24,
                                       fontWeight: FontWeight.normal),
@@ -249,7 +249,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           bottom: 0,
                           child: Container(
                             padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               color: KColors.flame,
                               shape: BoxShape.circle,
                             ),
@@ -281,7 +281,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           decoration: BoxDecoration(
                               color: KColors.green.withOpacity(.22),
                               borderRadius: BorderRadius.circular(999)),
-                          child: const Text('Verified account',
+                          child: Text('Verified account',
                               style: TextStyle(
                                   color: KColors.text,
                                   fontSize: 10.5,
@@ -319,12 +319,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.notifications_active_outlined, color: KColors.navy, size: 22),
-                  title: const Text('Notifications', style: TextStyle(fontSize: 14, fontWeight: FontWeight.normal, color: KColors.text)),
-                  subtitle: Text(_notificationsEnabled ? 'On — booking and offer alerts' : 'Off — only essential booking updates', style: const TextStyle(fontSize: 11.5, color: KColors.muted)),
+                  secondary: Icon(Icons.notifications_active_outlined, color: KColors.navy, size: 22),
+                  title: Text('Notifications', style: TextStyle(fontSize: 14, fontWeight: FontWeight.normal, color: KColors.text)),
+                  subtitle: Text(_notificationsEnabled ? 'On — booking and offer alerts' : 'Off — only essential booking updates', style: TextStyle(fontSize: 11.5, color: KColors.muted)),
                   value: _notificationsEnabled,
                   activeThumbColor: KColors.flame,
                   onChanged: _setNotifications,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: CardBox(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: Icon(Icons.dark_mode_outlined, color: KColors.isDark ? KColors.flame : KColors.navy, size: 22),
+                  title: Text('Dark mode', style: TextStyle(fontSize: 14, fontWeight: FontWeight.normal, color: KColors.text)),
+                  subtitle: Text(KColors.isDark ? 'On — dark theme' : 'Off — light theme', style: TextStyle(fontSize: 11.5, color: KColors.muted)),
+                  value: KColors.isDark,
+                  activeThumbColor: KColors.flame,
+                  onChanged: (value) async {
+                    await ThemeController.setDark(value);
+                    if (mounted) setState(() {});
+                  },
                 ),
               ),
             ),
@@ -397,7 +415,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text(value,
                 style: const TextStyle(fontWeight: FontWeight.normal, fontSize: 16)),
             Text(label,
-                style: const TextStyle(fontSize: 11, color: KColors.muted)),
+                style: TextStyle(fontSize: 11, color: KColors.muted)),
           ],
         ),
       ),
@@ -419,7 +437,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   fontSize: 14,
                   fontWeight: FontWeight.normal,
                   color: danger ? KColors.red : KColors.text)),
-          trailing: const Icon(Icons.chevron_right, color: KColors.textDim, size: 20),
+          trailing: Icon(Icons.chevron_right, color: KColors.textDim, size: 20),
         ),
       ),
     );
@@ -515,7 +533,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Saved Addresses')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: KColors.flame))
+          ? Center(child: CircularProgressIndicator(color: KColors.flame))
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -554,7 +572,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                                 fontWeight: FontWeight.normal,
                                                 fontSize: 14)),
                                         if (a.isDefault)
-                                          const Padding(
+                                          Padding(
                                             padding: EdgeInsets.only(left: 6),
                                             child: Text('• Default',
                                                 style: TextStyle(
@@ -565,14 +583,14 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(a.oneLine,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             color: KColors.muted, fontSize: 12.5)),
                                   ],
                                 ),
                               ),
                               IconButton(
                                 onPressed: () => _delete(a),
-                                icon: const Icon(Icons.delete_outline,
+                                icon: Icon(Icons.delete_outline,
                                     color: KColors.red, size: 20),
                               ),
                             ],
@@ -768,7 +786,7 @@ class _AddressFormState extends State<AddressForm> {
               ],
             ),
             const SizedBox(height: 6),
-            const Text('Only valid 6-digit Indian PIN codes are accepted.',
+            Text('Only valid 6-digit Indian PIN codes are accepted.',
                 style: TextStyle(fontSize: 11, color: KColors.muted)),
             const SizedBox(height: 14),
             PrimaryBtn(label: 'Save Address', busy: _busy, onPressed: _submit),

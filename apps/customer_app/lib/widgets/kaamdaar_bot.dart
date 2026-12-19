@@ -45,7 +45,7 @@ class _KaamdaarBotLauncherState extends State<KaamdaarBotLauncher> {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: () => _showBot(context),
-            child: const SizedBox(
+            child: SizedBox(
               width: 54, height: 54,
               child: Icon(Icons.smart_toy_rounded, color: KColors.text, size: 31),
             ),
@@ -149,12 +149,12 @@ class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
     return SafeArea(
       child: Container(
         height: MediaQuery.sizeOf(context).height * .72,
-        decoration: const BoxDecoration(color: KColors.card, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        decoration: BoxDecoration(color: KColors.card, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         child: Column(children: [
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(color: KColors.text, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-            child: const Row(children: [
+            decoration: BoxDecoration(color: KColors.text, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+            child: Row(children: [
               CircleAvatar(backgroundColor: KColors.flame, child: Icon(Icons.smart_toy_rounded, color: KColors.text)),
               SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

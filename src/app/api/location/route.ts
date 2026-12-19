@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { find, patch, ready } from "../../../server/db";
 import type { Provider, User } from "../../../lib/types";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../server/firebase-auth";
-import { isInsideJaipur } from "../../../lib/areas";
+import { isPointServiceable, SERVICE_UNAVAILABLE_MESSAGE } from "../../../server/service-areas";
 import { tryH3Cell } from "../../../lib/h3";
 
 export async function POST(request: Request) {
@@ -25,8 +25,8 @@ export async function POST(request: Request) {
   };
   const providers = await find<Provider & { id: string; phone?: string }>("providers", (p) => normalizeIndianPhone(p.phone ?? "") === identity.phone);
   if (providers[0]) {
-    if (!isInsideJaipur({ lat, lng })) {
-      return NextResponse.json({ error: "Provider location must remain inside Jaipur service areas." }, { status: 422 });
+    if (!(await isPointServiceable({ lat, lng }))) {
+      return NextResponse.json({ error: SERVICE_UNAVAILABLE_MESSAGE, code: "OUTSIDE_SERVICE_AREA" }, { status: 422 });
     }
     await patch("providers", providers[0].id, { lat, lng, currentLocation: location, locationUpdatedAt: location.capturedAt, h3Cell: tryH3Cell(lat, lng), location: { type: "Point", coordinates: [lng, lat] } });
     return NextResponse.json({ ok: true, role: "provider", location });

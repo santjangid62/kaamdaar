@@ -133,13 +133,13 @@ class _BookingsScreenState extends State<BookingsScreen> {
             child: RefreshIndicator(
               onRefresh: _load,
               child: _loading
-                  ? const Center(child: CircularProgressIndicator(color: KColors.flame))
+                  ? Center(child: CircularProgressIndicator(color: KColors.flame))
                   : _error != null
                       ? ListView(
                           padding: const EdgeInsets.all(24),
                           children: [
                             const SizedBox(height: 60),
-                            const Icon(Icons.receipt_long, size: 44, color: KColors.textDim),
+                            Icon(Icons.receipt_long, size: 44, color: KColors.textDim),
                             const SizedBox(height: 10),
                             Text(_error!, textAlign: TextAlign.center),
                             const SizedBox(height: 14),
@@ -151,11 +151,11 @@ class _BookingsScreenState extends State<BookingsScreen> {
                               padding: const EdgeInsets.all(24),
                               children: [
                                 const SizedBox(height: 70),
-                                const Icon(Icons.inbox_outlined, size: 48, color: KColors.textDim),
+                                Icon(Icons.inbox_outlined, size: 48, color: KColors.textDim),
                                 const SizedBox(height: 10),
                                 Center(
                                     child: Text(KaamdaarLanguage.text('No bookings here yet', 'Abhi koi booking nahi hai'),
-                                        style: const TextStyle(color: KColors.muted))),
+                                        style: TextStyle(color: KColors.muted))),
                               ],
                             )
                           : ListView(
@@ -183,7 +183,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                                       borderRadius:
                                                           BorderRadius.circular(12),
                                                     ),
-                                                    child: const Icon(Icons.receipt_long,
+                                                    child: Icon(Icons.receipt_long,
                                                         color: KColors.text, size: 20),
                                                   ),
                                                   const SizedBox(width: 12),
@@ -203,7 +203,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                                             '${b.date} • ${b.slot}',
                                                             maxLines: 1,
                                                             overflow: TextOverflow.ellipsis,
-                                                            style: const TextStyle(
+                                                            style: TextStyle(
                                                                 color: KColors.muted,
                                                                 fontSize: 12)),
                                                       ],
@@ -211,7 +211,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                                   ),
                                                   const SizedBox(width: 8),
                                                   Text(rupees(b.amount),
-                                                      style: const TextStyle(
+                                                      style: TextStyle(
                                                           fontWeight: FontWeight.normal,
                                                           color: KColors.text)),
                                                 ],
@@ -230,9 +230,9 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                                       ),
                                                       onPressed: () => _cancelBooking(b),
-                                                      child: const Text('Cancel', style: TextStyle(color: KColors.red, fontSize: 12)),
+                                                      child: Text('Cancel', style: TextStyle(color: KColors.red, fontSize: 12)),
                                                     ),
-                                                  const Flexible(
+                                                  Flexible(
                                                     child: Text('View details',
                                                       maxLines: 1,
                                                       overflow: TextOverflow.ellipsis,
@@ -241,7 +241,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                                           fontSize: 12,
                                                           fontWeight: FontWeight.normal)),
                                                   ),
-                                                  const Icon(Icons.chevron_right,
+                                                  Icon(Icons.chevron_right,
                                                       size: 16, color: KColors.blue),
                                                 ],
                                               ),

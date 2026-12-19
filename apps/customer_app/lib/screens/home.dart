@@ -284,7 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
       width: 66, height: 66,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft, end: Alignment.bottomRight,
           colors: [Color(0xFFFFA12B), KColors.flame, Color(0xFFE85B00)],
         ),
@@ -294,7 +294,7 @@ class _HomeScreenState extends State<HomeScreen> {
           BoxShadow(color: Colors.black.withOpacity(.24), blurRadius: 9, offset: const Offset(0, 5)),
         ],
       ),
-      child: const Icon(Icons.smart_toy_rounded, color: KColors.text, size: 31),
+      child: Icon(Icons.smart_toy_rounded, color: KColors.text, size: 31),
     ),
   );
 
@@ -646,7 +646,7 @@ class _HomeTabState extends State<_HomeTab> {
       builder: (sheetContext) => SafeArea(top: false,
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          decoration: const BoxDecoration(color: KColors.card,
+          decoration: BoxDecoration(color: KColors.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Center(child: Container(width: 42, height: 4,
@@ -661,15 +661,15 @@ class _HomeTabState extends State<_HomeTab> {
                   : Icon(iconFor(s.icon.isEmpty ? s.category : s.icon), color: KColors.flame, size: 30)),
               const SizedBox(width: 13),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.name, style: const TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.normal)),
+                Text(s.name, style: TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.normal)),
                 const SizedBox(height: 5),
                 Text(s.price == 0 ? 'Price on request' : 'Starting ${rupees(s.price)}',
-                  style: const TextStyle(color: KColors.flame, fontWeight: FontWeight.normal, fontSize: 14)),
+                  style: TextStyle(color: KColors.flame, fontWeight: FontWeight.normal, fontSize: 14)),
               ])),
             ]),
             const SizedBox(height: 14),
             Text(s.tagline.trim().isEmpty ? 'Professional home service at your doorstep.' : s.tagline,
-              style: const TextStyle(color: KColors.muted, fontSize: 13, height: 1.45)),
+              style: TextStyle(color: KColors.muted, fontSize: 13, height: 1.45)),
             const SizedBox(height: 12),
             ProviderCountLabel(count: _providerCounts[s.id]),
             const SizedBox(height: 18),
@@ -679,7 +679,7 @@ class _HomeTabState extends State<_HomeTab> {
                   Navigator.of(sheetContext).pop();
                   if (_providerCounts.containsKey(s.id) && (_providerCounts[s.id] ?? 0) == 0) {
                     showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
-                      icon: const Icon(Icons.info_outline_rounded, color: KColors.flame, size: 34),
+                      icon: Icon(Icons.info_outline_rounded, color: KColors.flame, size: 34),
                       title: const Text('No provider available'),
                       content: const Text('No provider is available right now. Please try again later.'),
                       actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('OK'))],
@@ -714,36 +714,36 @@ class _HomeTabState extends State<_HomeTab> {
                 decoration: BoxDecoration(color: KColors.text, borderRadius: BorderRadius.circular(15),
                   boxShadow: [BoxShadow(color: KColors.text.withOpacity(.16), blurRadius: 12, offset: const Offset(0, 5))]),
                 child: Image.asset('assets/kaamdaar-logo-white.png', fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Icon(Icons.home_repair_service, color: KColors.flame, size: 27)),
+                  errorBuilder: (_, __, ___) => Icon(Icons.home_repair_service, color: KColors.flame, size: 27)),
               ),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('KAAMDAAR', style: TextStyle(color: KColors.text, fontSize: 16, fontWeight: FontWeight.normal, letterSpacing: 1.35)),
+                Text('KAAMDAAR', style: TextStyle(color: KColors.text, fontSize: 16, fontWeight: FontWeight.normal, letterSpacing: 1.35)),
                 const SizedBox(height: 3),
                 InkWell(onTap: _detectLocation, child: Row(children: [
-                  const Icon(Icons.location_on, color: KColors.flame, size: 14),
+                  Icon(Icons.location_on, color: KColors.flame, size: 14),
                   const SizedBox(width: 3),
                   Expanded(child: Text(_locationLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.normal, color: KColors.muted, fontSize: 11))),
-                  const Icon(Icons.keyboard_arrow_down, color: KColors.text, size: 15),
+                    style: TextStyle(fontWeight: FontWeight.normal, color: KColors.muted, fontSize: 11))),
+                  Icon(Icons.keyboard_arrow_down, color: KColors.text, size: 15),
                 ])),
               ])),
               const SizedBox(width: 6),
               IconButton(
                 tooltip: 'Notifications',
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
-                icon: const Icon(Icons.notifications_none_rounded, color: KColors.text, size: 25),
+                icon: Icon(Icons.notifications_none_rounded, color: KColors.text, size: 25),
               ),
               InkWell(
                 customBorder: const CircleBorder(),
                 onTap: widget.onOpenProfile,
                 child: CircleAvatar(radius: 22, backgroundColor: KColors.border,
                   backgroundImage: _homeProfileImage(_user?.photo ?? ''),
-                  child: (_user?.photo.isNotEmpty ?? false) ? null : const Icon(Icons.person_rounded, color: KColors.text, size: 25)),
+                  child: (_user?.photo.isNotEmpty ?? false) ? null : Icon(Icons.person_rounded, color: KColors.text, size: 25)),
               ),
             ]),
             const SizedBox(height: 16),
-            Text('Hi ${_user?.name ?? 'there'} 👋', style: const TextStyle(color: KColors.text, fontSize: 21, fontWeight: FontWeight.normal, letterSpacing: -.55)),
+            Text('Hi ${_user?.name ?? 'there'} 👋', style: TextStyle(color: KColors.text, fontSize: 21, fontWeight: FontWeight.normal, letterSpacing: -.55)),
             const SizedBox(height: 8),
 
             /* search bar */
@@ -755,21 +755,21 @@ class _HomeTabState extends State<_HomeTab> {
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
                       hintText: _searchHints.isEmpty ? '' : _searchHints[_searchHintIndex % _searchHints.length],
-                      hintStyle: const TextStyle(color: KColors.muted, fontSize: 13),
-                      prefixIcon: const Icon(Icons.search_rounded, color: KColors.text),
+                      hintStyle: TextStyle(color: KColors.muted, fontSize: 13),
+                      prefixIcon: Icon(Icons.search_rounded, color: KColors.text),
                       suffixIcon: _search.text.isEmpty ? null : IconButton(
-                        icon: const Icon(Icons.close, color: KColors.muted),
+                        icon: Icon(Icons.close, color: KColors.muted),
                         onPressed: () { _search.clear(); setState(() {}); },
                       ),
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
                       filled: true, fillColor: KColors.card,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(17),
-                        borderSide: const BorderSide(color: KColors.border)),
+                        borderSide: BorderSide(color: KColors.border)),
                       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(17),
-                        borderSide: const BorderSide(color: KColors.border)),
+                        borderSide: BorderSide(color: KColors.border)),
                       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(17),
-                        borderSide: const BorderSide(color: KColors.flame, width: 1.5)),
+                        borderSide: BorderSide(color: KColors.flame, width: 1.5)),
                     ),
                   ),
                 ),
@@ -799,7 +799,7 @@ class _HomeTabState extends State<_HomeTab> {
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(children: [
-                const Text('Rating:', style: TextStyle(fontSize: 12, color: KColors.muted)),
+                Text('Rating:', style: TextStyle(fontSize: 12, color: KColors.muted)),
                 const SizedBox(width: 8),
                 ...<double>[0.0, 3.0, 4.0, 4.5].map((r) => Padding(
                   padding: const EdgeInsets.only(right: 6),
@@ -815,7 +815,7 @@ class _HomeTabState extends State<_HomeTab> {
             const SizedBox(height: 12),
 
             if (!filtering && _recent.isNotEmpty) ...[
-              const Text('Your active booking', style: TextStyle(
+              Text('Your active booking', style: TextStyle(
                 fontWeight: FontWeight.normal, fontSize: 16, color: KColors.text)),
               const SizedBox(height: 9),
               ..._recent.take(2).map((b) => Padding(
@@ -830,18 +830,18 @@ class _HomeTabState extends State<_HomeTab> {
                     Container(width: 44, height: 44,
                       decoration: BoxDecoration(color: KColors.flame.withOpacity(.10),
                         borderRadius: BorderRadius.circular(13)),
-                      child: const Icon(Icons.home_repair_service_rounded, color: KColors.flame)),
+                      child: Icon(Icons.home_repair_service_rounded, color: KColors.flame)),
                     const SizedBox(width: 11),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(b.serviceName, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                        style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
                       const SizedBox(height: 3),
                       Text('Track your service • ${b.date} • ${b.slot}',
                         maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11, color: KColors.muted)),
+                        style: TextStyle(fontSize: 11, color: KColors.muted)),
                     ])),
                     StatusChip(status: b.status),
-                    const Icon(Icons.chevron_right, color: KColors.flame),
+                    Icon(Icons.chevron_right, color: KColors.flame),
                   ]),
                 ),
               )),
@@ -887,12 +887,12 @@ class _HomeTabState extends State<_HomeTab> {
                 ),
               )),
               if (_loading)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 40),
+                Padding(padding: EdgeInsets.symmetric(vertical: 40),
                   child: Center(child: CircularProgressIndicator(color: KColors.flame)))
               else if (_error != null)
                 CardBox(child: Column(children: [
                   Text(KaamdaarLanguage.text('Could not load services: $_error', 'Could not load services: $_error', 'सेवाएँ लोड नहीं हो सकीं: $_error'), textAlign: TextAlign.center,
-                    style: const TextStyle(color: KColors.muted, fontSize: 13)),
+                    style: TextStyle(color: KColors.muted, fontSize: 13)),
                   const SizedBox(height: 10),
                   GhostBtn(label: 'Retry', onPressed: _load, color: KColors.flame),
                 ]))
@@ -907,7 +907,7 @@ class _HomeTabState extends State<_HomeTab> {
             ] else ...[
               if (_filtered.isEmpty)
                 Padding(padding: const EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: Text(KaamdaarLanguage.text('No services match your search', 'No services match your search', 'आपकी खोज से मेल खाती कोई सेवा नहीं मिली'), style: const TextStyle(color: KColors.muted))))
+                  child: Center(child: Text(KaamdaarLanguage.text('No services match your search', 'No services match your search', 'आपकी खोज से मेल खाती कोई सेवा नहीं मिली'), style: TextStyle(color: KColors.muted))))
               else
                 ..._filtered.map((service) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -918,12 +918,12 @@ class _HomeTabState extends State<_HomeTab> {
                       Text(service.name, style: const TextStyle(fontWeight: FontWeight.normal, fontSize: 14.5)),
                       Text(service.tagline.isEmpty ? service.category : service.tagline,
                         maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: KColors.muted, fontSize: 12)),
+                        style: TextStyle(color: KColors.muted, fontSize: 12)),
                       const SizedBox(height: 4),
                       ProviderCountLabel(count: _providerCounts[service.id]),
                     ])),
-                    Text(rupees(service.price), style: const TextStyle(fontWeight: FontWeight.normal, color: KColors.flame)),
-                    const Icon(Icons.chevron_right, color: KColors.textDim),
+                    Text(rupees(service.price), style: TextStyle(fontWeight: FontWeight.normal, color: KColors.flame)),
+                    Icon(Icons.chevron_right, color: KColors.textDim),
                   ])),
                 )),
             ],
@@ -970,14 +970,14 @@ class _CustomerReviewsScreenState extends State<CustomerReviewsScreen> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator(color: KColors.flame));
+          return Center(child: CircularProgressIndicator(color: KColors.flame));
         }
         if (snapshot.hasError) {
           return Center(child: Text('Could not load reviews. Pull down to retry.'));
         }
         final rows = snapshot.data ?? [];
         if (rows.isEmpty) {
-          return const Center(child: Padding(
+          return Center(child: Padding(
             padding: EdgeInsets.all(28),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.rate_review_outlined, size: 54, color: KColors.flame),
@@ -1006,15 +1006,15 @@ class _CustomerReviewsScreenState extends State<CustomerReviewsScreen> {
                   child: Row(children: [
                     Container(width: 46, height: 46,
                       decoration: BoxDecoration(color: KColors.flame.withOpacity(.10), borderRadius: BorderRadius.circular(14)),
-                      child: const Icon(Icons.star_rounded, color: KColors.flame, size: 27)),
+                      child: Icon(Icons.star_rounded, color: KColors.flame, size: 27)),
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(booking.serviceName, style: const TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                      Text(booking.serviceName, style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
                       const SizedBox(height: 3),
                       Text(review == null ? 'Tap to rate your experience' : 'Your rating: ${review['providerRating'] ?? review['rating'] ?? '-'} / 5',
-                        style: const TextStyle(fontSize: 12, color: KColors.muted)),
+                        style: TextStyle(fontSize: 12, color: KColors.muted)),
                     ])),
-                    const Icon(Icons.chevron_right_rounded, color: KColors.muted),
+                    Icon(Icons.chevron_right_rounded, color: KColors.muted),
                   ]),
                 );
               },

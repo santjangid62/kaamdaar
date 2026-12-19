@@ -6,7 +6,7 @@
 import { NextResponse } from "next/server";
 import { all, ready } from "../../../server/db";
 import { haversineKm } from "../../../lib/geo";
-import { isInsideJaipur } from "../../../lib/areas";
+import { isPointServiceable, SERVICE_UNAVAILABLE_MESSAGE } from "../../../server/service-areas";
 import type { Booking, Provider, Service } from "../../../lib/types";
 
 const DAY_START_MIN = 8 * 60;
@@ -69,17 +69,23 @@ export async function GET(req: Request) {
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
       return NextResponse.json({ error: "serviceId, date, lat and lng are required" }, { status: 422 });
     }
-    if (!isInsideJaipur({ lat, lng })) {
-      return NextResponse.json({ error: "Kaamdaar is currently available in Jaipur only." }, { status: 422 });
+    if (!(await isPointServiceable({ lat, lng }))) {
+      return NextResponse.json({ error: SERVICE_UNAVAILABLE_MESSAGE, code: "OUTSIDE_SERVICE_AREA" }, { status: 422 });
     }
   }
   const origin = { lat, lng };
+  const serviceableProviderIds = new Set<string>();
+  if (!isOnline) {
+    await Promise.all(providers.map(async (provider) => {
+      if (await isPointServiceable({ lat: provider.lat, lng: provider.lng })) serviceableProviderIds.add(provider.id);
+    }));
+  }
 
   const duration = durationOf(service);
   const eligible = providers.filter((provider) =>
     (provider.services ?? []).includes(serviceId) &&
     (isOnline || (
-      isInsideJaipur(provider) &&
+      serviceableProviderIds.has(provider.id) &&
       Number.isFinite(provider.lat) && Number.isFinite(provider.lng) &&
       haversineKm(origin, provider) <= 5
     ))

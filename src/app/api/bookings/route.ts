@@ -15,7 +15,6 @@ import type { Address, Booking, GeoPoint, Provider, Service } from "../../../lib
 import { matchOnlineProviders, matchProvidersInRings } from "../../../lib/match";
 import { amountForTier, priceForTier } from "../../../lib/pricing";
 import type { BookingMode, ServiceDeliveryMode, TierPreference } from "../../../lib/types";
-import { isInsideJaipur } from "../../../lib/areas";
 import { tryH3Cell } from "../../../lib/h3";
 import { inc } from "../../../server/metrics";
 import { newEvent } from "../../../server/events";
@@ -409,6 +408,12 @@ export async function POST(req: Request) {
   );
   // Build the service-specific 5 km candidate queue. Availability, GPS freshness,
   // wallet and FCM tokens are rechecked when each one-kilometre ring opens.
+  const serviceableProviderIds = new Set<string>();
+  if (!isOnline) {
+    await Promise.all(providers.map(async (provider) => {
+      if (await isPointServiceable({ lat: provider.lat, lng: provider.lng })) serviceableProviderIds.add(provider.id);
+    }));
+  }
   const candidates = isOnline
     ? matchOnlineProviders(
         providers.filter((provider) => provider.verified === true),
@@ -416,7 +421,7 @@ export async function POST(req: Request) {
         tierPreference,
       )
     : matchProvidersInRings(
-        providers.filter((provider) => isInsideJaipur(provider) && provider.verified === true),
+        providers.filter((provider) => serviceableProviderIds.has(provider.id) && provider.verified === true),
         parentService.id,
         origin,
         tierPreference,

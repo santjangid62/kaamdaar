@@ -170,7 +170,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         const SizedBox(height: 12),
                         Text(sub,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 15, height: 1.5, color: KColors.muted)),
                       ],
                     ),
@@ -272,7 +272,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     const ink = Color(0xFF14283F);
-    const muted = KColors.muted;
+    final muted = KColors.muted;
     const orange = Color(0xFFFF7A00);
     return Scaffold(
       backgroundColor: KColors.bg,
@@ -286,7 +286,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Image.asset('assets/kaamdaar-logo-white.png', fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => const Icon(Icons.home_repair_service, color: Colors.white))),
               const SizedBox(width: 12),
-              const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('KAAMDAAR', style: TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.normal, letterSpacing: 1.5)),
                 Text('CUSTOMER APP', style: TextStyle(color: orange, fontSize: 10, fontWeight: FontWeight.normal, letterSpacing: 2)),
               ]),
@@ -312,28 +312,28 @@ class _LoginScreenState extends State<LoginScreen> {
               ]),
             ),
             const SizedBox(height: 28),
-            const Text('Welcome to Kaamdaar', style: TextStyle(color: KColors.text, fontSize: 23, fontWeight: FontWeight.normal)),
+            Text('Welcome to Kaamdaar', style: TextStyle(color: KColors.text, fontSize: 23, fontWeight: FontWeight.normal)),
             const SizedBox(height: 6),
-            const Text('Enter your mobile number to continue securely.', style: TextStyle(color: muted, fontSize: 13)),
+            Text('Enter your mobile number to continue securely.', style: TextStyle(color: muted, fontSize: 13)),
             const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(color: KColors.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: KColors.border), boxShadow: const [BoxShadow(color: Color(0x0D14283F), blurRadius: 24, offset: Offset(0, 10))]),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Text('MOBILE NUMBER', style: TextStyle(color: KColors.muted, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.normal)),
+                Text('MOBILE NUMBER', style: TextStyle(color: KColors.muted, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.normal)),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _phone, keyboardType: TextInputType.phone,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
                   onChanged: (_) => setState(() => _error = null),
-                  style: const TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: 1),
+                  style: TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: 1),
                   decoration: InputDecoration(
                     prefixText: '+91  ', hintText: '98765 43210',
-                    prefixStyle: const TextStyle(color: muted, fontWeight: FontWeight.normal),
+                    prefixStyle: TextStyle(color: muted, fontWeight: FontWeight.normal),
                     filled: true, fillColor: KColors.bg,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 17),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: KColors.border)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: KColors.border)),
                     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: orange, width: 1.5)),
                   ),
                 ),
@@ -347,14 +347,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 14),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   const Icon(Icons.lock_outline, color: Color(0xFF8794A5), size: 14), const SizedBox(width: 6),
-                  const Flexible(child: Text('Your number is protected with secure OTP verification.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 10.5))),
+                  Flexible(child: Text('Your number is protected with secure OTP verification.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 10.5))),
                 ]),
               ]),
             ),
             const SizedBox(height: 24),
-            const Text('By continuing, you agree to our Terms & Privacy Policy.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 11)),
+            Text('By continuing, you agree to our Terms & Privacy Policy.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 11)),
             const SizedBox(height: 8),
-            const Text('© Unique IT Solutions  •  Kaamdaar', textAlign: TextAlign.center, style: TextStyle(color: KColors.muted, fontSize: 10)),
+            Text('© Unique IT Solutions  •  Kaamdaar', textAlign: TextAlign.center, style: TextStyle(color: KColors.muted, fontSize: 10)),
           ]),
         ),
       ),
@@ -416,7 +416,7 @@ class _OtpScreenState extends State<OtpScreen> {
   @override
   Widget build(BuildContext context) {
     const ink = Color(0xFF14283F);
-    const muted = KColors.muted;
+    final muted = KColors.muted;
     const orange = Color(0xFFFF7A00);
     return Scaffold(
       backgroundColor: KColors.bg,
@@ -424,9 +424,9 @@ class _OtpScreenState extends State<OtpScreen> {
         padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back, color: KColors.text)),
+            IconButton(onPressed: () => Navigator.of(context).pop(), icon: Icon(Icons.arrow_back, color: KColors.text)),
             const SizedBox(width: 4),
-            const Text('Verify mobile number', style: TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.normal)),
+            Text('Verify mobile number', style: TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.normal)),
           ]),
           const SizedBox(height: 28),
           Container(padding: const EdgeInsets.all(22),
@@ -440,34 +440,34 @@ class _OtpScreenState extends State<OtpScreen> {
             ]),
           ),
           const SizedBox(height: 26),
-          Text('Code sent to +91 ${widget.phone.replaceAll('+91', '')}', style: const TextStyle(color: muted, fontSize: 13)),
+          Text('Code sent to +91 ${widget.phone.replaceAll('+91', '')}', style: TextStyle(color: muted, fontSize: 13)),
           const SizedBox(height: 18),
           Container(padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(color: KColors.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: KColors.border), boxShadow: const [BoxShadow(color: Color(0x0D14283F), blurRadius: 24, offset: Offset(0, 10))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('ENTER 6-DIGIT OTP', style: TextStyle(color: KColors.muted, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.normal)),
+              Text('ENTER 6-DIGIT OTP', style: TextStyle(color: KColors.muted, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.normal)),
               const SizedBox(height: 12),
               TextField(controller: _otp, focusNode: _otpFocus, keyboardType: TextInputType.number, textAlign: TextAlign.center, maxLength: 6, autofocus: true,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
                 onChanged: (value) { setState(() => _error = null); if (value.length == 6 && !_busy) _verify(); },
-                style: const TextStyle(color: KColors.text, fontSize: 27, fontWeight: FontWeight.w700, letterSpacing: 13),
+                style: TextStyle(color: KColors.text, fontSize: 27, fontWeight: FontWeight.w700, letterSpacing: 13),
                 decoration: InputDecoration(counterText: '', hintText: '• • • • • •', hintStyle: const TextStyle(color: Color(0xFFB5BFCA), letterSpacing: 7),
                   filled: true, fillColor: KColors.bg, contentPadding: const EdgeInsets.symmetric(vertical: 21),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: KColors.border)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: KColors.border)),
                   focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: orange, width: 1.5)))),
-              if (widget.devCode.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Demo OTP: ${widget.devCode}', textAlign: TextAlign.center, style: const TextStyle(color: KColors.green, fontSize: 12, fontWeight: FontWeight.normal))),
+              if (widget.devCode.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Demo OTP: ${widget.devCode}', textAlign: TextAlign.center, style: TextStyle(color: KColors.green, fontSize: 12, fontWeight: FontWeight.normal))),
               if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFF87171), fontSize: 12))),
               const SizedBox(height: 18),
               SizedBox(height: 54, child: ElevatedButton(onPressed: _busy ? null : _verify,
                 style: ElevatedButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
                 child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Verify & Continue', style: TextStyle(fontSize: 15, fontWeight: FontWeight.normal)))),
-              TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Change mobile number', style: TextStyle(color: KColors.flame, fontWeight: FontWeight.w600))),
-              const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.shield_outlined, color: muted, size: 14), SizedBox(width: 6), Text('Secure OTP authentication', style: TextStyle(color: muted, fontSize: 10.5))]),
+              TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text('Change mobile number', style: TextStyle(color: KColors.flame, fontWeight: FontWeight.w600))),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.shield_outlined, color: muted, size: 14), const SizedBox(width: 6), Text('Secure OTP authentication', style: TextStyle(color: muted, fontSize: 10.5))]),
             ]),
           ),
           const SizedBox(height: 22),
-          const Text('© Unique IT Solutions  •  Kaamdaar', textAlign: TextAlign.center, style: TextStyle(color: KColors.muted, fontSize: 10)),
+          Text('© Unique IT Solutions  •  Kaamdaar', textAlign: TextAlign.center, style: TextStyle(color: KColors.muted, fontSize: 10)),
         ]),
       )),
     );

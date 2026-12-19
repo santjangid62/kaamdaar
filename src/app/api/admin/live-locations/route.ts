@@ -3,7 +3,7 @@ import { all, ready } from "../../../../server/db";
 import { isAuthed, getAdminSession } from "../../../../lib/admin/auth";
 import { hasPermission } from "../../../../lib/admin/permissions";
 import type { Booking, Provider } from "../../../../lib/types";
-import { isInsideJaipur } from "../../../../lib/areas";
+import { isPointServiceable } from "../../../../server/service-areas";
 
 export async function GET() {
   await ready();
@@ -15,10 +15,14 @@ export async function GET() {
     all<Provider & { locationUpdatedAt?: number; currentLocation?: { accuracy?: number; capturedAt?: number } }>("providers"),
   ]);
   const now = Date.now();
-  const providers = providerRows
-    .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng) &&
+  const serviceableIds = new Set<string>();
+  await Promise.all(providerRows.map(async (provider) => {
+    if (Number.isFinite(provider.lat) && Number.isFinite(provider.lng) &&
       Math.abs(provider.lat) <= 90 && Math.abs(provider.lng) <= 180 &&
-      isInsideJaipur({ lat: provider.lat, lng: provider.lng }))
+      await isPointServiceable({ lat: provider.lat, lng: provider.lng })) serviceableIds.add(provider.id);
+  }));
+  const providers = providerRows
+    .filter((provider) => serviceableIds.has(provider.id))
     .map((provider) => {
       const lastSeenAt = provider.locationUpdatedAt ?? provider.currentLocation?.capturedAt ?? provider.availabilityUpdatedAt ?? null;
       const fresh = typeof lastSeenAt === "number" && now - lastSeenAt <= 90_000;

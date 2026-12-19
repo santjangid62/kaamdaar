@@ -94,6 +94,7 @@ function ProvidersFlow() {
   const [foundIdx, setFoundIdx] = useState(0);
   const [busy, setBusy] = useState(false);
   const [dispatchError, setDispatchError] = useState<string | null>(null);
+  const [serviceAreaError, setServiceAreaError] = useState<string | null>(null);
   const [matchInfo, setMatchInfo] = useState<{ radiusKm: number; ring: "near" | "wide" | "none" }>({
     radiusKm: WIDE_RING_KM,
     ring: "none",
@@ -157,6 +158,28 @@ function ProvidersFlow() {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [phase]);
+
+  const SERVICE_AREA_MESSAGE =
+    "Our Services are not available in your Area right now. Sorry, we will be back here soon.";
+
+  // Central service-area check for the selected address / current location.
+  useEffect(() => {
+    if (isOnline || !center) {
+      setServiceAreaError(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/service-areas?lat=${center.lat}&lng=${center.lng}`, { cache: "no-store" });
+        const data = await res.json().catch(() => ({})) as { available?: boolean; message?: string };
+        if (!cancelled) setServiceAreaError(data.available === false ? (data.message || SERVICE_AREA_MESSAGE) : null);
+      } catch {
+        // Keep the previous status on a transient lookup failure.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [center, isOnline]);
 
   // Who gets this request is a backend decision: everyone serving it inside
   // the 3 km ring, widened to 5 km when that ring is empty, ranked by
@@ -391,6 +414,16 @@ function ProvidersFlow() {
           state: selectedAddress?.state,
           area: selectedAddress?.area,
         };
+      }
+      if (!isOnline && addr.lat != null && addr.lng != null) {
+        const areaRes = await fetch(`/api/service-areas?lat=${addr.lat}&lng=${addr.lng}`, { cache: "no-store" });
+        const areaData = await areaRes.json().catch(() => ({})) as { available?: boolean; message?: string };
+        if (areaData.available === false) {
+          const message = areaData.message || SERVICE_AREA_MESSAGE;
+          setServiceAreaError(message);
+          setDispatchError(message);
+          return;
+        }
       }
       const created = await createBooking({
         userId: user.id,
@@ -666,6 +699,11 @@ function ProvidersFlow() {
           </div>
         )}
 
+        {serviceAreaError && phase === "idle" && !isOnline && (
+          <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-normal text-amber-900">
+            {serviceAreaError}
+          </div>
+        )}
         {dispatchError && phase === "idle" && (
           <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-normal text-red-800">
             {dispatchError}

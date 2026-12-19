@@ -19,6 +19,12 @@ Future<void> main() async {
 
 Future<void> _initializeStartupServices() async {
   try {
+    await ThemeController.load().timeout(const Duration(seconds: 3));
+  } catch (error) {
+    debugPrint('Kaamdaar Customer theme load failed: $error');
+  }
+
+  try {
     if (defaultTargetPlatform == TargetPlatform.android) {
       await Firebase.initializeApp().timeout(const Duration(seconds: 8));
     }
@@ -40,19 +46,28 @@ class KaamdaarApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Kaamdaar',
-      debugShowCheckedModeBanner: false,
-      theme: kamTheme(),
-      builder: (context, child) => ValueListenableBuilder<String>(
-        valueListenable: KaamdaarLanguage.language,
-        child: child,
-        builder: (context, language, child) => KeyedSubtree(
-          key: ValueKey<String>(language),
-          child: child ?? const SizedBox.shrink(),
-        ),
-      ),
-      home: const SplashScreen(),
+    return ValueListenableBuilder<bool>(
+      valueListenable: ThemeController.notifier,
+      builder: (context, dark, _) {
+        KColors.setDark(dark);
+        final theme = kamTheme();
+        return MaterialApp(
+          title: 'Kaamdaar',
+          debugShowCheckedModeBanner: false,
+          theme: theme,
+          darkTheme: theme,
+          themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+          builder: (context, child) => ValueListenableBuilder<String>(
+            valueListenable: KaamdaarLanguage.language,
+            child: child,
+            builder: (context, language, child) => KeyedSubtree(
+              key: ValueKey<String>(language),
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
+          home: const SplashScreen(),
+        );
+      },
     );
   }
 }

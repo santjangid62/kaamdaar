@@ -189,6 +189,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
   bool _refreshing = false;
   String? _error;
   String _locationLabel = 'Detecting your location…';
+  String? _serviceAreaMessage;
   Map<String, String> _photoHeaders = const {};
   Timer? _ticker;
   Timer? _poll;
@@ -292,6 +293,18 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
       }
       if (mounted) setState(() => _locationLabel = label);
       if (locationIsPrecise) {
+        try {
+          final area = await Api.get(
+            '/api/service-areas?lat=${position.latitude}&lng=${position.longitude}',
+          );
+          if (mounted) {
+            setState(() => _serviceAreaMessage = area['available'] == true
+                ? null
+                : (area['message'] ?? 'Our Services are not available in your Area right now. Sorry, we will be back here soon.').toString());
+          }
+        } catch (_) {
+          // Keep the last known area status on a transient lookup failure.
+        }
         try {
           await Api.post('/api/location', {
             'latitude': position.latitude,
@@ -527,6 +540,22 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                 ),
               ]),
             ),
+            if (_serviceAreaMessage != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: PColors.red.withValues(alpha: .10),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: PColors.red.withValues(alpha: .35)),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.location_off_rounded, color: PColors.red, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(_serviceAreaMessage!, style: const TextStyle(color: PColors.red, fontSize: 12.5))),
+                ]),
+              ),
+            ],
             const SizedBox(height: 14),
 
             /* today stats */

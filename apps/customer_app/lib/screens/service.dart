@@ -37,7 +37,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
             foregroundColor: Colors.white,
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
                       colors: [KColors.navy, Color(0xFF1B4179)],
                       begin: Alignment.topLeft,
@@ -61,19 +61,19 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(s.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 24, fontWeight: FontWeight.normal, color: KColors.text)),
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.star, color: KColors.amber, size: 18),
+                      Icon(Icons.star, color: KColors.amber, size: 18),
                       const SizedBox(width: 4),
                       const Text('4.8', style: TextStyle(fontWeight: FontWeight.normal)),
-                      const Text(' (2.5K reviews)',
+                      Text(' (2.5K reviews)',
                           style: TextStyle(color: KColors.muted, fontSize: 13)),
                       const Spacer(),
                       Text('${rupees(s.price)} onwards',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontWeight: FontWeight.normal, color: KColors.flame, fontSize: 16)),
                     ],
                   ),
@@ -119,20 +119,20 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                   if (_tab == 0) ...[
                     if (s.description.isNotEmpty) ...[
                       Text(s.description,
-                          style: const TextStyle(height: 1.5, color: KColors.text)),
+                          style: TextStyle(height: 1.5, color: KColors.text)),
                       const SizedBox(height: 14),
                     ],
-                    const Text('What’s included',
+                    Text('What’s included',
                         style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
                     const SizedBox(height: 8),
                     ...(s.includes.isEmpty
                         ? <Widget>[
-                            const Text('Standard service as per category norms',
+                            Text('Standard service as per category norms',
                                 style: TextStyle(color: KColors.muted))
                           ]
                         : s.includes.map((i) => Row(
                               children: [
-                                const Icon(Icons.check_circle, color: KColors.green, size: 18),
+                                Icon(Icons.check_circle, color: KColors.green, size: 18),
                                 const SizedBox(width: 8),
                                 Expanded(
                                     child:
@@ -141,12 +141,12 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                             ))),
                     if (s.excludes.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      const Text('Not included',
+                      Text('Not included',
                           style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
                       const SizedBox(height: 8),
                       ...s.excludes.map((i) => Row(
                             children: [
-                              const Icon(Icons.cancel, color: KColors.red, size: 18),
+                              Icon(Icons.cancel, color: KColors.red, size: 18),
                               const SizedBox(width: 8),
                               Expanded(child: Text(i, style: const TextStyle(fontSize: 14))),
                             ],
@@ -154,10 +154,10 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                     ],
                     const SizedBox(height: 12),
                     Row(children: [
-                      const Icon(Icons.schedule, size: 16, color: KColors.muted),
+                      Icon(Icons.schedule, size: 16, color: KColors.muted),
                       const SizedBox(width: 6),
                       Text(s.duration.isEmpty ? 'As per requirement' : s.duration,
-                          style: const TextStyle(color: KColors.muted, fontSize: 13.5)),
+                          style: TextStyle(color: KColors.muted, fontSize: 13.5)),
                     ]),
                   ] else if (_tab == 1) ...[
                     CardBox(
@@ -172,7 +172,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text('Final price is confirmed by the Professional before work begins.',
+                    Text('Final price is confirmed by the Professional before work begins.',
                         style: TextStyle(color: KColors.muted, fontSize: 12.5)),
                   ] else ...[
                     const _Faq(
@@ -196,7 +196,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
           decoration: BoxDecoration(color: KColors.card,
-              border: const Border(top: BorderSide(color: KColors.border))),
+              border: Border(top: BorderSide(color: KColors.border))),
           child: PrimaryBtn(
             label: 'Book Now • ${rupees(s.price)}',
             icon: Icons.arrow_forward,
@@ -228,7 +228,7 @@ class _Badge extends StatelessWidget {
         Icon(icon, size: 14, color: KColors.green),
         const SizedBox(width: 4),
         Text(label,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 11.5, color: KColors.green, fontWeight: FontWeight.normal)),
       ]),
     );
@@ -248,7 +248,7 @@ class _PriceRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(amount, style: const TextStyle(fontWeight: FontWeight.normal)),
-            Text(unit, style: const TextStyle(fontSize: 11, color: KColors.muted)),
+            Text(unit, style: TextStyle(fontSize: 11, color: KColors.muted)),
           ],
         ),
       ],
@@ -273,7 +273,7 @@ class _Faq extends StatelessWidget {
         children: [
           Text(q, style: const TextStyle(fontWeight: FontWeight.normal, fontSize: 14)),
           const SizedBox(height: 6),
-          Text(a, style: const TextStyle(color: KColors.muted, fontSize: 13, height: 1.45)),
+          Text(a, style: TextStyle(color: KColors.muted, fontSize: 13, height: 1.45)),
         ],
       ),
     );
@@ -646,7 +646,7 @@ class _BookingScreenState extends State<BookingScreen> {
           context: context,
           barrierDismissible: false,
           builder: (ctx) => AlertDialog(
-            icon: const Icon(Icons.event_available_rounded, color: KColors.green, size: 38),
+            icon: Icon(Icons.event_available_rounded, color: KColors.green, size: 38),
             title: const Text('Scheduled booking confirmed'),
             content: Text('Your ${widget.service.name} booking is confirmed for ${_dateIso(_scheduledDate)} at $_slot. We will search and assign an available provider 5 hours before your selected slot.'),
             actions: [
@@ -770,7 +770,7 @@ class _BookingScreenState extends State<BookingScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Review Your Booking')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: KColors.flame))
+          ? Center(child: CircularProgressIndicator(color: KColors.flame))
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -793,7 +793,7 @@ class _BookingScreenState extends State<BookingScreen> {
                                 fontWeight: FontWeight.normal, fontSize: 15.5)),
                       ),
                       Text(rupees(s.price),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontWeight: FontWeight.normal,
                               color: KColors.flame,
                               fontSize: 16)),
@@ -806,12 +806,12 @@ class _BookingScreenState extends State<BookingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        const Text('Service type', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                        Text('Service type', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
                         const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(color: KColors.amber.withOpacity(.25), borderRadius: BorderRadius.circular(999)),
-                          child: const Text('Premium available', style: TextStyle(fontSize: 10, color: KColors.navy, fontWeight: FontWeight.bold)),
+                          child: Text('Premium available', style: TextStyle(fontSize: 10, color: KColors.navy, fontWeight: FontWeight.bold)),
                         ),
                       ]),
                       const SizedBox(height: 8),
@@ -837,7 +837,7 @@ class _BookingScreenState extends State<BookingScreen> {
                           ),
                       ]),
                       const SizedBox(height: 6),
-                      const Text('Regular = standard verified Pros at the base price. Premium = branded Premium Pros at a higher rate.', style: TextStyle(fontSize: 11, color: KColors.muted, height: 1.35)),
+                      Text('Regular = standard verified Pros at the base price. Premium = branded Premium Pros at a higher rate.', style: TextStyle(fontSize: 11, color: KColors.muted, height: 1.35)),
                     ],
                   ),
                 ),
@@ -847,7 +847,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Add related services to this booking',
+                        Text('Add related services to this booking',
                             style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
                         const SizedBox(height: 8),
                         ..._subServices.map((item) => CheckboxListTile(
@@ -863,11 +863,11 @@ class _BookingScreenState extends State<BookingScreen> {
                           },
                           title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.normal, fontSize: 13)),
                           subtitle: Text(item.duration.isEmpty ? 'Additional service' : item.duration, style: const TextStyle(fontSize: 11)),
-                          secondary: Text('+ ${rupees(_priceOf(item))}', style: const TextStyle(fontWeight: FontWeight.normal, color: KColors.flame)),
+                          secondary: Text('+ ${rupees(_priceOf(item))}', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.flame)),
                         )),
                         const Divider(height: 18),
                         Row(children: [
-                          const Text('Estimated time', style: TextStyle(fontSize: 12, color: KColors.muted)),
+                          Text('Estimated time', style: TextStyle(fontSize: 12, color: KColors.muted)),
                           const Spacer(),
                           Text(_totalDuration > 0 ? '$_totalDuration min' : widget.service.duration,
                               style: const TextStyle(fontWeight: FontWeight.normal)),
@@ -877,7 +877,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   ),
                 ],
                 const SizedBox(height: 14),
-                const Text('Date & Time',
+                Text('Date & Time',
                     style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, children: [
@@ -911,7 +911,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   if (_slotsLoading)
                     const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator()))
                   else if (_slotError != null)
-                    Text(_slotError!, style: const TextStyle(color: KColors.red, fontSize: 12))
+                    Text(_slotError!, style: TextStyle(color: KColors.red, fontSize: 12))
                   else
                     Wrap(spacing: 8, runSpacing: 8, children: _scheduledSlots.map((t) => ChoiceChip(
                       label: Text(t), selected: _slot == t,
@@ -922,12 +922,12 @@ class _BookingScreenState extends State<BookingScreen> {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    const Text('Address',
+                    Text('Address',
                         style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
                     const Spacer(),
                     TextButton(
                         onPressed: _addAddress,
-                        child: const Text('+ Add New',
+                        child: Text('+ Add New',
                             style: TextStyle(color: KColors.blue))),
                   ],
                 ),
@@ -959,7 +959,7 @@ class _BookingScreenState extends State<BookingScreen> {
                                         style: const TextStyle(
                                             fontWeight: FontWeight.normal, fontSize: 14)),
                                     Text(a.oneLine,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             color: KColors.muted, fontSize: 12.5)),
                                   ],
                                 ),
@@ -969,7 +969,7 @@ class _BookingScreenState extends State<BookingScreen> {
                         ),
                       )),
                 const SizedBox(height: 8),
-                const Text('Notes for provider',
+                Text('Notes for provider',
                     style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
                 const SizedBox(height: 8),
                 TextField(
@@ -983,7 +983,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Coupon', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                      Text('Coupon', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
                       const SizedBox(height: 8),
                       Row(children: [
                         Expanded(
@@ -1040,7 +1040,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 10),
-                  Text(_error!, style: const TextStyle(color: KColors.red, fontSize: 13)),
+                  Text(_error!, style: TextStyle(color: KColors.red, fontSize: 13)),
                 ],
                 const SizedBox(height: 16),
                 PrimaryBtn(

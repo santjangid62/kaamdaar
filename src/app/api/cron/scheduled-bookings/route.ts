@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { all, claimBookingState, claimScheduledBooking, get, insert, ready, uid } from "../../../../server/db";
 import type { Booking, Provider } from "../../../../lib/types";
 import { matchProvidersInRings } from "../../../../lib/match";
-import { isInsideJaipur } from "../../../../lib/areas";
+import { isPointServiceable } from "../../../../server/service-areas";
 import { advanceProviderDispatch } from "../../../../server/dispatch";
 import { newEvent, appendEvents } from "../../../../server/events";
 import { safeEqualText } from "../../../../server/security";
@@ -104,8 +104,12 @@ export async function GET(req: Request) {
         all<{ id: string; durationMinutes?: number; duration?: string }>("services"),
       ])
     : [[], []];
+  const serviceableProviderIds = new Set<string>();
+  await Promise.all(providers.map(async (provider) => {
+    if (await isPointServiceable({ lat: provider.lat, lng: provider.lng })) serviceableProviderIds.add(provider.id);
+  }));
   for (const booking of due) {
-    if (!booking.originPoint || !isInsideJaipur(booking.originPoint)) continue;
+    if (!booking.originPoint || !(await isPointServiceable({ lat: booking.originPoint.lat, lng: booking.originPoint.lng }))) continue;
     const service = services.find((row) => row.id === booking.serviceId);
     const duration = Math.max(30, Number(booking.durationMinutes) ||
       Number(service?.durationMinutes) ||
@@ -113,7 +117,7 @@ export async function GET(req: Request) {
     const requestedStart = slotStartMinutes(booking.slot ?? "");
     if (requestedStart == null) continue;
     const eligibleProviders = providers.filter((provider) => {
-      if (!isInsideJaipur(provider) || provider.verified !== true || provider.availabilityStatus !== "available") return false;
+      if (!serviceableProviderIds.has(provider.id) || provider.verified !== true || provider.availabilityStatus !== "available") return false;
       if (provider.activeBookingId) return false;
       return !bookings.some((existing) => {
         if (existing.id === booking.id || existing.providerId !== provider.id ||

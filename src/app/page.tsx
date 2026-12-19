@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import HomeView from "../components/HomeView";
 import { getServices } from "../server/catalog";
 import { all, ready } from "../server/db";
-import { isInsideJaipur } from "../lib/areas";
+import { isPointServiceable } from "../server/service-areas";
 import type { Provider } from "../lib/types";
 import { publicProvider } from "../server/public-data";
 
@@ -24,9 +24,13 @@ export default async function HomePage() {
   ]);
   // Same coverage roster that the app shell reads from /api/providers.
   // Only public fields go to the client; phones, tokens and live GPS are stripped.
+  const serviceableIds = new Set<string>();
+  await Promise.all(providerRows.map(async (provider) => {
+    if (Number.isFinite(provider.lat) && Number.isFinite(provider.lng) &&
+      await isPointServiceable({ lat: provider.lat, lng: provider.lng })) serviceableIds.add(provider.id);
+  }));
   const providers = providerRows
-    .filter((provider) => isInsideJaipur(provider))
-    .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng))
+    .filter((provider) => serviceableIds.has(provider.id))
     .map((provider) => publicProvider(provider as Provider & Record<string, unknown>));
 
   return <HomeView initialServices={services} initialProviders={providers} />;

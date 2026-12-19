@@ -12,7 +12,7 @@ import { NextResponse } from "next/server";
 import { all, get, insert, patch, ready } from "../../../../server/db";
 import type { Provider } from "../../../../lib/types";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../server/firebase-auth";
-import { isInsideJaipur } from "../../../../lib/areas";
+import { isPointServiceable, SERVICE_UNAVAILABLE_MESSAGE } from "../../../../server/service-areas";
 import { ensureProviderWallet } from "../../../../server/wallet";
 import { safeOwnProvider } from "../../../../server/public-data";
 
@@ -83,9 +83,6 @@ export async function POST(req: Request) {
   if (!city) {
     return NextResponse.json({ error: "City / area is required" }, { status: 422 });
   }
-  if (!/jaipur/i.test(city)) {
-    return NextResponse.json({ error: "Kaamdaar provider registration is currently limited to Jaipur." }, { status: 422 });
-  }
 
   const services = Array.isArray(body.services)
     ? [...new Set(body.services.map((s) => `${s}`.trim()).filter(Boolean))].slice(0, 50)
@@ -99,8 +96,8 @@ export async function POST(req: Request) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
     return NextResponse.json({ error: "A valid current location is required" }, { status: 422 });
   }
-  if (!isInsideJaipur({ lat, lng })) {
-    return NextResponse.json({ error: "Provider GPS location must be inside Jaipur service areas." }, { status: 422 });
+  if (!(await isPointServiceable({ lat, lng, city }))) {
+    return NextResponse.json({ error: SERVICE_UNAVAILABLE_MESSAGE, code: "OUTSIDE_SERVICE_AREA" }, { status: 422 });
   }
   const experience = Number(body.experience ?? 0);
 

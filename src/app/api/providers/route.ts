@@ -16,7 +16,7 @@ import { all, ready } from "../../../server/db";
 import { minWallet } from "../../../server/settings";
 import { haversineKm } from "../../../lib/geo";
 import { matchProviders, NEAR_RING_KM, WIDE_RING_KM } from "../../../lib/match";
-import { isInsideJaipur } from "../../../lib/areas";
+import { isPointServiceable, SERVICE_UNAVAILABLE_MESSAGE } from "../../../server/service-areas";
 import { providerTierOf } from "../../../lib/pricing";
 import { publicProvider } from "../../../server/public-data";
 import type { Provider, ProviderTier } from "../../../lib/types";
@@ -51,9 +51,13 @@ export async function GET(req: Request) {
   // with the full roster, or the count never reaches the cards.
   if (!serviceId && !hasPoint && serviceIds.length === 0) {
     const providerRows = await all<Provider & { kycStatus?: string; activeBookingId?: string }>("providers");
+    const serviceableIds = new Set<string>();
+    await Promise.all(providerRows.map(async (provider) => {
+      if (await isPointServiceable({ lat: provider.lat, lng: provider.lng })) serviceableIds.add(provider.id);
+    }));
     const coverageRoster = providerRows
       .filter(inTier)
-      .filter((provider) => isInsideJaipur(provider))
+      .filter((provider) => serviceableIds.has(provider.id))
       .filter((provider) => Number.isFinite(provider.lat) && Number.isFinite(provider.lng))
       .map((provider) => publicProvider(provider as Provider & Record<string, unknown>));
     return NextResponse.json(
@@ -73,9 +77,13 @@ export async function GET(req: Request) {
       minWallet(),
     ]);
     const walletById = new Map(walletRows.map((wallet) => [wallet.providerId, wallet.balance ?? 0]));
+    const serviceableIds = new Set<string>();
+    await Promise.all(providerRows.map(async (provider) => {
+      if (await isPointServiceable({ lat: provider.lat, lng: provider.lng })) serviceableIds.add(provider.id);
+    }));
     const platformAvailable = providerRows
       .filter(inTier)
-      .filter((provider) => isInsideJaipur(provider))
+      .filter((provider) => serviceableIds.has(provider.id))
       .filter((provider) => provider.verified === true && provider.availabilityStatus === "available")
       .filter((provider) => !provider.activeBookingId)
       .filter((provider) => (walletById.get(provider.id) ?? 0) >= minimumWallet);
@@ -99,9 +107,13 @@ export async function GET(req: Request) {
     .filter(Boolean));
   // Keep the nearby count identical to POST /api/bookings dispatch eligibility.
   // A Pro without the required wallet balance must not be shown as notifiable.
+  const serviceableProviderIds = new Set<string>();
+  await Promise.all(providerRows.map(async (provider) => {
+    if (await isPointServiceable({ lat: provider.lat, lng: provider.lng })) serviceableProviderIds.add(provider.id);
+  }));
   const providers = providerRows
     .filter(inTier)
-    .filter((provider) => isInsideJaipur(provider))
+    .filter((provider) => serviceableProviderIds.has(provider.id))
     .filter((provider) => provider.verified === true && provider.availabilityStatus === "available")
     .filter((provider) => !provider.activeBookingId && !busyIds.has(provider.id))
     .filter((provider) =>
@@ -109,13 +121,14 @@ export async function GET(req: Request) {
       (walletById.get(provider.id) ?? 0) >= minimumWallet
     );
 
-  if (hasPoint && !isInsideJaipur({ lat, lng })) {
+  if (hasPoint && !(await isPointServiceable({ lat, lng }))) {
     return NextResponse.json({
       providers: [],
       radiusKm: WIDE_RING_KM,
       ring: "none",
       serviceCity: "Jaipur",
-      error: "Kaamdaar is currently available in Jaipur only.",
+      code: "OUTSIDE_SERVICE_AREA",
+      error: SERVICE_UNAVAILABLE_MESSAGE,
     });
   }
 
