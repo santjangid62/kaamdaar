@@ -93,20 +93,17 @@ class _BookingsScreenState extends State<BookingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(KaamdaarLanguage.text('Booking History', 'Booking History'),
-                  style: TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.normal, color: KColors.text)),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+    return Scaffold(
+      backgroundColor: KColors.bg,
+      appBar: AppBar(
+        title: Text(KaamdaarLanguage.text('Booking History', 'Booking History')),
+        automaticallyImplyLeading: true,
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -254,6 +251,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
