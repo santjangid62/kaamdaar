@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
   AirVent,
@@ -91,6 +92,7 @@ export default function HomeView({
   /** Provider roster rendered by the server, so the first HTML never shows 0 Pros. */
   initialProviders?: Provider[];
 }) {
+  const router = useRouter();
   const { lang, s } = useLang();
   const catLabel = useCatLabel();
   const { services, providers, settings, categoryRecords, location, catalogReady } = useApp();
@@ -100,6 +102,7 @@ export default function HomeView({
   // Start with the server catalogue so the first HTML already shows tiles.
   const [tiles, setTiles] = useState<Service[]>(() => initialServices.slice(0, 10));
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
+  const [unavailableTile, setUnavailableTile] = useState<string | null>(null);
   const [heroIndex, setHeroIndex] = useState(0);
   const [homeAds, setHomeAds] = useState<Array<{ id: string; title: string; description?: string; image?: string; couponCode?: string }>>([]);
   useEffect(() => {
@@ -323,11 +326,31 @@ export default function HomeView({
               TILE_ICONS[t.id] ??
               SERVICE_ICONS[t.id] ??
               FALLBACK_ICON;
+            const tileProviders = liveProviders.filter((p) =>
+              p.verified === true && p.availabilityStatus === "available" &&
+              !p.activeBookingId && (p.services ?? []).includes(t.id)
+            ).length;
+            const tileUnavailable = tileProviders === 0;
+            const openTile = () => {
+              if (tileUnavailable) {
+                setUnavailableTile(t.id);
+                return;
+              }
+              router.push(`/services/${t.id}`);
+            };
             return (
-              <Link
+              <div
                 key={t.id}
-                href={`/services/${t.id}`}
-                className="card group relative flex min-h-[148px] flex-col items-center justify-start gap-2.5 overflow-hidden rounded-2xl p-3.5 text-center transition duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-[var(--shadow-card-hover)] sm:min-h-[156px] sm:p-4"
+                role="link"
+                tabIndex={0}
+                onClick={openTile}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    openTile();
+                  }
+                }}
+                className="card group relative flex min-h-[148px] cursor-pointer flex-col items-center justify-start gap-2.5 overflow-hidden rounded-2xl p-3.5 text-center transition duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-[var(--shadow-card-hover)] sm:min-h-[156px] sm:p-4"
               >
                 {Number(t.premiumPrice) > 0 && (
                   <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-flame-50 px-2 py-0.5 text-[11px] font-normal uppercase tracking-wide text-flame-600 shadow-sm">
@@ -366,12 +389,17 @@ export default function HomeView({
                 <span className="mt-1 inline-flex items-center gap-1 text-sm font-normal text-slate-900">
                   <IndianRupee className="h-3.5 w-3.5" />{t.price}
                 </span>
+                {tileUnavailable && (
+                  <span className="mt-1 inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-normal text-amber-700">
+                    {s.services.bookLater ?? "Book Later"}
+                  </span>
+                )}
                 <span className="mt-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                  <span className="inline-flex items-center justify-center rounded-full bg-blue-600 px-3 py-1 text-[10px] font-normal text-white shadow-md shadow-blue-600/30">
-                    {s.providers.bookNow}
+                  <span className={`inline-flex items-center justify-center rounded-full px-3 py-1 text-[10px] font-normal text-white shadow-md ${tileUnavailable ? "bg-amber-500 shadow-amber-500/30" : "bg-blue-600 shadow-blue-600/30"}`}>
+                    {tileUnavailable ? (s.services.bookLater ?? "Book Later") : s.providers.bookNow}
                   </span>
                 </span>
-              </Link>
+              </div>
             );
           })}
         </div>
@@ -616,6 +644,39 @@ export default function HomeView({
 
       {/* ── nearby areas and available providers ──────────── */}
       <AreasWeServe />
+
+      {unavailableTile && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setUnavailableTile(null)}
+        >
+          <div
+            className="relative w-full max-w-md overflow-hidden rounded-[28px] bg-white p-7 text-center shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-amber-100 via-orange-100 to-flame-100 shadow-inner">
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/30">
+                <CalendarCheck className="h-7 w-7" />
+              </span>
+            </div>
+            <h3 className="mt-5 text-xl font-normal text-slate-900">
+              {s.services.bookLater ?? "Book Later"}
+            </h3>
+            <p className="mt-2 text-[15px] leading-6 text-slate-600">
+              Sorry, No provider available for this Service right now, Try After some Time
+            </p>
+            <button
+              type="button"
+              onClick={() => setUnavailableTile(null)}
+              className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-3 text-sm font-normal text-white shadow-lg shadow-amber-500/30 transition hover:brightness-105"
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

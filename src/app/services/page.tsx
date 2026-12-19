@@ -18,7 +18,7 @@ export default async function ServicesPage({
 }: {
   searchParams: Promise<{ q?: string; cat?: string; tier?: string }>;
 }) {
-  const { q = "", cat = "All", tier = "regular" } = await searchParams;
+  const { q = "", cat = "All", tier = "" } = await searchParams;
   await connection();
   const [services, categories, categoryRecords, subcategories] = await Promise.all([
     getServices(),
@@ -36,7 +36,7 @@ export default async function ServicesPage({
       <ServicesExplorer
         initialQuery={q}
         initialCategory={category}
-        initialTier={tier === "premium" ? "premium" : "regular"}
+        initialTier={tier === "premium" ? "premium" : tier === "regular" ? "regular" : "all"}
         services={services.filter((service) => !(service as typeof service & { parent?: string }).parent)}
         categories={categoryRecords}
         subcategories={subcategories}

@@ -9,7 +9,7 @@ import { useApp } from "./AppProvider";
 import { fill, useLang } from "../lib/i18n";
 import type { Service } from "../lib/types";
 
-type ServiceTier = "regular" | "premium";
+type ServiceTier = "all" | "regular" | "premium";
 
 interface Props {
   initialQuery: string;
@@ -51,8 +51,8 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
         const ids = services.map((service) => service.id).join(",");
         if (!ids) return;
         // The counter must use the selected tier, or the Premium list keeps the
-        // Regular Pros' numbers.
-        const tierQuery = tier === "premium" ? "&tier=premium" : "";
+        // Regular Pros' numbers (and vice versa).
+        const tierQuery = tier === "all" ? "" : `&tier=${tier}`;
         const response = await fetch(`/api/providers?serviceIds=${encodeURIComponent(ids)}${tierQuery}`, { cache: "no-store" });
         if (!response.ok) return;
         const data = (await response.json()) as { serviceCounts?: Record<string, number> };
@@ -93,7 +93,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
     const params = new URLSearchParams();
     if (nextQ.trim()) params.set("q", nextQ.trim());
     if (nextCat !== "All") params.set("cat", nextCat);
-    if (tier === "premium") params.set("tier", "premium");
+    if (tier !== "all") params.set("tier", tier);
     const qs = params.toString();
     router.push(`/services${qs ? `?${qs}` : ""}`);
   }
@@ -119,6 +119,8 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
       }
       const rating = s.rating ?? 0;
       const matchRating = minRating === 0 || (rating > 0 && rating >= minRating);
+      // When a tier filter is active, hide services with no provider of that tier.
+      if (tier !== "all" && counts[s.id] === 0) return false;
       return matchTerm && matchCat && rateOf(s) <= priceLimit && matchRating;
     });
     const sorted = [...list];
@@ -127,10 +129,10 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
     if (sort === "name") sorted.sort((a, b) => a.name.localeCompare(b.name));
     return sorted;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [services, q, cat, priceLimit, sort, tier, minRating]);
+  }, [services, q, cat, priceLimit, sort, tier, minRating, counts]);
 
   const place = location?.label?.split(",")[0] ?? s.services.yourArea;
-  const activeFilters = (cat !== "All" ? 1 : 0) + (maxPrice != null ? 1 : 0) + (tier === "premium" ? 1 : 0) + (minRating > 0 ? 1 : 0);
+  const activeFilters = (cat !== "All" ? 1 : 0) + (maxPrice != null ? 1 : 0) + (tier !== "all" ? 1 : 0) + (minRating > 0 ? 1 : 0);
 
   return (
     <div>
@@ -148,7 +150,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
               onClick={() => {
                 setCat("All");
                 setMaxPrice(null);
-                setTier("regular");
+                setTier("all");
                 setMinRating(0);
               }}
               className="flex items-center gap-1 text-xs font-normal text-flame-600 hover:underline"
@@ -217,8 +219,8 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
 
         <fieldset className="mt-6">
           <legend className="text-sm font-normal text-slate-900">{s.services.serviceType}</legend>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {((["regular", "premium"] as const)).map((option) => (
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {((["all", "regular", "premium"] as const)).map((option) => (
               <button
                 key={option}
                 type="button"
@@ -227,18 +229,18 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
                   setTier(option);
                   setMaxPrice(null);
                 }}
-                className={`rounded-xl border px-3 py-2 text-sm font-normal transition ${
+                className={`rounded-xl border px-2 py-2 text-sm font-normal transition ${
                   tier === option
                     ? "border-flame bg-flame text-navy"
                     : "border-slate-200 bg-white text-slate hover:border-flame-400"
                 }`}
               >
-                {option === "premium" ? s.services.premium : s.services.regular}
+                {option === "premium" ? s.services.premium : option === "regular" ? s.services.regular : s.services.all}
               </button>
             ))}
           </div>
           <p className="mt-2 text-xs leading-5 text-slate-500">
-            {tier === "premium" ? s.services.premiumNote : s.services.regularNote}
+            {tier === "premium" ? s.services.premiumNote : tier === "regular" ? s.services.regularNote : s.services.allNote}
           </p>
         </fieldset>
 
@@ -354,10 +356,26 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
 
         {results.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 p-10 text-center">
-            <p className="font-normal text-slate-700">
-              {fill(s.services.empty1, { q: q ? `“${q}”` : "" })}
-            </p>
-            <p className="mt-1 text-sm text-slate-500">{s.services.empty2}</p>
+            {tier !== "all" ? (
+              <>
+                <p className="font-normal text-slate-700">{s.services.noServiceAvailable}</p>
+                <p className="mt-1 text-sm text-slate-500">{s.services.noServiceAvailableNote}</p>
+                <button
+                  type="button"
+                  onClick={() => setTier("all")}
+                  className="mt-4 inline-flex items-center justify-center rounded-full border border-flame-400 px-4 py-2 text-sm font-normal text-flame-600 transition hover:bg-flame-50"
+                >
+                  {s.services.all}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="font-normal text-slate-700">
+                  {fill(s.services.empty1, { q: q ? `“${q}”` : "" })}
+                </p>
+                <p className="mt-1 text-sm text-slate-500">{s.services.empty2}</p>
+              </>
+            )}
           </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
