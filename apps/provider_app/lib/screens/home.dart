@@ -1107,7 +1107,7 @@ class _JobsTabState extends State<JobsTab> {
                                               children: [
                                                 Text(b.serviceName,
                                                     style: const TextStyle(
-                                                        fontWeight: FontWeight.normal,
+                                                        fontWeight: FontWeight.w600,
                                                         fontSize: 13.5)),
                                                 Text('${b.date} • ${b.slot}',
                                                     style: const TextStyle(
@@ -1121,7 +1121,7 @@ class _JobsTabState extends State<JobsTab> {
                                             children: [
                                               Text(rupees(b.amount),
                                                   style: const TextStyle(
-                                                      fontWeight: FontWeight.normal,
+                                                      fontWeight: FontWeight.w700,
                                                       fontSize: 14,
                                                       color: PColors.text)),
                                               const SizedBox(height: 3),
@@ -1385,7 +1385,7 @@ class _WalletTabState extends State<WalletTab> {
           children: [
             Text(KaamdaarLanguage.text('My Wallet', 'Mera Wallet'),
                 style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.normal, color: PColors.text)),
+                    fontSize: 18, fontWeight: FontWeight.w700, color: PColors.text)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(20),
@@ -1404,7 +1404,7 @@ class _WalletTabState extends State<WalletTab> {
                   const SizedBox(height: 4),
                   Text(rupees(balance),
                       style: const TextStyle(
-                          color: Colors.white, fontSize: 30, fontWeight: FontWeight.normal)),
+                          color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 12),
                   const Text(
                     'Wallet top-ups are processed by Admin after payment verification.',
@@ -1419,7 +1419,7 @@ class _WalletTabState extends State<WalletTab> {
             ),
             const SizedBox(height: 18),
             Text(KaamdaarLanguage.text('Recent Transactions', 'Recent Transactions'),
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 14)),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
             const SizedBox(height: 8),
             if (_txns.isEmpty)
               CardBox(
@@ -1445,7 +1445,7 @@ class _WalletTabState extends State<WalletTab> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.normal, fontSize: 12.5)),
+                                      fontWeight: FontWeight.w600, fontSize: 12.5)),
                               Text(
                                   DateTime.fromMillisecondsSinceEpoch(t.createdAt)
                                       .toString()
@@ -1458,7 +1458,7 @@ class _WalletTabState extends State<WalletTab> {
                         ),
                         Text('${credit ? '+' : '−'}${rupees(t.amount.abs())}',
                             style: TextStyle(
-                                fontWeight: FontWeight.normal,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 13,
                                 color: credit ? PColors.green : PColors.red)),
                       ],
@@ -1665,7 +1665,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     children: [
                       Text(me?.name ?? 'Professional',
                           style: const TextStyle(
-                              fontWeight: FontWeight.normal, fontSize: 16)),
+                              fontWeight: FontWeight.w700, fontSize: 16)),
                       const SizedBox(height: 2),
                       Text('+91 ${_user?.phone ?? ''}',
                           style:
@@ -1676,7 +1676,7 @@ class _ProfileTabState extends State<ProfileTab> {
                           const Icon(Icons.star, size: 14, color: PColors.amber),
                           Text(' ${me?.rating.toStringAsFixed(1) ?? '0.0'}',
                               style: const TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.normal)),
+                                  fontSize: 12, fontWeight: FontWeight.w600)),
                           Text(' • ${me?.jobs ?? 0} jobs',
                               style: const TextStyle(
                                   fontSize: 11.5, color: PColors.muted)),
@@ -1697,7 +1697,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     (me?.verified ?? false) ? 'Verified' : 'KYC ${me?.kycStatus ?? ''}',
                     style: TextStyle(
                         fontSize: 10.5,
-                        fontWeight: FontWeight.normal,
+                        fontWeight: FontWeight.w600,
                         color: (me?.verified ?? false)
                             ? PColors.green
                             : PColors.amber),
@@ -1712,7 +1712,7 @@ class _ProfileTabState extends State<ProfileTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(KaamdaarLanguage.text('Services you provide', 'Aapki Services'),
-                    style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13)),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,

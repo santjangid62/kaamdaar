@@ -169,7 +169,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                   children: [
                     Text(b.status == 'arrived' ? 'Provider ko service start karne se pehle ye OTP batayein.' : 'Kaam verify karne ke liye provider ko ye OTP batayein.'),
                     const SizedBox(height: 18),
-                    SelectableText(otp!, style: TextStyle(fontSize: 30, fontWeight: FontWeight.normal, letterSpacing: 7, color: KColors.text)),
+                    SelectableText(otp!, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: 7, color: KColors.text)),
                     const SizedBox(height: 12),
                     Text('Ye OTP 5 minute tak valid hai. Expire hone par naya OTP automatically generate hoga.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: KColors.muted)),
                   ],
@@ -315,7 +315,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Available time slots', style: TextStyle(fontSize: 18, fontWeight: FontWeight.normal, color: KColors.text)),
+                                 Text('Available time slots', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: KColors.text)),
                 const SizedBox(height: 12),
                 ...slots.map((slot) => ListTile(
                   leading: Icon(Icons.schedule, color: KColors.flame),
@@ -369,7 +369,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Scheduled booking', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                     Text('Scheduled booking', style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
           const SizedBox(height: 6),
           Text('Selected slot: ${booking.date} · ${booking.slot}'),
           if (cutoff != null) Text(
@@ -530,7 +530,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Choose Payment Method',
-              style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                               style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
           const SizedBox(height: 6),
           Text('Total payable: ${rupees(b.amount)}',
               style: const TextStyle(fontWeight: FontWeight.normal)),
@@ -614,7 +614,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
           child: Icon(Icons.timer_outlined, color: KColors.flame)),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Service timer', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                     Text('Service timer', style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
           SizedBox(height: 2),
           Text('Synced with your professional\'s work start time',
             style: TextStyle(fontSize: 11, color: KColors.muted)),
@@ -899,7 +899,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     final age = b.pingAt == null ? null : DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(b.pingAt!)).inSeconds.clamp(0, 9999);
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Professional live location', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+        Text('Professional live location',                  style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
         const SizedBox(height: 4),
         Row(children: [
           Icon(Icons.my_location, color: KColors.green, size: 15),
@@ -990,7 +990,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Service Address',
-              style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                               style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
           const SizedBox(height: 6),
           Text(b.address.oneLine,
               style: TextStyle(color: KColors.muted, fontSize: 12.5)),
@@ -1021,7 +1021,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Service Start OTP',
-              style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                               style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
           const SizedBox(height: 6),
           Text('Professional ke pahunchne par ye OTP unhe batayein. Isse pehle service start nahi hogi.',
               style: TextStyle(color: KColors.muted, fontSize: 12.5)),
@@ -1041,7 +1041,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Your work completion OTP',
-              style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                               style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
           const SizedBox(height: 6),
           Text('Kaam poora hone ki tasdeek ke liye ye OTP Professional ko batayein.',
               style: TextStyle(color: KColors.muted, fontSize: 12.5)),
@@ -1149,7 +1149,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(running ? 'Add more services during service' : 'Add more services from this Provider',
-            style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                             style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
         const SizedBox(height: 5),
         Text(running
             ? 'You can add other services offered by ${booking.providerName}. The bill and GST will be recalculated and the work timer will restart.'
@@ -1180,7 +1180,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     return CardBox(
       borderColor: KColors.flame.withValues(alpha: .35),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Additional work approval', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+        Text('Additional work approval',                  style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
         const SizedBox(height: 5),
         const Text('Provider ne extra repair / parts ka quote diya hai. Details aur total check karein. OTP sirf tab provider ko batayein jab aap quote approve karte hain.'),
         const Divider(height: 18),
@@ -1218,7 +1218,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   Widget _invoiceCard(BookingItem b) {
     return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Text('Invoice', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+        Text('Invoice',                  style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
         const Spacer(),
         Text('#${b.id}', style: TextStyle(color: KColors.muted, fontSize: 11)),
       ]),
@@ -1266,7 +1266,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Need help with this booking?', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+          Text('Need help with this booking?',                  style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
           const SizedBox(height: 5),
           Text('Raise a complaint and attach photos as evidence (up to 3 files).',
               style: TextStyle(fontSize: 11.5, color: KColors.muted)),
@@ -1360,7 +1360,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       final providerRating = ((review['providerRating'] ?? review['rating'] ?? 0) as num).toInt();
       final serviceRating = ((review['serviceRating'] ?? 0) as num).toInt();
       return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Your Review', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+        Text('Your Review',                  style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
         const SizedBox(height: 8),
         Text('Professional: $providerRating/5  •  Service: $serviceRating/5', style: const TextStyle(fontWeight: FontWeight.normal)),
         if ((review['text'] ?? '').toString().trim().isNotEmpty) ...[
@@ -1381,7 +1381,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(review == null ? 'Rate Your Experience' : 'Edit Your Review',
-              style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                               style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
           const SizedBox(height: 5),
           Text(review == null ? 'Share feedback for your professional and the service.' : 'One edit remaining. After saving, this review will be locked.',
               style: TextStyle(fontSize: 11.5, color: KColors.muted)),
