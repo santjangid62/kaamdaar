@@ -106,14 +106,14 @@ ThemeData kamTheme() {
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: KColors.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       titleTextStyle: TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.w700),
       contentTextStyle: TextStyle(color: KColors.muted, fontSize: 13.5, height: 1.45),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: KColors.card,
       surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: KColors.cardAlt,
@@ -130,15 +130,15 @@ ThemeData kamTheme() {
       suffixIconColor: KColors.muted,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: KColors.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: KColors.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: KColors.flame, width: 1.8),
       ),
     ),
@@ -148,7 +148,7 @@ ThemeData kamTheme() {
         foregroundColor: Colors.white,
         disabledBackgroundColor: KColors.flame.withOpacity(.45),
         disabledForegroundColor: Colors.white70,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
       ),
     ),
@@ -206,9 +206,9 @@ class PrimaryBtn extends StatelessWidget {
           backgroundColor: KColors.flame,
           foregroundColor: Colors.white,
           disabledBackgroundColor: KColors.flame.withOpacity(.48),
-          elevation: 2,
-          shadowColor: KColors.flame.withOpacity(.24),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          elevation: 1,
+          shadowColor: KColors.flame.withOpacity(.18),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: .1),
         ),
         child: busy
@@ -327,13 +327,13 @@ class CardBox extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: KColors.card,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderColor ?? KColors.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(KColors.isDark ? .32 : .18),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: Colors.black.withOpacity(KColors.isDark ? .32 : .10),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -349,10 +349,10 @@ class CardBox extends StatelessWidget {
     // InkWell needs a Material ancestor for its splash and tap feedback.
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         child: card,
       ),
     );

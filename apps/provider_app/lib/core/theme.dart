@@ -66,14 +66,14 @@ ThemeData providerTheme() {
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: PColors.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       titleTextStyle: const TextStyle(color: PColors.text, fontSize: 18, fontWeight: FontWeight.w700),
       contentTextStyle: const TextStyle(color: PColors.muted, fontSize: 13.5, height: 1.45),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: PColors.card,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: PColors.cardAlt,
@@ -90,15 +90,15 @@ ThemeData providerTheme() {
       suffixIconColor: PColors.muted,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: PColors.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: PColors.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: PColors.flame, width: 1.8),
       ),
     ),
@@ -168,7 +168,7 @@ class PrimaryBtn extends StatelessWidget {
           foregroundColor: Colors.white,
           disabledBackgroundColor: color.withValues(alpha: .45),
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
         ),
         child: busy
@@ -234,13 +234,13 @@ class CardBox extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: PColors.card,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderColor ?? PColors.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: .18),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: .10),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -259,7 +259,7 @@ class CardBox extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         child: card,
       ),
     );
