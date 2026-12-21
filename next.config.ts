@@ -17,6 +17,7 @@ const lanDevOrigins = (process.env.ALLOWED_DEV_ORIGINS ?? "")
 const nextConfig: NextConfig = {
   /* config options here */
   poweredByHeader: false,
+  devIndicators: false,
   allowedDevOrigins: [
     "127.0.0.1",
     "localhost",

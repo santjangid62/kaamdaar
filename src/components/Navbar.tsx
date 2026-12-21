@@ -93,7 +93,6 @@ export default function Navbar() {
             width={36}
             height={36}
             className="h-9 w-9 rounded-xl ring-1 ring-[#DCE3ED] transition duration-300 group-hover:scale-105 group-hover:ring-[#FFCD38]"
-            priority
           />
           <span className="text-lg font-normal tracking-tight text-navy transition-colors group-hover:text-[#1749AA]">{siteName}</span>
         </Link>
