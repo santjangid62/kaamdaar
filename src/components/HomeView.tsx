@@ -665,7 +665,7 @@ export default function HomeView({
               {s.services.bookLater ?? "Book Later"}
             </h3>
             <p className="mt-2 text-[15px] leading-6 text-slate-600">
-              Sorry, No provider available for this Service right now, Try After some Time
+No providers are available for this service right now. Please try again after some time.
             </p>
             <button
               type="button"

@@ -119,8 +119,6 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
       }
       const rating = s.rating ?? 0;
       const matchRating = minRating === 0 || (rating > 0 && rating >= minRating);
-      // When a tier filter is active, hide services with no provider of that tier.
-      if (tier !== "all" && counts[s.id] === 0) return false;
       return matchTerm && matchCat && rateOf(s) <= priceLimit && matchRating;
     });
     const sorted = [...list];
@@ -152,6 +150,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
                 setMaxPrice(null);
                 setTier("all");
                 setMinRating(0);
+                router.push("/services");
               }}
               className="flex items-center gap-1 text-xs font-normal text-flame-600 hover:underline"
             >
@@ -228,6 +227,11 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
                 onClick={() => {
                   setTier(option);
                   setMaxPrice(null);
+                  const next = new URLSearchParams();
+                  if (q.trim()) next.set("q", q.trim());
+                  if (cat !== "All") next.set("cat", cat);
+                  if (option !== "all") next.set("tier", option);
+                  router.push(`/services${next.toString() ? `?${next}` : ""}`);
                 }}
                 className={`rounded-xl border px-2 py-2 text-sm font-normal transition ${
                   tier === option
@@ -358,11 +362,16 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
           <div className="rounded-2xl border border-dashed border-slate-300 p-10 text-center">
             {tier !== "all" ? (
               <>
-                <p className="font-normal text-slate-700">{s.services.noServiceAvailable}</p>
+                <p className="font-normal text-slate-700">
+                  No {tier === "premium" ? s.services.premium : s.services.regular} services with available providers right now.
+                </p>
                 <p className="mt-1 text-sm text-slate-500">{s.services.noServiceAvailableNote}</p>
                 <button
                   type="button"
-                  onClick={() => setTier("all")}
+                  onClick={() => {
+                    setTier("all");
+                    router.push("/services");
+                  }}
                   className="mt-4 inline-flex items-center justify-center rounded-full border border-flame-400 px-4 py-2 text-sm font-normal text-flame-600 transition hover:bg-flame-50"
                 >
                   {s.services.all}

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { fill, useCatLabel, useLang, useServiceLabels } from "../lib/i18n";
 import { FALLBACK_ICON, ICONS, SERVICE_ICONS, serviceTone } from "../lib/service-icons";
 
-const NO_PROVIDER_POPUP = "Sorry, No provider available for this Service right now, Try After some Time";
+const NO_PROVIDER_POPUP = "No providers are available for this service right now. Please try again after some time.";
 
 export default function ServiceCard({
   service,
