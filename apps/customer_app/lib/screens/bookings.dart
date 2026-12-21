@@ -96,7 +96,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
     return Scaffold(
       backgroundColor: KColors.bg,
       appBar: AppBar(
-        title: Text(KaamdaarLanguage.text('Booking History', 'Booking History')),
+        title: Text(KaamdaarLanguage.text('Booking History', 'Booking History'),
+            style: const TextStyle(fontWeight: FontWeight.w700)),
         automaticallyImplyLeading: true,
       ),
       body: SafeArea(
@@ -117,7 +118,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                     selectedColor: KColors.navy,
                     labelStyle: TextStyle(
                         color: active ? Colors.white : KColors.muted,
-                        fontWeight: FontWeight.normal,
+                        fontWeight: FontWeight.w600,
                         fontSize: 12.5),
                     onSelected: (_) => setState(() => _tab = e.key),
                   ),
@@ -194,7 +195,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                                             overflow: TextOverflow.ellipsis,
                                                             style: const TextStyle(
                                                                 fontWeight:
-                                                                    FontWeight.normal,
+                                                                    FontWeight.w600,
                                                                 fontSize: 14.5)),
                                                         Text(
                                                             '${b.date} • ${b.slot}',
@@ -209,7 +210,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                                   const SizedBox(width: 8),
                                                   Text(rupees(b.amount),
                                                       style: TextStyle(
-                                                          fontWeight: FontWeight.normal,
+                                                          fontWeight: FontWeight.w700,
                                                           color: KColors.text)),
                                                 ],
                                               ),
@@ -236,7 +237,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                                       style: TextStyle(
                                                           color: KColors.blue,
                                                           fontSize: 12,
-                                                          fontWeight: FontWeight.normal)),
+                                                          fontWeight: FontWeight.w600)),
                                                   ),
                                                   Icon(Icons.chevron_right,
                                                       size: 16, color: KColors.blue),

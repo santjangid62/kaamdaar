@@ -197,7 +197,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     const Text(
                       'Profile / My Bookings could not be refreshed',
-                      style: TextStyle(fontWeight: FontWeight.normal, color: Colors.red),
+                      style: TextStyle(fontWeight: FontWeight.w600, color: Colors.red),
                     ),
                     const SizedBox(height: 6),
                     Text(_loadError!, style: TextStyle(fontSize: 12, color: KColors.muted)),
@@ -241,7 +241,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   style: TextStyle(
                                       color: KColors.text,
                                       fontSize: 24,
-                                      fontWeight: FontWeight.normal),
+                                      fontWeight: FontWeight.w700),
                                 ),
                         ),
                         Positioned(
@@ -268,8 +268,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Text(u?.name ?? 'Guest',
                             style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.normal)),
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700)),
                         const SizedBox(height: 3),
                         Text('+91 ${u?.phone ?? ''}',
                             style: TextStyle(
@@ -282,10 +282,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: KColors.green.withOpacity(.22),
                               borderRadius: BorderRadius.circular(999)),
                           child: Text('Verified account',
-                              style: TextStyle(
+                                                                style: TextStyle(
                                   color: KColors.text,
                                   fontSize: 10.5,
-                                  fontWeight: FontWeight.normal)),
+                                  fontWeight: FontWeight.w600)),
                         ),
                       ],
                     ),
@@ -367,7 +367,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text('• Cancellations are free before the Pro starts'),
                       SizedBox(height: 10),
                       Text('support@kaamdaar.in',
-                          style: TextStyle(fontWeight: FontWeight.normal)),
+                          style: TextStyle(fontWeight: FontWeight.w600)),
                     ],
                   ),
                   actions: [
@@ -413,7 +413,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Icon(icon, size: 18, color: KColors.flame),
             const SizedBox(height: 6),
             Text(value,
-                style: const TextStyle(fontWeight: FontWeight.normal, fontSize: 16)),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             Text(label,
                 style: TextStyle(fontSize: 11, color: KColors.muted)),
           ],
@@ -435,7 +435,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           title: Text(label,
               style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.normal,
+                  fontWeight: FontWeight.w600,
                   color: danger ? KColors.red : KColors.text)),
           trailing: Icon(Icons.chevron_right, color: KColors.textDim, size: 20),
         ),
@@ -569,7 +569,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                       children: [
                                         Text(a.label,
                                             style: const TextStyle(
-                                                fontWeight: FontWeight.normal,
+                                                fontWeight: FontWeight.w600,
                                                 fontSize: 14)),
                                         if (a.isDefault)
                                           Padding(
@@ -577,6 +577,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                             child: Text('• Default',
                                                 style: TextStyle(
                                                     fontSize: 11,
+                                                    fontWeight: FontWeight.w600,
                                                     color: KColors.green)),
                                           ),
                                       ],

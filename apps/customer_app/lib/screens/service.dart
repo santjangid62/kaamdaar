@@ -62,19 +62,19 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                 children: [
                   Text(s.name,
                       style: TextStyle(
-                          fontSize: 24, fontWeight: FontWeight.normal, color: KColors.text)),
+                          fontSize: 24, fontWeight: FontWeight.w700, color: KColors.text)),
                   const SizedBox(height: 6),
                   Row(
                     children: [
                       Icon(Icons.star, color: KColors.amber, size: 18),
                       const SizedBox(width: 4),
-                      const Text('4.8', style: TextStyle(fontWeight: FontWeight.normal)),
+                      const Text('4.8', style: TextStyle(fontWeight: FontWeight.w700)),
                       Text(' (2.5K reviews)',
                           style: TextStyle(color: KColors.muted, fontSize: 13)),
                       const Spacer(),
                       Text('${rupees(s.price)} onwards',
                           style: TextStyle(
-                              fontWeight: FontWeight.normal, color: KColors.flame, fontSize: 16)),
+                              fontWeight: FontWeight.w700, color: KColors.flame, fontSize: 16)),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -108,7 +108,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                             child: Text(e.value,
                                 style: TextStyle(
                                     color: active ? Colors.white : KColors.muted,
-                                    fontWeight: FontWeight.normal,
+                                    fontWeight: FontWeight.w600,
                                     fontSize: 13.5)),
                           ),
                         ),
@@ -123,7 +123,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                       const SizedBox(height: 14),
                     ],
                     Text('What’s included',
-                        style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                        style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
                     const SizedBox(height: 8),
                     ...(s.includes.isEmpty
                         ? <Widget>[
@@ -142,7 +142,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                     if (s.excludes.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       Text('Not included',
-                          style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                          style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
                       const SizedBox(height: 8),
                       ...s.excludes.map((i) => Row(
                             children: [
@@ -229,7 +229,7 @@ class _Badge extends StatelessWidget {
         const SizedBox(width: 4),
         Text(label,
             style: TextStyle(
-                fontSize: 11.5, color: KColors.green, fontWeight: FontWeight.normal)),
+                fontSize: 11.5, color: KColors.green, fontWeight: FontWeight.w600)),
       ]),
     );
   }
@@ -243,11 +243,11 @@ class _PriceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.normal))),
+        Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600))),
         Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(amount, style: const TextStyle(fontWeight: FontWeight.normal)),
+            Text(amount, style: const TextStyle(fontWeight: FontWeight.w700)),
             Text(unit, style: TextStyle(fontSize: 11, color: KColors.muted)),
           ],
         ),
@@ -271,7 +271,7 @@ class _Faq extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(q, style: const TextStyle(fontWeight: FontWeight.normal, fontSize: 14)),
+          Text(q, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
           const SizedBox(height: 6),
           Text(a, style: TextStyle(color: KColors.muted, fontSize: 13, height: 1.45)),
         ],
@@ -790,7 +790,7 @@ class _BookingScreenState extends State<BookingScreen> {
                       Expanded(
                         child: Text(s.name,
                             style: const TextStyle(
-                                fontWeight: FontWeight.normal, fontSize: 15.5)),
+                                fontWeight: FontWeight.w700, fontSize: 15.5)),
                       ),
                       Text(rupees(s.price),
                           style: TextStyle(
@@ -806,7 +806,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        Text('Service type', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                        Text('Service type', style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
                         const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -848,7 +848,7 @@ class _BookingScreenState extends State<BookingScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Add related services to this booking',
-                            style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                            style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
                         const SizedBox(height: 8),
                         ..._subServices.map((item) => CheckboxListTile(
                           contentPadding: EdgeInsets.zero,
@@ -861,16 +861,16 @@ class _BookingScreenState extends State<BookingScreen> {
                             });
                             _refreshCoupons(revalidate: true);
                           },
-                          title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.normal, fontSize: 13)),
+                          title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                           subtitle: Text(item.duration.isEmpty ? 'Additional service' : item.duration, style: const TextStyle(fontSize: 11)),
-                          secondary: Text('+ ${rupees(_priceOf(item))}', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.flame)),
+                          secondary: Text('+ ${rupees(_priceOf(item))}', style: TextStyle(fontWeight: FontWeight.w700, color: KColors.flame)),
                         )),
                         const Divider(height: 18),
                         Row(children: [
                           Text('Estimated time', style: TextStyle(fontSize: 12, color: KColors.muted)),
                           const Spacer(),
                           Text(_totalDuration > 0 ? '$_totalDuration min' : widget.service.duration,
-                              style: const TextStyle(fontWeight: FontWeight.normal)),
+                              style: const TextStyle(fontWeight: FontWeight.w600)),
                         ]),
                       ],
                     ),
@@ -878,9 +878,9 @@ class _BookingScreenState extends State<BookingScreen> {
                 ],
                 const SizedBox(height: 14),
                 Text('Date & Time',
-                    style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
-                const SizedBox(height: 8),
-                Wrap(spacing: 8, children: [
+                                        style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, children: [
                   ChoiceChip(
                     label: const Text('Book Now'),
                     selected: !_scheduleSelected,
@@ -923,7 +923,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 Row(
                   children: [
                     Text('Address',
-                        style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                        style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
                     const Spacer(),
                     TextButton(
                         onPressed: _addAddress,
@@ -957,7 +957,7 @@ class _BookingScreenState extends State<BookingScreen> {
                                   children: [
                                     Text(a.label,
                                         style: const TextStyle(
-                                            fontWeight: FontWeight.normal, fontSize: 14)),
+                                            fontWeight: FontWeight.w600, fontSize: 14)),
                                     Text(a.oneLine,
                                         style: TextStyle(
                                             color: KColors.muted, fontSize: 12.5)),
@@ -970,9 +970,9 @@ class _BookingScreenState extends State<BookingScreen> {
                       )),
                 const SizedBox(height: 8),
                 Text('Notes for provider',
-                    style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
-                const SizedBox(height: 8),
-                TextField(
+                                        style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
+                    const SizedBox(height: 8),
+                    TextField(
                   controller: _notes,
                   maxLines: 3,
                   decoration:
@@ -983,7 +983,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Coupon', style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),
+                      Text('Coupon', style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
                       const SizedBox(height: 8),
                       Row(children: [
                         Expanded(
