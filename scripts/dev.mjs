@@ -29,7 +29,7 @@ const LISTEN_PORT = 54137;
 const NEXT_PORT = 54138;
 
 const nextBin = path.join(root, "node_modules", "next", "dist", "bin", "next");
-const child = spawn(process.execPath, [nextBin, "dev", "--webpack", "-H", "127.0.0.1", "-p", String(NEXT_PORT)], {
+const child = spawn(process.execPath, [nextBin, "dev", "-H", "127.0.0.1", "-p", String(NEXT_PORT)], {
   cwd: root,
   stdio: "inherit",
   env: { ...process.env, PORT: String(NEXT_PORT) },
