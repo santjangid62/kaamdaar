@@ -11,11 +11,12 @@ import 'dart:typed_data';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/services.dart';
 
 import 'models.dart';
 
@@ -29,6 +30,43 @@ class ApiException implements Exception {
 
 class Api {
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
+
+  static Future<String?> _secureRead(String key) async {
+    try {
+      return await _secureStorage.read(key: key);
+    } on PlatformException catch (error) {
+      debugPrint('Secure storage read failed for $key: $error');
+      try {
+        await _secureStorage.deleteAll();
+      } catch (_) {}
+      return null;
+    } catch (error) {
+      debugPrint('Secure storage read failed for $key: $error');
+      return null;
+    }
+  }
+
+  static Future<void> _secureWrite(String key, String value) async {
+    try {
+      await _secureStorage.write(key: key, value: value);
+    } on PlatformException catch (error) {
+      debugPrint('Secure storage write failed for $key: $error');
+      try {
+        await _secureStorage.deleteAll();
+        await _secureStorage.write(key: key, value: value);
+      } catch (retryError) {
+        debugPrint('Secure storage retry write failed for $key: $retryError');
+      }
+    } catch (error) {
+      debugPrint('Secure storage write failed for $key: $error');
+    }
+  }
+
+  static Future<void> _secureDelete(String key) async {
+    try {
+      await _secureStorage.delete(key: key);
+    } catch (_) {}
+  }
   // Enabled only for explicitly-built QA debug APKs. Production release builds
   // keep Firebase app verification enabled.
   static const bool _firebasePhoneAuthTesting = bool.fromEnvironment(
@@ -62,7 +100,7 @@ class Api {
   }
 
   static Future<Map<String, String>> _headers() async {
-    final sessionToken = await _secureStorage.read(key: 'kaamdaar.device.session.token');
+    final sessionToken = await _secureRead('kaamdaar.device.session.token');
     if (sessionToken != null && sessionToken.isNotEmpty) {
       return {
         'Content-Type': 'application/json',
@@ -70,7 +108,13 @@ class Api {
         'Authorization': 'Bearer $sessionToken',
       };
     }
-    final firebaseToken = await FirebaseAuth.instance.currentUser?.getIdToken();
+    String? firebaseToken;
+    try {
+      firebaseToken = await FirebaseAuth.instance.currentUser?.getIdToken();
+    } catch (error) {
+      debugPrint('Firebase token fetch failed: $error');
+      firebaseToken = null;
+    }
     return {
       'Content-Type': 'application/json',
       'X-Kaamdaar-Client': 'mobile',
@@ -272,7 +316,7 @@ class Api {
     });
     final sessionToken = (data['sessionToken'] ?? '').toString();
     if (sessionToken.isEmpty) throw ApiException('Secure device session was not returned.');
-    await _secureStorage.write(key: 'kaamdaar.device.session.token', value: sessionToken);
+    await _secureWrite('kaamdaar.device.session.token', sessionToken);
     final user = SessionUser.fromJson((data['user'] as Map<String, dynamic>?) ?? const {});
     await saveSession(user);
     return (user: user, isNew: data['isNew'] == true);
@@ -309,14 +353,14 @@ class Api {
     if (cached != null) return cached;
     final p = await SharedPreferences.getInstance();
     final raw = p.getString(_kSession);
-    final token = await _secureStorage.read(key: 'kaamdaar.device.session.token');
+    final token = await _secureRead('kaamdaar.device.session.token');
     if (raw == null || token == null || token.isEmpty) return null;
     try {
       await get('/api/auth/session').timeout(const Duration(seconds: 2));
     } on ApiException catch (error) {
       if (error.status == 401) {
         await p.remove(_kSession);
-        await _secureStorage.delete(key: 'kaamdaar.device.session.token');
+        await _secureDelete('kaamdaar.device.session.token');
         return null;
       }
     } catch (_) {
@@ -348,7 +392,7 @@ class Api {
     await Future.wait([
       p.remove(_kSession),
       p.remove('kaamdaar.qa.mobile.token'),
-      _secureStorage.delete(key: 'kaamdaar.device.session.token'),
+      _secureDelete('kaamdaar.device.session.token'),
     ]);
     unawaited(_revokeSession(headers));
   }
