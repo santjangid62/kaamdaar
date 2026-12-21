@@ -94,7 +94,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                               style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 20,
-                                  fontWeight: FontWeight.normal),
+                                  fontWeight: FontWeight.w700),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -106,13 +106,13 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                                     style: TextStyle(
                                         color: Color(0xFFFFB27A),
                                         fontSize: 11.5,
-                                        fontWeight: FontWeight.normal,
+                                        fontWeight: FontWeight.w600,
                                         letterSpacing: .4)),
                                 Text('+91 ${widget.user.phone.replaceFirst('+91', '')}',
                                     style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 15,
-                                        fontWeight: FontWeight.normal)),
+                                        fontWeight: FontWeight.w600)),
                               ],
                             ),
                           ),
@@ -126,7 +126,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                                 style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 10.5,
-                                    fontWeight: FontWeight.normal)),
+                                    fontWeight: FontWeight.w600)),
                           ),
                         ],
                       ),
@@ -136,7 +136,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                               color: Colors.white,
                               fontSize: 23,
                               height: 1.15,
-                              fontWeight: FontWeight.normal)),
+                              fontWeight: FontWeight.w700)),
                       const SizedBox(height: 6),
                       const Text(
                           'Naam aur email se Pro aapko pehchaan sake aur booking updates bhej sake.',
@@ -260,7 +260,7 @@ class _StepDot extends StatelessWidget {
               ? Text('$n',
                   style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.normal,
+                      fontWeight: FontWeight.w600,
                       color: KColors.muted))
               : Icon(
                   active ? Icons.person_outline : Icons.check,
@@ -272,8 +272,8 @@ class _StepDot extends StatelessWidget {
         Text(label,
             style: TextStyle(
                 fontSize: 10.5,
-                fontWeight: FontWeight.normal,
-                color: active ? KColors.navy : KColors.textDim)),
+                                      fontWeight: FontWeight.w600,
+                      color: active ? KColors.navy : KColors.textDim)),
       ],
     );
   }
