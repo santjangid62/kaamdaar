@@ -711,20 +711,20 @@ class _HomeTabState extends State<_HomeTab> {
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               Container(
                 width: 46, height: 46, padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(color: KColors.text, borderRadius: BorderRadius.circular(15),
-                  boxShadow: [BoxShadow(color: KColors.text.withOpacity(.16), blurRadius: 12, offset: const Offset(0, 5))]),
+                decoration: BoxDecoration(color: KColors.text, borderRadius: BorderRadius.circular(14),
+                  boxShadow: [BoxShadow(color: KColors.text.withOpacity(.12), blurRadius: 10, offset: const Offset(0, 4))]),
                 child: Image.asset('assets/kaamdaar-logo-white.png', fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => Icon(Icons.home_repair_service, color: KColors.flame, size: 27)),
               ),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('KAAMDAAR', style: TextStyle(color: KColors.text, fontSize: 16, fontWeight: FontWeight.normal, letterSpacing: 1.35)),
+                Text('KAAMDAAR', style: TextStyle(color: KColors.text, fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
                 const SizedBox(height: 3),
                 InkWell(onTap: _detectLocation, child: Row(children: [
                   Icon(Icons.location_on, color: KColors.flame, size: 14),
                   const SizedBox(width: 3),
                   Expanded(child: Text(_locationLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.normal, color: KColors.muted, fontSize: 11))),
+                    style: TextStyle(fontWeight: FontWeight.w500, color: KColors.muted, fontSize: 12))),
                   Icon(Icons.keyboard_arrow_down, color: KColors.text, size: 15),
                 ])),
               ])),
@@ -743,7 +743,7 @@ class _HomeTabState extends State<_HomeTab> {
               ),
             ]),
             const SizedBox(height: 16),
-            Text('Hi ${_user?.name ?? 'there'} 👋', style: TextStyle(color: KColors.text, fontSize: 21, fontWeight: FontWeight.normal, letterSpacing: -.55)),
+            Text('Hi ${_user?.name ?? 'there'} 👋', style: TextStyle(color: KColors.text, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.4)),
             const SizedBox(height: 8),
 
             /* search bar */
@@ -764,11 +764,11 @@ class _HomeTabState extends State<_HomeTab> {
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
                       filled: true, fillColor: KColors.card,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(17),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(color: KColors.border)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(17),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(color: KColors.border)),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(17),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(color: KColors.flame, width: 1.5)),
                     ),
                   ),
@@ -783,8 +783,8 @@ class _HomeTabState extends State<_HomeTab> {
                     width: 54,
                     decoration: BoxDecoration(
                       color: _listening ? KColors.navy : KColors.flame,
-                      borderRadius: BorderRadius.circular(17),
-                      boxShadow: [BoxShadow(color: (_listening ? KColors.navy : KColors.flame).withOpacity(.22), blurRadius: 13, offset: const Offset(0, 5))],
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [BoxShadow(color: (_listening ? KColors.navy : KColors.flame).withOpacity(.20), blurRadius: 10, offset: const Offset(0, 4))],
                     ),
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 180),
@@ -829,7 +829,7 @@ class _HomeTabState extends State<_HomeTab> {
                   child: Row(children: [
                     Container(width: 44, height: 44,
                       decoration: BoxDecoration(color: KColors.flame.withOpacity(.10),
-                        borderRadius: BorderRadius.circular(13)),
+                        borderRadius: BorderRadius.circular(12)),
                       child: Icon(Icons.home_repair_service_rounded, color: KColors.flame)),
                     const SizedBox(width: 11),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -853,7 +853,7 @@ class _HomeTabState extends State<_HomeTab> {
                 margin: const EdgeInsets.only(bottom: 12),
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(16),
                   gradient: const LinearGradient(
                     colors: [Color(0xFF045B3A), Color(0xFF0E9F6E), Color(0xFFFFCD38)],
                     begin: Alignment.topLeft,

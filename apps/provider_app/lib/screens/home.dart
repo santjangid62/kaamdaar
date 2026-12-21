@@ -496,8 +496,8 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                   colors: [Color(0xFF0B2240), Color(0xFF12304F), Color(0xFFB94D00)],
                   begin: Alignment.topLeft, end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [BoxShadow(color: PColors.text.withValues(alpha: .20), blurRadius: 20, offset: const Offset(0, 9))],
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [BoxShadow(color: PColors.text.withValues(alpha: .14), blurRadius: 14, offset: const Offset(0, 6))],
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
@@ -523,14 +523,14 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                 const SizedBox(height: 18),
                 Container(
                   padding: const EdgeInsets.fromLTRB(13, 10, 8, 10),
-                  decoration: BoxDecoration(color: PColors.card.withValues(alpha: .10), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: .14))),
+                  decoration: BoxDecoration(color: PColors.card.withValues(alpha: .10), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withValues(alpha: .14))),
                   child: Row(children: [
                     Container(width: 9, height: 9, decoration: BoxDecoration(
                       color: _busy ? const Color(0xFFFFCD38) : (_available ? const Color(0xFF4ADE80) : Colors.white54), shape: BoxShape.circle)),
                     const SizedBox(width: 9),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(_busy ? KaamdaarLanguage.text('On a job — Busy', 'Kaam par vyast hain') : (_available ? KaamdaarLanguage.text('You are Online', 'Aap Online hain') : KaamdaarLanguage.text('You are Offline', 'Aap Offline hain')),
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.normal, fontSize: 13)),
+                        style: const TextStyle(color: Colors.white,                         fontWeight: FontWeight.w600, fontSize: 13)),
                       Text(_busy ? KaamdaarLanguage.text('New requests are paused until this job is completed', 'Naye requests tab tak ruke hain jab tak ye kaam poora na ho') : (_available ? KaamdaarLanguage.text('New service requests are enabled', 'Naye service requests milenge') : KaamdaarLanguage.text('Turn on to receive nearby jobs', 'Nearby jobs ke liye Online karein')),
                         style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: 10.5)),
                     ])),
@@ -546,7 +546,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: PColors.red.withValues(alpha: .10),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: PColors.red.withValues(alpha: .35)),
                 ),
                 child: Row(children: [
@@ -678,7 +678,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
               children: [
                 Text(KaamdaarLanguage.text('New Service Requests', 'Naye Service Requests'),
                     style: TextStyle(
-                        fontWeight: FontWeight.normal, fontSize: 15, color: PColors.text)),
+                        fontWeight: FontWeight.w700, fontSize: 16, color: PColors.text)),
                 const SizedBox(width: 8),
                 if (_offers.isNotEmpty)
                   Container(
