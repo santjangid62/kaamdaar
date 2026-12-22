@@ -16,6 +16,8 @@ interface Props {
   initialCategory: string;
   initialTier: ServiceTier;
   services: Service[];
+  /** Child services matched alongside their parent card when searching. */
+  subServices?: Service[];
   categories?: Array<{ id: string; name: string; nameHi?: string; icon?: string; active?: boolean; order?: number }>;
   subcategories?: Array<{ id: string; name: string; nameHi?: string; categoryId?: string; categoryName?: string; icon?: string; active?: boolean; order?: number }>;
 }
@@ -30,7 +32,7 @@ export default function ServicesExplorer(props: Props) {
   return <Explorer key={key} {...props} />;
 }
 
-function Explorer({ initialQuery, initialCategory, initialTier, services, categories = [], subcategories = [] }: Props) {
+function Explorer({ initialQuery, initialCategory, initialTier, services, subServices = [], categories = [], subcategories = [] }: Props) {
   const router = useRouter();
   const { location } = useApp();
   const { s, lang } = useLang();
@@ -100,14 +102,21 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, catego
 
   const results = useMemo(() => {
     const term = q.trim().toLowerCase();
+    const words = term.split(/\s+/).filter(Boolean);
+    const haystack = (s: Service & { nameHi?: string; descriptionHi?: string }) =>
+      [
+        s.name, s.nameHi, s.category, s.categoryHi, s.tagline,
+        s.description, s.descriptionHi, s.id.replace(/[-_]/g, " "),
+      ].filter(Boolean).join(" ").toLowerCase();
+    const matchesText = (s: Service & { nameHi?: string; descriptionHi?: string }) => {
+      const hay = haystack(s);
+      return words.every((word) => hay.includes(word));
+    };
     const list = services.filter((s) => {
-      const matchTerm =
-        !term ||
-        s.name.toLowerCase().includes(term) ||
-        (s.nameHi ?? "").toLowerCase().includes(term) ||
-        s.category.toLowerCase().includes(term) ||
-        s.tagline.toLowerCase().includes(term) ||
-        s.description.toLowerCase().includes(term);
+      const children = subServices.filter(
+        (child) => (child as Service & { parent?: string }).parent === s.id,
+      );
+      const matchTerm = !term || matchesText(s) || children.some((child) => matchesText(child));
       let matchCat = true;
       if (cat !== "All") {
         const sub = subcategories.find((x) => x.id === cat || x.name === cat);

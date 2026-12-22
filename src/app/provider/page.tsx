@@ -6,9 +6,11 @@ import {
   Bell, BriefcaseBusiness, CalendarX, CheckCircle2, Download, IndianRupee, LogOut,
   PlayCircle, RefreshCw, Search, Send, ShieldCheck, Star, Video, Wallet, XCircle, Smartphone, ExternalLink, FileText,
 } from "lucide-react";
+import { bookingBill } from "../../lib/billing";
 import type { Booking, Provider } from "../../lib/types";
 import { sendOtp, verifyOtp, resetOtpFlow } from "../../lib/auth-service";
 import { registerWebPush } from "../../lib/web-push";
+import { serverNow, syncServerClock } from "../../lib/store";
 
 type WalletData = { wallet: { balance: number; minimum?: number }; txns: Array<{
   id: string; amount: number; kind: string; note: string; balanceAfter: number; createdAt: number;
@@ -20,6 +22,13 @@ const ACTIVE = ["accepted", "scheduled", "enroute", "arrived", "in_progress", "p
 const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n || 0);
 const date = (n: number) => n ? new Date(n).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 const dayKey = (n: number) => new Date(n).toDateString();
+const hhmmss = (ms: number) => {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+};
 const startOfDay = (n: number) => { const day = new Date(n); day.setHours(0, 0, 0, 0); return day.getTime(); };
 const normalizePhoneInput = (raw: string) => {
   let digits = raw.replace(/\D/g, "");
@@ -37,6 +46,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || `Request failed (${response.status})`);
+  syncServerClock(body.serverNow);
   return body as T;
 }
 
@@ -224,7 +234,13 @@ export default function ProviderPortalPage() {
     };
   }, [step, provider]);
 
-  const incoming = useMemo(() => bookings.filter(b => b.status === "dispatched" && (b.notifiedIds || []).includes(provider?.id || "")), [bookings, provider]);
+  const incoming = useMemo(() => bookings.filter(b =>
+    b.status === "dispatched" &&
+    (b.notifiedIds || []).includes(provider?.id || "") &&
+    !(b.missedProviderIds || []).includes(provider?.id || "") &&
+    !(b.rejectedProviderIds || []).includes(provider?.id || "") &&
+    (b.offerExpiresAt ?? ((b.dispatchedAt ?? b.createdAt) + 40_000)) > nowMs
+  ), [bookings, provider, nowMs]);
   const active = useMemo(() => bookings.find(b => b.providerId === provider?.id && ACTIVE.includes(b.status) && b.deliveryMode !== "online"), [bookings, provider]);
   const onlineJob = useMemo(() => bookings.find(b =>
     b.providerId === provider?.id &&
@@ -270,14 +286,14 @@ export default function ProviderPortalPage() {
 
   useEffect(() => {
     if (!currentOfferId) return;
-    const timer = window.setInterval(() => setOfferClock(Date.now()), 1000);
+    const timer = window.setInterval(() => setOfferClock(serverNow()), 1000);
     return () => window.clearInterval(timer);
   }, [currentOfferId]);
 
   useEffect(() => {
-    const tick = () => setNowMs(Date.now());
+    const tick = () => setNowMs(serverNow());
     const first = window.setTimeout(tick, 0);
-    const timer = window.setInterval(tick, 60_000);
+    const timer = window.setInterval(tick, 1000);
     return () => { window.clearTimeout(first); window.clearInterval(timer); };
   }, []);
 
@@ -547,14 +563,40 @@ export default function ProviderPortalPage() {
         {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}
         {notice && <div className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</div>}
         {lowBalance && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><p className="font-normal">Wallet balance low</p><p className="mt-1">Aapka balance minimum {money(minimumWallet)} se kam hai. Jab tak top-up approve nahi hota, aapko naye service requests nahi milenge. Wallet tab se top-up request bhejein.</p></div>}
-        {incoming.length>0 && <div className="rounded-2xl border border-orange-200 bg-orange-50 p-5"><div className="mb-3 flex items-center gap-2 font-normal text-orange-900"><Bell/> New service requests <span className="rounded-full bg-orange-600 px-2 py-0.5 text-xs text-white">{incoming.length}</span></div><div className="grid gap-3 md:grid-cols-2">{incoming.map(b=><article key={b.id} className="rounded-xl bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><h3 className="font-normal">{b.serviceName}</h3><span className="rounded-full bg-orange-100 px-2 py-1 text-xs font-normal text-orange-700">New</span></div><p className="mt-2 text-sm text-slate-600">{b.address?.label || b.address?.line1 || "Jaipur"} · {b.date} · {b.slot}</p><p className="mt-2 text-lg font-normal">{money(b.amount)}</p><p className="mt-1 text-xs text-slate-400">Offer expires: {date(b.offerExpiresAt || 0)}</p><div className="mt-4 grid grid-cols-2 gap-2"><button disabled={busy} onClick={()=>void respondToOffer(b,true)} className="flex items-center justify-center gap-2 rounded-lg bg-flame p-2.5 text-sm font-normal text-navy transition hover:bg-flame-400 disabled:opacity-50"><CheckCircle2 size={16}/> Accept</button><button disabled={busy} onClick={()=>void respondToOffer(b,false)} className="flex items-center justify-center gap-2 rounded-lg border border-red-200 p-2.5 text-sm font-normal text-red-700 disabled:opacity-50"><XCircle size={16}/> Reject</button></div></article>)}</div></div>}
-        {active && <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5"><p className="font-normal text-blue-900">Booking accepted · Continue in Provider App</p><p className="mt-1 text-sm text-blue-800">{active.serviceName} — {active.status.replaceAll("_"," ")}. Web controls are locked for this on-site booking. Open the Provider App for navigation, arrival, OTP, work completion and payment steps.</p></div>}
+        {(provider.upiQrCode || provider.upiId) && <div className="flex flex-wrap items-center gap-5 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
+          {provider.upiQrCode ? <img src={provider.upiQrCode} alt="Your UPI QR code" className="h-36 w-36 rounded-xl border border-slate-200 bg-white object-contain p-2" /> : null}
+          <div className="min-w-0 flex-1">
+            <h2 className="font-normal text-slate-900">Your UPI QR Code</h2>
+            <p className="mt-1 text-sm text-slate-600">Customer jab booking mein UPI payment choose karega, tab aapka yahi QR aur payable amount usko dikhega. Payment seedha aapke bank/UPI account mein aata hai; Kaamdaar sirf 10% commission (base price par) aapke wallet se debit karta hai.</p>
+            {provider.upiId && <p className="mt-2 text-xs font-normal text-slate-700">UPI ID: <span className="break-all">{provider.upiId}</span></p>}
+            {!provider.upiQrCode && <p className="mt-2 text-xs text-amber-700">QR upload pending — Admin se apna UPI QR upload karwayein.</p>}
+          </div>
+        </div>}
+        {incoming.length>0 && <div className="rounded-2xl border border-orange-200 bg-orange-50 p-5"><div className="mb-3 flex items-center gap-2 font-normal text-orange-900"><Bell/> New service requests <span className="rounded-full bg-orange-600 px-2 py-0.5 text-xs text-white">{incoming.length}</span></div><div className="grid gap-3 md:grid-cols-2">{incoming.map(b=><article key={b.id} className="rounded-xl bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><h3 className="font-normal">{b.serviceName}</h3><span className="rounded-full bg-orange-100 px-2 py-1 text-xs font-normal text-orange-700">New</span></div><p className="mt-2 text-sm text-slate-600">{b.address?.label || b.address?.line1 || "Jaipur"} · {b.date} · {b.slot}</p><p className="mt-2 text-lg font-normal">{money(Number(b.grandTotal ?? b.amount))}</p><p className="mt-1 text-xs text-slate-400">Base {money(Number(b.subtotal ?? b.taxableAmount ?? b.amount))} + GST {money(Number(b.totalGst ?? 0))} · Offer expires: {date(b.offerExpiresAt || 0)}</p><div className="mt-4 grid grid-cols-2 gap-2"><button disabled={busy} onClick={()=>void respondToOffer(b,true)} className="flex items-center justify-center gap-2 rounded-lg bg-flame p-2.5 text-sm font-normal text-navy transition hover:bg-flame-400 disabled:opacity-50"><CheckCircle2 size={16}/> Accept</button><button disabled={busy} onClick={()=>void respondToOffer(b,false)} className="flex items-center justify-center gap-2 rounded-lg border border-red-200 p-2.5 text-sm font-normal text-red-700 disabled:opacity-50"><XCircle size={16}/> Reject</button></div></article>)}</div></div>}
+        {active && (() => { const bill = bookingBill(active); const running = active.startedAt && (active.status === "in_progress" || active.status === "pending_confirm"); return <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-normal text-blue-900">Booking accepted · Continue in Provider App</p>
+              <p className="mt-1 text-sm text-blue-800">{active.serviceName} — {active.status.replaceAll("_"," ")}. Open the Provider App for navigation, arrival, OTP, work completion and payment steps.</p>
+            </div>
+            {running && <span className="rounded-full bg-white px-3 py-1.5 font-mono text-base font-normal text-green-700 tabular-nums">⏱ {hhmmss(nowMs - active.startedAt!)}</span>}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 rounded-xl bg-white/70 p-3 text-xs text-slate-600">
+            <span>Base: <b className="text-slate-900">{money(bill.taxableAmount)}</b></span>
+            <span>GST (5%): <b className="text-slate-900">{money(bill.totalGst)}</b></span>
+            <span>Total amount: <b className="text-slate-900">{money(bill.grandTotal)}</b></span>
+            <span>Commission (10% of base): <b className="text-red-600">−{money(active.commission || 0)}</b></span>
+            <span>You get: <b className="text-emerald-700">{money(Math.max(0, bill.grandTotal - Number(active.commission || 0)))}</b></span>
+          </div>
+        </div>; })()}
         {onlineJob && <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="flex items-center gap-2 font-normal text-indigo-950"><Video size={18}/> Online class · {onlineJob.serviceName}</p>
               <p className="mt-1 text-sm text-indigo-800">Booking {onlineJob.id} · {onlineJob.status.replaceAll("_", " ")} · {onlineJob.date} · {onlineJob.slot}</p>
               <p className="mt-1 text-xs text-indigo-700">Customer: {onlineJob.phone || "—"} · Amount {money(onlineJob.amount)}</p>
+              {(() => { const bill = bookingBill(onlineJob); return <p className="mt-1 text-xs text-indigo-700">Base {money(bill.taxableAmount)} + GST {money(bill.totalGst)} = Total {money(bill.grandTotal)} · Commission {money(onlineJob.commission || 0)}</p>; })()}
+              {onlineJob.startedAt && ["in_progress", "pending_confirm"].includes(onlineJob.status) && <p className="mt-1 text-sm font-normal text-green-700">⏱ Work timer: {hhmmss(nowMs - onlineJob.startedAt)}</p>}
               {onlineJob.notes && <p className="mt-2 rounded-lg bg-white/70 p-2 text-xs text-indigo-900">Topic / note: {onlineJob.notes}</p>}
             </div>
             <span className="rounded-full bg-white px-3 py-1 text-xs font-normal text-indigo-800">{onlineJob.status.replaceAll("_", " ")}</span>
@@ -600,7 +642,7 @@ export default function ProviderPortalPage() {
           </div>
           <div className="grid gap-4 xl:grid-cols-2"><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 font-normal">Recent bookings</h2>{bookings.slice(0,5).map(b=><div key={b.id} className="flex justify-between gap-3 border-t py-3 text-sm"><span><b>{b.serviceName}</b><span className="block text-xs text-slate-400">{date(b.createdAt)}</span></span><span className="text-right font-normal">{b.status.replaceAll("_"," ")}<span className="block">{money(b.amount)}</span></span></div>)}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings yet.</p>}</div><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 font-normal">Provider profile · View only</h2><dl className="grid grid-cols-2 gap-4 text-sm">{[["Name",provider.name],["Mobile",provider.phone||"—"],["Service areas",provider.city],["Experience",`${provider.experience||0} years`],["Verified",provider.verified?"Yes":"Pending"],["Services",(provider.services||[]).join(", ")||"—"]].map(([k,v])=><div key={k}><dt className="text-slate-400">{k}</dt><dd className="mt-1 font-normal">{v}</dd></div>)}</dl><div className="mt-5 border-t pt-4"><h3 className="mb-1 font-normal">My documents</h3><p className="mb-3 text-xs text-slate-500">Uploaded by Kaamdaar Admin. Tap View to open a document.</p><div className="grid gap-2 sm:grid-cols-2">{([["Aadhaar card", provider.docAadhaar],["Driving licence", provider.docDrivingLicence],["Police verification certificate", provider.docPoliceVerification],["Address proof", provider.docAddressProof]] as const).map(([label, url]) => <div key={label} className="overflow-hidden rounded-xl border border-slate-200 text-sm">{url ? <button type="button" onClick={() => setDocPreview({ label, url })} className="block w-full text-left"><div className="aspect-[4/3] w-full bg-slate-100">{url.match(/\.(png|jpe?g|webp|gif)$/i) ? <img src={url} alt={label} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-slate-400"><FileText size={36}/></div>}</div><div className="flex items-center justify-between gap-3 px-3 py-2.5"><span className="font-normal">{label}</span><span className="inline-flex shrink-0 items-center gap-1 font-normal text-orange-600"><ExternalLink size={14}/> View</span></div></button> : <div className="flex items-center justify-between gap-3 px-3 py-2.5"><span className="font-normal">{label}</span><span className="shrink-0 text-xs text-slate-400">Not uploaded</span></div>}</div>)}</div></div></div></div>
         </>}
-        {tab==="bookings" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-normal">All bookings</h2>{bookings.map(b=><div key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><p className="font-normal">{b.serviceName} {b.deliveryMode === "online" && <span className="ml-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] text-indigo-700">Online</span>}</p><p className="text-xs text-slate-500">{date(b.createdAt)} · {b.deliveryMode === "online" ? "Online class" : (b.address?.label || b.address?.line1 || "Jaipur")}</p></div><div className="text-right"><p className="font-normal">{money(b.amount)}</p><p className="text-xs capitalize text-slate-500">{b.status.replaceAll("_"," ")}</p>{b.deliveryMode === "online" && b.status === "completed" && (b.paidAt || b.paymentStatus === "verified") && <button disabled={invoiceBusy} onClick={()=>void downloadInvoice(b.id)} className="mt-2 inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-normal text-emerald-700 disabled:opacity-50"><Download size={13}/> Invoice</button>}</div></div>)}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings found.</p>}</div>}
+        {tab==="bookings" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-normal">All bookings</h2>{bookings.map(b=>{ const bill = bookingBill(b); const running = b.startedAt && (b.status === "in_progress" || b.status === "pending_confirm"); return <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><p className="font-normal">{b.serviceName} {b.deliveryMode === "online" && <span className="ml-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] text-indigo-700">Online</span>}</p><p className="text-xs text-slate-500">{date(b.createdAt)} · {b.deliveryMode === "online" ? "Online class" : (b.address?.label || b.address?.line1 || "Jaipur")}</p><p className="mt-1 text-xs text-slate-600">Base {money(bill.taxableAmount)} + GST {money(bill.totalGst)} = <b className="text-slate-900">Total {money(bill.grandTotal)}</b>{b.providerId === provider?.id ? ` · Commission −${money(b.commission || 0)} · You get ${money(Math.max(0, bill.grandTotal - Number(b.commission || 0)))}` : ""}</p>{b.paymentMethod && <p className="mt-0.5 text-[11px] text-slate-500">Payment: {b.paymentMethod.toUpperCase()}{b.paymentReference ? ` · Ref ${b.paymentReference}` : ""} · {b.paymentStatus || "unpaid"}</p>}</div><div className="text-right"><p className="font-normal">{money(Number(b.grandTotal ?? b.amount))}</p><p className="text-xs capitalize text-slate-500">{b.status.replaceAll("_"," ")}</p>{running && <p className="mt-1 font-mono text-xs font-normal text-green-700">⏱ {hhmmss(nowMs - b.startedAt!)}</p>}{b.status === "completed" && b.providerId === provider?.id && (b.paidAt || b.paymentStatus === "verified") && <button disabled={invoiceBusy} onClick={()=>void downloadInvoice(b.id)} className="mt-2 inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-normal text-emerald-700 disabled:opacity-50"><Download size={13}/> Invoice</button>}</div></div>; })}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings found.</p>}</div>}
         {tab==="missed" && <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[

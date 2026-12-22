@@ -11,6 +11,18 @@
 import type { Address, Booking, Service, User } from "./types";
 import { getFirebaseAuth, isFirebaseConfigured } from "./firebase";
 
+/** Server clock minus device clock (ms). Timers use serverNow() so customer
+ * and provider timers stay in sync even when a device clock is wrong. */
+let serverClockSkewMs = 0;
+export function serverNow(): number {
+  return Date.now() + serverClockSkewMs;
+}
+export function syncServerClock(serverTime?: number | null): void {
+  if (typeof serverTime === "number" && Number.isFinite(serverTime) && serverTime > 0) {
+    serverClockSkewMs = serverTime - Date.now();
+  }
+}
+
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   let authorization: Record<string, string> = {};
   if (isFirebaseConfigured) {
@@ -144,9 +156,10 @@ export async function createBooking(booking: Omit<Booking, "id">): Promise<Booki
 
 /** Strict booking fetch for live polling; callers can retain the last good list on errors. */
 export async function refreshBookings(userId: string): Promise<Booking[]> {
-  const data = await api<{ bookings: Booking[] }>(
+  const data = await api<{ bookings: Booking[]; serverNow?: number }>(
     `/api/bookings?userId=${encodeURIComponent(userId)}`,
   );
+  syncServerClock(data.serverNow);
   return data.bookings;
 }
 
@@ -213,10 +226,11 @@ export async function updateBooking(
   completionOtp?: string,
 ): Promise<Booking | null> {
   try {
-    const data = await api<{ booking: Booking | null }>(
+    const data = await api<{ booking: Booking | null; serverNow?: number }>(
       `/api/bookings/${encodeURIComponent(id)}`,
       { method: "PATCH", body: JSON.stringify({ userId, patch, ...(completionOtp ? { completionOtp } : {}) }) },
     );
+    syncServerClock(data.serverNow);
     return data.booking;
   } catch {
     return null;

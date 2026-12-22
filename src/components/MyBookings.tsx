@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Bell, CalendarDays, Clock, Download, IndianRupee, MapPin, Repeat, Share2, Zap, X } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { fill, useLang } from "../lib/i18n";
-import { fetchBookingInvoice, refreshBookings, updateBooking } from "../lib/store";
+import { bookingBill } from "../lib/billing";
+import { fetchBookingInvoice, refreshBookings, serverNow, updateBooking } from "../lib/store";
 import BookingReviewPanel from "./BookingReviewPanel";
 import type { Booking, BookingTab } from "../lib/types";
 
@@ -30,6 +31,14 @@ function scheduledChangeAllowed(booking: Booking): boolean {
   if (meridiem === "PM" && hour !== 12) hour += 12;
   const start = new Date(`${booking.date}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00+05:30`).getTime();
   return Number.isFinite(start) && Date.now() < start - 2 * 60 * 60_000;
+}
+
+function hhmmss(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 }
 
 function tabLabels(s: (typeof import("../lib/strings").en)["bookings"]): Record<CustomerBookingTab, string> {
@@ -78,6 +87,11 @@ export default function MyBookings({ initialTab, onReviewSaved }: { initialTab?:
   const [rescheduleBusy, setRescheduleBusy] = useState(false);
   const [rescheduleError, setRescheduleError] = useState("");
   const [invoiceBusyId, setInvoiceBusyId] = useState<string | null>(null);
+  const [clock, setClock] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(serverNow()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const previousBookings = useRef<Map<string, { status: Booking["status"]; dispatchFailedAt?: number; startOtp?: string; completeOtp?: string }> | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -303,6 +317,8 @@ export default function MyBookings({ initialTab, onReviewSaved }: { initialTab?:
         )}
 
         {grouped[active].map((b) => {
+          const bill = bookingBill(b);
+          const liveTimer = b.startedAt && (b.status === "in_progress" || b.status === "pending_confirm");
           const canTrack = (active === "current" || (active === "upcoming" && b.mode === "scheduled")) && ((Boolean(b.providerId) && LIVE_STATUSES.has(b.status)) || (b.status === "dispatched" && !b.dispatchFailedAt));
           const card = (
             <div className={`rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 ${canTrack ? "hover:border-blue-400 hover:bg-blue-50/40" : "hover:border-blue-300"}`}>
@@ -346,6 +362,15 @@ export default function MyBookings({ initialTab, onReviewSaved }: { initialTab?:
               <span className="flex items-center gap-1.5 truncate">
                 <MapPin className="h-3.5 w-3.5 shrink-0" /> {b.address.label}, {b.address.city}
               </span>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              <span>
+                Base ₹{bill.subtotal}{bill.discount > 0 ? ` − discount ₹${bill.discount}` : ""} + GST ₹{bill.totalGst} = <b className="text-slate-900">₹{bill.grandTotal}</b>
+                {b.paymentMethod ? ` · ${b.paymentMethod.toUpperCase()}` : ""}
+                {b.paymentReference ? ` · Ref ${b.paymentReference}` : ""}
+                {b.paymentStatus === "reported" ? " · Admin verification pending" : b.paymentStatus === "disputed" ? " · Payment disputed" : ""}
+              </span>
+              {liveTimer && <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 font-mono font-normal text-green-700">⏱ {hhmmss(clock - (b.startedAt ?? 0))}</span>}
             </div>
             {scheduledChangeAllowed(b) && (
               <div className="mt-3 border-t border-slate-100 pt-3">

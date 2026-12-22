@@ -21,9 +21,9 @@ import { useApp } from "../../../components/AppProvider";
 import BookingReviewPanel from "../../../components/BookingReviewPanel";
 import DispatchMap, { type MapProviderMarker } from "../../../components/DispatchMap";
 import { fill, useLang } from "../../../lib/i18n";
-import { commissionOf } from "../../../lib/dispatch";
+import { bookingBill } from "../../../lib/billing";
 import { haversineKm } from "../../../lib/geo";
-import { addServicesToBooking, fetchBookingInvoice, listBookings, listServiceCatalog, updateBooking } from "../../../lib/store";
+import { addServicesToBooking, fetchBookingInvoice, listBookings, listServiceCatalog, serverNow, updateBooking } from "../../../lib/store";
 import type { Booking, GeoPoint, Service } from "../../../lib/types";
 
 const STEPS = [
@@ -42,6 +42,14 @@ function mmss(ms: number): string {
   return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 }
 
+function hhmmss(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+}
+
 function TrackView() {
   const params = useParams<{ bookingId: string }>();
   const { user, ready, location, refreshUser } = useApp();
@@ -50,14 +58,18 @@ function TrackView() {
 
   const [booking, setBooking] = useState<Booking | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   const [busy, setBusy] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [cartBusy, setCartBusy] = useState(false);
   const [cartServices, setCartServices] = useState<Service[]>([]);
   const [cartSelected, setCartSelected] = useState<string[]>([]);
   const [cartError, setCartError] = useState<string | null>(null);
+  const [cartNotice, setCartNotice] = useState<string | null>(null);
   const [invoiceBusy, setInvoiceBusy] = useState(false);
+  const [payRef, setPayRef] = useState("");
+  const [payBusy, setPayBusy] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!user) return;
@@ -90,7 +102,7 @@ function TrackView() {
   const bookingStatus = booking?.status ?? null;
   useEffect(() => {
     if (!bookingStatus || !["in_progress", "dispatched", "arrived", "pending_confirm"].includes(bookingStatus)) return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    const id = window.setInterval(() => setNow(serverNow()), 1000);
     return () => window.clearInterval(id);
   }, [bookingStatus]);
 
@@ -161,15 +173,56 @@ function TrackView() {
     if (!booking || cartSelected.length === 0) return;
     setCartBusy(true);
     setCartError(null);
+    setCartNotice(null);
     try {
+      const running = booking.status === "in_progress";
       await addServicesToBooking(booking.id, cartSelected);
       setCartOpen(false);
       setCartSelected([]);
       await refresh();
+      setCartNotice(running
+        ? "Extra services sent for OTP approval. Share the OTP with your provider to start the work."
+        : "Services added to this provider booking.");
     } catch (error) {
       setCartError(error instanceof Error ? error.message : "Unable to update this booking.");
     } finally {
       setCartBusy(false);
+    }
+  }
+
+  async function choosePayment(method: "cash" | "upi") {
+    if (!booking) return;
+    setPayBusy(true);
+    setPayError(null);
+    try {
+      const updated = await updateBooking(booking.userId, booking.id, { paymentMethod: method });
+      if (!updated) throw new Error("Could not save the payment method. Please try again.");
+      setBooking(updated);
+    } catch (error) {
+      setPayError(error instanceof Error ? error.message : "Could not save the payment method.");
+    } finally {
+      setPayBusy(false);
+    }
+  }
+
+  async function submitUpiReference() {
+    if (!booking) return;
+    const reference = payRef.trim();
+    if (reference.length < 6) {
+      setPayError("Enter the UPI transaction / reference ID (minimum 6 characters).");
+      return;
+    }
+    setPayBusy(true);
+    setPayError(null);
+    try {
+      const updated = await updateBooking(booking.userId, booking.id, { paymentMethod: "upi", paymentReference: reference });
+      if (!updated) throw new Error("Could not submit the UPI payment. Please try again.");
+      setBooking(updated);
+      setPayRef("");
+    } catch (error) {
+      setPayError(error instanceof Error ? error.message : "Could not submit the UPI payment.");
+    } finally {
+      setPayBusy(false);
     }
   }
 
@@ -227,6 +280,13 @@ function TrackView() {
   const livePoint = booking.livePoint ?? null;
   const liveDistanceKm = livePoint && origin ? haversineKm(livePoint, origin) : null;
   const recentEvents = (booking.events ?? []).slice(-4).reverse();
+  const bill = bookingBill(booking);
+  const pendingProposal = booking.additionalWorkProposal;
+  const proposalActive = Boolean(
+    pendingProposal &&
+    pendingProposal.status === "pending" &&
+    (pendingProposal.expiresAt ?? 0) > now,
+  );
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
@@ -271,6 +331,15 @@ function TrackView() {
           <p className="font-normal text-red-900">We’re sorry — no professional accepted your booking</p>
           <p className="mt-2 text-sm leading-6 text-red-800">{booking.dispatchFailedMessage || "Maaf kijiye, 5 minute tak koi professional aapki booking accept nahi kar saka. Kripya dobara booking karein ya support se sampark karein."}</p>
           <p className="mt-2 text-xs font-normal text-red-700">No provider has been assigned and no service visit has been confirmed.</p>
+          <dl className="mt-4 grid gap-2 rounded-xl bg-white/70 p-4 text-sm text-slate-700 sm:grid-cols-2">
+            <div><dt className="text-xs text-slate-500">Service</dt><dd className="font-normal text-slate-900">{booking.serviceName}</dd></div>
+            <div><dt className="text-xs text-slate-500">Date &amp; slot</dt><dd className="font-normal text-slate-900">{booking.date} · {booking.slot}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-xs text-slate-500">Address</dt><dd className="font-normal text-slate-900">{booking.address.label}, {booking.address.line1}{booking.address.line2 ? `, ${booking.address.line2}` : ""}, {booking.address.city} {booking.address.pincode}</dd></div>
+            <div><dt className="text-xs text-slate-500">Base price</dt><dd>₹{bill.subtotal}</dd></div>
+            {bill.discount > 0 && <div><dt className="text-xs text-slate-500">Discount</dt><dd>−₹{bill.discount}</dd></div>}
+            <div><dt className="text-xs text-slate-500">GST (5%)</dt><dd>₹{bill.totalGst}</dd></div>
+            <div><dt className="text-xs text-slate-500">Total payable</dt><dd className="font-normal text-slate-900">₹{bill.grandTotal}</dd></div>
+          </dl>
         </div>
       )}
 
@@ -406,18 +475,18 @@ function TrackView() {
             </div>
           )}
 
-          {/* in-progress live clock */}
-          {status === "in_progress" && booking.startedAt && (
+          {/* live work timer — same server start time as the Provider app */}
+          {(status === "in_progress" || status === "pending_confirm") && booking.startedAt && (
             <div className="card flex items-center gap-3 border-green-200 bg-green-50 p-5">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-green-100">
-                <RefreshCcw className="h-5 w-5 animate-spin text-green-700" />
+                <RefreshCcw className={`h-5 w-5 text-green-700 ${status === "in_progress" ? "animate-spin" : ""}`} />
               </span>
               <div>
-                <p className="font-normal text-green-900">{d.workStarted}</p>
-                <p className="text-sm text-green-700">{d.workStartedSub}</p>
+                <p className="font-normal text-green-900">{status === "pending_confirm" ? "Work completed — completion OTP pending" : d.workStarted}</p>
+                <p className="text-sm text-green-700">Synced with the provider&apos;s work starts time</p>
               </div>
-              <span className="ml-auto font-mono text-xl font-normal text-green-800">
-                {mmss(now - booking.startedAt)}
+              <span className="ml-auto font-mono text-xl font-normal text-green-800 tabular-nums">
+                {hhmmss(now - booking.startedAt)}
               </span>
             </div>
           )}
@@ -516,21 +585,61 @@ function TrackView() {
             </div>
           )}
 
-          {/* provider-specific service cart: available until work starts */}
-          {pro && ["accepted", "scheduled", "enroute", "arrived"].includes(status) && (
+          {/* amount details: base price, GST split and grand total */}
+          <div className="card p-5">
+            <h2 className="font-normal text-navy">Amount details</h2>
+            <dl className="mt-3 space-y-2 text-sm text-slate-600">
+              <div className="flex justify-between"><dt>Service amount (base price)</dt><dd>₹{bill.subtotal}</dd></div>
+              {bill.discount > 0 && <div className="flex justify-between text-green-700"><dt>Coupon discount</dt><dd>−₹{bill.discount}</dd></div>}
+              <div className="flex justify-between"><dt>Taxable amount</dt><dd>₹{bill.taxableAmount}</dd></div>
+              <div className="flex justify-between"><dt>CGST (2.5%)</dt><dd>₹{bill.cgst}</dd></div>
+              <div className="flex justify-between"><dt>SGST (2.5%)</dt><dd>₹{bill.sgst}</dd></div>
+              <div className="flex justify-between"><dt>Total GST (5%)</dt><dd>₹{bill.totalGst}</dd></div>
+              <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-normal text-navy"><dt>Grand total payable</dt><dd>₹{bill.grandTotal}</dd></div>
+            </dl>
+          </div>
+
+          {/* customer-added extra services awaiting OTP approval */}
+          {status === "in_progress" && proposalActive && pendingProposal && (
+            <div className="card border border-orange-200 bg-orange-50 p-5">
+              <h2 className="font-normal text-orange-950">Extra work approval</h2>
+              <p className="mt-1 text-sm text-orange-800">
+                {pendingProposal.requestedBy === "customer"
+                  ? "You added extra services during the work. Share this OTP with the provider to start them."
+                  : "The provider proposed extra work. Share this OTP only if you approve it."}
+              </p>
+              <ul className="mt-3 space-y-1 text-sm text-orange-900">
+                {pendingProposal.items.map((item, index) => (
+                  <li key={`${item.serviceId}-${index}`} className="flex justify-between gap-2">
+                    <span>{item.name} × {item.quantity}</span>
+                    <span>₹{Math.round(item.unitPrice * item.quantity)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 flex justify-between border-t border-orange-200 pt-2 text-sm font-normal text-orange-950"><span>Additional amount</span><span>₹{pendingProposal.total}</span></p>
+              <p className="mt-3 text-xs text-orange-700">Approval OTP — share with provider</p>
+              <p className="mt-1 rounded-xl bg-white py-3 text-center font-mono text-2xl tracking-[0.3em] text-orange-900">{booking.additionalWorkOtp ?? "------"}</p>
+            </div>
+          )}
+
+          {/* provider-specific service cart: available before start and during work with OTP */}
+          {pro && ["accepted", "scheduled", "enroute", "arrived", "in_progress"].includes(status) && (
             <div className="card p-5">
               <h2 className="flex items-center gap-2 font-normal text-navy">
-                <ShoppingCart className="h-5 w-5 text-flame-600" /> Add services from this Provider
+                <ShoppingCart className="h-5 w-5 text-flame-600" /> {status === "in_progress" ? "Add services during work" : "Add services from this Provider"}
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                Only services offered by {pro.name} can be added. They stay in this booking and its final invoice.
+                {status === "in_progress"
+                  ? `Add other services offered by ${pro.name}. Work starts only after the extra work is verified with your OTP; bill, GST and timer update then.`
+                  : `Only services offered by ${pro.name} can be added. They stay in this booking and its final invoice.`}
               </p>
               <button type="button" onClick={() => void openProviderCart()} disabled={cartBusy}
                 className="btn-ghost mt-3 w-full justify-center">
                 {cartBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}
-                Add Service to Cart
+                {status === "in_progress" ? "Add Service During Work" : "Add Service to Cart"}
               </button>
               {cartError && <p role="alert" className="mt-2 text-xs font-normal text-red-600">{cartError}</p>}
+              {cartNotice && <p role="status" className="mt-2 rounded-lg bg-green-50 p-2 text-xs font-normal text-green-700">{cartNotice}</p>}
               {cartOpen && (
                 <div className="mt-4 rounded-xl border border-slate-200 p-3">
                   <p className="text-sm font-normal text-slate-800">Choose additional services</p>
@@ -569,8 +678,73 @@ function TrackView() {
           )}
 
           {status === "completed" && !booking.paidAt && (
-            <div className="card p-5 text-sm text-slate-600">
-              {isOnline ? "Online class complete ho gayi. Teacher payment report karega, phir Admin verify karke invoice ready karega." : "Work completion verified. Provider se payment collection confirmation ka intezaar hai."}
+            <div className="card p-5">
+              <h2 className="font-normal text-navy">Choose payment method</h2>
+              <p className="mt-1 text-sm text-slate-600">Total payable: <b className="text-navy">₹{bill.grandTotal}</b> (base ₹{bill.taxableAmount} + GST ₹{bill.totalGst})</p>
+              {booking.paymentStatus === "reported" || booking.paymentStatus === "disputed" ? (
+                <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                  <p className="font-normal">
+                    {booking.paymentStatus === "disputed" ? "Payment is under review by Admin." : "Payment submitted — Admin verification is pending."}
+                  </p>
+                  {booking.paymentReference && <p className="mt-1 break-all text-xs">Reference: {booking.paymentReference}</p>}
+                  <p className="mt-1 text-xs">Method: {(booking.paymentMethod ?? "—").toUpperCase()}</p>
+                </div>
+              ) : (
+                <>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <button type="button" disabled={payBusy} onClick={() => void choosePayment("cash")}
+                      className={`rounded-xl border p-3 text-sm font-normal disabled:opacity-50 ${booking.paymentMethod === "cash" ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-700"}`}>
+                      Cash
+                    </button>
+                    <button type="button" disabled={payBusy} onClick={() => void choosePayment("upi")}
+                      className={`rounded-xl border p-3 text-sm font-normal disabled:opacity-50 ${booking.paymentMethod === "upi" ? "border-orange-500 bg-orange-50 text-orange-800" : "border-slate-200 bg-white text-slate-700"}`}>
+                      UPI
+                    </button>
+                  </div>
+                  {booking.paymentMethod === "upi" && (
+                    <div className="mt-4 rounded-2xl border border-orange-200 bg-orange-50/60 p-4 text-center">
+                      <p className="text-sm font-normal text-orange-950">Scan &amp; pay ₹{bill.grandTotal}</p>
+                      <p className="text-xs text-orange-800">Amount is pre-filled in the QR for {pro?.name ?? "your provider"}.</p>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {(pro?.upiId || pro?.upiQrCode) && (
+                        <img
+                          key={`${booking.id}-${bill.grandTotal}-${pro?.upiId ?? "qr"}`}
+                          src={pro?.upiId ? `/api/bookings/${encodeURIComponent(booking.id)}/payment-qr?amount=${encodeURIComponent(String(bill.grandTotal))}` : pro?.upiQrCode}
+                          alt={`UPI QR to pay ₹${bill.grandTotal}`}
+                          className="mx-auto mt-3 h-52 w-52 rounded-xl bg-white p-2 object-contain ring-1 ring-orange-200"
+                        />
+                      )}
+                      {pro?.upiQrCode && pro?.upiId && (
+                        <div className="mt-3 inline-flex flex-col items-center rounded-xl bg-white p-2 ring-1 ring-orange-100">
+                          <span className="text-[10px] text-slate-500">Provider uploaded QR</span>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={pro.upiQrCode} alt={`${pro.name} UPI QR`} className="mt-1 h-28 w-28 object-contain" />
+                        </div>
+                      )}
+                      {(pro?.upiId || pro?.upiQrCode) && (
+                        <p className="mt-2 text-xs text-slate-600">Amount to pay: <b>₹{bill.grandTotal}</b>{pro?.upiId ? ` · UPI ID: ${pro.upiId}` : ""}</p>
+                      )}
+                      {!pro?.upiId && !pro?.upiQrCode && <p className="mt-3 text-xs text-red-600">Provider UPI QR is not uploaded yet. Please choose Cash or contact support.</p>}
+                      <div className="mt-4 text-left">
+                        <label className="text-xs font-normal text-slate-700" htmlFor="upi-ref">UPI transaction / reference ID after payment</label>
+                        <input id="upi-ref" value={payRef} onChange={(event) => setPayRef(event.target.value)} placeholder="e.g. 426812345678"
+                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none focus:border-orange-500" />
+                        <button type="button" disabled={payBusy} onClick={() => void submitUpiReference()}
+                          className="btn-primary mt-2 w-full justify-center disabled:opacity-50">
+                          {payBusy ? "Submitting…" : "I have paid — submit reference"}
+                        </button>
+                        <p className="mt-1 text-[11px] text-slate-500">The provider receives the full amount. Admin verifies the reference; commission is debited from the provider wallet.</p>
+                      </div>
+                    </div>
+                  )}
+                  {booking.paymentMethod === "cash" && (
+                    <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
+                      Pay <b>₹{bill.grandTotal}</b> in cash to {pro?.name ?? "your provider"}. The provider will report collection and Admin will verify it.
+                    </p>
+                  )}
+                </>
+              )}
+              {payError && <p role="alert" className="mt-2 text-xs font-normal text-red-600">{payError}</p>}
             </div>
           )}
 
@@ -585,7 +759,7 @@ function TrackView() {
                 {fill(d.paidNote, {
                   amt: booking.amount,
                   method: booking.paymentMethod === "upi" ? d.payUpi : d.payCash,
-                  comm: booking.commission ?? commissionOf(booking.amount),
+                  comm: booking.commission ?? 0,
                 })}
               </p>
               <div className="mt-4 flex flex-col gap-2">
@@ -626,17 +800,27 @@ function TrackView() {
           )}
 
           {/* dispatched (arrived here directly) */}
-          {status === "dispatched" && (
+          {status === "dispatched" && !booking.dispatchFailedAt && (
             <div className="card p-5 text-center">
               <Loader2 className="mx-auto h-6 w-6 animate-spin text-flame-600" />
               <p className="mt-2 font-normal text-navy">{d.searching}</p>
               <p className="mt-1 text-sm text-slate-500">{d.searchingNote}</p>
-              <Link
-                href={`/services/${booking.serviceId}/providers?date=${booking.date}&time=${encodeURIComponent(booking.slot)}`}
-                className="btn-primary mt-4 justify-center"
-              >
-                {d.sendRequest}
-              </Link>
+            </div>
+          )}
+
+          {/* no provider found: keep every booking detail visible */}
+          {booking.dispatchFailedAt && (
+            <div className="card p-5">
+              <h2 className="font-normal text-navy">Booking details</h2>
+              <dl className="mt-3 space-y-2 text-sm text-slate-600">
+                <div className="flex justify-between gap-3"><dt>Service</dt><dd className="text-right font-normal text-slate-900">{booking.serviceName}</dd></div>
+                <div className="flex justify-between gap-3"><dt>Date &amp; slot</dt><dd className="text-right">{booking.date} · {booking.slot}</dd></div>
+                <div className="flex justify-between gap-3"><dt>Address</dt><dd className="text-right">{booking.address.label}, {booking.address.city} {booking.address.pincode}</dd></div>
+                <div className="flex justify-between gap-3"><dt>Base price</dt><dd>₹{bill.subtotal}</dd></div>
+                <div className="flex justify-between gap-3"><dt>GST (5%)</dt><dd>₹{bill.totalGst}</dd></div>
+                <div className="flex justify-between gap-3 border-t border-slate-200 pt-2 font-normal text-navy"><dt>Total</dt><dd>₹{bill.grandTotal}</dd></div>
+              </dl>
+              <Link href="/services" className="btn-primary mt-4 w-full justify-center">Book again</Link>
             </div>
           )}
 

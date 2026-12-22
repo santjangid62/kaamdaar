@@ -38,6 +38,7 @@ export default async function ServicesPage({
         initialCategory={category}
         initialTier={tier === "premium" ? "premium" : tier === "regular" ? "regular" : "all"}
         services={services.filter((service) => !(service as typeof service & { parent?: string }).parent)}
+        subServices={services.filter((service) => Boolean((service as typeof service & { parent?: string }).parent))}
         categories={categoryRecords}
         subcategories={subcategories}
       />
