@@ -10,7 +10,7 @@
  */
 import { all, ready } from "./db";
 import { commissionRate, gstConfig } from "./settings";
-import { gstSummary } from "../lib/billing";
+import { bookingBill, gstSummary } from "../lib/billing";
 import type { ServiceRow } from "./catalog";
 import { ICON_NAMES } from "../lib/service-icons";
 import { migrateLegacyBlockedCustomers } from "./suspension";
@@ -368,6 +368,8 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           policeVerified: p.policeVerified ? "true" : "false",
           verified: p.verified ? "true" : "false",
           profilePhoto: p.profilePhoto ?? "",
+          upiId: p.upiId ?? "",
+          upiQrCode: p.upiQrCode ?? "",
           docAadhaar: p.docAadhaar ?? "",
           docDrivingLicence: p.docDrivingLicence ?? "",
           docPoliceVerification: p.docPoliceVerification ?? "",
@@ -419,6 +421,8 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           { key: "hourlyRate", label: "Hourly rate ₹", type: "number", help: "Ye rate user ko accept ke baad dikhta hai. Sirf number daalein." },
           { key: "experience", label: "Experience (yrs)", type: "number", help: "Saal ka anubhav — profile card par “X yrs” likha aata hai." },
           { key: "profilePhoto", label: "Provider photo", type: "image", help: "Admin upload kare — customer ko provider accept karne ke baad yahi photo dikhti hai." },
+          { key: "upiId", label: "UPI ID", help: "Provider ka UPI ID (jaise name@bank). Isi UPI ID se customer ke liye exact payable amount wala QR banta hai." },
+          { key: "upiQrCode", label: "UPI QR Code", type: "image", help: "Provider ka UPI QR yahan upload karein. Customer UPI payment choose karte hi yahi QR aur payable amount dikhega; Provider App/Web par bhi apna QR dikhega." },
           { key: "docAadhaar", label: "Aadhaar card", type: "file", help: "Aadhaar card ki photo ya PDF upload karein (max 5 MB)." },
           { key: "docDrivingLicence", label: "Driving licence", type: "file", help: "Driving licence ki photo ya PDF upload karein." },
           { key: "docPoliceVerification", label: "Police verification certificate", type: "file", help: "Police verification certificate. Police verified on hone par customer ise booking me dekh sakta hai." },
@@ -757,31 +761,58 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
       };
     }
     case "payments": {
-      const paid = bookings.filter((b) => b.paymentMethod);
-      const rows = paid.map((b) => ({
-        id: bookingCode(b.id),
-        customer: (() => { const u = users.find((x) => x.id === b.userId); return u ? fullName(u) || u.phone : b.userId; })(),
-        mode: b.paymentMethod === "upi" ? "UPI" : "Cash",
-        amount: inr(b.amount),
-        status: "Captured",
-        date: dateFmt(b.paidAt ?? b.completedAt ?? b.createdAt),
-      }));
+      const paid = bookings
+        .filter((b) => b.paymentMethod || b.paymentStatus === "reported" || b.paymentStatus === "verified")
+        .sort((a, b) => (b.paymentReportedAt ?? b.paidAt ?? b.createdAt) - (a.paymentReportedAt ?? a.paidAt ?? a.createdAt));
+      const collected = paid.filter((b) => b.paymentStatus === "verified" || Boolean(b.paidAt));
+      const sum = (list: Booking[]) => Math.round(list.reduce((s, b) => s + Number(bookingBill(b).grandTotal || 0), 0) * 100) / 100;
+      const cash = collected.filter((b) => b.paymentMethod === "cash");
+      const upi = collected.filter((b) => b.paymentMethod === "upi");
+      const gstTotal = collected.reduce((s, b) => s + Number(bookingBill(b).totalGst || 0), 0);
+      const commissionTotal = collected.reduce((s, b) => s + Number(b.commission ?? 0), 0);
+      const rows = paid.map((b) => {
+        const bill = bookingBill(b);
+        const status = b.paymentStatus === "verified" || b.paidAt ? "Verified"
+          : b.paymentStatus === "reported" ? "Reported — pending Admin"
+          : b.paymentStatus === "disputed" ? "Disputed"
+          : b.paymentStatus === "selected" ? "Method selected" : "Unpaid";
+        return {
+          id: bookingCode(b.id),
+          customer: (() => { const u = users.find((x) => x.id === b.userId); return u ? fullName(u) || u.phone : b.userId; })(),
+          mode: b.paymentMethod === "upi" ? "UPI" : "Cash",
+          base: inr(bill.taxableAmount),
+          gst: inr(bill.totalGst),
+          amount: inr(bill.grandTotal),
+          reference: b.paymentReference || (b.paymentMethod === "cash" ? "Cash collected" : "—"),
+          commission: inr(Number(b.commission ?? 0)),
+          status,
+          date: dateFmt(b.paymentReportedAt ?? b.paidAt ?? b.completedAt ?? b.createdAt),
+        };
+      });
       return {
         title: "Payments",
-        description: "Cash and UPI collections recorded against bookings.",
+        description: "Cash vs UPI collections, GST collected and provider commission (10% of base price). Provider receives the full amount; commission is debited from the provider wallet.",
         columns: [
           { key: "id", label: "Booking" },
           { key: "customer", label: "Customer" },
           { key: "mode", label: "Mode" },
-          { key: "amount", label: "Amount", align: "right" },
+          { key: "base", label: "Base price", align: "right" },
+          { key: "gst", label: "GST", align: "right" },
+          { key: "amount", label: "Total paid", align: "right" },
+          { key: "reference", label: "Payment ID / receipt" },
+          { key: "commission", label: "Commission", align: "right" },
           { key: "status", label: "Status" },
           { key: "date", label: "Date" },
         ],
         rows,
         readOnly: true,
         kpis: [
-          { label: "Collected", value: inr(paid.reduce((s, b) => s + b.amount, 0)) },
-          { label: "UPI share", value: paid.length ? `${Math.round((paid.filter((b) => b.paymentMethod === "upi").length / paid.length) * 100)}%` : "—" },
+          { label: "Cash collected", value: inr(sum(cash)) },
+          { label: "UPI collected", value: inr(sum(upi)) },
+          { label: "Total collected", value: inr(sum(collected)) },
+          { label: "GST collected", value: inr(gstTotal) },
+          { label: "Commission (wallet)", value: inr(commissionTotal) },
+          { label: "Pending reports", value: String(paid.filter((b) => b.paymentStatus === "reported" || b.paymentStatus === "disputed").length) },
         ],
       };
     }

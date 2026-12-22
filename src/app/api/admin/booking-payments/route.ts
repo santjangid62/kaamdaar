@@ -14,7 +14,19 @@ export async function GET() {
   const rows = await all<Booking>("bookings");
   const reports = rows.filter((b) => b.paymentStatus === "reported" || b.paymentStatus === "disputed")
     .sort((a,b) => (b.paymentReportedAt ?? 0) - (a.paymentReportedAt ?? 0));
-  return NextResponse.json({ reports });
+  // Finance control totals across verified payments: Cash vs UPI collected,
+  // GST collected and platform commission (10% of base price).
+  const verified = rows.filter((b) => b.paymentStatus === "verified" || Boolean(b.paidAt));
+  const totalOf = (list: Booking[]) => Math.round(list.reduce((sum, b) => sum + Number(b.amount ?? 0), 0) * 100) / 100;
+  const summary = {
+    verifiedCount: verified.length,
+    cashCollected: totalOf(verified.filter((b) => b.paymentMethod === "cash")),
+    upiCollected: totalOf(verified.filter((b) => b.paymentMethod === "upi")),
+    pendingReports: reports.length,
+    totalGst: Math.round(verified.reduce((sum, b) => sum + Number(b.totalGst ?? 0), 0) * 100) / 100,
+    totalCommission: Math.round(verified.reduce((sum, b) => sum + Number(b.commission ?? 0), 0) * 100) / 100,
+  };
+  return NextResponse.json({ reports, summary });
 }
 
 export async function PATCH(req: Request) {
@@ -30,10 +42,12 @@ export async function PATCH(req: Request) {
   if (!["reported", "disputed"].includes(booking.paymentStatus ?? "") || !booking.paymentReportedAt) {
     return NextResponse.json({ error: "No pending provider payment report exists for this booking" }, { status: 409 });
   }
+  const reportedByProvider = booking.paymentReportedBy === booking.providerId;
+  const reportedByCustomerUpi = booking.paymentMethod === "upi" && booking.paymentReportedBy === booking.userId;
   if (booking.status !== "completed" || !booking.providerId ||
       !["cash", "upi"].includes(booking.paymentMethod ?? "") ||
-      booking.paymentReportedBy !== booking.providerId) {
-    return NextResponse.json({ error: "Payment report does not match a completed booking and its assigned provider" }, { status: 409 });
+      !(reportedByProvider || reportedByCustomerUpi)) {
+    return NextResponse.json({ error: "Payment report does not match a completed booking and its assigned provider or customer UPI payment" }, { status: 409 });
   }
   if (body.action !== "verify" && body.action !== "dispute") {
     return NextResponse.json({ error: "Choose verify or dispute" }, { status: 422 });

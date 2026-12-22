@@ -63,7 +63,7 @@ export async function checkUploadAccess(
   const url = uploadUrl(id);
 
   const providers = await all<Provider & { phone?: string }>("providers");
-  if (providers.some((p) => p.profilePhoto === url)) return { status: "public", providers };
+  if (providers.some((p) => p.profilePhoto === url || p.upiQrCode === url)) return { status: "public", providers };
 
   if (options.allowSigned && validSignature(id, new URL(req.url))) return { status: "allowed", providers };
 

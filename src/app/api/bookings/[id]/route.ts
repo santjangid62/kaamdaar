@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { all, claimDispatchedBooking, claimProviderBooking, get, insert, listWhere, patch, ready, releaseProviderBooking, uid } from "../../../../server/db";
 import { commissionRate, gstConfig, minWallet } from "../../../../server/settings";
-import { calculateBill } from "../../../../lib/billing";
+import { calculateBill, commissionOnBase } from "../../../../lib/billing";
 import { couponCodeOf, validateCouponCode } from "../../../../server/coupons";
 import { amountForTier, priceForTier, providerTierOf } from "../../../../lib/pricing";
 import { debitCommission, type WalletTxn } from "../../../../server/wallet";
@@ -114,7 +114,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // Customers may cancel their own active booking; provider lifecycle changes are server-verified.
   if (actorRole === "customer") {
     const keys = Object.keys(body.patch ?? {});
-    const customerFields = new Set(["status", "cancellationReason", "paymentMethod", "date", "slot"]);
+    const customerFields = new Set(["status", "cancellationReason", "paymentMethod", "paymentReference", "date", "slot"]);
     if (keys.some((key) => !customerFields.has(key))) {
       return NextResponse.json({ error: "Customers cannot edit provider or dispatch fields" }, { status: 403 });
     }
@@ -196,6 +196,39 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       changes.paymentMethod = method;
       changes.paymentSelectedAt = Date.now();
       changes.paymentStatus = "selected";
+      if (method === "upi") {
+        // Show the assigned Pro's UPI QR immediately when UPI is chosen.
+        const provider = booking.providerId ? await get<Provider>("providers", booking.providerId) : null;
+        const current = booking.providerProfile;
+        if (provider && current) {
+          changes.providerProfile = {
+            ...current,
+            upiQrCode: current.upiQrCode ?? provider.upiQrCode,
+            upiId: current.upiId ?? provider.upiId,
+          };
+        } else if (provider && !current) {
+          changes.providerProfile = toProfile(provider, 0);
+        }
+      }
+    }
+    if (body.patch?.paymentReference !== undefined) {
+      if (booking.status !== "completed" || booking.paidAt || booking.paymentReportedAt ||
+          booking.paymentStatus === "verified" || !booking.providerId) {
+        return NextResponse.json({ error: "UPI payment can be reported only once for an unpaid completed booking" }, { status: 409 });
+      }
+      const method = String(changes.paymentMethod ?? booking.paymentMethod ?? "upi");
+      if (method !== "upi") {
+        return NextResponse.json({ error: "Only UPI payments can be reported by the customer" }, { status: 409 });
+      }
+      const reference = String(body.patch?.paymentReference ?? "").trim().slice(0, 100);
+      if (reference.length < 6) {
+        return NextResponse.json({ error: "UPI transaction/reference ID is required for Admin verification" }, { status: 422 });
+      }
+      changes.paymentMethod = "upi";
+      changes.paymentReference = reference;
+      changes.paymentStatus = "reported";
+      changes.paymentReportedAt = Date.now();
+      changes.paymentReportedBy = booking.userId;
     }
   }
 
@@ -582,7 +615,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
           changes.totalGst = bill.totalGst;
           changes.grandTotal = bill.grandTotal;
           changes.amount = bill.grandTotal;
-          changes.commission = Math.round((bill.grandTotal * rate) / 100);
+          changes.commission = commissionOnBase(bill.taxableAmount, rate);
           changes.serviceItems = (booking.serviceItems ?? []).map((item) => {
             const row = catalogue.find((candidate) => candidate.id === item.id);
             return row ? { ...item, price: priceForTier(row, tier) } : item;
@@ -860,7 +893,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
   if (actorRole === "provider") {
     const { startOtp: _startOtp, completeOtp: _completeOtp, additionalWorkOtp: _additionalWorkOtp, ...safeBooking } = updated;
-    return NextResponse.json({ booking: safeBooking });
+    return NextResponse.json({ booking: safeBooking, serverNow: Date.now() });
   }
-  return NextResponse.json({ booking: updated });
+  return NextResponse.json({ booking: updated, serverNow: Date.now() });
 }
