@@ -255,10 +255,15 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
     // verified, not busy, wallet-funded and have a recent GPS fix.
     // FCM is an optional delivery channel, not an eligibility requirement:
     // the Web portal and Provider app also receive offers through inbox polling.
+    // A Pro is notified only ONCE per booking: everyone already contacted in an
+    // earlier ring (notified, missed, rejected or recorded in offer history) is
+    // excluded from every later ring, including the final 5 km broadcast.
     const previouslyContacted = new Set([
-      ...(nextRing === MAX_RADIUS_KM ? [] : (booking.notifiedIds ?? [])),
-      ...(nextRing === MAX_RADIUS_KM ? [] : (booking.missedProviderIds ?? [])),
+      ...(booking.notifiedIds ?? []),
+      ...(booking.dispatchRingIds ?? []),
+      ...(booking.missedProviderIds ?? []),
       ...(booking.rejectedProviderIds ?? []),
+      ...(booking.providerOfferHistory ?? []).map((row) => row.providerId),
     ]);
     const queue = booking.dispatchQueueIds ?? [];
     const ringProviders = queue

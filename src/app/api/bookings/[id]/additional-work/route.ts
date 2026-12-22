@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { get, insert, patch, ready, uid } from "../../../../../server/db";
 import { getServices } from "../../../../../server/catalog";
 import { commissionRate, gstConfig } from "../../../../../server/settings";
-import { calculateBill } from "../../../../../lib/billing";
+import { calculateBill, commissionOnBase } from "../../../../../lib/billing";
 import { validateCouponCode } from "../../../../../server/coupons";
 import type { Service } from "../../../../../lib/types";
 import { appendEvents, newEvent } from "../../../../../server/events";
@@ -24,6 +24,7 @@ type ExtraWorkProposal = {
   id: string;
   providerId: string;
   providerName: string;
+  requestedBy?: "provider" | "customer";
   items: ExtraWorkItem[];
   total: number;
   status: "pending" | "accepted" | "rejected" | "expired";
@@ -92,6 +93,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     id: `extra_${now.toString(36)}`,
     providerId: provider.id,
     providerName: provider.name,
+    requestedBy: "provider",
     items,
     total: items.reduce((sum, row) => sum + row.quantity * row.unitPrice, 0),
     status: "pending",
@@ -207,7 +209,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     totalGst: bill.totalGst,
     grandTotal: bill.grandTotal,
     amount: newAmount,
-    commission: Math.round((newAmount * rate) / 100),
+    commission: commissionOnBase(bill.taxableAmount, rate),
     serviceName: [booking.serviceName, ...proposal.items.map((row) => row.name)].join(" + "),
     serviceItems: [...priorItems, ...addedItems],
     durationMinutes: Math.max(0, Number(booking.durationMinutes ?? 0)) +

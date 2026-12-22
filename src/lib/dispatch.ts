@@ -45,6 +45,8 @@ export function toProfile(provider: Provider, distanceKm: number): ProviderProfi
     distanceKm,
     profilePhoto: provider.profilePhoto,
     policeVerificationDoc: provider.policeVerified ? provider.docPoliceVerification : undefined,
+    upiQrCode: provider.upiQrCode,
+    upiId: provider.upiId,
   };
 }
 

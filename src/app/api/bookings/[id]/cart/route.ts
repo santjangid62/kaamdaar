@@ -1,22 +1,43 @@
 import { NextResponse } from "next/server";
-import { get, patch, ready } from "../../../../../server/db";
+import { get, insert, patch, ready, uid } from "../../../../../server/db";
 import { getServices } from "../../../../../server/catalog";
 import { commissionRate, gstConfig } from "../../../../../server/settings";
 import { appendEvents, newEvent } from "../../../../../server/events";
 import { firebaseIdentityFromRequest } from "../../../../../server/firebase-auth";
-import { calculateBill } from "../../../../../lib/billing";
+import { calculateBill, commissionOnBase } from "../../../../../lib/billing";
 import { validateCouponCode } from "../../../../../server/coupons";
+import { generateOtp } from "../../../../../lib/dispatch";
 import type { Booking, Provider, Service } from "../../../../../lib/types";
 
 type CartLine = {
   id: string;
   serviceId?: string;
   name: string;
+  description?: string;
   price: number;
   unitPrice?: number;
   quantity?: number;
   durationMinutes: number;
   additional?: boolean;
+};
+
+type ExtraWorkProposal = {
+  id: string;
+  providerId: string;
+  providerName: string;
+  requestedBy: "provider" | "customer";
+  items: Array<{
+    serviceId: string;
+    name: string;
+    description?: string;
+    quantity: number;
+    unitPrice: number;
+    durationMinutes: number;
+  }>;
+  total: number;
+  status: "pending" | "accepted" | "rejected" | "expired";
+  createdAt: number;
+  expiresAt: number;
 };
 
 function minutesFor(service: Service & { durationMinutes?: number }): number {
@@ -28,9 +49,10 @@ function minutesFor(service: Service & { durationMinutes?: number }): number {
 
 /**
  * Add services offered by the assigned provider.
- * Before work starts they are added to the same booking cart.
- * While the service is in progress the bill (with GST/coupon) is recalculated
- * and the work timer restarts, matching the provider additional-work flow.
+ * Before work starts they are added to the same booking cart immediately.
+ * While the service is in progress the customer's selection becomes an
+ * additional-work quote: the provider must enter the customer's approval OTP
+ * before the extra work, bill, GST and timer are applied.
  */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   await ready();
@@ -41,6 +63,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const booking = await get<Booking & {
     providerServices?: string[];
     workSegments?: Array<{ startedAt: number; endedAt?: number }>;
+    additionalWorkProposal?: ExtraWorkProposal;
   }>("bookings", id);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
@@ -57,6 +80,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const provider = await get<Provider & { phone?: string }>("providers", booking.providerId);
   if (!provider || provider.verified !== true) {
     return NextResponse.json({ error: "Assigned provider is not available for cart updates" }, { status: 409 });
+  }
+
+  if (inProgress) {
+    const active = booking.additionalWorkProposal;
+    if (active?.status === "pending" && active.expiresAt > Date.now()) {
+      return NextResponse.json({ error: "A previous additional-work quote is awaiting OTP verification" }, { status: 409 });
+    }
   }
 
   const body = await req.json().catch(() => null) as { serviceIds?: unknown } | null;
@@ -95,6 +125,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       id: inProgress ? `additional_cart_${Date.now().toString(36)}_${additions.length + 1}_${service.id}` : service.id,
       serviceId: service.id,
       name: service.name,
+      description: String(service.description ?? "").slice(0, 300),
       price,
       unitPrice: price,
       quantity: 1,
@@ -134,6 +165,61 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
   const bill = calculateBill(newSubtotal, discount, await gstConfig());
 
+  if (inProgress) {
+    // In-progress services need the customer's OTP verification by the
+    // provider (same gate as provider-proposed additional work).
+    const proposal: ExtraWorkProposal = {
+      id: `extra_${now.toString(36)}`,
+      providerId: provider.id,
+      providerName: provider.name,
+      requestedBy: "customer",
+      items: additions.map((item) => ({
+        serviceId: String(item.serviceId),
+        name: item.name,
+        description: item.description,
+        quantity: 1,
+        unitPrice: item.unitPrice ?? item.price,
+        durationMinutes: item.durationMinutes,
+      })),
+      total: addedAmount,
+      status: "pending",
+      createdAt: now,
+      expiresAt: now + 15 * 60_000,
+    };
+    const otp = generateOtp();
+    const events = appendEvents(booking.events, [
+      newEvent("customer", "additional_work_requested",
+        `Customer requested ${additions.map((item) => item.name).join(", ")} during service (+₹${addedAmount}); awaiting OTP verification`),
+    ]);
+    const updated = await patch("bookings", id, {
+      additionalWorkProposal: proposal,
+      additionalWorkOtp: otp,
+      events,
+    });
+    await insert("notifications", {
+      id: uid("ntf"),
+      type: "additional_work_request",
+      title: "Customer added extra services",
+      message: `${booking.phone || "Customer"} added ${additions.map((item) => item.name).join(", ")} worth ₹${addedAmount} to booking ${booking.id}. Take the approval OTP from the customer and verify it to start the extra work.`,
+      userId: provider.id,
+      userName: provider.name,
+      phone: provider.phone ?? "",
+      providerId: provider.id,
+      bookingId: booking.id,
+      platform: "Additional work quote",
+      readAt: null,
+      createdAt: now,
+    });
+    return NextResponse.json({
+      booking: updated,
+      added: additions,
+      addedAmount,
+      totalAmount: bill.grandTotal,
+      proposal,
+      message: "Extra services need OTP verification. Share the approval OTP with the provider to start the work.",
+    });
+  }
+
   const changes: Record<string, unknown> = {
     providerServices: [...new Set(provider.services ?? [])],
     serviceItems,
@@ -149,7 +235,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     totalGst: bill.totalGst,
     grandTotal: bill.grandTotal,
     amount: bill.grandTotal,
-    commission: Math.round((bill.grandTotal * rate) / 100),
+    commission: commissionOnBase(bill.taxableAmount, rate),
     durationMinutes,
     duration: durationMinutes ? `${durationMinutes} min` : booking.duration,
     cartUpdatedAt: now,
@@ -157,16 +243,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 
   const events = [newEvent("customer", "services_added_to_cart",
     `Customer added ${additions.map((item) => item.name).join(", ")} to the booking (+₹${addedAmount})`)];
-  if (inProgress) {
-    const workSegments = [...(booking.workSegments ?? [])];
-    const last = workSegments[workSegments.length - 1];
-    if (last && !last.endedAt) workSegments[workSegments.length - 1] = { ...last, endedAt: now };
-    workSegments.push({ startedAt: now });
-    changes.startedAt = now;
-    changes.workSegments = workSegments;
-    events.push(newEvent("customer", "additional_work_accepted",
-      `Customer added services during service worth ₹${addedAmount}; work timer restarted`));
-  }
   changes.events = appendEvents(booking.events, events);
 
   const updated = await patch("bookings", id, changes);
@@ -176,8 +252,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     added: additions,
     addedAmount,
     totalAmount: bill.grandTotal,
-    message: inProgress
-      ? "Services added during service. Bill recalculated and work timer restarted."
-      : "Services added to the same provider booking",
+    message: "Services added to the same provider booking",
   });
 }

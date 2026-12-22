@@ -5,9 +5,9 @@
  * client can never set those itself.
  */
 import { NextResponse } from "next/server";
-import { get, insert, listWhere, patch, ready } from "../../../server/db";
+import { all, get, insert, listWhere, patch, ready } from "../../../server/db";
 import { commissionRate, gstConfig } from "../../../server/settings";
-import { calculateBill } from "../../../lib/billing";
+import { calculateBill, commissionOnBase } from "../../../lib/billing";
 import { couponCodeOf, incrementCouponUsage, validateCouponCode } from "../../../server/coupons";
 import { isPointServiceable, SERVICE_UNAVAILABLE_MESSAGE } from "../../../server/service-areas";
 import type { Coupon } from "../../../lib/types";
@@ -158,7 +158,19 @@ export async function GET(req: Request) {
           !(b.rejectedProviderIds ?? []).includes(providerId)))
         .map(({ startOtp: _startOtp, completeOtp: _completeOtp, additionalWorkOtp: _additionalWorkOtp, ...safe }) => safe)
     : rows;
-  return NextResponse.json({ bookings: visibleRows });
+  // Hydrate the assigned Pro's UPI QR on older accepted bookings so the
+  // customer can always see it as soon as UPI payment is selected.
+  let hydrated = visibleRows;
+  if (!providerId && hydrated.some((b) => b.providerProfile && !b.providerProfile.upiQrCode)) {
+    const providerRows = await all<Provider>("providers");
+    hydrated = hydrated.map((b) => {
+      if (!b.providerProfile || b.providerProfile.upiQrCode) return b;
+      const row = providerRows.find((p) => p.id === b.providerProfile?.id);
+      if (!row || (!row.upiQrCode && !row.upiId)) return b;
+      return { ...b, providerProfile: { ...b.providerProfile, upiQrCode: row.upiQrCode, upiId: row.upiId } };
+    });
+  }
+  return NextResponse.json({ bookings: hydrated, serverNow: Date.now() });
 }
 
 export async function POST(req: Request) {
@@ -366,7 +378,7 @@ export async function POST(req: Request) {
       grandTotal: bill.grandTotal,
       amount: bill.grandTotal,
       paymentStatus: "unpaid",
-      commission: Math.round((bill.grandTotal * rate) / 100),
+      commission: commissionOnBase(bill.taxableAmount, rate),
       status: "scheduled",
       tierPreference,
       createdAt: Date.now(),
@@ -426,12 +438,9 @@ export async function POST(req: Request) {
         origin,
         tierPreference,
       );
-  if (candidates.length === 0) {
-    return NextResponse.json(
-      { error: "No Provider for this Service is Available Right Now, Try After Some Time" },
-      { status: 409 },
-    );
-  }
+  // No nearby Pro right now is not a dead end: the booking is still created
+  // with its full details so the customer can see it and the 5-minute search
+  // window continues. If nobody accepts, dispatch marks it "No Provider Found".
   const rate = await commissionRate();
   const now = Date.now();
   const dispatchDeadlineAt = now + 5 * 60_000;
@@ -470,7 +479,7 @@ export async function POST(req: Request) {
     amount: bill.grandTotal,
     tierPreference,
     paymentStatus: "unpaid",
-    commission: Math.round((bill.grandTotal * rate) / 100),
+    commission: commissionOnBase(bill.taxableAmount, rate),
     status: "dispatched",
     createdAt: now,
     // Dispatcher opens the 1 km ring immediately, then expands every 40 seconds.
