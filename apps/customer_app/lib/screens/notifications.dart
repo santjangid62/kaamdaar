@@ -40,61 +40,66 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       appBar: AppBar(title: Text(KaamdaarLanguage.text('Notifications', 'Notifications')), actions: [
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
       ]),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: KColors.flame))
-          : _error != null
-              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)))
-              : _rows.isEmpty
-                  ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.notifications_none_rounded, size: 48, color: KColors.textDim),
-                      SizedBox(height: 10),
-                      Text(KaamdaarLanguage.text('You are all caught up', 'You are all caught up', 'आपने सभी सूचनाएँ देख ली हैं'), style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
-                      SizedBox(height: 4),
-                      Text(KaamdaarLanguage.text('Booking and support updates will appear here.', 'Booking and support updates will appear here.', 'बुकिंग और सहायता से जुड़े अपडेट यहाँ दिखाई देंगे।'), style: TextStyle(color: KColors.muted, fontSize: 12)),
-                    ]))
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _rows.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 9),
-                        itemBuilder: (context, index) {
-                          final row = _rows[index];
-                          final title = (row['title'] ?? 'Kaamdaar update').toString();
-                          final message = (row['message'] ?? '').toString();
-                          final complaintId = (row['complaintId'] ?? '').toString();
-                          final unread = row['readAt'] == null;
-                          final created = DateTime.fromMillisecondsSinceEpoch(
-                              (row['createdAt'] as num?)?.toInt() ?? 0);
-                          return Container(
-                            padding: const EdgeInsets.all(15),
-                            decoration: BoxDecoration(color: KColors.card,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: unread ? KColors.flame.withOpacity(.28) : KColors.border),
-                              boxShadow: [BoxShadow(color: KColors.text.withOpacity(.04), blurRadius: 12, offset: const Offset(0, 4))],
-                            ),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Row(children: [
-                                Icon(complaintId.isNotEmpty ? Icons.support_agent_rounded : Icons.notifications_active_rounded,
-                                    color: KColors.flame, size: 19),
-                                const SizedBox(width: 8),
-                                Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text))),
-                                if (unread) Container(width: 8, height: 8, decoration: BoxDecoration(color: KColors.flame, shape: BoxShape.circle)),
+      body: SafeArea(
+        top: false,
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: KColors.flame))
+            : _error != null
+                ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)))
+                : _rows.isEmpty
+                    ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.notifications_none_rounded, size: 48, color: KColors.textDim),
+                        SizedBox(height: 10),
+                        Text(KaamdaarLanguage.text('You are all caught up', 'You are all caught up', 'आपने सभी सूचनाएँ देख ली हैं'), style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
+                        SizedBox(height: 4),
+                        Text(KaamdaarLanguage.text('Booking and support updates will appear here.', 'Booking and support updates will appear here.', 'बुकिंग और सहायता से जुड़े अपडेट यहाँ दिखाई देंगे।'), style: TextStyle(color: KColors.muted, fontSize: 12)),
+                      ]))
+                    : RefreshIndicator(
+                        onRefresh: _load,
+                        child: ListView.separated(
+                          // Bottom padding keeps the last notification fully
+                          // readable above the system navigation bar.
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
+                          itemCount: _rows.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 9),
+                          itemBuilder: (context, index) {
+                            final row = _rows[index];
+                            final title = (row['title'] ?? 'Kaamdaar update').toString();
+                            final message = (row['message'] ?? '').toString();
+                            final complaintId = (row['complaintId'] ?? '').toString();
+                            final unread = row['readAt'] == null;
+                            final created = DateTime.fromMillisecondsSinceEpoch(
+                                (row['createdAt'] as num?)?.toInt() ?? 0);
+                            return Container(
+                              padding: const EdgeInsets.all(15),
+                              decoration: BoxDecoration(color: KColors.card,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: unread ? KColors.flame.withOpacity(.35) : KColors.border),
+                                boxShadow: [BoxShadow(color: KColors.text.withOpacity(.04), blurRadius: 12, offset: const Offset(0, 4))],
+                              ),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Row(children: [
+                                  Icon(complaintId.isNotEmpty ? Icons.support_agent_rounded : Icons.notifications_active_rounded,
+                                      color: KColors.flame, size: 19),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.3, color: KColors.text))),
+                                  if (unread) Container(width: 8, height: 8, decoration: BoxDecoration(color: KColors.flame, shape: BoxShape.circle)),
+                                ]),
+                                const SizedBox(height: 8),
+                                Text(message, softWrap: true, style: TextStyle(fontSize: 13.5, height: 1.45, color: KColors.text)),
+                                if (complaintId.isNotEmpty) ...[
+                                  const SizedBox(height: 7),
+                                  Text('${KaamdaarLanguage.text('Complaint ID', 'Complaint ID')}: $complaintId', style: TextStyle(fontSize: 12, color: KColors.green, fontWeight: FontWeight.w700)),
+                                ],
+                                const SizedBox(height: 8),
+                                Text('${created.day.toString().padLeft(2, '0')}/${created.month.toString().padLeft(2, '0')}/${created.year}  •  ${TimeOfDay.fromDateTime(created).format(context)}',
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: KColors.muted)),
                               ]),
-                              const SizedBox(height: 8),
-                              Text(message, style: TextStyle(fontSize: 12.5, height: 1.4, color: KColors.text)),
-                              if (complaintId.isNotEmpty) ...[
-                                const SizedBox(height: 7),
-                                Text('${KaamdaarLanguage.text('Complaint ID', 'Complaint ID')}: $complaintId', style: TextStyle(fontSize: 11, color: KColors.green, fontWeight: FontWeight.w600)),
-                              ],
-                              const SizedBox(height: 7),
-                              Text('${created.day.toString().padLeft(2, '0')}/${created.month.toString().padLeft(2, '0')}/${created.year}  •  ${TimeOfDay.fromDateTime(created).format(context)}',
-                                  style: TextStyle(fontSize: 10.5, color: KColors.muted)),
-                            ]),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
-                    ),
+      ),
     );
   }
 }

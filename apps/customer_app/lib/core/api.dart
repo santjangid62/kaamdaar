@@ -31,6 +31,19 @@ class ApiException implements Exception {
 class Api {
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
+  /// Server clock minus device clock (ms). Timers use this so a phone whose
+  /// clock is off (for example set to UTC) still matches the server timer.
+  static int clockSkewMs = 0;
+  static DateTime get serverNow =>
+      DateTime.now().add(Duration(milliseconds: clockSkewMs));
+
+  static void _syncClock(Map<String, dynamic> data) {
+    final serverNow = (data['serverNow'] as num?)?.toInt() ?? 0;
+    if (serverNow > 0) {
+      clockSkewMs = serverNow - DateTime.now().millisecondsSinceEpoch;
+    }
+  }
+
   static Future<String?> _secureRead(String key) async {
     try {
       return await _secureStorage.read(key: key);
@@ -621,6 +634,7 @@ class Api {
 
   static Future<List<BookingItem>> userBookings(String userId) async {
     final data = await get('/api/bookings?userId=${Uri.encodeComponent(userId)}');
+    _syncClock(data);
     return ((data['bookings'] as List?) ?? [])
         .whereType<Map<String, dynamic>>()
         .map(BookingItem.fromJson)
@@ -678,6 +692,7 @@ class Api {
       if (completionOtp != null) 'completionOtp': completionOtp,
       'patch': changes,
     });
+    _syncClock(data);
     return BookingItem.fromJson(
         (data['booking'] as Map<String, dynamic>?) ?? const {});
   }

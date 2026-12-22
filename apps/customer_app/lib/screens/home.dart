@@ -560,31 +560,38 @@ class _HomeTabState extends State<_HomeTab> {
       : _services.where((s) => s.rating > 0 && s.rating >= _minRating).toList();
 
   List<ServiceItem> get _filtered {
+    // Search is global: it ignores hidden category/rating filters and matches
+    // service names, sub-services (children), Hindi names, category, tagline,
+    // description and slug. Every word of the query must match.
     final q = _search.text.trim().toLowerCase();
-    final categoryIds = <String>{};
-    if (_selectedCategory != null) {
-      // A category may contain nested services/sub-services. Include every
-      // descendant of its root service, not only records with the same label.
-      final roots = _services.where((s) => s.parent.isEmpty && s.category.trim() == _selectedCategory);
-      categoryIds.addAll(roots.map((s) => s.id));
-      var changed = true;
-      while (changed) {
-        changed = false;
-        for (final service in _services) {
-          if (service.parent.isNotEmpty && categoryIds.contains(service.parent) && categoryIds.add(service.id)) {
-            changed = true;
-          }
-        }
+    if (q.isEmpty) return const [];
+    final words = q.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    bool matches(ServiceItem s) {
+      final hay = [
+        s.name,
+        s.category,
+        s.tagline,
+        s.description,
+        s.id.replaceAll(RegExp(r'[-_]'), ' '),
+      ].join(' ').toLowerCase();
+      return words.every(hay.contains);
+    }
+
+    final childrenByParent = <String, List<ServiceItem>>{};
+    for (final s in _services) {
+      if (s.parent.isNotEmpty) {
+        childrenByParent.putIfAbsent(s.parent, () => []).add(s);
       }
     }
-    return _services.where((s) {
-      final matchesCategory = _selectedCategory == null ||
-          s.category.trim() == _selectedCategory || categoryIds.contains(s.id);
-      final matchesQuery = q.isEmpty || s.name.toLowerCase().contains(q) ||
-          s.category.toLowerCase().contains(q) || s.tagline.toLowerCase().contains(q);
-      final matchesRating = _minRating <= 0 || (s.rating > 0 && s.rating >= _minRating);
-      return matchesCategory && matchesQuery && matchesRating;
-    }).toList();
+    final roots = <ServiceItem>[];
+    for (final s in _services) {
+      if (s.parent.isNotEmpty) continue;
+      final childMatch = (childrenByParent[s.id] ?? const <ServiceItem>[]).any(matches);
+      if (matches(s) || childMatch) roots.add(s);
+    }
+    if (roots.isNotEmpty) return roots;
+    // Fallback for records without parent links (e.g. old catalog rows).
+    return _services.where(matches).toList();
   }
 
   Future<void> _toggleVoiceSearch() async {

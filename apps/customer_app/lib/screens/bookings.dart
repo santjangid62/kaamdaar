@@ -208,12 +208,18 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                                     ),
                                                   ),
                                                   const SizedBox(width: 8),
-                                                  Text(rupees(b.amount),
+                                                  Text(rupees((b.grandTotal > 0 ? b.grandTotal : b.amount.toDouble()).round()),
                                                       style: TextStyle(
                                                           fontWeight: FontWeight.w700,
                                                           color: KColors.text)),
                                                 ],
                                               ),
+                                              if (b.totalGst > 0) ...[
+                                                const SizedBox(height: 6),
+                                                Text(
+                                                    'Base ${rupees((b.subtotal > 0 ? b.subtotal : b.taxableAmount).round())} + GST ${rupees(b.totalGst.round())}',
+                                                    style: TextStyle(fontSize: 11.5, color: KColors.muted)),
+                                              ],
                                               const SizedBox(height: 10),
                                               Row(
                                                 children: [

@@ -247,12 +247,16 @@ class ProviderProfile {
   final double distanceKm;
   final String profilePhoto;
   final String policeVerificationDoc;
+  final String upiQrCode;
+  final String upiId;
 
   factory ProviderProfile.fromJson(Map<String, dynamic> j) => ProviderProfile(
         id: (j["id"] ?? "").toString(),
         name: (j["name"] ?? "").toString(),
         profilePhoto: (j["profilePhoto"] ?? "").toString(),
         policeVerificationDoc: (j["policeVerificationDoc"] ?? "").toString(),
+        upiQrCode: (j["upiQrCode"] ?? "").toString(),
+        upiId: (j["upiId"] ?? "").toString(),
         rating: _num(j["rating"]).toDouble(),
         jobs: _int(j["jobs"]),
         experience: _int(j["experience"]),
@@ -281,6 +285,8 @@ class ProviderProfile {
     this.distanceKm = 0,
     this.profilePhoto = "",
     this.policeVerificationDoc = "",
+    this.upiQrCode = "",
+    this.upiId = "",
   });
 }
 
@@ -299,6 +305,13 @@ class BookingItem {
   final String date;
   final String slot;
   final int amount;
+  final double subtotal;
+  final double discount;
+  final double taxableAmount;
+  final double cgst;
+  final double sgst;
+  final double totalGst;
+  final double grandTotal;
   final String status;
   final int createdAt;
   final List<String> notifiedIds;
@@ -333,6 +346,8 @@ class BookingItem {
   final List<Map<String, dynamic>> serviceItems;
   final int? paymentReportedAt;
   final int? paymentVerifiedAt;
+  final String paymentReference;
+  final String paymentReportedBy;
   final String notes;
 
   factory BookingItem.fromJson(Map<String, dynamic> j) => BookingItem(
@@ -351,6 +366,13 @@ class BookingItem {
         date: (j["date"] ?? "").toString(),
         slot: (j["slot"] ?? "").toString(),
         amount: _int(j["amount"]),
+        subtotal: _num(j["subtotal"]).toDouble(),
+        discount: _num(j["discount"]).toDouble(),
+        taxableAmount: _num(j["taxableAmount"]).toDouble(),
+        cgst: _num(j["cgst"]).toDouble(),
+        sgst: _num(j["sgst"]).toDouble(),
+        totalGst: _num(j["totalGst"]).toDouble(),
+        grandTotal: _num(j["grandTotal"]).toDouble(),
         status: (j["status"] ?? "dispatched").toString(),
         createdAt: _int(j["createdAt"]),
         notifiedIds: _strList(j["notifiedIds"]),
@@ -388,6 +410,8 @@ class BookingItem {
         serviceItems: (j["serviceItems"] as List? ?? []).whereType<Map<String, dynamic>>().map((row) => Map<String, dynamic>.from(row)).toList(),
         paymentReportedAt: _optInt(j["paymentReportedAt"]),
         paymentVerifiedAt: _optInt(j["paymentVerifiedAt"]),
+        paymentReference: (j["paymentReference"] ?? "").toString(),
+        paymentReportedBy: (j["paymentReportedBy"] ?? "").toString(),
         notes: (j["notes"] ?? "").toString(),
       );
 
@@ -406,6 +430,13 @@ class BookingItem {
     this.date = "",
     this.slot = "",
     this.amount = 0,
+    this.subtotal = 0,
+    this.discount = 0,
+    this.taxableAmount = 0,
+    this.cgst = 0,
+    this.sgst = 0,
+    this.totalGst = 0,
+    this.grandTotal = 0,
     this.status = "dispatched",
     this.createdAt = 0,
     this.notifiedIds = const [],
@@ -439,6 +470,8 @@ class BookingItem {
     this.serviceItems = const [],
     this.paymentReportedAt,
     this.paymentVerifiedAt,
+    this.paymentReference = "",
+    this.paymentReportedBy = "",
     this.notes = "",
   });
 
