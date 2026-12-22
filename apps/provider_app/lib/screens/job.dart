@@ -63,7 +63,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     _me = widget.provider;
     _init();
     _workClock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && _booking?.status == 'in_progress') setState(() {});
+      if (mounted && ['in_progress', 'pending_confirm'].contains(_booking?.status)) setState(() {});
     });
   }
 
@@ -807,7 +807,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
                       _header(b),
                       const SizedBox(height: 14),
                       _customerCard(b),
-                      if (b.status == 'in_progress') ...[
+                      if (['in_progress', 'pending_confirm'].contains(b.status)) ...[
                         const SizedBox(height: 14),
                         _workTimerCard(b),
                       ],
@@ -846,7 +846,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     final startedAt = booking.startedAt;
     final elapsed = startedAt == null
         ? Duration.zero
-        : DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(startedAt));
+        : Api.serverNow.difference(DateTime.fromMillisecondsSinceEpoch(startedAt));
     final safe = elapsed.isNegative ? Duration.zero : elapsed;
     final hours = safe.inHours.toString().padLeft(2, '0');
     final minutes = (safe.inMinutes % 60).toString().padLeft(2, '0');
@@ -976,9 +976,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
           const SizedBox(height: 12),
           Row(
             children: [
-              _pill('Amount', rupees(b.amount)),
+              _pill('Total amount', rupees((b.grandTotal > 0 ? b.grandTotal : b.amount.toDouble()).round())),
               const SizedBox(width: 8),
-              _pill('You get', rupees(b.amount - commissionOf(b.amount))),
+              _pill('You get', rupees(((b.grandTotal > 0 ? b.grandTotal : b.amount.toDouble()) - b.commission).clamp(0, double.infinity).round())),
               const SizedBox(width: 8),
               _pill('Slot', b.slot),
             ],
@@ -1136,6 +1136,17 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
   Widget _invoiceCard(BookingItem b) {
     final paid = b.paymentStatus == 'verified' || b.paidAt != null;
     final reported = b.paymentStatus == 'reported';
+    final total = b.grandTotal > 0 ? b.grandTotal : b.amount.toDouble();
+    final subtotal = b.subtotal > 0
+        ? b.subtotal
+        : (b.taxableAmount > 0 ? b.taxableAmount + b.discount : total / 1.05);
+    final taxable = b.taxableAmount > 0 ? b.taxableAmount : (b.subtotal > 0 ? subtotal - b.discount : total / 1.05);
+    final totalGst = b.totalGst > 0 ? b.totalGst : (total - taxable > 0 ? total - taxable : 0.0);
+    final cgst = b.cgst > 0 ? b.cgst : totalGst / 2;
+    final sgst = b.sgst > 0 ? b.sgst : totalGst - cgst;
+    final discount = b.discount > 0 ? b.discount : (subtotal - taxable > 0 ? subtotal - taxable : 0.0);
+    final commission = b.commission > 0 ? b.commission : (taxable * 0.10).round();
+    final earning = (total - commission).clamp(0, total);
     return CardBox(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1143,12 +1154,12 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
           Row(
             children: [
               const Text('Invoice',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
               const Spacer(),
               Text(paid ? 'VERIFIED' : reported ? 'ADMIN REVIEW' : b.paymentStatus == 'disputed' ? 'DISPUTED' : 'PENDING PAYMENT',
                   style: TextStyle(
                       fontSize: 10.5,
-                      fontWeight: FontWeight.normal,
+                      fontWeight: FontWeight.w700,
                       color: paid ? PColors.green : PColors.blue)),
             ],
           ),
@@ -1162,11 +1173,28 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
               ),
             ))
           else
-            _row(b.serviceName, rupees(b.amount)),
-          const Divider(height: 20),
-          _row('Kaamdaar commission', '− ${rupees(b.commission)}'),
-          const Divider(height: 20),
-          _row('Your total earning', rupees((b.amount - b.commission).clamp(0, b.amount)), bold: true),
+            _row(b.serviceName, rupees(subtotal.round())),
+          const Divider(height: 18),
+          _row('Service amount (base price)', rupees(subtotal.round())),
+          if (discount > 0) _row('Coupon discount', '− ${rupees(discount.round())}'),
+          _row('Taxable amount', rupees(taxable.round())),
+          _row('CGST (2.5%)', rupees(cgst.round())),
+          _row('SGST (2.5%)', rupees(sgst.round())),
+          _row('Total GST (5%)', rupees(totalGst.round())),
+          const Divider(height: 18),
+          _row('Total amount (customer pays)', rupees(total.round()), bold: true),
+          if ((b.paymentMethod ?? '').isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text('Payment: ${(b.paymentMethod ?? '').toUpperCase()} · ${(b.paymentStatus ?? 'unpaid').toUpperCase()}${(b.paymentReference ?? '').isEmpty ? '' : ' · ${b.paymentReference}'}',
+                style: const TextStyle(fontSize: 11, color: PColors.muted)),
+          ],
+          const Divider(height: 18),
+          _row('Kaamdaar commission (10% of base)', '− ${rupees(commission)}'),
+          const SizedBox(height: 2),
+          Text('Full ₹${total.round()} customer se collect hota hai (Cash/UPI). Commission sirf wallet se debit hota hai.',
+              style: const TextStyle(fontSize: 10.5, color: PColors.muted)),
+          const Divider(height: 18),
+          _row('Your total earning', rupees(earning.round()), bold: true),
         ],
       ),
     );
@@ -1293,9 +1321,12 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
         final quotePending = quote != null && quote['status'] == 'pending' &&
             ((quote['expiresAt'] as num?)?.toInt() ?? 0) > DateTime.now().millisecondsSinceEpoch;
         if (quotePending) {
+          final fromCustomer = quote['requestedBy'] == 'customer';
           return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Additional work quote sent', style: TextStyle(fontWeight: FontWeight.normal)),
-            Text('Waiting for customer OTP approval · ₹${quote['total'] ?? 0}'),
+            Text(fromCustomer ? 'Customer added extra services' : 'Additional work quote sent', style: const TextStyle(fontWeight: FontWeight.normal)),
+            Text(fromCustomer
+                ? '₹${quote['total'] ?? 0} ke extra services add hue hain. Customer se approval OTP lein aur verify karein — uske baad hi extra kaam start hoga.'
+                : 'Waiting for customer OTP approval · ₹${quote['total'] ?? 0}'),
             const SizedBox(height: 8),
             PrimaryBtn(label: 'Enter customer approval OTP', icon: Icons.verified_user, busy: _busy, onPressed: _verifyAdditionalWorkOtp),
           ]));

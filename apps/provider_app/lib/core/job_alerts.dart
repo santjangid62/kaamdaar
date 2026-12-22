@@ -141,7 +141,9 @@ class JobAlertCenter {
     BookingItem? booking;
     for (final row in offers) {
       if (row.id == bookingId && row.status == 'dispatched' &&
-          row.notifiedIds.contains(me.id)) {
+          row.notifiedIds.contains(me.id) &&
+          !row.missedProviderIds.contains(me.id) &&
+          !row.rejectedProviderIds.contains(me.id)) {
         booking = row;
         break;
       }
@@ -182,6 +184,8 @@ class JobAlertCenter {
           .where((b) =>
               b.status == "dispatched" &&
               b.notifiedIds.contains(me.id) &&
+              !b.missedProviderIds.contains(me.id) &&
+              !b.rejectedProviderIds.contains(me.id) &&
               !_handled.contains(b.id) &&
               now - b.createdAt >= -5000 &&
               (b.offerExpiresAt ?? (b.createdAt + alertSeconds * 1000)) > now)

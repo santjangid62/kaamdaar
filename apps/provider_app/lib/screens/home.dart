@@ -202,7 +202,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
     _load();
     _detectProviderLocation();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && _offers.isNotEmpty) setState(() {});
+      if (mounted && (_offers.isNotEmpty || _active.any((b) => ['in_progress', 'pending_confirm'].contains(b.status)))) setState(() {});
     });
     _poll = Timer.periodic(const Duration(seconds: 5), (_) => _load(silent: true));
     // Keep the server-side provider GPS fresh so progressive dispatch only
@@ -360,8 +360,14 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
         _user = user;
         _me = me;
         _all = jobs;
+        final nowMs = DateTime.now().millisecondsSinceEpoch;
         _offers = jobs
-            .where((b) => b.status == 'dispatched' && b.notifiedIds.contains(me.id))
+            .where((b) =>
+                b.status == 'dispatched' &&
+                b.notifiedIds.contains(me.id) &&
+                !b.missedProviderIds.contains(me.id) &&
+                !b.rejectedProviderIds.contains(me.id) &&
+                (b.offerExpiresAt ?? (b.createdAt + 40000)) > nowMs)
             .toList();
         _active = jobs.where((b) => b.providerId == me.id && b.isLive).toList();
         _wallet = wallet;
@@ -456,7 +462,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
             b.status == 'completed' &&
             b.acceptedAt != null &&
             DateTime.fromMillisecondsSinceEpoch(b.acceptedAt!).day == now.day)
-        .fold<int>(0, (sum, b) => sum + b.amount - commissionOf(b.amount));
+        .fold<int>(0, (sum, b) => sum + ((b.grandTotal > 0 ? b.grandTotal : b.amount.toDouble()) - b.commission).round());
   }
 
   @override
@@ -753,6 +759,12 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                         fontSize: 11.5, color: PColors.muted)),
+                                if (['in_progress', 'pending_confirm'].contains(b.status) && b.startedAt != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 3),
+                                    child: Text('Timer ${_timerText(b.startedAt)}',
+                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: PColors.green)),
+                                  ),
                               ],
                             ),
                           ),
@@ -766,6 +778,14 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
         ),
       ),
     );
+  }
+
+  String _timerText(int? startedAt) {
+    if (startedAt == null) return '00:00:00';
+    var diff = Api.serverNow.difference(DateTime.fromMillisecondsSinceEpoch(startedAt));
+    if (diff.isNegative) diff = Duration.zero;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(diff.inHours)}:${two(diff.inMinutes % 60)}:${two(diff.inSeconds % 60)}';
   }
 
   /// "2 reject · 1 no-reply — last: AC Repair"
@@ -834,7 +854,11 @@ class _OfferCard extends StatelessWidget {
             1000)
         .clamp(0, 300)
         .round();
-    final me = booking.amount;
+    final jobValue = booking.grandTotal > 0 ? booking.grandTotal : booking.amount.toDouble();
+    final fee = booking.commission > 0
+        ? booking.commission
+        : (booking.taxableAmount > 0 ? booking.taxableAmount : jobValue / 1.05) * 0.10;
+    final earn = (jobValue - fee).clamp(0, double.infinity);
     return CardBox(
       borderColor: PColors.flame.withValues(alpha: .4),
       child: Column(
@@ -917,13 +941,13 @@ class _OfferCard extends StatelessWidget {
               Text(KaamdaarLanguage.text('You earn', 'Aapki kamai'),
                   style: TextStyle(fontSize: 11.5, color: PColors.muted)),
               const SizedBox(width: 6),
-              Text(rupees(me - commissionOf(me)),
+              Text(rupees(earn.round()),
                   style: const TextStyle(
                       fontWeight: FontWeight.normal,
                       fontSize: 15,
                       color: PColors.green)),
               const SizedBox(width: 4),
-              Text('(${rupees(me)} − 10%)',
+              Text('(${rupees(jobValue.round())} − ${rupees(fee.round())})',
                   style: const TextStyle(fontSize: 10.5, color: PColors.textDim)),
             ],
           ),
@@ -1703,6 +1727,53 @@ class _ProfileTabState extends State<ProfileTab> {
                             : PColors.amber),
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          CardBox(
+            borderColor: PColors.green.withValues(alpha: .35),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  const Icon(Icons.qr_code_2, size: 18, color: PColors.green),
+                  const SizedBox(width: 6),
+                  Text(KaamdaarLanguage.text('My UPI QR (for customer payments)', 'Mera UPI QR (customer payment ke liye)'),
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                ]),
+                const SizedBox(height: 6),
+                Text((me?.upiId ?? '').isNotEmpty
+                    ? 'UPI ID: ${me!.upiId}'
+                    : 'UPI ID Admin dwara set kiya jayega.',
+                    style: const TextStyle(fontSize: 12, color: PColors.muted)),
+                const SizedBox(height: 10),
+                if ((me?.upiQrCode ?? '').trim().isNotEmpty)
+                  Center(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        color: Colors.white,
+                        padding: const EdgeInsets.all(8),
+                        child: Image.network(
+                          Api.assetUrl(me!.upiQrCode),
+                          width: 190,
+                          height: 190,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const SizedBox(
+                            height: 80,
+                            child: Center(child: Text('QR load nahi hua', style: TextStyle(fontSize: 12, color: PColors.red))),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  const Text('QR upload pending — Admin se sampark karein.',
+                      style: TextStyle(fontSize: 12, color: PColors.amber)),
+                const SizedBox(height: 8),
+                const Text('Customer UPI choose karega to yahi QR + payable amount dikhega. Poora amount aapko milta hai; 10% commission sirf wallet se debit hota hai.',
+                    style: TextStyle(fontSize: 11, color: PColors.muted)),
               ],
             ),
           ),

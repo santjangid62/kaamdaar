@@ -109,6 +109,8 @@ class ProviderItem {
   final int reviewCount;
   final double distanceKm;
   final String profilePhoto;
+  final String upiQrCode;
+  final String upiId;
   final String docAadhaar;
   final String docDrivingLicence;
   final String docPoliceVerification;
@@ -120,6 +122,8 @@ class ProviderItem {
         name: (j["name"] ?? "").toString(),
         phone: (j["phone"] ?? "").toString(),
         profilePhoto: (j["profilePhoto"] ?? "").toString(),
+        upiQrCode: (j["upiQrCode"] ?? "").toString(),
+        upiId: (j["upiId"] ?? "").toString(),
         docAadhaar: (j["docAadhaar"] ?? "").toString(),
         docDrivingLicence: (j["docDrivingLicence"] ?? "").toString(),
         docPoliceVerification: (j["docPoliceVerification"] ?? "").toString(),
@@ -145,6 +149,8 @@ class ProviderItem {
     required this.name,
     this.phone = "",
     this.profilePhoto = "",
+    this.upiQrCode = "",
+    this.upiId = "",
     this.docAadhaar = "",
     this.docDrivingLicence = "",
     this.docPoliceVerification = "",
@@ -304,6 +310,13 @@ class BookingItem {
   final String date;
   final String slot;
   final int amount;
+  final double subtotal;
+  final double discount;
+  final double taxableAmount;
+  final double cgst;
+  final double sgst;
+  final double totalGst;
+  final double grandTotal;
   final String status;
   final int createdAt;
   final int? offerExpiresAt;
@@ -357,6 +370,13 @@ class BookingItem {
         date: (j["date"] ?? "").toString(),
         slot: (j["slot"] ?? "").toString(),
         amount: _int(j["amount"]),
+        subtotal: _num(j["subtotal"]).toDouble(),
+        discount: _num(j["discount"]).toDouble(),
+        taxableAmount: _num(j["taxableAmount"]).toDouble(),
+        cgst: _num(j["cgst"]).toDouble(),
+        sgst: _num(j["sgst"]).toDouble(),
+        totalGst: _num(j["totalGst"]).toDouble(),
+        grandTotal: _num(j["grandTotal"]).toDouble(),
         status: (j["status"] ?? "dispatched").toString(),
         createdAt: _int(j["createdAt"]),
         offerExpiresAt: _optInt(j["offerExpiresAt"]),
@@ -414,6 +434,13 @@ class BookingItem {
     this.date = "",
     this.slot = "",
     this.amount = 0,
+    this.subtotal = 0,
+    this.discount = 0,
+    this.taxableAmount = 0,
+    this.cgst = 0,
+    this.sgst = 0,
+    this.totalGst = 0,
+    this.grandTotal = 0,
     this.status = "dispatched",
     this.createdAt = 0,
     this.offerExpiresAt,

@@ -70,7 +70,8 @@ class _JobAlertScreenState extends State<JobAlertScreen>
   @override
   Widget build(BuildContext context) {
     final b = widget.booking;
-    final earn = b.amount - commissionOf(b.amount);
+    final total = b.grandTotal > 0 ? b.grandTotal : b.amount.toDouble();
+    final earn = (total - b.commission).clamp(0, total);
     final progress = _left / JobAlertCenter.alertSeconds;
     return PopScope(
       canPop: false,
@@ -206,7 +207,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                   Row(
                     children: [
                       Expanded(
-                        child: _amount(rupees(b.amount), KaamdaarLanguage.text('Job value', 'Job ki value')),
+                        child: _amount(rupees(total.round()), KaamdaarLanguage.text('Job value', 'Job ki value')),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
