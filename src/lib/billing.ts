@@ -239,6 +239,13 @@ export function gstSummary(
   return [...map.values()].sort((a, b) => a.period.localeCompare(b.period));
 }
 
+/** Commission is always a percentage of the base price (after discount, before GST). */
+export function commissionOnBase(base: number, ratePct: number): number {
+  const safeBase = Number.isFinite(base) ? Math.max(0, base) : 0;
+  const safeRate = Number.isFinite(ratePct) ? Math.max(0, ratePct) : 0;
+  return Math.round((safeBase * safeRate) / 100);
+}
+
 /** Bill breakdown of a booking, with a sensible fallback for older rows. */
 export function bookingBill(b: {
   subtotal?: number;
@@ -261,13 +268,31 @@ export function bookingBill(b: {
       grandTotal: Number(b.grandTotal),
     };
   }
+  const total = money(Number(b.grandTotal ?? b.amount ?? 0));
+  const subtotal = money(Number(b.subtotal ?? total));
+  if (total > 0) {
+    // Legacy rows stored a GST-inclusive total without a tax split. Derive the
+    // 5% inclusive breakdown so every invoice shows tax details.
+    const taxable = money(total / 1.05);
+    const totalGst = money(total - taxable);
+    const cgst = money(totalGst / 2);
+    return {
+      subtotal,
+      discount: Math.max(0, money(subtotal - taxable)),
+      taxableAmount: taxable,
+      cgst,
+      sgst: money(totalGst - cgst),
+      totalGst,
+      grandTotal: total,
+    };
+  }
   return {
-    subtotal: Number(b.amount ?? 0),
+    subtotal,
     discount: Number(b.discount ?? 0),
-    taxableAmount: Number(b.taxableAmount ?? b.amount ?? 0),
+    taxableAmount: Number(b.taxableAmount ?? 0),
     cgst: Number(b.cgst ?? 0),
     sgst: Number(b.sgst ?? 0),
     totalGst: Number(b.totalGst ?? 0),
-    grandTotal: Number(b.grandTotal ?? b.amount ?? 0),
+    grandTotal: total,
   };
 }

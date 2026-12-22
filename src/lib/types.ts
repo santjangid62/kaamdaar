@@ -70,6 +70,10 @@ export interface Provider {
   kycReviewedBy?: string;
   /** Provider profile photo uploaded by Admin (/api/uploads/<id> or https URL). */
   profilePhoto?: string;
+  /** Provider's UPI ID used for amount-bearing payment QRs. */
+  upiId?: string;
+  /** Provider's UPI QR uploaded by Admin (/api/uploads/<id> or https URL). */
+  upiQrCode?: string;
   /** KYC documents uploaded by Admin; viewable by Admin and by the Pro in their app. */
   docAadhaar?: string;
   docDrivingLicence?: string;
@@ -102,6 +106,9 @@ export interface ProviderProfile {
   profilePhoto?: string;
   /** Shown to the customer after acceptance as proof of police verification. */
   policeVerificationDoc?: string;
+  /** Frozen UPI QR and UPI ID so the customer can pay the assigned Pro directly. */
+  upiQrCode?: string;
+  upiId?: string;
 }
 
 export interface GeoPoint {
@@ -339,6 +346,7 @@ export interface Booking {
     items: Array<{ serviceId: string; name: string; description?: string; quantity: number; unitPrice: number; durationMinutes: number }>;
     total: number;
     status: "pending" | "accepted" | "rejected" | "expired";
+    requestedBy?: "provider" | "customer";
     createdAt: number;
     expiresAt: number;
     acceptedAt?: number;
@@ -351,7 +359,8 @@ export interface Booking {
   paymentMethod?: PaymentMethod;
   /** Transient provider PATCH flag; the API consumes it and does not persist it. */
   paymentReported?: boolean;
-  paymentStatus?: "unpaid" | "reported" | "verified" | "disputed";
+  paymentStatus?: "unpaid" | "selected" | "reported" | "verified" | "disputed";
+  paymentSelectedAt?: number;
   paymentReportedAt?: number;
   paymentReportedBy?: string;
   paymentReference?: string;
