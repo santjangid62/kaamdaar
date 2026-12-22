@@ -4,7 +4,7 @@
  */
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { find, get, insert, ready, remove, upsert } from "../../../server/db";
+import { find, get, insert, patch, ready, remove, upsert } from "../../../server/db";
 import type { Provider, User } from "../../../lib/types";
 import { createUserRegisteredNotification } from "../../../server/notifications";
 import { normalizeIndianPhone, verifyFirebasePhoneToken } from "../../../server/firebase-auth";
@@ -227,6 +227,18 @@ export async function POST(req: Request) {
     }
     if (provider.status === "blocked") {
       return NextResponse.json({ error: "This provider account is blocked. Contact support." }, { status: 403 });
+    }
+    // A verified provider with no active job comes online as soon as they log in.
+    // KYC/active-job rules keep unverified or busy providers offline.
+    if (provider.verified && !(provider as Provider & { activeBookingId?: string }).activeBookingId) {
+      try {
+        await patch<Provider>("providers", provider.id, {
+          availabilityStatus: "available",
+          availabilityUpdatedAt: Date.now(),
+        });
+      } catch {
+        // Availability update is best-effort; login still succeeds.
+      }
     }
     const mobileSession = await issueMobileSession("provider", provider.id);
     if (mobileSession.response) return mobileSession.response;

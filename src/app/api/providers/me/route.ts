@@ -130,6 +130,8 @@ export async function POST(req: Request) {
     reviews: [],
     kycStatus: "Pending",
     status: "Offline",
+    availabilityStatus: "offline",
+    availabilityUpdatedAt: Date.now(),
   } as unknown as Record<string, unknown>);
 
   await ensureProviderWallet(created.id);
