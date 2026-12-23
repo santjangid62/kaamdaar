@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -87,13 +88,15 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 border-b border-navy-700 bg-navy text-white">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" className="group flex shrink-0 items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-flame text-lg font-bold text-[#071B30] transition group-hover:bg-amber">
-            K
-          </span>
-          <span className="flex flex-col leading-none">
-            <span className="text-[17px] font-bold tracking-tight text-white">{siteName.toUpperCase()}</span>
-            <span className="mt-1 text-[10px] font-semibold tracking-[0.12em] text-amber">{tagline}</span>
-          </span>
+          <Image
+            src="/kaamdaar-logo-white.png"
+            alt="Kaamdaar"
+            width={140}
+            height={40}
+            className="h-10 w-auto object-contain transition group-hover:opacity-90"
+            priority
+          />
+          <span className="text-[10px] font-semibold tracking-[0.12em] text-amber">{tagline}</span>
         </Link>
 
         {/* Desktop navigation — always visible on larger screens. */}
