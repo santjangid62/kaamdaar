@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -36,15 +35,15 @@ function LanguageSwitcher() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="group relative flex items-center gap-1 px-2 py-1.5 text-sm font-normal text-slate-700 transition-colors hover:text-[#1749AA] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:origin-left after:scale-x-0 after:bg-[#FFCD38] after:transition-transform after:duration-300 hover:after:scale-x-100"
+        className="inline-flex items-center gap-1.5 rounded-xl border border-navy-soft bg-navy-700 px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-navy-soft"
         title={s.nav.language}
         aria-expanded={open}
       >
-        <Languages className="h-4 w-4" />
-        {lang === "en" ? "EN" : "हि"}
+        <Languages className="h-4 w-4 text-amber" />
+        {lang === "en" ? "EN / HI" : "HI / EN"}
       </button>
       {open && (
-        <div className="absolute right-0 top-10 z-50 w-36 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+        <div className="absolute right-0 top-11 z-50 w-36 overflow-hidden rounded-xl border border-[#C9D9EC] bg-white shadow-xl">
           {(["en", "hi"] as const).map((l) => (
             <button
               key={l}
@@ -53,8 +52,8 @@ function LanguageSwitcher() {
                 setLang(l);
                 setOpen(false);
               }}
-              className={`flex w-full items-center justify-between px-3.5 py-2.5 text-sm transition hover:bg-blue-50 ${
-                lang === l ? "font-normal text-blue-700" : "font-normal text-slate-700"
+              className={`flex w-full items-center justify-between px-3.5 py-2.5 text-sm transition hover:bg-sky ${
+                lang === l ? "font-semibold text-primary" : "text-[#071B30]"
               }`}
             >
               {l === "en" ? "English" : "हिंदी"}
@@ -71,41 +70,43 @@ export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
   const { user, ready, logout, settings } = useApp();
-  const { s } = useLang();
+  const { lang, s } = useLang();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const links = [
-    { href: "/", label: s.nav.home },
+    { href: "/", label: lang === "hi" ? "होम" : "Home" },
     { href: "/services", label: s.nav.services },
     { href: "/how-it-works", label: s.nav.howItWorks },
-    { href: "/about", label: s.nav.about },
-    { href: "/help", label: s.nav.help },
+    { href: "/#areas", label: lang === "hi" ? "हमारे क्षेत्र" : "Areas we Serve" },
+    { href: "/help", label: lang === "hi" ? "सहायता और सपोर्ट" : "Help & Support" },
   ];
   const siteName = settings.site_name?.trim() || "Kaamdaar";
+  const tagline = "HAR KAAM TURANT";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#DCE3ED] bg-white/95 shadow-[0_10px_30px_-24px_rgba(0,28,60,0.45)] backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-navy-700 bg-navy text-white">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="group flex shrink-0 items-center gap-2">
-          <Image
-            src="/kaamdaar-icon.png"
-            alt={siteName}
-            width={36}
-            height={36}
-            className="h-9 w-9 rounded-xl ring-1 ring-[#DCE3ED] transition duration-300 group-hover:scale-105 group-hover:ring-[#FFCD38]"
-          />
-          <span className="text-lg font-normal tracking-tight text-navy transition-colors group-hover:text-[#1749AA]">{siteName}</span>
+        <Link href="/" className="group flex shrink-0 items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-flame text-lg font-bold text-[#071B30] transition group-hover:bg-amber">
+            K
+          </span>
+          <span className="flex flex-col leading-none">
+            <span className="text-[17px] font-bold tracking-tight text-white">{siteName.toUpperCase()}</span>
+            <span className="mt-1 text-[10px] font-semibold tracking-[0.12em] text-amber">{tagline}</span>
+          </span>
         </Link>
 
         {/* Desktop navigation — always visible on larger screens. */}
-        <nav className="hidden items-center gap-6 md:flex">
+        <nav className="hidden items-center gap-7 md:flex" aria-label="Main navigation">
           {links.map((l) => {
-            const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
+            const active = l.href !== "/#areas" && (l.href === "/" ? pathname === "/" : pathname.startsWith(l.href));
             return (
               <Link
                 key={l.href}
                 href={l.href}
-                className={`relative py-1 text-sm font-normal transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:origin-left after:rounded-full after:bg-[#FFCD38] after:transition-transform after:duration-300 hover:text-[#1749AA] hover:after:scale-x-100 ${active ? "text-[#0B4479] after:scale-x-100" : "text-slate-700 after:scale-x-0"}`}
+                className={`text-sm font-medium transition-colors hover:text-amber ${
+                  active ? "text-amber" : "text-white"
+                }`}
               >
                 {l.label}
               </Link>
@@ -114,27 +115,29 @@ export default function Navbar() {
         </nav>
 
         {/* Desktop controls — visible on larger screens. */}
-        <div className="hidden items-center gap-2 md:flex">
-          <LocationButton variant="inline" />
+        <div className="hidden items-center gap-2.5 md:flex">
           <button
             type="button"
             onClick={() => openVoiceAssistant(true)}
-            className="group relative flex items-center gap-1.5 px-2 py-1.5 text-sm font-normal text-slate-700 transition-colors hover:text-[#1749AA] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:origin-left after:scale-x-0 after:bg-[#FFCD38] after:transition-transform after:duration-300 hover:after:scale-x-100"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-navy-soft bg-navy-700 text-amber transition hover:bg-navy-soft"
+            title={s.nav.voice}
+            aria-label={s.nav.voice}
           >
-            <Mic className="h-4 w-4 text-[#B75000] transition-transform duration-300 group-hover:-rotate-12" /> {s.nav.voice}
+            <Mic className="h-4 w-4" />
           </button>
           <LanguageSwitcher />
           {ready && user ? (
             <>
               <Link
                 href="/dashboard"
-                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-normal text-slate-700 transition hover:bg-slate-100 hover:text-blue-700"
+                className="flex items-center gap-2 rounded-xl border border-navy-soft bg-navy-700 px-2 py-1.5 text-sm font-semibold text-white transition hover:bg-navy-soft"
+                title={s.nav.myProfile}
               >
                 {ready && user?.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={user.photo} alt="My profile" className="h-8 w-8 rounded-full object-cover ring-1 ring-slate-200" />
+                  <img src={user.photo} alt="My profile" className="h-7 w-7 rounded-full object-cover ring-2 ring-amber" />
                 ) : (
-                  <UserIcon className="h-4 w-4" />
+                  <UserIcon className="h-4 w-4 text-amber" />
                 )}
               </Link>
               <button
@@ -143,7 +146,7 @@ export default function Navbar() {
                   logout();
                   router.push("/");
                 }}
-                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-normal text-red-600 transition hover:bg-red-50"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-white/85 transition hover:bg-white/10 hover:text-white"
               >
                 <LogOut className="h-4 w-4" /> {s.nav.logout}
               </button>
@@ -151,9 +154,10 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="rounded-none bg-navy px-4 py-2 text-sm font-normal text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#1749AA] hover:shadow-md"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-flame px-5 py-2.5 text-sm font-semibold text-[#071B30] transition hover:bg-amber-hover"
             >
-              {s.nav.login}
+              <LogIn className="h-4 w-4" />
+              {lang === "hi" ? "लॉगिन / साइन अप" : "Login / Sign Up"}
             </Link>
           )}
         </div>
@@ -161,7 +165,7 @@ export default function Navbar() {
         {/* Mobile hamburger. */}
         <button
           type="button"
-          className="rounded-lg p-2 text-slate-700 transition hover:bg-slate-100 md:hidden"
+          className="rounded-xl border border-navy-soft bg-navy-700 p-2 text-white transition hover:bg-navy-soft md:hidden"
           onClick={() => setMenuOpen((v) => !v)}
           aria-label="Menu"
           aria-expanded={menuOpen}
@@ -171,7 +175,7 @@ export default function Navbar() {
       </div>
 
       {menuOpen && (
-        <div className="border-t border-slate-100 bg-white px-4 py-4">
+        <div className="border-t border-navy-700 bg-navy px-4 py-4 md:hidden">
           <div className="mx-auto flex max-w-7xl flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <LocationButton variant="inline" />
@@ -181,9 +185,9 @@ export default function Navbar() {
                   openVoiceAssistant(true);
                   setMenuOpen(false);
                 }}
-                className="flex items-center gap-1.5 px-2 py-1.5 text-sm font-normal text-slate-700 transition-colors hover:text-[#1749AA]"
+                className="flex items-center gap-1.5 rounded-xl border border-navy-soft bg-navy-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-navy-soft"
               >
-                <Mic className="h-4 w-4 text-[#B75000]" /> {s.nav.voice}
+                <Mic className="h-4 w-4 text-amber" /> {s.nav.voice}
               </button>
               <LanguageSwitcher />
             </div>
@@ -194,7 +198,7 @@ export default function Navbar() {
                   key={l.href}
                   href={l.href}
                   onClick={() => setMenuOpen(false)}
-                  className="rounded-lg px-2 py-2 text-sm font-normal text-slate-700 transition hover:bg-slate-100 hover:text-blue-700"
+                  className="rounded-xl px-3 py-2.5 text-sm font-medium text-white transition hover:bg-navy-700 hover:text-amber"
                 >
                   {l.label}
                 </Link>
@@ -202,18 +206,19 @@ export default function Navbar() {
             </nav>
 
             {ready && user ? (
-              <div className="flex flex-col gap-1 border-t border-slate-100 pt-3">
+              <div className="flex flex-col gap-1 border-t border-navy-700 pt-3">
                 <Link
                   href="/dashboard"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-normal text-slate-700 transition hover:bg-slate-100 hover:text-blue-700"
+                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-700"
                 >
                   {ready && user?.photo ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={user.photo} alt="My profile" className="h-8 w-8 rounded-full object-cover ring-1 ring-slate-200" />
+                    <img src={user.photo} alt="My profile" className="h-8 w-8 rounded-full object-cover ring-2 ring-amber" />
                   ) : (
-                    <UserIcon className="h-4 w-4" />
+                    <UserIcon className="h-4 w-4 text-amber" />
                   )}
+                  {s.nav.myProfile}
                 </Link>
                 <button
                   type="button"
@@ -222,7 +227,7 @@ export default function Navbar() {
                     setMenuOpen(false);
                     router.push("/");
                   }}
-                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-normal text-red-600 transition hover:bg-red-50"
+                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-white/85 transition hover:bg-white/10"
                 >
                   <LogOut className="h-4 w-4" /> {s.nav.logout}
                 </button>
@@ -231,9 +236,10 @@ export default function Navbar() {
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="mt-1 rounded-none bg-navy px-4 py-2.5 text-center text-sm font-normal text-white transition hover:bg-[#1749AA]"
+                className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-flame px-4 py-2.5 text-center text-sm font-semibold text-[#071B30] transition hover:bg-amber-hover"
               >
-                {s.nav.login}
+                <LogIn className="h-4 w-4" />
+                {lang === "hi" ? "लॉगिन / साइन अप" : "Login / Sign Up"}
               </Link>
             )}
           </div>

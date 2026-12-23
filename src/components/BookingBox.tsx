@@ -104,22 +104,27 @@ export default function BookingBox({
       : `/dashboard?setup=1&next=${encodeURIComponent(bookingHref)}`;
 
   return (
-    <div className="card sticky top-24 p-6">
-      <PriceMeta service={service} tier={tier} />
+    <div className="sticky top-24 rounded-3xl border-2 border-navy bg-white p-5 shadow-[0_8px_28px_rgba(0,28,60,0.08)] sm:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <PriceMeta service={service} tier={tier} />
+        <span className="shrink-0 rounded-full bg-softorange px-2.5 py-1 text-xs font-semibold text-navy">
+          {lang === "hi" ? "इंस्टेंट प्रो" : "Instant Pro"}
+        </span>
+      </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => setMode("instant")} className={`rounded-xl border px-3 py-2 text-sm font-normal transition ${mode === "instant" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>{s.booking.instantCta}</button>
-        <button type="button" onClick={() => setMode("scheduled")} className={`rounded-xl border px-3 py-2 text-sm font-normal transition ${mode === "scheduled" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>{s.booking.scheduledCta}</button>
+      <div className="mt-5 grid grid-cols-2 gap-2.5">
+        <button type="button" onClick={() => setMode("instant")} className={`min-h-11 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${mode === "instant" ? "border-flame bg-flame text-[#071B30]" : "border-[#C9D9EC] bg-white text-navy hover:border-primary"}`}>{s.booking.instantCta}</button>
+        <button type="button" onClick={() => setMode("scheduled")} className={`min-h-11 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${mode === "scheduled" ? "border-flame bg-flame text-[#071B30]" : "border-[#C9D9EC] bg-white text-navy hover:border-primary"}`}>{s.booking.scheduledCta}</button>
       </div>
 
       <div className="mt-5">
-        <h2 className="flex items-center gap-2 text-sm font-normal uppercase tracking-wide text-green-700">
+        <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-provider-green-deep">
           <Check className="h-4 w-4" /> {s.detail.includes}
         </h2>
-        <ul className="mt-2.5 space-y-1.5">
+        <ul className="mt-2.5 space-y-2">
           {includes.slice(0, 4).map((i) => (
-            <li key={i} className="flex gap-2 text-sm text-slate-600">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+            <li key={i} className="flex gap-2 text-sm text-[#334155]">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#028761]" />
               {i}
             </li>
           ))}
@@ -137,8 +142,8 @@ export default function BookingBox({
               onClick={() => setDate(d.value)}
               className={`rounded-lg border px-1 py-2 text-[11px] font-normal leading-4 transition ${
                 date === d.value
-                  ? "border-blue-600 bg-blue-600 text-white"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-blue-300"
+                  ? "border-flame bg-flame text-[#071B30]"
+                  : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
               }`}
             >
               {d.label}
@@ -164,8 +169,8 @@ export default function BookingBox({
                 onClick={() => setTime(slot.start)}
                 className={`rounded-lg border px-1 py-2 text-xs font-normal transition ${
                   time === slot.start
-                    ? "border-flame bg-flame text-navy"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-flame-400"
+                    ? "border-flame bg-flame text-[#071B30]"
+                    : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
                 }`}
               >
                 <span className="block">{slot.start}</span>
@@ -179,7 +184,7 @@ export default function BookingBox({
       )}
       {user && !profileComplete ? (
         <div className="mt-5 space-y-2">
-          <button type="button" disabled className="btn-accent mt-0 w-full py-3 text-base opacity-50 cursor-not-allowed">
+          <button type="button" disabled className="btn-primary mt-0 w-full py-3 text-base opacity-50 cursor-not-allowed">
             {s.detail.bookNow}
           </button>
           <p className="text-xs text-amber-800">
@@ -188,21 +193,21 @@ export default function BookingBox({
           </p>
         </div>
       ) : (
-        <Link href={href} aria-disabled={mode === "scheduled" && (!time || slotsLoading)} className={`btn-accent mt-5 w-full py-3 text-base ${!time || slotsLoading ? "pointer-events-none opacity-50" : ""}`}>
+        <Link href={href} aria-disabled={mode === "scheduled" && (!time || slotsLoading)} className={`btn-primary mt-5 w-full py-3 text-base ${!time || slotsLoading ? "pointer-events-none opacity-50" : ""}`}>
           {s.detail.bookNow}
         </Link>
       )}
 
-      <ul className="mt-4 space-y-2 text-xs text-slate-500">
+      <ul className="mt-4 space-y-2 text-xs text-[#5A687B]">
         <li className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-green-600" /> {s.detail.trained}
+          <ShieldCheck className="h-4 w-4 text-[#028761]" /> {s.detail.trained}
         </li>
         <li className="flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-blue-600" /> {s.detail.nearbyNote}
+          <MapPin className="h-4 w-4 text-primary" /> {s.detail.nearbyNote}
         </li>
       </ul>
 
-      <p className="mt-4 rounded-xl bg-flame-50 p-3 text-xs leading-5 text-amber-800">
+      <p className="mt-4 rounded-xl bg-sky p-3 text-xs leading-5 text-navy">
         {s.detail.priceNote}
       </p>
     </div>

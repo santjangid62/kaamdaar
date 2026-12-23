@@ -368,7 +368,8 @@ export default function ProviderPortalPage() {
     try {
       const normalized = `+91${normalizePhoneInput(phone)}`;
       await verifyOtp(normalized, otp.trim(), "provider");
-      await resolveProvider(); setOtp(""); setOtpSent(false); setNotice("Provider login successful.");
+      await resolveProvider();
+      setOtp(""); setOtpSent(false); setNotice("Provider login successful.");
     } catch (e) { setError(e instanceof Error ? e.message : "OTP verification failed."); }
     finally { setBusy(false); }
   }

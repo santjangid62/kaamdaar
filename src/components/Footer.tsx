@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
-import { AtSign, Camera, MessageCircle, Send, Heart } from "lucide-react";
+import { AtSign, Camera, Heart, MessageCircle, Send } from "lucide-react";
 import Year from "./Year";
 import { useApp } from "./AppProvider";
 import { useLang } from "../lib/i18n";
@@ -14,26 +13,14 @@ export default function Footer() {
   const tagline = settings.site_tagline?.trim() || s.footer.tagline;
   const description = settings.site_description?.trim() || s.footer.desc;
 
-  const cols = [
-    {
-      title: s.footer.quickLinks,
-      links: [
-        { href: "/", label: s.footer.links.home },
-        { href: "/services", label: s.footer.links.services },
-        { href: "/about", label: s.footer.links.about },
-        { href: "/#areas", label: s.footer.links.serviceAreas },
-        { href: "/refer", label: s.footer.links.refer },
-      ],
-    },
-    {
-      title: s.footer.support,
-      links: [
-        { href: "/help", label: s.footer.links.helpCenter },
-        { href: "/help", label: s.footer.links.faqs },
-        { href: "/dashboard", label: s.footer.links.track },
-        { href: "/delete-account", label: s.footer.links.deletion },
-      ],
-    },
+  const links = [
+    { href: "/about", label: s.footer.links.about },
+    { href: "/refer", label: s.footer.links.refer },
+    { href: "/how-it-works", label: s.nav.howItWorks },
+    { href: "/services", label: s.footer.links.services },
+    { href: "/help", label: s.footer.links.helpCenter },
+    { href: "/terms", label: s.footer.links.terms },
+    { href: "/privacy", label: s.footer.links.privacy },
   ];
 
   const socials = [
@@ -44,80 +31,61 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="mt-20 border-t border-slate-200/60 bg-navy text-white">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-4">
-        <div className="lg:col-span-2">
-          <Link href="/" className="inline-block">
-            <Image
-              src="/kaamdaar-logo-white.png"
-              alt={siteName}
-              width={180}
-              height={62}
-              className="h-auto w-44"
-            />
-          </Link>
-          <p className="mt-3 text-lg font-normal text-flame">
-            {tagline}
-          </p>
-          <p className="mt-3 max-w-xs text-sm leading-6 text-blue-200">
-            {description}
-          </p>
-          <div className="mt-5 flex gap-3">
-            {socials.map(({ Icon, label }) => (
-              <span
-                key={label}
-                title={label}
-                className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-blue-100 transition hover:bg-flame hover:text-navy"
-              >
-                <Icon className="h-4 w-4" />
+    <footer className="mt-16 bg-navy text-white">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+          <div className="max-w-sm">
+            <Link href="/" className="inline-flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-flame text-lg font-bold text-[#071B30]">
+                K
               </span>
+              <span className="flex flex-col leading-none">
+                <span className="text-[17px] font-bold tracking-tight text-white">{siteName.toUpperCase()}</span>
+                <span className="mt-1 text-[10px] font-semibold tracking-[0.12em] text-amber">{tagline}</span>
+              </span>
+            </Link>
+            <p className="mt-4 text-sm leading-6 text-lightblue/80">{description}</p>
+            <div className="mt-5 flex gap-2.5">
+              {socials.map(({ Icon, label }) => (
+                <span
+                  key={label}
+                  title={label}
+                  className="grid h-9 w-9 place-items-center rounded-xl border border-navy-soft bg-navy-700 text-amber transition hover:bg-navy-soft"
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-x-7 gap-y-3 lg:max-w-xl lg:justify-end">
+            {links.map((l) => (
+              <Link
+                key={l.href + l.label}
+                href={l.href}
+                className="text-sm font-semibold text-white/90 transition hover:text-amber"
+              >
+                {l.label}
+              </Link>
             ))}
+            <a
+              href="mailto:support@kaamdaar.in"
+              className="text-sm font-semibold text-amber transition hover:text-amber-hover"
+            >
+              support@kaamdaar.in
+            </a>
           </div>
         </div>
 
-        {cols.map((c) => (
-          <div key={c.title}>
-            <h4 className="text-sm font-normal uppercase tracking-wide text-white">
-              {c.title}
-            </h4>
-            <ul className="mt-4 space-y-2.5">
-              {c.links.map((l) => (
-                <li key={`${c.title}-${l.label}`}>
-                  <Link
-                    href={l.href}
-                    className="text-sm text-blue-200 transition hover:text-flame"
-                  >
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-
-      <div className="border-t border-white/15">
-        <div className="mx-auto flex max-w-7xl flex-col items-center gap-3 px-4 py-5 text-center text-xs text-blue-200 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-4 md:text-left">
-          <p className="text-blue-200/75 md:justify-self-start">
+        <div className="mt-10 flex flex-col gap-3 border-t border-navy-700 pt-5 text-xs text-lightblue/70 sm:flex-row sm:items-center sm:justify-between">
+          <p>
             © <Year /> Unique IT Solutions. {s.footer.rights}
           </p>
-
-          <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-normal text-blue-100/90">
+          <p className="flex items-center gap-1.5">
             <span>{s.footer.madeWith}</span>
-            <span className="font-normal text-white">
-              Unique IT Solutions - A Unit of Unique Computers, The Best One
-            </span>
             <Heart className="h-3.5 w-3.5 fill-flame text-flame" aria-label="love" />
+            <span>in India</span>
           </p>
-
-          <div className="flex items-center justify-center gap-4 text-blue-200/70 md:justify-self-end">
-            <Link href="/terms" className="whitespace-nowrap transition hover:text-flame">
-              {s.footer.links.terms}
-            </Link>
-            <Link href="/privacy" className="whitespace-nowrap transition hover:text-flame">
-              {s.footer.links.privacy}
-            </Link>
-          </div>
         </div>
       </div>
     </footer>

@@ -61,14 +61,14 @@ export default function LiveStats() {
       value: value(stats?.providers),
       label: labels[3].label,
       badge: stats ? `${stats.onlinePros} ${t("online", "ऑनलाइन")}` : "",
-      tone: "bg-blue-50 text-blue-600",
+      tone: "bg-primary-light text-primary",
     },
     {
       icon: LayoutGrid,
       value: value(stats?.services),
       label: labels[2].label,
       badge: stats?.areas ? `${stats.areas} ${t("areas", "क्षेत्र")}` : "",
-      tone: "bg-flame-50 text-flame-600",
+      tone: "bg-softorange text-flame-deep",
     },
     {
       icon: Users,
@@ -77,7 +77,7 @@ export default function LiveStats() {
       badge: stats?.completedBookings
         ? `${stats.completedBookings.toLocaleString("en-IN")} ${t("bookings done", "बुकिंग पूरी")}`
         : "",
-      tone: "bg-emerald-50 text-emerald-600",
+      tone: "bg-provider-card-alt text-provider-green-dark",
     },
     {
       icon: Star,
@@ -86,54 +86,43 @@ export default function LiveStats() {
       badge: stats?.liveBookings
         ? `${stats.liveBookings} ${t("live now", "अभी लाइव")}`
         : "",
-      tone: "bg-amber-50 text-amber-600",
+      tone: "bg-sky text-navy",
     },
   ];
 
   return (
-    <section className="relative border-y border-slate-100 bg-white py-12">
-      <div className="section-shell">
-        <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+    <section className="border-b border-[#C9D9EC] bg-white">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="relative flex h-2.5 w-2.5">
+            <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#028761]" />
             </span>
-            <p className="text-sm font-normal text-navy">
-              {t("Kaamdaar right now", "कामदार अभी")}
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+              {t("Kaamdaar right now — live", "कामदार अभी — लाइव")}
             </p>
-            <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-normal uppercase tracking-wide text-emerald-700 ring-1 ring-emerald-200">
-              {t("live", "लाइव")}
-            </span>
           </div>
-          <p className="text-xs font-normal text-slate-500">
+          <p className="text-[11px] text-[#5A687B]">
             {t("Live counts from our database — refreshed every 20 seconds", "डेटाबेस से लाइव आंकड़े — हर 20 सेकंड में अपडेट")}
           </p>
         </div>
 
-        <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-6 lg:grid-cols-4">
           {cards.map((card) => (
-            <div
-              key={card.label}
-              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_18px_44px_-34px_rgba(11,31,58,0.65)] transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_22px_48px_-28px_rgba(18,97,160,0.45)]"
-            >
-              <span className="absolute inset-x-0 top-0 h-1 bg-blue-600" />
-              <div className="flex items-start justify-between gap-2">
-                <span
-                  className={`grid h-10 w-10 place-items-center rounded-xl transition group-hover:bg-navy group-hover:text-white ${card.tone}`}
-                >
-                  <card.icon className="h-5 w-5" />
-                </span>
-                {card.badge && (
-                  <span className="rounded-full bg-slate-50 px-2 py-1 text-[10px] font-normal text-slate-500 ring-1 ring-slate-100">
-                    {card.badge}
-                  </span>
-                )}
+            <div key={card.label} className="flex items-center gap-3.5">
+              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${card.tone}`}>
+                <card.icon className="h-[22px] w-[22px]" />
+              </span>
+              <div className="min-w-0">
+                <dd className="font-mono text-xl font-bold tabular-nums leading-7 text-navy">
+                  {card.value}
+                </dd>
+                <dt className="truncate text-xs text-[#5A687B]">
+                  {card.label}
+                  {card.badge ? <span className="text-[#028761]"> · {card.badge}</span> : null}
+                </dt>
               </div>
-              <dd className="mt-4 text-3xl font-normal tabular-nums tracking-tight text-navy">
-                {card.value}
-              </dd>
-              <dt className="mt-1 text-xs font-normal text-slate-500">{card.label}</dt>
             </div>
           ))}
         </dl>

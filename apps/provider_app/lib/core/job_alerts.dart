@@ -236,11 +236,19 @@ class JobAlertCenter {
         nav == null ? null : ScaffoldMessenger.maybeOf(nav.context);
     try {
       final updated = await Api.accept(booking, me);
-      if (nav == null) return;
+      // Refresh the inbox so the dashboard stops showing this booking as
+      // an unaccepted offer and lists it as an active job.
+      unawaited(checkNow());
+      var navState = jobAlertNavigatorKey.currentState;
+      for (var i = 0; i < 20 && navState == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        navState = jobAlertNavigatorKey.currentState;
+      }
+      if (navState == null) return;
+      navState.push(MaterialPageRoute(
+          builder: (_) => JobDetailScreen(bookingId: updated.id, provider: me)));
       // Kept on top of the shell (not replacing it) so the watcher and the
       // missed counter keep working when the Pro comes back.
-      nav.push(MaterialPageRoute(
-          builder: (_) => JobDetailScreen(bookingId: updated.id, provider: me)));
     } catch (e) {
       final message = e.toString().contains("already accepted")
           ? "Kisi aur Pro ne pehle accept kar liya"

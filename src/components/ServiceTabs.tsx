@@ -39,7 +39,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
   const unitLabel = s.services.units[unitKey] ?? unitKey;
 
   return (
-    <div>
+    <div className="flex flex-col gap-5 rounded-3xl border border-[#C9D9EC] bg-white p-5 shadow-[0_4px_16px_rgba(0,28,60,0.05)] sm:p-6">
       {/* badges */}
       <ul className="flex flex-wrap gap-2">
         {s.detail.badges.map((b) => (
@@ -53,16 +53,16 @@ export default function ServiceTabs({ service }: { service: Service }) {
       </ul>
 
       {/* tab bar */}
-      <div className="mt-6 flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="flex gap-2 overflow-x-auto border-b border-[#C9D9EC] pb-3">
         {TAB_KEYS.map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setTab(t)}
-            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-sm font-normal transition ${
+            className={`min-h-11 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
               tab === t
-                ? "border-flame text-flame-600"
-                : "border-transparent text-slate-500 hover:text-slate-800"
+                ? "bg-navy text-white"
+                : "text-navy hover:bg-sky"
             }`}
           >
             {TAB_LABELS[t]}
@@ -70,7 +70,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
         ))}
       </div>
 
-      <div className="mt-6">
+      <div>
         {tab === "overview" && (
           <div className="space-y-6">
             <section>
@@ -279,11 +279,11 @@ export function PriceMeta({
   const isPremium = tier === "premium" && premium > 0;
   return (
     <div className="flex items-end gap-2">
-      <span className="flex items-center text-4xl font-normal text-slate-900">
+      <span className="flex items-center font-mono text-4xl font-bold tabular-nums text-navy">
         <IndianRupee className="h-6 w-6" />
         {isPremium ? premium : service.price}
       </span>
-      <span className="pb-1.5 text-sm text-slate-500">
+      <span className="pb-1.5 text-sm text-[#5A687B]">
         {isPremium ? s.services.premiumRate : s.detail.startingPriceLabel}
       </span>
     </div>

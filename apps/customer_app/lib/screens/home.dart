@@ -311,7 +311,19 @@ class _HomeScreenState extends State<HomeScreen> {
       const CustomerReviewsScreen(),
       const ProfileScreen(),
     ];
-    return Scaffold(
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_tab != 0) {
+          setState(() {
+            _tab = 0;
+            _visitedTabs.add(0);
+            _saveHomeTab(0);
+          });
+        }
+      },
+      child: Scaffold(
       body: Stack(children: [
         IndexedStack(
                         index: (_tab == 2 ? 0 : _tab).clamp(0, pages.length - 1),
@@ -349,6 +361,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -705,6 +718,87 @@ class _HomeTabState extends State<_HomeTab> {
     );
   }
 
+  Widget _ratingFilterBar() {
+    const options = <double>[0, 3.5, 4.0, 4.5];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          Container(
+            width: 30, height: 30,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [KColors.amber, KColors.flame]),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.star_rounded, color: Colors.white, size: 18),
+          ),
+          const SizedBox(width: 9),
+          Text('Top rated near you',
+              style: TextStyle(color: KColors.text, fontSize: 15, fontWeight: FontWeight.w500)),
+          const Spacer(),
+          if (_minRating > 0)
+            GestureDetector(
+              onTap: () => setState(() => _minRating = 0),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: Text('Clear',
+                    style: TextStyle(color: KColors.flame, fontSize: 12, fontWeight: FontWeight.w500)),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 42,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: options.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final r = options[index];
+              final selected = _minRating == r;
+              return GestureDetector(
+                onTap: () => setState(() => _minRating = r),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  decoration: BoxDecoration(
+                    gradient: selected
+                        ? const LinearGradient(colors: [Color(0xFFFF9A2E), KColors.flame])
+                        : null,
+                    color: selected ? null : KColors.card,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: selected ? KColors.flame : KColors.border),
+                    boxShadow: selected
+                        ? [BoxShadow(color: KColors.flame.withOpacity(.3), blurRadius: 12, offset: const Offset(0, 5))]
+                        : [BoxShadow(color: Colors.black.withOpacity(.04), blurRadius: 8, offset: const Offset(0, 3))],
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(
+                      r == 0 ? Icons.auto_awesome_rounded : Icons.star_rounded,
+                      size: 17,
+                      color: selected ? Colors.white : KColors.amber,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      r == 0 ? 'All ratings' : '${r.toStringAsFixed(1)} & above',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: selected ? Colors.white : KColors.text,
+                      ),
+                    ),
+                  ]),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final filtering = _search.text.trim().isNotEmpty;
@@ -725,7 +819,7 @@ class _HomeTabState extends State<_HomeTab> {
               ),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('KAAMDAAR', style: TextStyle(color: KColors.text, fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+                Text('KAAMDAAR', style: TextStyle(color: KColors.text, fontSize: 15, fontWeight: FontWeight.w500, letterSpacing: 1.2)),
                 const SizedBox(height: 3),
                 InkWell(onTap: _detectLocation, child: Row(children: [
                   Icon(Icons.location_on, color: KColors.flame, size: 14),
@@ -736,10 +830,21 @@ class _HomeTabState extends State<_HomeTab> {
                 ])),
               ])),
               const SizedBox(width: 6),
-              IconButton(
-                tooltip: 'Notifications',
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
-                icon: Icon(Icons.notifications_none_rounded, color: KColors.text, size: 25),
+              Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(11),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(11),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+                  child: IconBox(
+                    icon: Icons.notifications_none_rounded,
+                    color: KColors.text,
+                    size: 40,
+                    iconSize: 22,
+                    radius: 11,
+                    tint: 0.08,
+                  ),
+                ),
               ),
               InkWell(
                 customBorder: const CircleBorder(),
@@ -750,7 +855,7 @@ class _HomeTabState extends State<_HomeTab> {
               ),
             ]),
             const SizedBox(height: 16),
-            Text('Hi ${_user?.name ?? 'there'} 👋', style: TextStyle(color: KColors.text, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.4)),
+            Text('Hi ${_user?.name ?? 'there'} 👋', style: TextStyle(color: KColors.text, fontSize: 22, fontWeight: FontWeight.w500, letterSpacing: -.4)),
             const SizedBox(height: 8),
 
             /* search bar */
@@ -802,23 +907,6 @@ class _HomeTabState extends State<_HomeTab> {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                Text('Rating:', style: TextStyle(fontSize: 12, color: KColors.muted)),
-                const SizedBox(width: 8),
-                ...<double>[0.0, 3.0, 4.0, 4.5].map((r) => Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    label: Text(r == 0 ? 'All' : '${r.toStringAsFixed(1)}★+'),
-                    selected: _minRating == r,
-                    selectedColor: KColors.amber.withOpacity(.35),
-                    onSelected: (_) => setState(() => _minRating = r),
-                  ),
-                )),
-              ]),
-            ),
             const SizedBox(height: 12),
 
             if (!filtering && _recent.isNotEmpty) ...[
@@ -834,10 +922,7 @@ class _HomeTabState extends State<_HomeTab> {
                     _load();
                   },
                   child: Row(children: [
-                    Container(width: 44, height: 44,
-                      decoration: BoxDecoration(color: KColors.flame.withOpacity(.10),
-                        borderRadius: BorderRadius.circular(12)),
-                      child: Icon(Icons.home_repair_service_rounded, color: KColors.flame)),
+                    IconBox(icon: Icons.home_repair_service_rounded, color: KColors.flame, size: 44, iconSize: 22, radius: 12, tint: 0.10),
                     const SizedBox(width: 11),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(b.serviceName, maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -880,7 +965,7 @@ class _HomeTabState extends State<_HomeTab> {
                         Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
                           child: Text((ad['couponCode'] ?? '').toString(),
-                            style: const TextStyle(color: Color(0xFF045B3A), fontSize: 11, fontWeight: FontWeight.bold))),
+                            style: const TextStyle(color: Color(0xFF045B3A), fontSize: 11, fontWeight: FontWeight.w500))),
                     ]),
                     const SizedBox(height: 10),
                     Text((ad['title'] ?? '').toString(),
@@ -893,6 +978,8 @@ class _HomeTabState extends State<_HomeTab> {
                   ]),
                 ),
               )),
+              _ratingFilterBar(),
+              const SizedBox(height: 16),
               if (_loading)
                 Padding(padding: EdgeInsets.symmetric(vertical: 40),
                   child: Center(child: CircularProgressIndicator(color: KColors.flame)))
@@ -1011,9 +1098,7 @@ class _CustomerReviewsScreenState extends State<CustomerReviewsScreen> {
                     builder: (_) => TrackScreen(bookingId: booking.id),
                   )),
                   child: Row(children: [
-                    Container(width: 46, height: 46,
-                      decoration: BoxDecoration(color: KColors.flame.withOpacity(.10), borderRadius: BorderRadius.circular(14)),
-                      child: Icon(Icons.star_rounded, color: KColors.flame, size: 27)),
+                    IconBox(icon: Icons.star_rounded, color: KColors.flame, size: 46, iconSize: 27, radius: 14, tint: 0.10),
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(booking.serviceName, style: TextStyle(fontWeight: FontWeight.normal, color: KColors.text)),

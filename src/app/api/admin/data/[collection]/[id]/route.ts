@@ -92,6 +92,16 @@ export async function PATCH(
     }
   }
 
+  // Keep the provider's legacy `status` field and the dispatch-facing
+  // `availabilityStatus` field in sync when an admin edits either one.
+  if (collection === "providers") {
+    if (typeof clean.status === "string") {
+      clean.availabilityStatus = clean.status === "Online" ? "available" : "offline";
+    } else if (typeof clean.availabilityStatus === "string") {
+      clean.status = clean.availabilityStatus === "available" ? "Online" : "Offline";
+    }
+  }
+
   const row = await patch(collection, id, clean);
   if (!row) return NextResponse.json({ error: "Row not found" }, { status: 404 });
   clearAdminDataCaches(collection);

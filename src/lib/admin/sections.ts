@@ -25,7 +25,7 @@ export const NAV: NavGroup[] = [
     items: [
       { slug: "all-bookings", label: "All Bookings", icon: "List" },
       { slug: "live-bookings", label: "Live Bookings", icon: "Monitor" },
-      { slug: "live-locations", label: "Live Locations", icon: "MapPin" },
+      { slug: "live-locations", label: "Online Providers", icon: "MapPin" },
       { slug: "cancelled-bookings", label: "Cancelled Bookings", icon: "CircleX" },
       { slug: "cancellation-requests", label: "Cancellation Requests", icon: "ClipboardCheck" },
       { slug: "missed-bookings", label: "Missed Bookings", icon: "CircleX" },

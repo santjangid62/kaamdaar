@@ -2,8 +2,11 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -183,6 +186,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
   List<BookingItem> _active = [];
   List<BookingItem> _all = [];
   WalletInfo? _wallet;
+  bool _walletLowShown = false;
   bool _available = true;
   bool _busy = false;
   bool _loading = true;
@@ -375,6 +379,24 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
         _busy = me.availabilityStatus == "busy";
         _error = null;
       });
+      if (mounted && (wallet?.balance ?? 0) < 200 && !_walletLowShown) {
+        _walletLowShown = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(KaamdaarLanguage.text('Low wallet balance', 'Wallet balance kam hai')),
+              content: Text(KaamdaarLanguage.text(
+                'Your wallet balance is below ₹200. You will not receive new job notifications until you recharge. Recharge later to start receiving jobs.',
+                'Aapka wallet balance ₹200 se kam hai. Recharge hone tak aapko naye job notifications nahi milenge. Jobs receive karne ke liye baad mein recharge karein.')),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: Text(KaamdaarLanguage.text('OK', 'OK'))),
+              ],
+            ),
+          );
+        });
+      }
     } catch (e) {
       // A transient DNS/socket failure must not replace a previously loaded
       // dashboard with a full-screen error. The 5-second poll and resume hook
@@ -393,6 +415,8 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
     setState(() => _available = value);
     try {
       await Api.setAvailability(value);
+      // Sync local provider state with the server response.
+      if (mounted) await _load(silent: true);
     } catch (e) {
       if (mounted) {
         setState(() => _available = previous);
@@ -536,7 +560,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                     const SizedBox(width: 9),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(_busy ? KaamdaarLanguage.text('On a job — Busy', 'Kaam par vyast hain') : (_available ? KaamdaarLanguage.text('You are Online', 'Aap Online hain') : KaamdaarLanguage.text('You are Offline', 'Aap Offline hain')),
-                        style: const TextStyle(color: Colors.white,                         fontWeight: FontWeight.w600, fontSize: 13)),
+                        style: const TextStyle(color: Colors.white,                         fontWeight: FontWeight.w500, fontSize: 13)),
                       Text(_busy ? KaamdaarLanguage.text('New requests are paused until this job is completed', 'Naye requests tab tak ruke hain jab tak ye kaam poora na ho') : (_available ? KaamdaarLanguage.text('New service requests are enabled', 'Naye service requests milenge') : KaamdaarLanguage.text('Turn on to receive nearby jobs', 'Nearby jobs ke liye Online karein')),
                         style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: 10.5)),
                     ])),
@@ -593,17 +617,13 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                         : PColors.red.withValues(alpha: .35),
                     child: Row(
                       children: [
-                        Container(
-                          height: 38,
-                          width: 38,
-                          decoration: BoxDecoration(
-                            color: (today.isEmpty ? Colors.black : PColors.red)
-                                .withValues(alpha: .08),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(Icons.notifications_off_outlined,
-                              size: 19,
-                              color: today.isEmpty ? PColors.textDim : PColors.red),
+                        IconBox(
+                          icon: Icons.notifications_off_outlined,
+                          color: today.isEmpty ? PColors.textDim : PColors.red,
+                          size: 38,
+                          iconSize: 19,
+                          radius: 10,
+                          tint: 0.08,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -684,7 +704,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
               children: [
                 Text(KaamdaarLanguage.text('New Service Requests', 'Naye Service Requests'),
                     style: TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 16, color: PColors.text)),
+                        fontWeight: FontWeight.w500, fontSize: 16, color: PColors.text)),
                 const SizedBox(width: 8),
                 if (_offers.isNotEmpty)
                   Container(
@@ -763,7 +783,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                                   Padding(
                                     padding: const EdgeInsets.only(top: 3),
                                     child: Text('Timer ${_timerText(b.startedAt)}',
-                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: PColors.green)),
+                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: PColors.green)),
                                   ),
                               ],
                             ),
@@ -816,12 +836,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
     return Expanded(
       child: Column(
         children: [
-          Container(
-            width: 31,
-            height: 31,
-            decoration: BoxDecoration(color: accent.withValues(alpha: .11), borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, size: 16, color: accent),
-          ),
+          IconBox(icon: icon, color: accent, size: 31, iconSize: 16, radius: 10, tint: 0.11),
           const SizedBox(height: 6),
           Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.normal, color: PColors.text)),
@@ -1111,17 +1126,12 @@ class _JobsTabState extends State<JobsTab> {
                                       },
                                       child: Row(
                                         children: [
-                                          Container(
-                                            height: 40,
-                                            width: 40,
-                                            decoration: BoxDecoration(
-                                              color: jobStatusColor(b.status)
-                                                  .withValues(alpha: .12),
-                                              borderRadius: BorderRadius.circular(10),
-                                            ),
-                                            child: Icon(Icons.handyman,
-                                                size: 20,
-                                                color: jobStatusColor(b.status)),
+                                          IconBox(
+                                            icon: Icons.handyman,
+                                            color: jobStatusColor(b.status),
+                                            size: 40,
+                                            iconSize: 20,
+                                            radius: 10,
                                           ),
                                           const SizedBox(width: 12),
                                           Expanded(
@@ -1131,7 +1141,7 @@ class _JobsTabState extends State<JobsTab> {
                                               children: [
                                                 Text(b.serviceName,
                                                     style: const TextStyle(
-                                                        fontWeight: FontWeight.w600,
+                                                        fontWeight: FontWeight.w500,
                                                         fontSize: 13.5)),
                                                 Text('${b.date} • ${b.slot}',
                                                     style: const TextStyle(
@@ -1145,7 +1155,7 @@ class _JobsTabState extends State<JobsTab> {
                                             children: [
                                               Text(rupees(b.amount),
                                                   style: const TextStyle(
-                                                      fontWeight: FontWeight.w700,
+                                                      fontWeight: FontWeight.w500,
                                                       fontSize: 14,
                                                       color: PColors.text)),
                                               const SizedBox(height: 3),
@@ -1364,6 +1374,7 @@ class WalletTab extends StatefulWidget {
 class _WalletTabState extends State<WalletTab> {
 
   WalletInfo? _wallet;
+  bool _walletLowShown = false;
   List<WalletTxn> _txns = [];
   bool _loading = true;
 
@@ -1394,6 +1405,180 @@ class _WalletTabState extends State<WalletTab> {
     }
   }
 
+  static const int _recentWindowMs = 30 * 24 * 60 * 60 * 1000;
+  int _tab = 0;
+  bool _exporting = false;
+
+  List<WalletTxn> get _recentTxns {
+    final cutoff = DateTime.now().millisecondsSinceEpoch - _recentWindowMs;
+    return _txns.where((t) => t.createdAt >= cutoff).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  List<WalletTxn> get _previousTxns {
+    final cutoff = DateTime.now().millisecondsSinceEpoch - _recentWindowMs;
+    return _txns.where((t) => t.createdAt < cutoff).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  String _two(int n) => n.toString().padLeft(2, '0');
+
+  String _csvDate(int ms) {
+    final d = DateTime.fromMillisecondsSinceEpoch(ms);
+    return '${d.year}-${_two(d.month)}-${_two(d.day)} ${_two(d.hour)}:${_two(d.minute)}';
+  }
+
+  String _csvEscape(String value) => '"${value.replaceAll('"', '""')}"';
+
+  String _buildCsv() {
+    final rows = <String>['Date,Type,Description,Amount (INR),Balance after (INR)'];
+    for (final t in _txns) {
+      rows.add([
+        _csvEscape(_csvDate(t.createdAt)),
+        _csvEscape(t.kind),
+        _csvEscape(t.note.isEmpty ? t.kind : t.note),
+        t.amount.toString(),
+        t.balanceAfter.toString(),
+      ].join(','));
+    }
+    return rows.join('\r\n');
+  }
+
+  Future<void> _exportCsv({required bool share}) async {
+    if (_txns.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No transactions to export yet.')),
+        );
+      }
+      return;
+    }
+    setState(() => _exporting = true);
+    try {
+      Directory dir;
+      try {
+        dir = await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
+      } catch (_) {
+        dir = await getApplicationDocumentsDirectory();
+      }
+      if (!await dir.exists()) await dir.create(recursive: true);
+      final now = DateTime.now();
+      final stamp = '${now.year}${_two(now.month)}${_two(now.day)}-${_two(now.hour)}${_two(now.minute)}';
+      final file = File('${dir.path}/kaamdaar-wallet-transactions-$stamp.csv');
+      await file.writeAsString(_buildCsv(), flush: true);
+      if (share) {
+        await SharePlus.instance.share(ShareParams(
+          files: [XFile(file.path, mimeType: 'text/csv')],
+          subject: 'Kaamdaar wallet transactions',
+          text: 'Kaamdaar wallet transactions (${_txns.length} entries)',
+        ));
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('CSV downloaded: ${file.path}')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not export CSV: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Widget _txnTab(int index, String title, String subtitle) {
+    final active = _tab == index;
+    final count = index == 0 ? _recentTxns.length : _previousTxns.length;
+    return GestureDetector(
+      onTap: () => setState(() => _tab = index),
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        decoration: BoxDecoration(
+          color: active ? PColors.green : Colors.transparent,
+          borderRadius: BorderRadius.circular(13),
+          boxShadow: active
+              ? [BoxShadow(color: PColors.green.withValues(alpha: .28), blurRadius: 10, offset: const Offset(0, 4))]
+              : const [],
+        ),
+        child: Column(children: [
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Flexible(
+              child: Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w500,
+                      color: active ? Colors.white : PColors.text)),
+            ),
+            const SizedBox(width: 5),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                color: active ? Colors.white.withValues(alpha: .24) : PColors.border.withValues(alpha: .7),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text('$count',
+                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w500,
+                      color: active ? Colors.white : PColors.text)),
+            ),
+          ]),
+          const SizedBox(height: 2),
+          Text(subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 9.5,
+                  color: active ? Colors.white.withValues(alpha: .86) : PColors.muted)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _txnTile(WalletTxn t) {
+    final credit = t.amount >= 0;
+    final d = DateTime.fromMillisecondsSinceEpoch(t.createdAt);
+    final date = '${_two(d.day)}/${_two(d.month)}/${d.year} · ${_two(d.hour)}:${_two(d.minute)}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: CardBox(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+        child: Row(children: [
+          IconBox(
+            icon: credit ? Icons.south_west_rounded : Icons.north_east_rounded,
+            color: credit ? PColors.green : PColors.red,
+            size: 38,
+            iconSize: 19,
+            radius: 12,
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t.note.isEmpty ? t.kind : t.note,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12.5, color: PColors.text)),
+              const SizedBox(height: 3),
+              Text('$date · ${t.kind}',
+                  style: const TextStyle(fontSize: 10.5, color: PColors.textDim)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('${credit ? '+' : '−'}${rupees(t.amount.abs())}',
+                style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13,
+                    color: credit ? PColors.green : PColors.red)),
+            const SizedBox(height: 2),
+            Text('Bal ${rupees(t.balanceAfter)}',
+                style: const TextStyle(fontSize: 9.5, color: PColors.textDim)),
+          ]),
+        ]),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1401,6 +1586,7 @@ class _WalletTabState extends State<WalletTab> {
       return const Center(child: CircularProgressIndicator(color: PColors.green));
     }
     final balance = _wallet?.balance ?? 0;
+    final current = _tab == 0 ? _recentTxns : _previousTxns;
     return SafeArea(
       child: RefreshIndicator(
         onRefresh: _load,
@@ -1409,7 +1595,7 @@ class _WalletTabState extends State<WalletTab> {
           children: [
             Text(KaamdaarLanguage.text('My Wallet', 'Mera Wallet'),
                 style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w700, color: PColors.text)),
+                    fontSize: 18, fontWeight: FontWeight.w500, color: PColors.text)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(20),
@@ -1423,12 +1609,12 @@ class _WalletTabState extends State<WalletTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(KaamdaarLanguage.text('Total Balance', 'Total Balance'),
-                      style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  Text(KaamdaarLanguage.text('Current Balance', 'Current Balance'),
+                      style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500, letterSpacing: .3)),
                   const SizedBox(height: 4),
                   Text(rupees(balance),
                       style: const TextStyle(
-                          color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700)),
+                          color: Colors.white, fontSize: 30, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 12),
                   const Text(
                     'Wallet top-ups are processed by Admin after payment verification.',
@@ -1441,55 +1627,93 @@ class _WalletTabState extends State<WalletTab> {
                 ],
               ),
             ),
-            const SizedBox(height: 18),
-            Text(KaamdaarLanguage.text('Recent Transactions', 'Recent Transactions'),
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-            const SizedBox(height: 8),
-            if (_txns.isEmpty)
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: PColors.cardAlt, borderRadius: BorderRadius.circular(17)),
+              child: Row(children: [
+                Expanded(child: _txnTab(0,
+                    KaamdaarLanguage.text('Recent Transactions', 'Recent Transactions'),
+                    KaamdaarLanguage.text('Last 30 days', 'Last 30 days'))),
+                Expanded(child: _txnTab(1,
+                    KaamdaarLanguage.text('Previous Transactions', 'Previous Transactions'),
+                    KaamdaarLanguage.text('Older than 30 days', 'Older than 30 days'))),
+              ]),
+            ),
+            const SizedBox(height: 12),
+            if (current.isEmpty)
               CardBox(
-                  child: Text(KaamdaarLanguage.text('No transactions yet', 'Abhi koi transaction nahi hai'),
-                      style: TextStyle(color: PColors.muted, fontSize: 12.5)))
-            else
-              ..._txns.take(20).map((t) {
-                final credit = t.amount >= 0;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: CardBox(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    child: Row(
-                      children: [
-                        Icon(credit ? Icons.arrow_downward : Icons.arrow_upward,
-                            size: 18, color: credit ? PColors.green : PColors.red),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(t.note.isEmpty ? t.kind : t.note,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w600, fontSize: 12.5)),
-                              Text(
-                                  DateTime.fromMillisecondsSinceEpoch(t.createdAt)
-                                      .toString()
-                                      .split('.')
-                                      .first,
-                                  style: const TextStyle(
-                                      fontSize: 10.5, color: PColors.textDim)),
-                            ],
-                          ),
-                        ),
-                        Text('${credit ? '+' : '−'}${rupees(t.amount.abs())}',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                                color: credit ? PColors.green : PColors.red)),
-                      ],
+                child: Row(children: [
+                  const Icon(Icons.receipt_long_outlined, color: PColors.muted),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _tab == 0
+                          ? KaamdaarLanguage.text('No recent transactions', 'Abhi koi recent transaction nahi hai')
+                          : KaamdaarLanguage.text('No previous transactions', 'Koi purani transaction nahi hai'),
+                      style: const TextStyle(color: PColors.muted, fontSize: 12.5),
                     ),
                   ),
-                );
-              }),
+                ]),
+              )
+            else
+              ...current.map(_txnTile),
+            const SizedBox(height: 12),
+            CardBox(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    const Icon(Icons.description_outlined, size: 18, color: PColors.greenDark),
+                    const SizedBox(width: 8),
+                    Text(KaamdaarLanguage.text('Export & Share', 'Export aur Share'),
+                        style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13.5, color: PColors.text)),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(
+                    KaamdaarLanguage.text(
+                      'Download all transactions as CSV or share the CSV file.',
+                      'Saari transactions CSV mein download karein ya CSV file share karein.',
+                    ),
+                    style: const TextStyle(fontSize: 11.5, color: PColors.muted),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _exporting || _txns.isEmpty ? null : () => _exportCsv(share: false),
+                        icon: const Icon(Icons.download_rounded, size: 18),
+                        label: Text(KaamdaarLanguage.text('Export CSV', 'Export CSV'),
+                            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12.5)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: PColors.greenDark,
+                          side: const BorderSide(color: PColors.border),
+                          minimumSize: const Size.fromHeight(46),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _exporting || _txns.isEmpty ? null : () => _exportCsv(share: true),
+                        icon: _exporting
+                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : const Icon(Icons.share_rounded, size: 18),
+                        label: Text(KaamdaarLanguage.text('Share CSV', 'Share CSV'),
+                            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12.5)),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: PColors.green,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size.fromHeight(46),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -1549,7 +1773,7 @@ class _ProfileTabState extends State<ProfileTab> {
   Widget _initials(ProviderItem? me) => Center(
         child: Text(
           (me?.name.isNotEmpty ?? false) ? me!.name[0].toUpperCase() : 'P',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: PColors.greenDark),
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w500, color: PColors.greenDark),
         ),
       );
 
@@ -1653,7 +1877,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   const Icon(Icons.error_outline, color: PColors.red, size: 18),
                   const SizedBox(width: 8),
                   Expanded(child: Text(_error!, style: const TextStyle(fontSize: 12, color: PColors.muted))),
-                  TextButton(onPressed: _load, child: const Text('Retry', style: TextStyle(color: PColors.flame, fontWeight: FontWeight.bold))),
+                  TextButton(onPressed: _load, child: const Text('Retry', style: TextStyle(color: PColors.flame, fontWeight: FontWeight.w500))),
                 ],
               ),
             ),
@@ -1689,7 +1913,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     children: [
                       Text(me?.name ?? 'Professional',
                           style: const TextStyle(
-                              fontWeight: FontWeight.w700, fontSize: 16)),
+                              fontWeight: FontWeight.w500, fontSize: 16)),
                       const SizedBox(height: 2),
                       Text('+91 ${_user?.phone ?? ''}',
                           style:
@@ -1700,7 +1924,7 @@ class _ProfileTabState extends State<ProfileTab> {
                           const Icon(Icons.star, size: 14, color: PColors.amber),
                           Text(' ${me?.rating.toStringAsFixed(1) ?? '0.0'}',
                               style: const TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w600)),
+                                  fontSize: 12, fontWeight: FontWeight.w500)),
                           Text(' • ${me?.jobs ?? 0} jobs',
                               style: const TextStyle(
                                   fontSize: 11.5, color: PColors.muted)),
@@ -1721,7 +1945,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     (me?.verified ?? false) ? 'Verified' : 'KYC ${me?.kycStatus ?? ''}',
                     style: TextStyle(
                         fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: (me?.verified ?? false)
                             ? PColors.green
                             : PColors.amber),
@@ -1740,7 +1964,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   const Icon(Icons.qr_code_2, size: 18, color: PColors.green),
                   const SizedBox(width: 6),
                   Text(KaamdaarLanguage.text('My UPI QR (for customer payments)', 'Mera UPI QR (customer payment ke liye)'),
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                      style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13)),
                 ]),
                 const SizedBox(height: 6),
                 Text((me?.upiId ?? '').isNotEmpty
@@ -1783,7 +2007,7 @@ class _ProfileTabState extends State<ProfileTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(KaamdaarLanguage.text('Services you provide', 'Aapki Services'),
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -1829,7 +2053,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     Icon(Icons.folder_shared_outlined, size: 18, color: PColors.flame),
                     SizedBox(width: 8),
                     Text('My documents',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        style: TextStyle(fontWeight: FontWeight.w500, fontSize: 14)),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -1914,7 +2138,7 @@ class _ProfileTabState extends State<ProfileTab> {
               if (hasDoc)
                 const Row(
                   children: [
-                    Text('View', style: TextStyle(fontSize: 12, color: PColors.flame, fontWeight: FontWeight.bold)),
+                    Text('View', style: TextStyle(fontSize: 12, color: PColors.flame, fontWeight: FontWeight.w500)),
                     Icon(Icons.chevron_right, size: 18, color: PColors.flame),
                   ],
                 )
@@ -1946,7 +2170,7 @@ class _ProfileTabState extends State<ProfileTab> {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold))),
+                  Expanded(child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500))),
                   IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
                 ],
               ),

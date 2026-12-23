@@ -289,33 +289,36 @@ function TrackView() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       {otpValue && otpExpiresAt && otpRemaining > 0 && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="service-otp-title">
           <section className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl">
-            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-orange-50 text-orange-600"><ShieldCheck className="h-6 w-6" /></div>
-            <h2 id="service-otp-title" className="mt-3 text-lg font-normal text-navy">{status === "arrived" ? "Service start OTP" : "Work completion OTP"}</h2>
-            <p className="mt-1 text-sm text-slate-500">{status === "arrived" ? "Provider ke pahunchne par ye code share karein." : "Kaam verify karne ke liye ye code provider ko batayein."}</p>
-            <p className="mt-5 rounded-2xl bg-offwhite py-4 font-mono text-4xl font-normal tracking-[0.35em] text-slate-900">{otpValue}</p>
-            <p className="mt-3 text-xs font-normal text-orange-700">OTP expires in {mmss(otpRemaining)}</p>
-            <p className="mt-1 text-[11px] text-slate-400">Expired hone par naya OTP automatically generate hoga.</p>
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-softorange text-flame-deep"><ShieldCheck className="h-6 w-6" /></div>
+            <h2 id="service-otp-title" className="mt-3 text-lg font-bold text-navy">{status === "arrived" ? "Service start OTP" : "Work completion OTP"}</h2>
+            <p className="mt-1 text-sm text-[#5A687B]">{status === "arrived" ? "Provider ke pahunchne par ye code share karein." : "Kaam verify karne ke liye ye code provider ko batayein."}</p>
+            <p className="mt-5 rounded-2xl bg-navy py-4 font-mono text-4xl font-bold tracking-[0.35em] text-amber">{otpValue}</p>
+            <p className="mt-3 text-xs font-semibold text-flame-deep">OTP expires in {mmss(otpRemaining)}</p>
+            <p className="mt-1 text-[11px] text-[#94A3B8]">Expired hone par naya OTP automatically generate hoga.</p>
           </section>
         </div>
       )}
       {/* header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#C9D9EC] pb-5">
         <div>
-          <p className="text-xs font-normal uppercase tracking-wide text-slate-400">
-            {s.bookings.title}
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+            {s.bookings.title} · {booking.id ? `#${booking.id.slice(-6).toUpperCase()}` : "LIVE"}
           </p>
-          <h1 className="text-2xl font-normal tracking-tight text-navy">
+          <h1 className="text-2xl font-bold tracking-tight text-navy sm:text-[32px] sm:leading-10">
             {booking.serviceName}
           </h1>
-          <p className="mt-0.5 text-sm text-slate-500">
+          <p className="mt-0.5 text-sm text-[#5A687B]">
             {booking.date} · {booking.slot} · ₹{booking.amount}
           </p>
         </div>
-        <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-normal uppercase text-slate-600">
+        <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase ${
+          status === "completed" ? "bg-provider-card-alt text-provider-green-dark" : status === "cancelled" ? "bg-red-50 text-[#D44242]" : "bg-flame text-[#071B30]"
+        }`}>
+          <span className="h-2 w-2 rounded-full bg-current opacity-70" />
           {s.bookings.status[status]}
         </span>
       </div>

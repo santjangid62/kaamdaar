@@ -83,7 +83,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
 
   const serviceCategoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    services.forEach((s) => counts.set(s.category, (counts.get(s.category) ?? 0) + 1));
+    services.forEach((svc) => counts.set(svc.category, (counts.get(svc.category) ?? 0) + 1));
     return counts;
   }, [services]);
 
@@ -103,32 +103,32 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
   const results = useMemo(() => {
     const term = q.trim().toLowerCase();
     const words = term.split(/\s+/).filter(Boolean);
-    const haystack = (s: Service & { nameHi?: string; descriptionHi?: string }) =>
+    const haystack = (svc: Service & { nameHi?: string; descriptionHi?: string }) =>
       [
-        s.name, s.nameHi, s.category, s.categoryHi, s.tagline,
-        s.description, s.descriptionHi, s.id.replace(/[-_]/g, " "),
+        svc.name, svc.nameHi, svc.category, svc.categoryHi, svc.tagline,
+        svc.description, svc.descriptionHi, svc.id.replace(/[-_]/g, " "),
       ].filter(Boolean).join(" ").toLowerCase();
-    const matchesText = (s: Service & { nameHi?: string; descriptionHi?: string }) => {
-      const hay = haystack(s);
+    const matchesText = (svc: Service & { nameHi?: string; descriptionHi?: string }) => {
+      const hay = haystack(svc);
       return words.every((word) => hay.includes(word));
     };
-    const list = services.filter((s) => {
+    const list = services.filter((svc) => {
       const children = subServices.filter(
-        (child) => (child as Service & { parent?: string }).parent === s.id,
+        (child) => (child as Service & { parent?: string }).parent === svc.id,
       );
-      const matchTerm = !term || matchesText(s) || children.some((child) => matchesText(child));
+      const matchTerm = !term || matchesText(svc) || children.some((child) => matchesText(child));
       let matchCat = true;
       if (cat !== "All") {
         const sub = subcategories.find((x) => x.id === cat || x.name === cat);
         if (sub) {
-          matchCat = s.subcategoryId === sub.id || s.category === sub.name || s.category === sub.categoryName;
+          matchCat = svc.subcategoryId === sub.id || svc.category === sub.name || svc.category === sub.categoryName;
         } else {
-          matchCat = s.category === cat;
+          matchCat = svc.category === cat;
         }
       }
-      const rating = s.rating ?? 0;
+      const rating = svc.rating ?? 0;
       const matchRating = minRating === 0 || (rating > 0 && rating >= minRating);
-      return matchTerm && matchCat && rateOf(s) <= priceLimit && matchRating;
+      return matchTerm && matchCat && rateOf(svc) <= priceLimit && matchRating;
     });
     const sorted = [...list];
     if (sort === "price-asc") sorted.sort((a, b) => rateOf(a) - rateOf(b));
@@ -142,221 +142,232 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
   const activeFilters = (cat !== "All" ? 1 : 0) + (maxPrice != null ? 1 : 0) + (tier !== "all" ? 1 : 0) + (minRating > 0 ? 1 : 0);
 
   return (
-    <div>
-      <div className="grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">
+    <div className="grid items-start gap-8 lg:grid-cols-12">
       {/* ── filters sidebar ─────────────────────────────── */}
-      <aside className="flex flex-col gap-4 self-stretch">
-        <div className="card p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-base font-normal uppercase tracking-wide text-slate-700">
-            {s.services.filters}
-          </h2>
-          {activeFilters > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setCat("All");
-                setMaxPrice(null);
-                setTier("all");
-                setMinRating(0);
-                router.push("/services");
-              }}
-              className="flex items-center gap-1 text-xs font-normal text-flame-600 hover:underline"
-            >
-              <X className="h-3.5 w-3.5" /> {s.services.clearAll}
-            </button>
-          )}
-        </div>
-
-        <fieldset className="mt-5">
-          <legend className="text-sm font-normal text-slate-900">{s.services.category}</legend>
-          <ul className="mt-3 space-y-1.5">
-            <li>
+      <aside className="flex flex-col gap-4 lg:col-span-3">
+        <div className="rounded-2xl border border-[#C9D9EC] bg-white p-5 shadow-[0_4px_16px_rgba(0,28,60,0.05)]">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-navy">
+              {lang === "hi" ? "कैटेगरी" : "Categories"}
+            </h2>
+            {activeFilters > 0 && (
               <button
                 type="button"
-                onClick={() => go(q, "All")}
-                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-normal transition ${cat === "All" ? "bg-primary-light text-primary" : "text-slate hover:bg-slate-50"}`}
-              >
-                <span className="flex-1 text-left">{lang === "hi" ? "सभी" : "All"}</span>
-                <span className="text-xs text-slate-400">({services.length})</span>
-              </button>
-            </li>
-            {categoryList.map((record) => {
-              const Icon = (record.icon ? ICONS[record.icon] : undefined) ?? ICONS[categoryIconKey(record.name, record.name)] ?? FALLBACK_ICON;
-              const count = serviceCategoryCounts.get(record.name) ?? services.filter((s) => s.category === record.name).length;
-              const subs = subcategories.filter((sc) => sc.categoryId === record.id || sc.categoryName === record.name);
-              const selected = cat === record.name;
-              return (
-                <li key={record.id} className="rounded-lg">
-                  <button
-                    type="button"
-                    onClick={() => go(q, record.name)}
-                    className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-normal transition ${selected ? "bg-primary-light text-primary" : "text-slate-700 hover:bg-offwhite"}`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span className="flex-1 text-left">{lang === "hi" ? (record.nameHi || record.name) : record.name}</span>
-                    <span className="text-xs text-slate-400">({count})</span>
-                  </button>
-                  {subs.length > 0 && (
-                    <ul className="ml-6 mt-1 space-y-1 border-l border-slate-200 pl-2">
-                      {subs.map((sc) => {
-                        const SubIcon = (sc.icon ? ICONS[sc.icon] : undefined) ?? ICONS[categoryIconKey(sc.name, record.name)] ?? FALLBACK_ICON;
-                        const subCount = services.filter((s) => s.subcategoryId === sc.id || s.category === sc.name).length;
-                        const subSelected = cat === sc.id || cat === sc.name;
-                        return (
-                          <li key={sc.id}>
-                            <button
-                              type="button"
-                              onClick={() => go(q, sc.id)}
-                              className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-xs font-normal transition ${subSelected ? "bg-primary-light text-primary" : "text-slate-500 hover:bg-offwhite"}`}
-                            >
-                              <SubIcon className="h-3.5 w-3.5 shrink-0" />
-                              <span className="flex-1 text-left">{lang === "hi" ? (sc.nameHi || sc.name) : sc.name}</span>
-                              <span className="text-[10px] text-slate-400">({subCount})</span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </fieldset>
-
-        <fieldset className="mt-6">
-          <legend className="text-sm font-normal text-slate-900">{s.services.serviceType}</legend>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {((["all", "regular", "premium"] as const)).map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={tier === option}
                 onClick={() => {
-                  setTier(option);
+                  setCat("All");
                   setMaxPrice(null);
-                  const next = new URLSearchParams();
-                  if (q.trim()) next.set("q", q.trim());
-                  if (cat !== "All") next.set("cat", cat);
-                  if (option !== "all") next.set("tier", option);
-                  router.push(`/services${next.toString() ? `?${next}` : ""}`);
+                  setTier("all");
+                  setMinRating(0);
+                  router.push("/services");
                 }}
-                className={`rounded-xl border px-2 py-2 text-sm font-normal transition ${
-                  tier === option
-                    ? "border-flame bg-flame text-navy"
-                    : "border-slate-200 bg-white text-slate hover:border-flame-400"
-                }`}
+                className="flex items-center gap-1 text-xs font-semibold text-flame-deep hover:underline"
               >
-                {option === "premium" ? s.services.premium : option === "regular" ? s.services.regular : s.services.all}
+                <X className="h-3.5 w-3.5" /> {s.services.clearAll}
               </button>
-            ))}
+            )}
           </div>
-          <p className="mt-2 text-xs leading-5 text-slate-500">
-            {tier === "premium" ? s.services.premiumNote : tier === "regular" ? s.services.regularNote : s.services.allNote}
+
+          <fieldset className="mt-4">
+            <legend className="sr-only">{s.services.category}</legend>
+            <ul className="space-y-1">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => go(q, "All")}
+                  className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+                    cat === "All" ? "bg-navy text-white" : "bg-sky/60 text-navy hover:bg-sky"
+                  }`}
+                >
+                  <span className="flex-1 text-left">{lang === "hi" ? "सभी सेवाएं" : "All Services"}</span>
+                  <span className={`font-mono text-xs tabular-nums ${cat === "All" ? "text-amber" : "text-[#5A687B]"}`}>{services.length}</span>
+                </button>
+              </li>
+              {categoryList.map((record) => {
+                const Icon = (record.icon ? ICONS[record.icon] : undefined) ?? ICONS[categoryIconKey(record.name, record.name)] ?? FALLBACK_ICON;
+                const count = serviceCategoryCounts.get(record.name) ?? services.filter((svc) => svc.category === record.name).length;
+                const subs = subcategories.filter((sc) => sc.categoryId === record.id || sc.categoryName === record.name);
+                const selected = cat === record.name;
+                return (
+                  <li key={record.id} className="rounded-xl">
+                    <button
+                      type="button"
+                      onClick={() => go(q, record.name)}
+                      className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+                        selected ? "bg-sky text-primary" : "text-navy hover:bg-sky/60"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="flex-1 text-left">{lang === "hi" ? (record.nameHi || record.name) : record.name}</span>
+                      <span className="font-mono text-xs tabular-nums text-[#5A687B]">{count}</span>
+                    </button>
+                    {subs.length > 0 && (
+                      <ul className="ml-5 mt-1 space-y-1 border-l border-[#C9D9EC] pl-2.5">
+                        {subs.map((sc) => {
+                          const subCount = services.filter((svc) => svc.subcategoryId === sc.id || svc.category === sc.name).length;
+                          const subSelected = cat === sc.id || cat === sc.name;
+                          return (
+                            <li key={sc.id}>
+                              <button
+                                type="button"
+                                onClick={() => go(q, sc.id)}
+                                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium transition ${
+                                  subSelected ? "bg-primary-light text-primary" : "text-[#5A687B] hover:bg-sky/60"
+                                }`}
+                              >
+                                <span className="flex-1 text-left">{lang === "hi" ? (sc.nameHi || sc.name) : sc.name}</span>
+                                <span className="text-[10px] tabular-nums text-[#94A3B8]">{subCount}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+
+          <div className="mt-5 border-t border-[#C9D9EC] pt-5">
+            <fieldset>
+              <legend className="text-sm font-semibold text-navy">{s.services.serviceType}</legend>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {((["all", "regular", "premium"] as const)).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={tier === option}
+                    onClick={() => {
+                      setTier(option);
+                      setMaxPrice(null);
+                      const next = new URLSearchParams();
+                      if (q.trim()) next.set("q", q.trim());
+                      if (cat !== "All") next.set("cat", cat);
+                      if (option !== "all") next.set("tier", option);
+                      router.push(`/services${next.toString() ? `?${next}` : ""}`);
+                    }}
+                    className={`rounded-xl border px-2 py-2 text-xs font-semibold transition ${
+                      tier === option
+                        ? "border-flame bg-flame text-[#071B30]"
+                        : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
+                    }`}
+                  >
+                    {option === "premium" ? s.services.premium : option === "regular" ? s.services.regular : s.services.all}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs leading-5 text-[#5A687B]">
+                {tier === "premium" ? s.services.premiumNote : tier === "regular" ? s.services.regularNote : s.services.allNote}
+              </p>
+            </fieldset>
+
+            <fieldset className="mt-5">
+              <legend className="text-sm font-semibold text-navy">{lang === "hi" ? "रेटिंग" : "Rating"}</legend>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {[0, 1, 2, 3, 4, 5].map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setMinRating(r)}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      minRating === r
+                        ? "border-flame bg-flame text-[#071B30]"
+                        : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
+                    }`}
+                  >
+                    {r === 0 ? (lang === "hi" ? "सभी" : "All") : `${r}★+`}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="mt-5">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-semibold text-navy">{s.services.priceRange}</span>
+                <span className="font-mono text-sm font-bold tabular-nums text-flame-deep">₹{priceLimit}</span>
+              </div>
+              <input
+                type="range"
+                min={50}
+                max={priceCeiling}
+                step={10}
+                value={priceLimit}
+                onChange={(e) => setMaxPrice(Number(e.target.value))}
+                className="mt-3 w-full accent-primary"
+                aria-label="Maximum price"
+              />
+              <div className="mt-1 flex justify-between text-xs text-[#94A3B8]">
+                <span>₹50</span>
+                <span>₹{priceCeiling}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-provider-border bg-provider-card-alt p-4">
+          <span className="flex items-center gap-2 text-xs font-semibold text-provider-text">
+            <span className="h-2 w-2 rounded-full bg-[#028761]" />
+            {lang === "hi" ? "ऑनलाइन प्रो उपलब्ध" : "Instant Pros Online"}
+          </span>
+          <p className="mt-1 text-xs leading-5 text-provider-muted">
+            {lang === "hi" ? "आस-पास के वेरिफाइड प्रो से जल्दी डिस्पैच।" : "Fast dispatch from verified pros near you."}
           </p>
-        </fieldset>
+        </div>
 
-        <fieldset className="mt-6">
-          <legend className="text-sm font-normal text-slate-900">{lang === "hi" ? "रेटिंग" : "Rating"}</legend>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {[0, 1, 2, 3, 4, 5].map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setMinRating(r)}
-                className={`rounded-lg border px-2.5 py-1.5 text-xs font-normal transition ${
-                  minRating === r
-                    ? "border-flame bg-flame text-navy"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-flame-400"
-                }`}
-              >
-                {r === 0 ? (lang === "hi" ? "सभी" : "All") : `${r}★+`}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <div className="mt-6">
-          <div className="flex items-center justify-between text-sm">
-            <span className="font-normal text-slate-900">{s.services.priceRange}</span>
-            <span className="font-normal text-flame-600">₹{priceLimit}</span>
-          </div>
-          <input
-            type="range"
-            min={50}
-            max={priceCeiling}
-            step={10}
-            value={priceLimit}
-            onChange={(e) => setMaxPrice(Number(e.target.value))}
-            className="mt-3 w-full accent-blue-600"
-            aria-label="Maximum price"
-          />
-          <div className="mt-1 flex justify-between text-xs text-slate-400">
-            <span>₹50</span>
-            <span>₹{priceCeiling}</span>
+        <div className="rounded-2xl border border-[#C9D9EC] bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#5A687B]">
+            {lang === "hi" ? "स्पॉन्सर्ड" : "Sponsored"}
+          </p>
+          <div className="mt-3 flex flex-col gap-3">
+            <div className="rounded-xl bg-navy p-4 text-white">
+              <p className="text-[10px] uppercase tracking-widest text-amber">Advertisement</p>
+              <p className="mt-1.5 text-sm font-semibold">Grow your business with Kaamdaar</p>
+            </div>
+            <div className="rounded-xl bg-softorange p-4 text-navy">
+              <p className="text-[10px] uppercase tracking-widest text-flame-deep">Partner offer</p>
+              <p className="mt-1.5 text-sm font-semibold">Save 20% on first booking</p>
+            </div>
           </div>
         </div>
-      </div>
-
-      <div className="card p-4">
-        <p className="text-xs font-normal uppercase tracking-wide text-slate-500">
-          {lang === "hi" ? "विज्ञापन" : "Sponsored"}
-        </p>
-        <div className="mt-3 flex flex-col gap-3">
-          <div className="rounded-xl bg-gradient-to-br from-[#0B2240] via-[#155B55] to-[#FF7A00] p-4 text-white">
-            <p className="text-[10px] uppercase tracking-widest text-white/70">Advertisement</p>
-            <p className="mt-2 text-sm font-normal">Grow your business with Kaamdaar</p>
-          </div>
-          <div className="rounded-xl bg-gradient-to-br from-[#7C3AED] via-[#EC4899] to-[#F59E0B] p-4 text-white">
-            <p className="text-[10px] uppercase tracking-widest text-white/70">Sponsored</p>
-            <p className="mt-2 text-sm font-normal">Premium home care packages</p>
-          </div>
-          <div className="rounded-xl border border-[#DCE3ED] bg-white p-4 text-slate-700">
-            <p className="text-[10px] uppercase tracking-widest text-slate-400">Partner offer</p>
-            <p className="mt-2 text-sm font-normal">Save 20% on first booking</p>
-          </div>
-          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-xs text-slate-500">
-            Ad space
-          </div>
-        </div>
-      </div>
-    </aside>
+      </aside>
 
       {/* ── results ─────────────────────────────────────── */}
-      <div>
+      <div className="min-w-0 lg:col-span-9">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             go(q, cat);
           }}
-          className="relative mb-5 flex w-full max-w-none items-center gap-3"
+          className="mb-5 flex flex-col gap-2.5 rounded-2xl border border-[#C9D9EC] bg-white p-2.5 shadow-[0_4px_16px_rgba(0,28,60,0.05)] sm:flex-row sm:items-center"
         >
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={s.services.searchPlaceholder}
-            className="field min-w-0 flex-1 pl-10"
-          />
+          <div className="relative flex min-w-0 flex-1 items-center">
+            <Search className="pointer-events-none absolute left-3 h-5 w-5 text-[#5A687B]" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={s.services.searchPlaceholder}
+              className="w-full border-0 bg-transparent py-2.5 pl-10 pr-3 text-sm text-[#071B30] outline-none placeholder:text-[#94A3B8]"
+            />
+          </div>
+          <button type="submit" className="btn-primary shrink-0 px-6 py-2.5">
+            {lang === "hi" ? "खोजें" : "Search"}
+          </button>
         </form>
 
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">          <p className="text-sm text-slate">
-            <span className="font-normal text-slate-900">
-              {results.length}
-            </span>{" "}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[#5A687B]">
+            <span className="font-semibold text-navy">{results.length}</span>{" "}
             {q ? `${s.services.resultsFor} “${q}”` : s.services.resultsWord}
-            <span className="flex items-center gap-1 text-slate-400">
-              {" "}
-              {s.services.inLabel}{" "}
-              <MapPin className="h-3.5 w-3.5 text-flame-600" /> {place}
+            <span className="mt-1 flex items-center gap-1 text-xs text-[#94A3B8] sm:mt-0 sm:inline-flex">
+              {s.services.inLabel} <MapPin className="h-3.5 w-3.5 text-flame" /> {place}
             </span>
-          </p>          <label className="flex items-center gap-2 text-sm text-slate-500">
+          </p>
+          <label className="flex items-center gap-2 text-xs text-[#5A687B]">
             {s.services.sortBy}
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-normal text-slate-700 outline-none focus:border-blue-400"
+              className="rounded-xl border border-[#C9D9EC] bg-white px-3 py-2 text-sm font-medium text-navy outline-none focus:border-primary"
             >
               {SORT_IDS.map((id, i) => (
                 <option key={id} value={id}>
@@ -365,44 +376,43 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
               ))}
             </select>
           </label>
-</div>
+        </div>
 
         {results.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+          <div className="rounded-2xl border border-dashed border-[#C9D9EC] bg-white p-10 text-center">
             {tier !== "all" ? (
               <>
-                <p className="font-normal text-slate-700">
+                <p className="font-semibold text-navy">
                   No {tier === "premium" ? s.services.premium : s.services.regular} services with available providers right now.
                 </p>
-                <p className="mt-1 text-sm text-slate-500">{s.services.noServiceAvailableNote}</p>
+                <p className="mt-1 text-sm text-[#5A687B]">{s.services.noServiceAvailableNote}</p>
                 <button
                   type="button"
                   onClick={() => {
                     setTier("all");
                     router.push("/services");
                   }}
-                  className="mt-4 inline-flex items-center justify-center rounded-full border border-flame-400 px-4 py-2 text-sm font-normal text-flame-600 transition hover:bg-flame-50"
+                  className="btn-primary mt-4"
                 >
                   {s.services.all}
                 </button>
               </>
             ) : (
               <>
-                <p className="font-normal text-slate-700">
+                <p className="font-semibold text-navy">
                   {fill(s.services.empty1, { q: q ? `“${q}”` : "" })}
                 </p>
-                <p className="mt-1 text-sm text-slate-500">{s.services.empty2}</p>
+                <p className="mt-1 text-sm text-[#5A687B]">{s.services.empty2}</p>
               </>
             )}
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {results.map((s) => (
-              <ServiceCard key={s.id} service={s} tier={tier} availableCount={counts[s.id]} />
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            {results.map((svc) => (
+              <ServiceCard key={svc.id} service={svc} tier={tier} availableCount={counts[svc.id]} />
             ))}
           </div>
         )}
-      </div>
       </div>
     </div>
   );

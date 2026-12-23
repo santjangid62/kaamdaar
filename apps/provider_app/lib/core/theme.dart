@@ -50,7 +50,7 @@ ThemeData providerTheme() {
       scrolledUnderElevation: 0,
       centerTitle: false,
       systemOverlayStyle: SystemUiOverlayStyle.light,
-      titleTextStyle: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+      titleTextStyle: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w500),
       iconTheme: IconThemeData(color: Colors.white),
     ),
     textTheme: base.textTheme.apply(
@@ -67,7 +67,7 @@ ThemeData providerTheme() {
     dialogTheme: DialogThemeData(
       backgroundColor: PColors.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      titleTextStyle: const TextStyle(color: PColors.text, fontSize: 18, fontWeight: FontWeight.w700),
+      titleTextStyle: const TextStyle(color: PColors.text, fontSize: 18, fontWeight: FontWeight.w500),
       contentTextStyle: const TextStyle(color: PColors.muted, fontSize: 13.5, height: 1.45),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
@@ -109,7 +109,7 @@ ThemeData providerTheme() {
         disabledBackgroundColor: PColors.flame.withOpacity(.45),
         disabledForegroundColor: Colors.white70,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -169,7 +169,7 @@ class PrimaryBtn extends StatelessWidget {
           disabledBackgroundColor: color.withValues(alpha: .45),
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500),
         ),
         child: busy
             ? const SizedBox(
@@ -206,7 +206,7 @@ class GhostBtn extends StatelessWidget {
         side: BorderSide(color: color.withValues(alpha: .4)),
         minimumSize: const Size.fromHeight(48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontWeight: FontWeight.w500),
       ),
       child: Text(label),
     );
@@ -316,8 +316,43 @@ class StatusChip extends StatelessWidget {
       ),
       child: Text(
         jobStatusLabels[status] ?? status,
-        style: TextStyle(color: c, fontSize: 11.5, fontWeight: FontWeight.w600),
+        style: TextStyle(color: c, fontSize: 11.5, fontWeight: FontWeight.w500),
       ),
+    );
+  }
+}
+
+/// Rounded icon container used across cards, tiles and form fields.
+class IconBox extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final double size;
+  final double iconSize;
+  final double radius;
+  final double tint;
+  final Color? backgroundColor;
+
+  const IconBox({
+    super.key,
+    required this.icon,
+    required this.color,
+    this.size = 38,
+    this.iconSize = 20,
+    this.radius = 11,
+    this.tint = 0.12,
+    this.backgroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: backgroundColor ?? color.withValues(alpha: tint),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: Icon(icon, color: color, size: iconSize),
     );
   }
 }

@@ -234,8 +234,11 @@ export async function POST(req: Request) {
       try {
         await patch<Provider>("providers", provider.id, {
           availabilityStatus: "available",
+          status: "Online",
           availabilityUpdatedAt: Date.now(),
         });
+        (provider as Provider & { availabilityStatus?: string; status?: string }).availabilityStatus = "available";
+        (provider as Provider & { availabilityStatus?: string; status?: string }).status = "Online";
       } catch {
         // Availability update is best-effort; login still succeeds.
       }

@@ -54,6 +54,29 @@ Future<void> _prepareLocalNotifications() async {
   );
 }
 
+Future<void> _showOfflineReminder(RemoteMessage message) async {
+  await _prepareLocalNotifications();
+  await _localNotifications.show(
+    999999,
+    message.data['title']?.toString() ?? 'You are offline',
+    message.data['body']?.toString() ?? 'You are offline, and not receiving Services. Please stay online to Accept Services.',
+    const NotificationDetails(
+      android: AndroidNotificationDetails(
+        _jobChannelId,
+        _jobChannelName,
+        channelDescription: 'Kaamdaar provider reminders',
+        importance: Importance.max,
+        priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+        category: AndroidNotificationCategory.reminder,
+        visibility: NotificationVisibility.public,
+        autoCancel: true,
+      ),
+    ),
+  );
+}
+
 Future<void> _showCustomerCancellation(RemoteMessage message) async {
   final bookingId = message.data['bookingId']?.toString() ?? '';
   if (bookingId.isEmpty) return;
@@ -203,6 +226,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   }
   final bookingId = message.data['bookingId']?.toString() ?? '';
   if (bookingId.isEmpty) return;
+  if (message.data['type'] == 'provider_offline_reminder') {
+    await _showOfflineReminder(message);
+    return;
+  }
   if (message.data['type'] == 'job_offer_cancelled') {
     await _localNotifications.cancel(_notificationId(bookingId));
     return;
@@ -286,6 +313,8 @@ class ProviderPushNotifications {
         // the in-app offer screen separately starts the repeating siren.
         await _showBackgroundOffer(message);
         await JobAlertCenter.instance.checkNow();
+      } else if (message.data['type'] == 'provider_offline_reminder') {
+        await _showOfflineReminder(message);
       }
     });
 

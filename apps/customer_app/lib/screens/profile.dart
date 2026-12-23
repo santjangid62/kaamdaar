@@ -189,6 +189,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
           children: [
+            if (_user?.suspended == true) ...[
+              CardBox(
+                borderColor: Colors.red.shade200,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Account suspended', style: TextStyle(fontWeight: FontWeight.w500, color: Colors.red)),
+                    const SizedBox(height: 6),
+                    Text('Your account is temporarily suspended. You can request reactivation below.', style: TextStyle(fontSize: 12, color: KColors.muted)),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () async {
+                          try {
+                            await Api.requestUnsuspend(_user!.id);
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Unsuspend request sent to admin.')));
+                          } catch (e) {
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                          }
+                        },
+                        icon: const Icon(Icons.support_agent),
+                        label: const Text('Request unsuspend'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (_loadError != null)
               CardBox(
                 borderColor: Colors.red.shade200,
@@ -197,7 +229,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     const Text(
                       'Profile / My Bookings could not be refreshed',
-                      style: TextStyle(fontWeight: FontWeight.w600, color: Colors.red),
+                      style: TextStyle(fontWeight: FontWeight.w500, color: Colors.red),
                     ),
                     const SizedBox(height: 6),
                     Text(_loadError!, style: TextStyle(fontSize: 12, color: KColors.muted)),
@@ -241,7 +273,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   style: TextStyle(
                                       color: KColors.text,
                                       fontSize: 24,
-                                      fontWeight: FontWeight.w700),
+                                      fontWeight: FontWeight.w500),
                                 ),
                         ),
                         Positioned(
@@ -269,7 +301,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 18,
-                                fontWeight: FontWeight.w700)),
+                                fontWeight: FontWeight.w500)),
                         const SizedBox(height: 3),
                         Text('+91 ${u?.phone ?? ''}',
                             style: TextStyle(
@@ -283,9 +315,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               borderRadius: BorderRadius.circular(999)),
                           child: Text('Verified account',
                                                                 style: TextStyle(
-                                  color: KColors.text,
+                                  color: Colors.white,
                                   fontSize: 10.5,
-                                  fontWeight: FontWeight.w600)),
+                                  fontWeight: FontWeight.w500)),
                         ),
                       ],
                     ),
@@ -367,7 +399,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text('• Cancellations are free before the Pro starts'),
                       SizedBox(height: 10),
                       Text('support@kaamdaar.in',
-                          style: TextStyle(fontWeight: FontWeight.w600)),
+                          style: TextStyle(fontWeight: FontWeight.w500)),
                     ],
                   ),
                   actions: [
@@ -410,10 +442,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Column(
           children: [
-            Icon(icon, size: 18, color: KColors.flame),
-            const SizedBox(height: 6),
+            IconBox(icon: icon, color: KColors.flame, size: 36, iconSize: 18, radius: 10),
+            const SizedBox(height: 8),
             Text(value,
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
+            const SizedBox(height: 2),
             Text(label,
                 style: TextStyle(fontSize: 11, color: KColors.muted)),
           ],
@@ -426,18 +459,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
       {bool danger = false}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: CardBox(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              child: CardBox(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         onTap: onTap,
-        child: ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(icon, color: danger ? KColors.red : KColors.navy, size: 22),
-          title: Text(label,
-              style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: danger ? KColors.red : KColors.text)),
-          trailing: Icon(Icons.chevron_right, color: KColors.textDim, size: 20),
+        child: Row(
+          children: [
+            IconBox(icon: icon, color: danger ? KColors.red : KColors.navy, size: 38, iconSize: 20, radius: 11, tint: 0.10),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(label,
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: danger ? KColors.red : KColors.text)),
+            ),
+            Icon(Icons.chevron_right, color: KColors.textDim, size: 20),
+          ],
         ),
       ),
     );
@@ -539,13 +576,23 @@ class _AddressesScreenState extends State<AddressesScreen> {
               children: [
                 if (_list.isEmpty)
                   Padding(
-                    padding: EdgeInsets.symmetric(vertical: 40),
+                    padding: EdgeInsets.symmetric(vertical: 50),
                     child: Column(
                       children: [
-                        Icon(Icons.location_off_outlined, size: 44, color: KColors.textDim),
-                        SizedBox(height: 8),
+                        IconBox(
+                          icon: Icons.location_off_outlined,
+                          color: KColors.textDim,
+                          size: 72,
+                          iconSize: 34,
+                          radius: 36,
+                          backgroundColor: KColors.cardAlt,
+                        ),
+                        const SizedBox(height: 14),
                         Text(KaamdaarLanguage.text('No saved addresses yet', 'No saved addresses yet', 'अभी कोई पता सेव नहीं है'),
-                            style: TextStyle(color: KColors.muted)),
+                            style: TextStyle(color: KColors.text, fontWeight: FontWeight.w500, fontSize: 15)),
+                        const SizedBox(height: 6),
+                        Text(KaamdaarLanguage.text('Add an address to book services faster.', 'Add an address to book services faster.', 'सेवा बुक करने के लिए पता जोड़ें।'),
+                            style: TextStyle(color: KColors.muted, fontSize: 12.5)),
                       ],
                     ),
                   )
@@ -555,11 +602,13 @@ class _AddressesScreenState extends State<AddressesScreen> {
                         child: CardBox(
                           child: Row(
                             children: [
-                              Icon(
-                                  a.label.toLowerCase() == 'office'
-                                      ? Icons.work_outline
-                                      : Icons.home_outlined,
-                                  color: KColors.flame),
+                              IconBox(
+                                icon: a.label.toLowerCase() == 'office' ? Icons.work_outline : Icons.home_outlined,
+                                color: KColors.flame,
+                                size: 40,
+                                iconSize: 20,
+                                radius: 11,
+                              ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -569,7 +618,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                       children: [
                                         Text(a.label,
                                             style: const TextStyle(
-                                                fontWeight: FontWeight.w600,
+                                                fontWeight: FontWeight.w500,
                                                 fontSize: 14)),
                                         if (a.isDefault)
                                           Padding(
@@ -577,7 +626,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                             child: Text('• Default',
                                                 style: TextStyle(
                                                     fontSize: 11,
-                                                    fontWeight: FontWeight.w600,
+                                                    fontWeight: FontWeight.w500,
                                                     color: KColors.green)),
                                           ),
                                       ],

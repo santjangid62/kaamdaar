@@ -8,49 +8,65 @@
 }
 
 /*
- * Kaamdaar brand palette (dbolympiad-inspired):
- *   Navy       #001C3C — brand, headings, navbar
- *   Blue       #0050BB — buttons, links, active states
- *   Gold       #FFCD38 — CTA, primary action
- *   Orange     #FF7D00 — highlights, emphasis
- *   Off White  #F5FAFF — backgrounds, cards
+ * Kaamdaar Design System (from the Stitch screen kit)
+ *   Navy          #001C3C — headers, hero, sidebar, headings
+ *   Trust Blue    #0050BB — primary web actions, links, active states
+ *   Flame         #FF7D00 — customer CTAs, highlights
+ *   Amber / Gold  #FFCD38 — brand accent, badges, secondary CTAs
+ *   Provider Green#0E9F6E — partner surfaces
+ *   Off White     #F5FAFF — page canvas, cards white
  */
 @theme {
-  /* Kaamdaar brand tokens (design system) */
+  /* Core brand tokens */
   --color-navy: #001C3C;
   --color-navy-800: #001C3C;
   --color-navy-700: #00172C;
+  --color-navy-soft: #0043AD;
+  --color-on-navy: #FFFFFF;
 
   --color-primary: #0050BB;
   --color-primary-dark: #0043AD;
   --color-primary-light: #E8F1FB;
+  --color-on-primary: #FFFFFF;
 
-  --color-flame: #FFCD38;
-  --color-flame-600: #EDB222;
-  --color-flame-400: #FFE888;
-  --color-flame-100: #FFF6D9;
-  --color-flame-50: #FFFDF2;
+  --color-flame: #FF7D00;
+  --color-flame-deep: #C45100;
+  --color-flame-600: #C45100;
+  --color-flame-400: #FFA24D;
+  --color-flame-100: #FFF1E6;
+  --color-flame-50: #FFF8F2;
+  --color-on-flame: #071B30;
+
+  --color-amber: #FFCD38;
+  --color-amber-hover: #EDB222;
+  --color-on-amber: #071B30;
 
   --color-offwhite: #F5FAFF;
   --color-surface: #FFFFFF;
-
+  --color-on-surface: #071B30;
   --color-sky: #EDF7FF;
   --color-lightblue: #DCEAF7;
   --color-softorange: #FFF1E6;
   --color-border: #C9D9EC;
   --color-slate: #5A687B;
+  --color-muted: #5A687B;
+  --color-textdim: #94A3B8;
 
-  /* Primary blue scale */
-  --color-blue-50: #EDF7FF;
-  --color-blue-100: #DCEAF7;
-  --color-blue-200: #B8D4F0;
-  --color-blue-300: #8FB9E8;
-  --color-blue-400: #5A96DC;
-  --color-blue-500: #0050BB;
-  --color-blue-600: #0050BB;
-  --color-blue-700: #0043AD;
-  --color-blue-800: #003590;
-  --color-blue-900: #001C3C;
+  /* Provider surfaces */
+  --color-provider-green: #0E9F6E;
+  --color-provider-green-deep: #047857;
+  --color-provider-green-dark: #045B3A;
+  --color-on-provider-green: #FFFFFF;
+  --color-provider-bg: #F2FAF5;
+  --color-provider-card-alt: #E6F6EE;
+  --color-provider-border: #BFE2D1;
+  --color-provider-text: #0B2A1E;
+  --color-provider-muted: #557166;
+
+  /* Status tokens */
+  --color-status-enroute: #A78BFA;
+  --color-status-progress: #38BDF8;
+  --color-status-confirm: #22D3EE;
 
   /* Text */
   --color-slate-700: #334155;
@@ -58,11 +74,20 @@
   --color-slate-900: #071B30;
 
   /* Status */
-  --color-green-600: #03A878;
-  --color-amber-600: #FF7D00;
-  --color-red-600: #DC4545;
+  --color-green-600: #028761;
+  --color-amber-600: #C45100;
+  --color-red-600: #D44242;
   --color-amber-50: #FFF1E6;
   --color-amber-100: #FFF1E6;
+
+  /* Shape scale (sm 8 / DEFAULT 12 / md 14 / lg 16 / xl 20 / 2xl 26) */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 26px;
 }
 
 :root {
@@ -71,28 +96,29 @@
 
   --primary: #0050BB;
   --primary-dark: #0043AD;
-  --primary-light: #EDF7FF;
+  --primary-light: #E8F1FB;
   --accent: #FFCD38;
-  --accent-light: #FFF6D9;
+  --accent-light: #FFF1E6;
+  --flame: #FF7D00;
   --background: #F5FAFF;
   --surface: #FFFFFF;
   --text-primary: #071B30;
-  --text-body: #334155;
-  --text-secondary: #475569;
+  --text-body: #071B30;
+  --text-secondary: #334155;
   --text-muted: #5A687B;
   --border: #C9D9EC;
-  --success: #03A878;
+  --success: #028761;
   --warning: #FF7D00;
-  --danger: #DC4545;
+  --danger: #D44242;
   --info: #0050BB;
   --disabled: #94A3B8;
-  --radius-xs: 6px;
-  --radius-sm: 8px;
+  --radius-xs: 8px;
+  --radius-sm: 10px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;
-  --shadow-card: 0 4px 12px rgba(0, 28, 60, 0.08), 0 12px 32px rgba(0, 28, 60, 0.06);
-  --shadow-card-hover: 0 8px 20px rgba(0, 28, 60, 0.12), 0 24px 56px rgba(0, 28, 60, 0.10);
+  --shadow-card: 0 4px 16px rgba(0, 28, 60, 0.05);
+  --shadow-card-hover: 0 8px 24px rgba(0, 28, 60, 0.10);
 
   --font-heading: "Noto Sans", "Noto Sans Devanagari", sans-serif;
   --font-body: "Noto Sans", "Noto Sans Devanagari", sans-serif;
@@ -102,7 +128,7 @@
 @layer base {
   body {
     font-family: var(--font-body);
-    color: var(--text-body);
+    color: #071B30;
     background: #F5FAFF;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -110,8 +136,18 @@
 
   h1, h2, h3, h4 {
     font-family: var(--font-heading);
-    color: var(--primary-dark);
+    color: var(--color-navy);
+    font-weight: 700;
     letter-spacing: -0.01em;
+  }
+
+  button, [role="button"] {
+    font-weight: 600;
+  }
+
+  :where(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
 }
 
@@ -143,10 +179,10 @@
 @keyframes bot-glow {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 205, 56, 0.45);
+    box-shadow: 0 0 0 0 rgba(255, 125, 0, 0.38);
   }
   50% {
-    box-shadow: 0 0 0 10px rgba(255, 205, 56, 0);
+    box-shadow: 0 0 0 10px rgba(255, 125, 0, 0);
   }
 }
 
@@ -165,36 +201,35 @@
 }
 
 @utility card {
-  @apply rounded-xl border border-[#DCE3ED] bg-white shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200;
+  @apply rounded-2xl border border-[#C9D9EC] bg-white shadow-[0_4px_16px_rgba(0,28,60,0.05)] transition-[border-color,box-shadow,transform] duration-200;
 }
 
+/* Flame CTA — orange with dark ink label (Stitch button-primary) */
 @utility btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-[12px] bg-flame px-5 py-3 text-sm font-normal text-navy shadow-sm transition hover:bg-flame-600 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-flame px-5 py-2.5 text-sm font-semibold text-[#071B30] shadow-sm transition hover:bg-amber-hover disabled:cursor-not-allowed disabled:opacity-50;
 }
 
-/* Gold CTA — dbolympiad style, navy text keeps it readable */
+/* Trust blue CTA (web search / primary) */
+@utility btn-blue {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+/* Gold CTA — navy text keeps it readable */
 @utility btn-accent {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-flame px-5 py-2.5 text-sm font-normal text-navy transition hover:bg-flame-600 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber px-5 py-2.5 text-sm font-semibold text-[#071B30] shadow-sm transition hover:bg-amber-hover disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#C9D9EC] bg-white px-5 py-2.5 text-sm font-normal text-navy transition hover:border-[#1749AA] hover:bg-[#EDF7FF];
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#C9D9EC] bg-white px-5 py-2.5 text-sm font-semibold text-navy transition hover:border-primary hover:bg-sky;
 }
 
 @utility field {
-  @apply w-full rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-primary focus:ring-4 focus:ring-primary-light;
+  @apply w-full rounded-xl border border-[#C9D9EC] bg-white px-4 py-3 text-sm text-[#071B30] outline-none transition placeholder:text-[#94A3B8] focus:border-primary focus:ring-4 focus:ring-primary-light;
 }
 
-/* Headings and buttons keep bold weight; body text stays normal. */
-h1, h2, h3, h4, h5, h6,
-button,
-[role="button"] {
-  font-weight: 700 !important;
-}
-
-:where(a, button, input, select, textarea):focus-visible {
-  outline: 2px solid var(--color-blue-600);
-  outline-offset: 2px;
+/* Numbers, prices, OTP, timers use mono with tabular figures */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /*
@@ -205,7 +240,6 @@ button,
 [class*="col-span"] {
   min-width: 0;
 }
-
 
 /* Global motion accessibility for users who prefer reduced motion. */
 @media (prefers-reduced-motion: reduce) {

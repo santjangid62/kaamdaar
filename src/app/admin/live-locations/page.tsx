@@ -86,7 +86,7 @@ export default function AdminLiveLocationsPage() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-normal uppercase tracking-wider text-blue-700">Kaamdaar Admin</p>
-            <h1 className="mt-1 text-2xl font-normal text-slate-900">Jaipur live provider map</h1>
+            <h1 className="mt-1 text-2xl font-normal text-slate-900">Online Providers</h1>
             <p className="mt-1 text-sm text-slate-500">Provider locations refresh every 5 seconds. GPS older than 90 seconds is marked stale.</p>
           </div>
           <div className="rounded-xl bg-white px-4 py-3 text-sm font-normal text-slate-700 shadow-sm">

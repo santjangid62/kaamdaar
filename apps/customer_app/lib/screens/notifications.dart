@@ -48,9 +48,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)))
                 : _rows.isEmpty
                     ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.notifications_none_rounded, size: 48, color: KColors.textDim),
+                        IconBox(icon: Icons.notifications_none_rounded, color: KColors.textDim, size: 64, iconSize: 30, radius: 20, tint: 0.08),
                         SizedBox(height: 10),
-                        Text(KaamdaarLanguage.text('You are all caught up', 'You are all caught up', 'आपने सभी सूचनाएँ देख ली हैं'), style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
+                        Text(KaamdaarLanguage.text('You are all caught up', 'You are all caught up', 'आपने सभी सूचनाएँ देख ली हैं'), style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
                         SizedBox(height: 4),
                         Text(KaamdaarLanguage.text('Booking and support updates will appear here.', 'Booking and support updates will appear here.', 'बुकिंग और सहायता से जुड़े अपडेट यहाँ दिखाई देंगे।'), style: TextStyle(color: KColors.muted, fontSize: 12)),
                       ]))
@@ -73,23 +73,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             return Container(
                               padding: const EdgeInsets.all(15),
                               decoration: BoxDecoration(color: KColors.card,
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(16),
                                 border: Border.all(color: unread ? KColors.flame.withOpacity(.35) : KColors.border),
-                                boxShadow: [BoxShadow(color: KColors.text.withOpacity(.04), blurRadius: 12, offset: const Offset(0, 4))],
+                                boxShadow: [BoxShadow(color: Colors.black.withOpacity(KColors.isDark ? .32 : .10), blurRadius: 12, offset: const Offset(0, 4))],
                               ),
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Row(children: [
-                                  Icon(complaintId.isNotEmpty ? Icons.support_agent_rounded : Icons.notifications_active_rounded,
-                                      color: KColors.flame, size: 19),
-                                  const SizedBox(width: 8),
-                                  Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.3, color: KColors.text))),
+                                  IconBox(icon: complaintId.isNotEmpty ? Icons.support_agent_rounded : Icons.notifications_active_rounded,
+                                      color: KColors.flame, size: 38, iconSize: 19, radius: 11),
+                                  const SizedBox(width: 10),
+                                  Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.w500, fontSize: 14, height: 1.3, color: KColors.text))),
                                   if (unread) Container(width: 8, height: 8, decoration: BoxDecoration(color: KColors.flame, shape: BoxShape.circle)),
                                 ]),
                                 const SizedBox(height: 8),
                                 Text(message, softWrap: true, style: TextStyle(fontSize: 13.5, height: 1.45, color: KColors.text)),
                                 if (complaintId.isNotEmpty) ...[
                                   const SizedBox(height: 7),
-                                  Text('${KaamdaarLanguage.text('Complaint ID', 'Complaint ID')}: $complaintId', style: TextStyle(fontSize: 12, color: KColors.green, fontWeight: FontWeight.w700)),
+                                  Text('${KaamdaarLanguage.text('Complaint ID', 'Complaint ID')}: $complaintId', style: TextStyle(fontSize: 12, color: KColors.green, fontWeight: FontWeight.w500)),
                                 ],
                                 const SizedBox(height: 8),
                                 Text('${created.day.toString().padLeft(2, '0')}/${created.month.toString().padLeft(2, '0')}/${created.year}  •  ${TimeOfDay.fromDateTime(created).format(context)}',

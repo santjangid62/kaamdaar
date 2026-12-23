@@ -71,3 +71,6 @@ secret_*.txt
 
 # flutter gradle build output
 apps/*/android/build/
+
+# Local Netlify folder
+.netlify

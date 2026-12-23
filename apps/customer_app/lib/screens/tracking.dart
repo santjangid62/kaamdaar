@@ -47,13 +47,19 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   bool _complaintSubmitted = false;
   bool _thanksPopupShown = false;
   String? _lastOtpDialogKey;
+  List<ProviderItem> _nearbyProviders = [];
+  int _lastNearbyFetchAt = 0;
+  bool _nearbyLoading = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && _startedAt != null) setState(() {});
+      if (!mounted) return;
+      final b = _booking;
+      final searching = b != null && b.status == 'dispatched' && b.dispatchFailedAt == null;
+      if (_startedAt != null || searching) setState(() {});
     });
     _saveActiveTrackingId();
     _init();
@@ -153,6 +159,10 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
             ? null
             : DateTime.fromMillisecondsSinceEpoch(b!.startedAt!);
       });
+      if (b != null && b.status == 'dispatched' && b.dispatchFailedAt == null) {
+        // Show nearby providers on the searching map.
+        unawaited(_loadNearbyProviders(b));
+      }
       if (mounted && b != null) {
         final otp = b.status == 'arrived' ? b.startOtp : b.status == 'pending_confirm' ? b.completeOtp : null;
         final otpKey = otp == null ? null : b.id + ':' + b.status + ':' + otp;
@@ -171,7 +181,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                   children: [
                     Text(b.status == 'arrived' ? 'Provider ko service start karne se pehle ye OTP batayein.' : 'Kaam verify karne ke liye provider ko ye OTP batayein.'),
                     const SizedBox(height: 18),
-                    SelectableText(otp!, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: 7, color: KColors.text)),
+                    SelectableText(otp!, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w500, letterSpacing: 7, color: KColors.text)),
                     const SizedBox(height: 12),
                     Text('Ye OTP 5 minute tak valid hai. Expire hone par naya OTP automatically generate hoga.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: KColors.muted)),
                   ],
@@ -229,6 +239,28 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  Future<void> _loadNearbyProviders(BookingItem b) async {
+    if (_nearbyLoading) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (now - _lastNearbyFetchAt < 10000) return;
+    final lat = b.originLat ?? b.address.lat;
+    final lng = b.originLng ?? b.address.lng;
+    if (lat == null || lng == null || lat.abs() > 90 || lng.abs() > 180) return;
+    _nearbyLoading = true;
+    _lastNearbyFetchAt = now;
+    try {
+      final rows = await Api.nearby(b.serviceId, lat, lng, radiusKm: 5);
+      if (mounted) setState(() => _nearbyProviders = rows);
+    } catch (_) {
+      // Keep the map usable if the nearby lookup fails temporarily.
+    } finally {
+      _nearbyLoading = false;
+    }
+  }
+
+  bool _isSearching(BookingItem b) =>
+      b.status == 'dispatched' && b.dispatchFailedAt == null;
 
   Future<void> _patch(Map<String, dynamic> patch) async {
     final user = _user, b = _booking;
@@ -317,7 +349,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                                 Text('Available time slots', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: KColors.text)),
+                                 Text('Available time slots', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: KColors.text)),
                 const SizedBox(height: 12),
                 ...slots.map((slot) => ListTile(
                   leading: Icon(Icons.schedule, color: KColors.flame),
@@ -371,7 +403,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-                     Text('Scheduled booking', style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
+                     Text('Scheduled booking', style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
           const SizedBox(height: 6),
           Text('Selected slot: ${booking.date} · ${booking.slot}'),
           if (cutoff != null) Text(
@@ -450,11 +482,14 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.error_outline, size: 42, color: KColors.red),
+                        Icon(_error!.toLowerCase().contains('not found') ? Icons.search_off_rounded : Icons.error_outline, size: 48, color: KColors.textDim),
                         const SizedBox(height: 10),
-                        Text(_error!, textAlign: TextAlign.center),
+                        Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: KColors.muted)),
                         const SizedBox(height: 14),
-                        GhostBtn(label: 'Retry', onPressed: _refresh, color: KColors.flame),
+                        if (_error!.toLowerCase().contains('not found'))
+                          GhostBtn(label: 'Go back', onPressed: () => Navigator.of(context).maybePop(), color: KColors.flame)
+                        else
+                          GhostBtn(label: 'Retry', onPressed: _refresh, color: KColors.flame),
                       ],
                     ),
                   ),
@@ -493,8 +528,10 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                           _stepper(b),
                           const SizedBox(height: 14),
                           _addressCard(b),
-                          const SizedBox(height: 14),
-                          _complaintCard(b),
+                          if (!_isSearching(b)) ...[
+                            const SizedBox(height: 14),
+                            _complaintCard(b),
+                          ],
                           if (b.status == 'in_progress' && b.additionalWorkProposal?['status'] == 'pending' && ((b.additionalWorkProposal?['expiresAt'] as num?)?.toInt() ?? 0) > DateTime.now().millisecondsSinceEpoch) ...[
                             const SizedBox(height: 14),
                             _additionalWorkCard(b),
@@ -560,7 +597,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Choose Payment Method',
-                               style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
+                               style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
           const SizedBox(height: 6),
           Text('Total payable: ${rupees(payable.round())}',
               style: const TextStyle(fontWeight: FontWeight.normal)),
@@ -613,7 +650,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                 ),
                 child: Column(children: [
                   Text('Scan & pay ${rupees(payable.round())}',
-                      style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
+                      style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
                   const SizedBox(height: 4),
                   Text('Amount QR mein pehle se bhara hua hai — ${profile?.name ?? b.providerName}',
                       textAlign: TextAlign.center,
@@ -660,7 +697,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                     const SizedBox(height: 10),
                     Text('Payable amount: ${rupees(payable.round())}${upiId.isNotEmpty ? ' • UPI ID: $upiId' : ''}',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: KColors.text)),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: KColors.text)),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _upiRef,
@@ -706,7 +743,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     final total = b.grandTotal > 0 ? b.grandTotal : b.amount.toDouble();
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Booking details', style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
+        Text('Booking details', style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
         const Divider(height: 20),
         _row('Service', b.serviceName),
         _row('Date & slot', '${b.date} • ${b.slot}'),
@@ -757,18 +794,16 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     final s = (elapsed.inSeconds % 60).toString().padLeft(2, '0');
     return CardBox(
       child: Row(children: [
-        Container(width: 44, height: 44,
-          decoration: BoxDecoration(color: KColors.flame.withOpacity(.10), borderRadius: BorderRadius.circular(13)),
-          child: Icon(Icons.timer_outlined, color: KColors.flame)),
+        IconBox(icon: Icons.timer_outlined, color: KColors.flame, size: 44, iconSize: 22, radius: 13, tint: 0.10),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                     Text('Service timer', style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
+                     Text('Service timer', style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
           SizedBox(height: 2),
           Text('Synced with your professional\'s work start time',
             style: TextStyle(fontSize: 11, color: KColors.muted)),
         ])),
         Text('$h:$m:$s',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: KColors.flame, fontFeatures: [FontFeature.tabularFigures()])),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: KColors.flame, fontFeatures: [FontFeature.tabularFigures()])),
       ]),
     );
   }
@@ -787,6 +822,13 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
           Text(b.dispatchFailedMessage.isNotEmpty ? b.dispatchFailedMessage : 'Maaf kijiye, 5 minute tak koi professional aapki booking accept nahi kar saka. Kripya dobara booking karein ya support se sampark karein.', textAlign: TextAlign.center, style: TextStyle(color: KColors.muted, fontSize: 13)),
         ]),
       );
+    }
+    if (searching) {
+      return Column(children: [
+        _searchingMapCard(b),
+        const SizedBox(height: 12),
+        _searchingInfoCard(b),
+      ]);
     }
     return Container(
       padding: const EdgeInsets.all(20),
@@ -831,16 +873,25 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.normal, fontSize: 12)),
             ]),
           ] else ...[
-            Icon(
-              b.status == 'completed'
-                  ? Icons.check_circle
-                  : b.status == 'cancelled'
-                      ? Icons.cancel
-                      : b.status == 'pending_confirm'
-                          ? Icons.verified_user
-                          : Icons.local_shipping,
-              color: b.status == 'cancelled' ? KColors.red : KColors.flame,
-              size: 46,
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(.12),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withOpacity(.2), width: 1.5),
+              ),
+              child: Icon(
+                b.status == 'completed'
+                    ? Icons.check_circle
+                    : b.status == 'cancelled'
+                        ? Icons.cancel
+                        : b.status == 'pending_confirm'
+                            ? Icons.verified_user
+                            : Icons.local_shipping,
+                color: b.status == 'cancelled' ? KColors.red : KColors.flame,
+                size: 38,
+              ),
             ),
             const SizedBox(height: 10),
             Text(
@@ -879,8 +930,8 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       return CardBox(
         child: Row(
           children: [
-            Icon(Icons.location_off_outlined, color: KColors.red),
-            const SizedBox(width: 10),
+            IconBox(icon: Icons.location_off_outlined, color: KColors.red, size: 40, iconSize: 20, radius: 11),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'No provider was assigned to this booking. Your booking details and amount are shown above.',
@@ -895,8 +946,8 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       return CardBox(
         child: Row(
           children: [
-            Icon(Icons.info_outline, color: KColors.blue),
-            const SizedBox(width: 10),
+            IconBox(icon: Icons.info_outline, color: KColors.blue, size: 40, iconSize: 20, radius: 11),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'We are notifying verified professionals near you. You will see your Pro here the moment one accepts.',
@@ -921,7 +972,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
             child: photoUrl.isEmpty
                 ? Text(p.name.isEmpty ? 'P' : p.name[0].toUpperCase(),
                     style: TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 20, color: KColors.text))
+                        fontWeight: FontWeight.w500, fontSize: 20, color: KColors.text))
                 : null,
           ),
           const SizedBox(width: 12),
@@ -967,7 +1018,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text('Police verified professional',
-                      style: TextStyle(color: KColors.green, fontSize: 12.5, fontWeight: FontWeight.bold)),
+                      style: TextStyle(color: KColors.green, fontSize: 12.5, fontWeight: FontWeight.w500)),
                 ),
                 if (p.policeVerificationDoc.isNotEmpty)
                   TextButton.icon(
@@ -1008,7 +1059,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text('Police verification certificate',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                     ),
                     IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
                   ],
@@ -1049,8 +1100,159 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
 
   String _dispatchRemaining(BookingItem b) {
     final deadline = b.dispatchDeadlineAt ?? (b.createdAt + 5 * 60 * 1000);
-    final seconds = ((deadline - DateTime.now().millisecondsSinceEpoch) / 1000).ceil().clamp(0, 300);
+    final seconds = ((deadline - Api.serverNow.millisecondsSinceEpoch) / 1000).ceil().clamp(0, 300);
     return '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+  }
+
+  Widget _searchingMapCard(BookingItem b) {
+    final lat = b.originLat ?? b.address.lat;
+    final lng = b.originLng ?? b.address.lng;
+    final hasPoint = lat != null && lng != null && lat.isFinite && lng.isFinite && lat.abs() <= 90 && lng.abs() <= 180;
+    final center = hasPoint ? LatLng(lat, lng) : const LatLng(26.9124, 75.7873);
+    final providers = _nearbyProviders
+        .where((p) => p.lat.isFinite && p.lng.isFinite && p.lat != 0 && p.lng != 0 && p.lat.abs() <= 90 && p.lng.abs() <= 180)
+        .toList();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        height: 310,
+        decoration: BoxDecoration(
+          color: KColors.cardAlt,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: KColors.border),
+        ),
+        child: Stack(children: [
+          FlutterMap(
+            options: MapOptions(
+              initialCenter: center,
+              initialZoom: 14,
+              interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+            ),
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.kaamdaar.kaamdaar_customer',
+              ),
+              MarkerLayer(markers: [
+                Marker(
+                  point: center,
+                  width: 96,
+                  height: 96,
+                  child: const _RadarPulse(),
+                ),
+                ...providers.map((p) => Marker(
+                  point: LatLng(p.lat, p.lng),
+                  width: 38,
+                  height: 38,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: KColors.green, width: 2),
+                      boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 8, offset: const Offset(0, 3))],
+                    ),
+                    child: Center(
+                      child: Text(
+                        p.name.trim().isEmpty ? 'P' : p.name.trim()[0].toUpperCase(),
+                        style: const TextStyle(color: KColors.green, fontSize: 13, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                )),
+              ]),
+              const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+            ],
+          ),
+          Positioned(
+            top: 12, left: 12, right: 12,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: KColors.card.withOpacity(.96),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(.16), blurRadius: 12, offset: const Offset(0, 4))],
+              ),
+              child: Row(children: [
+                const SizedBox(
+                  width: 18, height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2.2, color: KColors.flame),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Searching nearby providers…',
+                        style: TextStyle(color: KColors.text, fontSize: 13, fontWeight: FontWeight.w500)),
+                    const SizedBox(height: 2),
+                    Text(
+                      providers.isNotEmpty
+                          ? '${providers.length} provider${providers.length == 1 ? '' : 's'} nearby • map par dikh rahe hain'
+                          : 'Aapke aas-paas ke providers dekhe ja rahe hain',
+                      style: TextStyle(color: KColors.muted, fontSize: 10.5),
+                    ),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _searchingInfoCard(BookingItem b) {
+    return CardBox(
+      child: Column(
+        children: [
+          Row(children: [
+            Container(
+              width: 42, height: 42,
+              decoration: BoxDecoration(color: KColors.flame.withOpacity(.12), borderRadius: BorderRadius.circular(13)),
+              child: const Icon(Icons.radar_rounded, color: KColors.flame, size: 23),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Searching for nearby providers…',
+                    style: TextStyle(color: KColors.text, fontSize: 15, fontWeight: FontWeight.w500)),
+                const SizedBox(height: 3),
+                Text(
+                  b.dispatchRadiusKm > 0
+                      ? '${b.dispatchRingKm.clamp(1, 5)} km ring ke providers ko request bheji ja rahi hai.'
+                      : 'Nearby professionals ko ring by ring request bheji ja rahi hai.',
+                  style: TextStyle(color: KColors.muted, fontSize: 11.5, height: 1.35),
+                ),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 14),
+          Row(children: [
+            _searchStat(Icons.timer_outlined, 'Time left', _dispatchRemaining(b)),
+            const SizedBox(width: 8),
+            _searchStat(Icons.radar_rounded, 'Radius', '${b.dispatchRingKm.clamp(1, 5)} / 5 km'),
+            const SizedBox(width: 8),
+            _searchStat(Icons.notifications_active_outlined, 'Notified', '${b.dispatchNotifiedTotal}'),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _searchStat(IconData icon, String label, String value) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(color: KColors.cardAlt.withOpacity(.8), borderRadius: BorderRadius.circular(13)),
+        child: Column(children: [
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 14, color: KColors.flame),
+            const SizedBox(width: 4),
+            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: KColors.muted))),
+          ]),
+          const SizedBox(height: 4),
+          Text(value, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: KColors.text)),
+        ]),
+      ),
+    );
   }
 
   Widget _liveMap(BookingItem b) {
@@ -1063,7 +1265,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     final age = b.pingAt == null ? null : DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(b.pingAt!)).inSeconds.clamp(0, 9999);
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Professional live location',                  style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
+        Text('Professional live location',                  style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
         const SizedBox(height: 4),
         Row(children: [
           Icon(Icons.my_location, color: KColors.green, size: 15),
@@ -1154,7 +1356,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Service Address',
-                               style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
+                               style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
           const SizedBox(height: 6),
           Text(b.address.oneLine,
               style: TextStyle(color: KColors.muted, fontSize: 12.5)),
@@ -1185,7 +1387,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Service Start OTP',
-                               style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
+                               style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
           const SizedBox(height: 6),
           Text('Professional ke pahunchne par ye OTP unhe batayein. Isse pehle service start nahi hogi.',
               style: TextStyle(color: KColors.muted, fontSize: 12.5)),
@@ -1205,7 +1407,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Your work completion OTP',
-                               style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
+                               style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
           const SizedBox(height: 6),
           Text('Kaam poora hone ki tasdeek ke liye ye OTP Professional ko batayein.',
               style: TextStyle(color: KColors.muted, fontSize: 12.5)),
@@ -1313,7 +1515,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(running ? 'Add more services during service' : 'Add more services from this Provider',
-                             style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
+                             style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
         const SizedBox(height: 5),
         Text(running
             ? 'You can add other services offered by ${booking.providerName}. Extra work starts only after the provider verifies your approval OTP; the bill, GST and work timer update after that.'
@@ -1344,7 +1546,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     return CardBox(
       borderColor: KColors.flame.withValues(alpha: .35),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Additional work approval',                  style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
+        Text('Additional work approval',                  style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
         const SizedBox(height: 5),
         Text(proposal['requestedBy'] == 'customer'
             ? 'Aapne extra services add ki hain. Provider ko ye OTP batayein tabhi extra kaam start hoga; bill, GST aur timer uske baad update honge.'
@@ -1401,9 +1603,9 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                 : 'PAYMENT PENDING';
     return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Text('Invoice',                  style: TextStyle(fontWeight: FontWeight.w700, color: KColors.text)),
+        Text('Invoice',                  style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
         const Spacer(),
-        Text(statusLabel, style: TextStyle(color: paid ? KColors.green : KColors.blue, fontSize: 10.5, fontWeight: FontWeight.w700)),
+        Text(statusLabel, style: TextStyle(color: paid ? KColors.green : KColors.blue, fontSize: 10.5, fontWeight: FontWeight.w500)),
       ]),
       const SizedBox(height: 2),
       Text('#${b.id}', style: TextStyle(color: KColors.muted, fontSize: 11)),
@@ -1461,11 +1663,35 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       return CardBox(child: Text('Your complaint has been submitted. Kaamdaar Support will review it and reply in your notifications.',
           style: TextStyle(color: KColors.green, fontWeight: FontWeight.normal)));
     }
+    // A completed service can be reported only for 3 days after completion.
+    const complaintWindowMs = 3 * 24 * 60 * 60 * 1000;
+    final completedAtMs = booking.completedAt ?? booking.paidAt;
+    final windowClosed = booking.status == 'completed' &&
+        completedAtMs != null &&
+        Api.serverNow.millisecondsSinceEpoch - completedAtMs > complaintWindowMs;
+    if (windowClosed) {
+      return CardBox(
+        child: Row(children: [
+          Icon(Icons.lock_clock_outlined, color: KColors.muted, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              KaamdaarLanguage.text(
+                'Complaint window is closed. A complaint can be raised only within 3 days of service completion.',
+                'Complaint window band ho gaya hai. Service complete hone ke 3 din ke andar hi complaint kar sakte hain.',
+                'शिकायत विंडो बंद हो गई है। सेवा पूरी होने के 3 दिनों के भीतर ही शिकायत कर सकते हैं।',
+              ),
+              style: TextStyle(fontSize: 12, height: 1.4, color: KColors.muted),
+            ),
+          ),
+        ]),
+      );
+    }
     return CardBox(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Need help with this booking?',                  style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
+          Text('Need help with this booking?',                  style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
           const SizedBox(height: 5),
           Text('Raise a complaint and attach photos as evidence (up to 3 files).',
               style: TextStyle(fontSize: 11.5, color: KColors.muted)),
@@ -1559,7 +1785,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       final providerRating = ((review['providerRating'] ?? review['rating'] ?? 0) as num).toInt();
       final serviceRating = ((review['serviceRating'] ?? 0) as num).toInt();
       return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Your Review',                  style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
+        Text('Your Review',                  style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
         const SizedBox(height: 8),
         Text('Professional: $providerRating/5  •  Service: $serviceRating/5', style: const TextStyle(fontWeight: FontWeight.normal)),
         if ((review['text'] ?? '').toString().trim().isNotEmpty) ...[
@@ -1572,7 +1798,8 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     Widget stars(int value, ValueChanged<int> onChanged) => Row(
       children: List.generate(5, (i) => IconButton(
         onPressed: () => onChanged(i + 1),
-        icon: Icon(i < value ? Icons.star : Icons.star_border, color: KColors.amber, size: 28),
+        icon: Icon(i < value ? Icons.star_rounded : Icons.star_outline_rounded,
+            color: i < value ? const Color(0xFFF59E0B) : KColors.textDim, size: 30),
       )),
     );
     return CardBox(
@@ -1580,7 +1807,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(review == null ? 'Rate Your Experience' : 'Edit Your Review',
-                               style: TextStyle(fontWeight: FontWeight.w600, color: KColors.text)),
+                               style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
           const SizedBox(height: 5),
           Text(review == null ? 'Share feedback for your professional and the service.' : 'One edit remaining. After saving, this review will be locked.',
               style: TextStyle(fontSize: 11.5, color: KColors.muted)),
@@ -1629,6 +1856,64 @@ const kStatusActivity = <String, String>{
   'completed': 'Your service has been completed successfully.',
   'cancelled': 'This booking was cancelled.',
 };
+
+/// Pulsing radar marker shown on the map while nearby providers are searched.
+class _RadarPulse extends StatefulWidget {
+  const _RadarPulse();
+
+  @override
+  State<_RadarPulse> createState() => _RadarPulseState();
+}
+
+class _RadarPulseState extends State<_RadarPulse> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))
+        ..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final v1 = _c.value;
+        final v2 = (v1 + 0.5) % 1.0;
+        Widget ring(double p) => Container(
+          width: 86 * p,
+          height: 86 * p,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: KColors.blue.withOpacity((1 - p) * .20),
+            border: Border.all(color: KColors.blue.withOpacity((1 - p) * .85), width: 2),
+          ),
+        );
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            ring(v1),
+            ring(v2),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: KColors.blue,
+                border: Border.all(color: Colors.white, width: 3),
+                boxShadow: [BoxShadow(color: KColors.blue.withOpacity(.4), blurRadius: 10, spreadRadius: 2)],
+              ),
+              child: const Icon(Icons.my_location_rounded, color: Colors.white, size: 16),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
 
 /// Expanding ring used while the request is being dispatched.
 class _Pulse extends StatefulWidget {

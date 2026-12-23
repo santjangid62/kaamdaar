@@ -160,6 +160,7 @@ export async function PATCH(req: Request) {
   }
   const updated = await patch<Provider>("providers", provider.id, {
     availabilityStatus: body.availabilityStatus,
+    status: body.availabilityStatus === "available" ? "Online" : "Offline",
     availabilityUpdatedAt: Date.now(),
   });
   return NextResponse.json({ provider: updated ? safeOwnProvider(updated as Provider & Record<string, unknown>) : null });

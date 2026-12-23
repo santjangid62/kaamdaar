@@ -215,10 +215,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
     decoration: BoxDecoration(color: PColors.card, borderRadius: BorderRadius.circular(16),
       border: Border.all(color: PColors.border)),
     child: Row(children: [
-      Container(width: 40, height: 40,
-        decoration: BoxDecoration(color: widget.accent.withValues(alpha: .12),
-          borderRadius: BorderRadius.circular(12)),
-        child: Icon(icon, color: widget.background, size: 21)),
+      IconBox(icon: icon, color: widget.background, size: 40, iconSize: 21, radius: 12, tint: 0.12, backgroundColor: widget.accent.withValues(alpha: .12)),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, style: const TextStyle(color: PColors.text,

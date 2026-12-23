@@ -109,7 +109,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                                     color: Colors.white,
                                     fontSize: 10.5,
                                     letterSpacing: .8,
-                                                                         fontWeight: FontWeight.w600)),
+                                                                         fontWeight: FontWeight.w500)),
                           ],
                         ),
                       ),
@@ -122,7 +122,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                           style: TextStyle(
                               color: _left <= 10 ? PColors.red : Colors.white,
                               fontSize: 15,
-                                                                   fontWeight: FontWeight.w600)),
+                                                                   fontWeight: FontWeight.w500)),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -164,7 +164,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                           color: PColors.amber,
                           fontSize: 12,
                           letterSpacing: 2,
-                                                               fontWeight: FontWeight.w600)),
+                                                               fontWeight: FontWeight.w500)),
                   const SizedBox(height: 7),
                   Text(
                     KaamdaarLanguage.text('Check the location and earnings, then decide within 40 seconds.', 'Location aur earning check karke 40 seconds ke andar decision lein'),
@@ -178,7 +178,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                           color: Colors.white,
                           fontSize: 26,
                           height: 1.15,
-                                                               fontWeight: FontWeight.w600)),
+                                                               fontWeight: FontWeight.w500)),
                   const SizedBox(height: 6),
                   Text('${b.date} • ${b.slot}',
                       style: const TextStyle(
@@ -233,7 +233,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                             ),
                             child: Text(KaamdaarLanguage.text('Reject Request', 'Request reject karein'),
                                 style: TextStyle(
-                                                                         fontWeight: FontWeight.w600, fontSize: 15)),
+                                                                         fontWeight: FontWeight.w500, fontSize: 15)),
                           ),
                         ),
                       ),
@@ -247,7 +247,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                             icon: const Icon(Icons.check_circle, size: 20),
                             label: Text(KaamdaarLanguage.text('Accept Job', 'Job accept karein'),
                                 style: TextStyle(
-                                                                         fontWeight: FontWeight.w600, fontSize: 16)),
+                                                                         fontWeight: FontWeight.w500, fontSize: 16)),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: PColors.flame,
                               foregroundColor: PColors.ink,
@@ -311,7 +311,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
               style: TextStyle(
                   color: highlight ? PColors.flame : Colors.white,
                   fontSize: 18,
-                                                       fontWeight: FontWeight.w600)),
+                                                       fontWeight: FontWeight.w500)),
         ],
       ),
     );

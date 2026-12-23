@@ -52,6 +52,17 @@ export async function POST(req: Request) {
     if (!booking || booking.userId !== customer.id) return NextResponse.json({ error: "Booking not found for this customer" }, { status: 404 });
   }
 
+  // A completed service can be reported only for 3 days after completion.
+  // After that the complaint window is closed for this booking.
+  const COMPLAINT_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+  const completedAt = Number(booking?.completedAt ?? booking?.paidAt ?? 0);
+  if (booking && booking.status === "completed" && completedAt > 0 && Date.now() - completedAt > COMPLAINT_WINDOW_MS) {
+    return NextResponse.json(
+      { error: "Complaint window is closed. A complaint can be raised only within 3 days of service completion." },
+      { status: 422 },
+    );
+  }
+
   const rawAttachments = Array.isArray(body.attachments) ? body.attachments : [];
   if (rawAttachments.length > 3) return NextResponse.json({ error: "Maximum 3 evidence files are allowed." }, { status: 422 });
   const attachments = [];

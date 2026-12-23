@@ -180,6 +180,41 @@ export async function sendProviderBookingCancelled(
 
 
 /** Notify the assigned Pro when a customer changes a scheduled slot. */
+export async function sendProviderOfflineReminder(
+  tokens: string[],
+): Promise<void> {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw || tokens.length === 0) return;
+  const account = JSON.parse(raw) as ServiceAccount;
+  const projectId = process.env.FIREBASE_PROJECT_ID || account.project_id;
+  if (!account.client_email || !account.private_key || !projectId) return;
+  const bearer = await accessToken(account);
+  await Promise.all([...new Set(tokens)].map(async (token) => {
+    const response = await fetch(
+      `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
+      {
+        method: "POST",
+        headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
+        body: JSON.stringify({
+          message: {
+            token,
+            data: {
+              type: "provider_offline_reminder",
+              title: "You are offline",
+              body: "You are offline, and not receiving Services. Please stay online to Accept Services.",
+            },
+            android: { priority: "HIGH", ttl: "3600s", collapseKey: "kaamdaar_offline_reminder" },
+          },
+        }),
+      },
+    );
+    if (!response.ok) {
+      const detail = await response.text();
+      console.error("[fcm] offline reminder push failed", response.status, detail.slice(0, 500));
+    }
+  }));
+}
+
 export async function sendProviderBookingRescheduled(
   tokens: string[],
   booking: { id: string; serviceName?: string; date: string; slot: string },

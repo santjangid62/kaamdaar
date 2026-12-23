@@ -89,7 +89,7 @@ ThemeData kamTheme() {
       titleTextStyle: const TextStyle(
         color: Colors.white,
         fontSize: 18,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w500,
       ),
       iconTheme: const IconThemeData(color: Colors.white),
     ),
@@ -107,7 +107,7 @@ ThemeData kamTheme() {
     dialogTheme: DialogThemeData(
       backgroundColor: KColors.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      titleTextStyle: TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.w700),
+      titleTextStyle: TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.w500),
       contentTextStyle: TextStyle(color: KColors.muted, fontSize: 13.5, height: 1.45),
     ),
     bottomSheetTheme: BottomSheetThemeData(
@@ -149,7 +149,7 @@ ThemeData kamTheme() {
         disabledBackgroundColor: KColors.flame.withOpacity(.45),
         disabledForegroundColor: Colors.white70,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -209,7 +209,7 @@ class PrimaryBtn extends StatelessWidget {
           elevation: 1,
           shadowColor: KColors.flame.withOpacity(.18),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: .1),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, letterSpacing: .1),
         ),
         child: busy
             ? const SizedBox(
@@ -244,7 +244,7 @@ class GhostBtn extends StatelessWidget {
         side: BorderSide(color: c.withOpacity(.4)),
         minimumSize: const Size.fromHeight(48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontWeight: FontWeight.w500),
       ),
       child: Text(label),
     );
@@ -300,7 +300,7 @@ class StatusChip extends StatelessWidget {
       ),
       child: Text(
         kStatusLabels[status] ?? status,
-        style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w600),
+        style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w500),
       ),
     );
   }
@@ -355,6 +355,41 @@ class CardBox extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: card,
       ),
+    );
+  }
+}
+
+/// Rounded icon container used across cards, tiles and form fields.
+class IconBox extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final double size;
+  final double iconSize;
+  final double radius;
+  final double tint;
+  final Color? backgroundColor;
+
+  const IconBox({
+    super.key,
+    required this.icon,
+    required this.color,
+    this.size = 38,
+    this.iconSize = 20,
+    this.radius = 11,
+    this.tint = 0.12,
+    this.backgroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: backgroundColor ?? color.withValues(alpha: tint),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: Icon(icon, color: color, size: iconSize),
     );
   }
 }

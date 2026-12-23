@@ -12,15 +12,9 @@ import 'screens/auth.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Render the provider app first. Firebase, FCM and preferences are optional
-  // startup services and must not hold the native splash/black frame open.
-  runApp(const KaamdaarProviderApp());
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    _initializeStartupServices();
-  });
-}
-
-Future<void> _initializeStartupServices() async {
+  // Firebase and the FCM background handler must be ready before the first
+  // frame so a notification tap can launch the app and show the offer even
+  // when the process was terminated.
   var firebaseReady = false;
   try {
     if (defaultTargetPlatform == TargetPlatform.android) {
@@ -41,6 +35,15 @@ Future<void> _initializeStartupServices() async {
     }
   }
 
+  runApp(const KaamdaarProviderApp());
+
+  // Language preference is optional for the first frame and stays deferred.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _loadLanguage();
+  });
+}
+
+Future<void> _loadLanguage() async {
   try {
     await KaamdaarLanguage.load().timeout(const Duration(seconds: 4));
   } catch (error, stackTrace) {

@@ -52,6 +52,15 @@ export type UploadAccess =
   | { status: "public" | "allowed"; providers?: Array<Provider & { phone?: string }> }
   | { status: "missing" | "unauthenticated" | "forbidden" };
 
+let _providersCache: { at: number; rows: Array<Provider & { phone?: string }> } | null = null;
+async function cachedProviders(): Promise<Array<Provider & { phone?: string }>> {
+  const now = Date.now();
+  if (_providersCache && now - _providersCache.at < 30_000) return _providersCache.rows;
+  const rows = await all<Provider & { phone?: string }>("providers");
+  _providersCache = { at: now, rows };
+  return rows;
+}
+
 export async function checkUploadAccess(
   req: Request,
   id: string,
@@ -62,8 +71,12 @@ export async function checkUploadAccess(
   if (!row?.data) return { status: "missing" };
   const url = uploadUrl(id);
 
-  const providers = await all<Provider & { phone?: string }>("providers");
-  if (providers.some((p) => p.profilePhoto === url || p.upiQrCode === url)) return { status: "public", providers };
+  // Public check: is this upload referenced as a profile photo or UPI QR?
+  // Done with a single providers scan; short-circuit once found.
+  const providers = await cachedProviders();
+  if (providers.some((p) => p.profilePhoto === url || p.upiQrCode === url)) {
+    return { status: "public", providers };
+  }
 
   if (options.allowSigned && validSignature(id, new URL(req.url))) return { status: "allowed", providers };
 
@@ -73,17 +86,21 @@ export async function checkUploadAccess(
   if (!identity) return { status: "unauthenticated" };
 
   if (identity.role === "provider") {
-    const own = providers.find((p) => {
-      const accountMatch = Boolean(identity.accountId && p.id === identity.accountId &&
-        normalizeIndianPhone(p.phone ?? "") === identity.phone);
-      const phoneMatch = last10(p.phone ?? "") === last10(identity.phone) && last10(identity.phone).length === 10;
-      return accountMatch || phoneMatch;
-    });
-    if (own && DOC_FIELDS.some((key) => own[key] === url)) return { status: "allowed", providers };
+    // Look up the owner directly by account id instead of scanning all rows.
+    let own: (Provider & { phone?: string }) | null = null;
+    if (identity.accountId) {
+      own = await get<Provider & { phone?: string }>("providers", identity.accountId);
+      if (own && normalizeIndianPhone(own.phone ?? "") !== identity.phone) own = null;
+    }
+    if (!own) {
+      own = providers.find((p) => last10(p.phone ?? "") === last10(identity.phone) && last10(identity.phone).length === 10) ?? null;
+    }
+    if (own && DOC_FIELDS.some((key) => (own as unknown as Record<string, unknown>)[key] === url)) return { status: "allowed", providers };
     return { status: "forbidden" };
   }
 
   if (options.allowCustomerBooking && identity.role === "customer" && identity.accountId) {
+    // Only scan providers/bookings for the police-verification certificate case.
     const owners = providers.filter((p) => p.docPoliceVerification === url);
     if (owners.length > 0) {
       const bookings = await all<Booking>("bookings");

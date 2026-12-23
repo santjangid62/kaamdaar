@@ -9,6 +9,7 @@ class SessionUser {
   final String email;
   final String referralCode;
   final String photo;
+  final bool suspended;
 
   SessionUser({
     required this.id,
@@ -18,6 +19,7 @@ class SessionUser {
     this.email = "",
     this.referralCode = "",
     this.photo = "",
+    this.suspended = false,
   });
 
   String get name {
@@ -33,6 +35,7 @@ class SessionUser {
         email: (j["email"] ?? "").toString(),
         referralCode: (j["referralCode"] ?? "").toString(),
         photo: (j["photo"] ?? "").toString(),
+        suspended: j["suspended"] == true || j["status"] == "suspended",
       );
 
   Map<String, dynamic> toJson() => {
@@ -43,6 +46,7 @@ class SessionUser {
         "email": email,
         "referralCode": referralCode,
         "photo": photo,
+        "suspended": suspended,
       };
 }
 
@@ -325,6 +329,8 @@ class BookingItem {
   final String dispatchFailedMessage;
   final double? liveLat;
   final double? liveLng;
+  final double? originLat;
+  final double? originLng;
   final int? pingAt;
   final int? acceptedAt;
   final int? enrouteAt;
@@ -387,6 +393,10 @@ class BookingItem {
             ? null : _num((j["livePoint"] as Map<String, dynamic>)["lat"]).toDouble(),
         liveLng: (j["livePoint"] as Map<String, dynamic>?)?["lng"] == null
             ? null : _num((j["livePoint"] as Map<String, dynamic>)["lng"]).toDouble(),
+        originLat: (j["originPoint"] as Map<String, dynamic>?)?["lat"] == null
+            ? null : _num((j["originPoint"] as Map<String, dynamic>)["lat"]).toDouble(),
+        originLng: (j["originPoint"] as Map<String, dynamic>?)?["lng"] == null
+            ? null : _num((j["originPoint"] as Map<String, dynamic>)["lng"]).toDouble(),
         pingAt: _optInt(j["pingAt"]),
         acceptedAt: _optInt(j["acceptedAt"]),
         enrouteAt: _optInt(j["enrouteAt"]),
@@ -449,6 +459,8 @@ class BookingItem {
     this.dispatchFailedMessage = "",
     this.liveLat,
     this.liveLng,
+    this.originLat,
+    this.originLng,
     this.pingAt,
     this.acceptedAt,
     this.enrouteAt,

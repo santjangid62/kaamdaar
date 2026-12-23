@@ -733,10 +733,21 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // The Pro becomes available immediately after tapping Work Completed
   // (pending_confirm), not after the customer enters the completion OTP.
   if (booking.providerId && (
-    ["completed", "cancelled", "dispatched"].includes(String(changes.status ?? "")) ||
+    ["completed", "cancelled", "dispatched", "pending_confirm"].includes(String(changes.status ?? "")) ||
     (actorRole === "customer" && (changes.date !== undefined || changes.slot !== undefined))
   )) {
     await releaseProviderBooking(booking.providerId, id);
+  }
+  // Keep the provider's completed-jobs counter in sync with verified completions.
+  if (changes.status === "completed" && booking.providerId) {
+    try {
+      const prov = await get<Record<string, unknown>>("providers", booking.providerId);
+      if (prov) {
+        await patch("providers", booking.providerId, { jobs: Number(prov.jobs ?? 0) + 1 });
+      }
+    } catch {
+      // Non-fatal: profile count stays stale rather than failing the completion.
+    }
   }
   if (changes.status === "cancelled" && actorRole === "customer") {
     await insert("notifications", {
@@ -863,7 +874,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     });
   }
 
-  if (changes.paymentReportedAt && actorRole === "provider") {
+  if (changes.paymentReportedAt) {
     await insert("notifications", {
       id: uid("ntf"),
       type: "booking_payment_report",

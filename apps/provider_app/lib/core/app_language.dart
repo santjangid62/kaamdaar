@@ -35,7 +35,13 @@ class KaamdaarLanguage {
     'Earnings': 'कमाई', 'Rating': 'रेटिंग', 'reviews': 'रिव्यू',
     'Balance': 'बैलेंस', 'Accept': 'स्वीकार करें', 'Decline': 'मना करें',
     'No jobs here yet': 'अभी कोई काम नहीं है', 'My Wallet': 'मेरा वॉलेट',
-    'Total Balance': 'कुल बैलेंस', 'Recent Transactions': 'हाल के लेन-देन',
+    'Total Balance': 'कुल बैलेंस', 'Current Balance': 'वर्तमान बैलेंस',
+    'Recent Transactions': 'हाल के लेन-देन', 'Previous Transactions': 'पिछले लेन-देन',
+    'Export CSV': 'CSV एक्सपोर्ट करें', 'Share CSV': 'CSV शेयर करें',
+    'Export & Share': 'एक्सपोर्ट और शेयर', 'Last 30 days': 'पिछले 30 दिन',
+    'Older than 30 days': '30 दिन से पुराने',
+    'No recent transactions': 'अभी कोई हाल की लेन-देन नहीं है',
+    'No previous transactions': 'कोई पुरानी लेन-देन नहीं है',
     'Help & Support': 'मदद और सहायता', 'Payment Methods': 'भुगतान के तरीके',
   };
 

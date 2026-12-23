@@ -857,10 +857,10 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
         const Icon(Icons.timer_outlined, color: PColors.green, size: 25),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                     Text(KaamdaarLanguage.text('Work duration', 'Work duration', 'काम की अवधि'), style: TextStyle(fontWeight: FontWeight.w700, color: PColors.text)),
+                     Text(KaamdaarLanguage.text('Work duration', 'Work duration', 'काम की अवधि'), style: TextStyle(fontWeight: FontWeight.w500, color: PColors.text)),
           Text(KaamdaarLanguage.text('Timer starts from server-recorded work start time', 'Timer starts from server-recorded work start time', 'टाइमर सर्वर पर दर्ज काम शुरू होने के समय से चलेगा'), style: TextStyle(fontSize: 10.5, color: PColors.muted)),
         ])),
-                 Text('$hours:$minutes:$seconds', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: PColors.green)),
+                 Text('$hours:$minutes:$seconds', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w500, color: PColors.green)),
       ]),
     );
   }
@@ -891,7 +891,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
           Row(children: [
             const Icon(Icons.navigation_rounded, color: PColors.green, size: 21),
             const SizedBox(width: 7),
-                         const Expanded(child: Text('Turn-by-turn navigation', style: TextStyle(fontWeight: FontWeight.w600, color: PColors.text))),
+                         const Expanded(child: Text('Turn-by-turn navigation', style: TextStyle(fontWeight: FontWeight.w500, color: PColors.text))),
             if (_routeLoading) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
             IconButton(
               tooltip: 'Refresh route',
@@ -905,7 +905,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
             decoration: BoxDecoration(color: PColors.green.withValues(alpha: .10), borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_roadInstruction(_roadSteps[_roadStepIndex]),
-                                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: PColors.text)),
+                                 style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: PColors.text)),
               const SizedBox(height: 5),
               Text('Next turn in ${_metersLabel((_roadSteps[_roadStepIndex]['distance'] as num?)?.toDouble())}',
                 style: const TextStyle(fontSize: 11.5, color: PColors.muted)),
@@ -1048,7 +1048,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
               const Icon(Icons.location_on, size: 16, color: PColors.green),
               const SizedBox(width: 6),
               const Text('Service Address',
-                                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                                     style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13)),
               const Spacer(),
               StatusChip(status: b.status),
             ],
@@ -1154,12 +1154,12 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
           Row(
             children: [
               const Text('Invoice',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                  style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13.5)),
               const Spacer(),
               Text(paid ? 'VERIFIED' : reported ? 'ADMIN REVIEW' : b.paymentStatus == 'disputed' ? 'DISPUTED' : 'PENDING PAYMENT',
                   style: TextStyle(
                       fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: paid ? PColors.green : PColors.blue)),
             ],
           ),

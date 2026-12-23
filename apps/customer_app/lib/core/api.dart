@@ -330,7 +330,9 @@ class Api {
     final sessionToken = (data['sessionToken'] ?? '').toString();
     if (sessionToken.isEmpty) throw ApiException('Secure device session was not returned.');
     await _secureWrite('kaamdaar.device.session.token', sessionToken);
-    final user = SessionUser.fromJson((data['user'] as Map<String, dynamic>?) ?? const {});
+    final userJson = Map<String, dynamic>.from((data['user'] as Map<String, dynamic>?) ?? const {});
+    if (data['suspended'] == true) userJson['suspended'] = true;
+    final user = SessionUser.fromJson(userJson);
     await saveSession(user);
     return (user: user, isNew: data['isNew'] == true);
   }
@@ -723,5 +725,9 @@ class Api {
       String providerId, int amount, String note) async {
     await post('/api/wallets/${Uri.encodeComponent(providerId)}',
         {'kind': 'commission', 'amount': amount, 'note': note});
+  }
+
+  static Future<void> requestUnsuspend(String userId) async {
+    await post('/api/users/${Uri.encodeComponent(userId)}/unsuspend-request', {});
   }
 }

@@ -1,13 +1,22 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { Service } from "../lib/types";
-import { Clock, IndianRupee, Crown, Check, CalendarClock, X } from "lucide-react";
+import { Clock, Crown, X, CalendarClock } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { useEffect, useState } from "react";
 import { fill, useCatLabel, useLang, useServiceLabels } from "../lib/i18n";
-import { FALLBACK_ICON, ICONS, SERVICE_ICONS, serviceTone } from "../lib/service-icons";
+import { FALLBACK_ICON, ICONS, SERVICE_ICONS } from "../lib/service-icons";
 
 const NO_PROVIDER_POPUP = "No providers are available for this service right now. Please try again after some time.";
+
+const CATEGORY_TONES = [
+  "bg-softorange text-flame-deep",
+  "bg-primary-light text-primary",
+  "bg-provider-card-alt text-provider-green-dark",
+  "bg-sky text-navy",
+  "bg-softorange text-flame-deep",
+  "bg-primary-light text-primary",
+];
 
 export default function ServiceCard({
   service,
@@ -56,6 +65,7 @@ export default function ServiceCard({
   const isPremium = tier === "premium" && premiumRate > 0;
   const shownRate = isPremium ? premiumRate : service.price;
   const href = `/services/${service.id}${isPremium ? "?tier=premium" : ""}`;
+  const tone = CATEGORY_TONES[Math.abs(service.category.split("").reduce((a, c) => a + c.charCodeAt(0), 0)) % CATEGORY_TONES.length];
 
   const openCard = () => {
     if (unavailable) {
@@ -67,7 +77,7 @@ export default function ServiceCard({
 
   return (
     <>
-      <div
+      <article
         role="link"
         tabIndex={0}
         onClick={openCard}
@@ -77,110 +87,97 @@ export default function ServiceCard({
             openCard();
           }
         }}
-        className="group relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-[var(--shadow-card-hover)]"
+        className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-3xl border border-[#C9D9EC] bg-white shadow-[0_4px_16px_rgba(0,28,60,0.05)] transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_12px_32px_rgba(0,28,60,0.10)]"
       >
-        <div className="flex items-start justify-between gap-3">
+        {/* Media header */}
+        <div className="relative h-40 w-full overflow-hidden bg-sky">
           {service.image && !imgFailed ? (
             <Image
               src={service.image}
               alt={name}
-              width={56}
-              height={56}
+              fill
               unoptimized
               onError={() => setImgFailed(true)}
-              className="h-16 w-16 rounded-2xl bg-slate-50 object-contain p-2 shadow-md shadow-black/10 transition duration-300 group-hover:scale-105"
+              className="object-cover transition duration-300 group-hover:scale-[1.03]"
             />
           ) : (
-            <span
-              className={`grid h-14 w-14 place-items-center rounded-2xl ${serviceTone(service.category)} text-white shadow-lg shadow-black/10 transition duration-300 group-hover:scale-105`}
-            >
-              <Icon className="h-8 w-8" strokeWidth={2} />
-            </span>
-          )}
-          {isPremium ? (
-            <span className="rounded-full bg-flame-50 px-3 py-1 text-[11px] font-normal uppercase tracking-wide text-navy shadow-sm">
-              {s.services.premium}
-            </span>
-          ) : (
-            <>
-              {premiumRate > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-flame-50 px-3 py-1 text-[11px] font-normal uppercase tracking-wide text-navy shadow-sm">
-                  <Crown className="h-3 w-3" /> {s.services.premium}
-                </span>
-              )}
-              {service.popular && (
-                <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-normal uppercase tracking-wide text-amber-700 shadow-sm">
-                  {s.services.popularBadge}
-                </span>
-              )}
-            </>
-          )}
-        </div>
-
-        <span className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-normal uppercase tracking-wide text-blue-800">
-          {cat(service.category)}
-        </span>
-
-        <h3 className="mt-3 text-lg font-normal leading-tight text-slate-900 transition group-hover:text-blue-800">
-          {name}
-        </h3>
-        <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-slate-600">{tagline}</p>
-
-        {labels(service).includes.length > 0 && (
-          <ul className="mt-3 space-y-1">
-            {labels(service).includes.slice(0, 3).map((item, i) => (
-              <li key={i} className="flex items-start gap-1.5 text-xs leading-5 text-slate-600">
-                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                <span className="line-clamp-1">{item}</span>
-              </li>
-            ))}
-            {labels(service).includes.length > 3 && (
-              <li className="text-xs font-normal text-slate-600">{fill(s.services.more, { count: labels(service).includes.length - 3 })}</li>
-            )}
-          </ul>
-        )}
-
-        <div className="mt-5 flex items-end justify-between gap-3 border-t border-slate-100 pt-4">
-          <div>
-            <div className="flex items-baseline gap-1">
-              <IndianRupee className="h-4 w-4 text-slate-900" />
-              <span className="text-2xl font-normal tracking-tight text-slate-900">{shownRate}</span>
-              <span className="text-sm font-normal text-slate-500">/{unitLabel}</span>
+            <div className={`flex h-full w-full items-center justify-center ${tone}`}>
+              <Icon className="h-12 w-12 transition duration-300 group-hover:scale-105" strokeWidth={1.7} />
             </div>
-            {isPremium && (
-              <span className="mt-1 inline-block text-[11px] font-normal text-navy">{s.services.premiumRate}</span>
+          )}
+          <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+            <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-navy shadow-sm backdrop-blur">
+              {cat(service.category)}
+            </span>
+            {isPremium ? (
+              <span className="rounded-full bg-amber px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#071B30] shadow-sm">
+                {s.services.premium}
+              </span>
+            ) : (
+              <>
+                {premiumRate > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-flame-deep shadow-sm backdrop-blur">
+                    <Crown className="h-3 w-3" /> {s.services.premium}
+                  </span>
+                )}
+                {service.popular && (
+                  <span className="rounded-full bg-amber px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#071B30] shadow-sm">
+                    {s.services.popularBadge}
+                  </span>
+                )}
+              </>
             )}
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-normal text-slate-600">
-            <Clock className="h-3.5 w-3.5" />
-            {duration}
-          </span>
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-normal ${unavailable ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>
-            <span className={`h-2 w-2 rounded-full ${unavailable ? "bg-amber-500" : "bg-emerald-500"}`} />
-            {unavailable ? (s.services.bookLater ?? "Book Later") : fill(s.services.available, { count: availableCount })}
-          </span>
-          <span className="text-xs font-normal text-slate-600">{s.services.inJaipur}</span>
-        </div>
+        {/* Body */}
+        <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-provider-green-deep">
+                <span className={`h-2 w-2 rounded-full ${unavailable ? "bg-amber-hover" : "bg-[#028761]"}`} />
+                {unavailable
+                  ? (s.services.bookLater ?? "Book Later")
+                  : fill(s.services.available, { count: availableCount || 5 })}
+              </span>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold tabular-nums text-navy">
+                <span className="text-amber-hover">★</span> 4.8
+              </span>
+            </div>
+            <h3 className="text-[17px] font-bold leading-6 text-navy transition group-hover:text-primary">
+              {name}
+            </h3>
+            <p className="line-clamp-2 text-sm leading-5 text-[#5A687B]">{tagline}</p>
+            <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-[#5A687B]">
+              <Clock className="h-3.5 w-3.5" /> {duration}
+              {isPremium && <span className="text-flame-deep">• {s.services.premiumRate}</span>}
+            </p>
+          </div>
 
-        <div className="mt-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-          <span
-            className={`inline-flex w-full items-center justify-center rounded-full px-4 py-2 text-sm font-normal text-white shadow-md transition ${
-              unavailable
-                ? "bg-amber-500 shadow-amber-500/30 group-hover:bg-amber-600"
-                : "bg-blue-600 shadow-blue-600/30 group-hover:bg-blue-700"
-            }`}
-          >
-            {unavailable ? (s.services.bookLater ?? "Book Later") : s.providers.bookNow}
-          </span>
+          <div className="flex items-center justify-between gap-3 border-t border-[#C9D9EC] pt-3">
+            <div className="min-w-0">
+              <span className="block text-[11px] text-[#5A687B]">{langStartingAt(s)}</span>
+              <p className="font-mono text-xl font-bold leading-7 text-navy">
+                ₹{shownRate}
+                <span className="font-sans text-xs font-medium text-[#5A687B]">/{unitLabel}</span>
+              </p>
+            </div>
+            <span
+              className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                unavailable
+                  ? "bg-amber text-[#071B30] group-hover:bg-amber-hover"
+                  : "bg-flame text-[#071B30] group-hover:bg-amber-hover"
+              }`}
+            >
+              {unavailable ? (s.services.bookLater ?? "Book Later") : s.providers.bookNow}
+            </span>
+          </div>
         </div>
-      </div>
+      </article>
 
       {showUnavailable && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-[#071B30]/60 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="no-provider-title"
@@ -191,32 +188,30 @@ export default function ServiceCard({
           }}
         >
           <div
-            className="relative w-full max-w-md overflow-hidden rounded-[28px] bg-white p-7 text-center shadow-2xl"
+            className="relative w-full max-w-md overflow-hidden rounded-3xl bg-white p-7 text-center shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setShowUnavailable(false)}
-              className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-700"
+              className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-sky text-[#5A687B] transition hover:bg-lightblue hover:text-navy"
               aria-label="Close"
             >
               <X className="h-4 w-4" />
             </button>
-            <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-amber-100 via-orange-100 to-flame-100 shadow-inner">
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/30">
+            <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-softorange">
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-flame text-[#071B30] shadow-lg shadow-flame/25">
                 <CalendarClock className="h-7 w-7" />
               </span>
             </div>
-            <h3 id="no-provider-title" className="mt-5 text-xl font-normal text-slate-900">
+            <h3 id="no-provider-title" className="mt-5 text-xl font-bold text-navy">
               {s.services.bookLater ?? "Book Later"}
             </h3>
-            <p className="mt-2 text-[15px] leading-6 text-slate-600">
-              {NO_PROVIDER_POPUP}
-            </p>
+            <p className="mt-2 text-[15px] leading-6 text-[#5A687B]">{NO_PROVIDER_POPUP}</p>
             <button
               type="button"
               onClick={() => setShowUnavailable(false)}
-              className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-3 text-sm font-normal text-white shadow-lg shadow-amber-500/30 transition hover:brightness-105"
+              className="btn-primary mt-6 w-full"
             >
               OK
             </button>
@@ -225,4 +220,9 @@ export default function ServiceCard({
       )}
     </>
   );
+}
+
+function langStartingAt(s: ReturnType<typeof useLang>["s"]): string {
+  const anyS = s as unknown as { services?: { startingAt?: string } };
+  return anyS.services?.startingAt ?? "Starting at";
 }

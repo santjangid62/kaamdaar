@@ -153,9 +153,13 @@ class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
         child: Column(children: [
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: KColors.text, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [KColors.navy, Color(0xFF1B4179)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.25), blurRadius: 12, offset: const Offset(0, 4))],
+            ),
             child: Row(children: [
-              CircleAvatar(backgroundColor: KColors.flame, child: Icon(Icons.smart_toy_rounded, color: KColors.text)),
+              IconBox(icon: Icons.smart_toy_rounded, color: KColors.text, size: 42, iconSize: 22, radius: 13, backgroundColor: KColors.flame),
               SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Kaamdaar Bot', style: TextStyle(color: Colors.white, fontWeight: FontWeight.normal)),
@@ -177,7 +181,8 @@ class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
                   constraints: const BoxConstraints(maxWidth: 290),
                   decoration: BoxDecoration(
                     color: mine ? KColors.blue : KColors.cardAlt,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(.06), blurRadius: 8, offset: const Offset(0, 3))],
                   ),
                   child: Text(item['text'] ?? '', style: TextStyle(color: mine ? Colors.white : KColors.navy)),
                 ),

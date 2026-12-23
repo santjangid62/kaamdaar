@@ -937,7 +937,7 @@ export async function claimProviderBooking(providerId: string, bookingId: string
     const filter = {
       $or: [{ activeBookingId: { $exists: false } }, { activeBookingId: null }, { activeBookingId: "" }],
     } as Document;
-    const update = { $set: { activeBookingId: bookingId, availabilityStatus: "busy", availabilityUpdatedAt: Date.now() } };
+    const update = { $set: { activeBookingId: bookingId, availabilityStatus: "busy", status: "Online", availabilityUpdatedAt: Date.now() } };
     const options = { returnDocument: "after" as const, includeResultMetadata: false };
     const claimed = await collection.findOneAndUpdate({ ...filter, _id: providerId } as never, update, options)
       ?? await collection.findOneAndUpdate({ ...filter, id: providerId } as never, update, options);
@@ -949,7 +949,7 @@ export async function claimProviderBooking(providerId: string, bookingId: string
     const current = store.providers?.[providerId] as (Doc & { activeBookingId?: string }) | undefined;
     if (!current || (current.activeBookingId && current.activeBookingId !== bookingId)) return;
     store.providers ??= {};
-    store.providers[providerId] = { ...current, activeBookingId: bookingId, availabilityStatus: "busy", availabilityUpdatedAt: Date.now() };
+    store.providers[providerId] = { ...current, activeBookingId: bookingId, availabilityStatus: "busy", status: "Online", availabilityUpdatedAt: Date.now() };
     await fs.mkdir(DATA_DIR, { recursive: true });
     const tmp = `${DB_FILE}.${process.pid}.provider-lock.tmp`;
     await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");
@@ -966,7 +966,7 @@ export async function releaseProviderBooking(providerId: string, bookingId: stri
   if (MONGODB_URI) {
     const collection = (await mongoDb()).collection<Document>("providers");
     const filter = { activeBookingId: bookingId } as Document;
-    const update = { $unset: { activeBookingId: "" }, $set: { availabilityStatus: "available", availabilityUpdatedAt: Date.now() } };
+    const update = { $unset: { activeBookingId: "" }, $set: { availabilityStatus: "available", status: "Online", availabilityUpdatedAt: Date.now() } };
     await collection.updateOne({ ...filter, _id: providerId } as never, update);
     await collection.updateOne({ ...filter, id: providerId } as never, update);
     return;
@@ -975,7 +975,7 @@ export async function releaseProviderBooking(providerId: string, bookingId: stri
     const store = await readStore();
     const current = store.providers?.[providerId] as (Doc & { activeBookingId?: string }) | undefined;
     if (!current || current.activeBookingId !== bookingId) return;
-    store.providers![providerId] = { ...current, activeBookingId: "", availabilityStatus: "available", availabilityUpdatedAt: Date.now() };
+    store.providers![providerId] = { ...current, activeBookingId: "", availabilityStatus: "available", status: "Online", availabilityUpdatedAt: Date.now() };
     await fs.mkdir(DATA_DIR, { recursive: true });
     const tmp = `${DB_FILE}.${process.pid}.release.tmp`;
     await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");

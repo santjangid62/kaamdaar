@@ -310,7 +310,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                     Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: TextStyle(color: active ? KColors.flame : KColors.navy,
-                        fontSize: 10.5, fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
+                        fontSize: 10.5, fontWeight: active ? FontWeight.w500 : FontWeight.w500)),
                   ]),
                 ),
               ),
@@ -354,7 +354,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(child: Text(category, style: TextStyle(
-                color: KColors.text, fontSize: 17, fontWeight: FontWeight.w700,
+                color: KColors.text, fontSize: 17, fontWeight: FontWeight.w500,
               ))),
               if (selectedCategory != null)
                 TextButton(onPressed: () => setState(() => _selectedCategory = 'All'), child: const Text('View all')),
@@ -400,8 +400,8 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
               physics: const NeverScrollableScrollPhysics(),
               itemCount: bundles.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10,
-                childAspectRatio: .58,
+                crossAxisCount: 3, mainAxisSpacing: 11, crossAxisSpacing: 11,
+                childAspectRatio: .59,
               ),
               itemBuilder: (context, index) {
                 final bundle = bundles[index];
@@ -418,16 +418,28 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                     ),
                   )),
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(7, 11, 7, 9),
+                    padding: const EdgeInsets.fromLTRB(7, 12, 7, 9),
                     decoration: BoxDecoration(
-                      color: KColors.card, borderRadius: BorderRadius.circular(16),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [KColors.card, KColors.cardAlt.withOpacity(.55)],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: KColors.border),
-                      boxShadow: [BoxShadow(color: KColors.text.withOpacity(.045), blurRadius: 14, offset: const Offset(0, 5))],
+                      boxShadow: [BoxShadow(color: KColors.text.withOpacity(.07), blurRadius: 16, offset: const Offset(0, 7))],
                     ),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Container(
-                        width: 48, height: 48,
-                        decoration: BoxDecoration(color: KColors.cardAlt, borderRadius: BorderRadius.circular(15)),
+                        width: 54, height: 54,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [KColors.flame.withOpacity(.20), KColors.amber.withOpacity(.16)],
+                          ),
+                          borderRadius: BorderRadius.circular(17),
+                        ),
                         clipBehavior: Clip.antiAlias,
                         child: bundle.image.trim().isNotEmpty
                             ? Image.network(
@@ -435,35 +447,27 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) => Icon(
                                   _catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
-                                  size: 25, color: KColors.flame,
+                                  size: 27, color: KColors.flame,
                                 ),
                               )
                             : Icon(
                                 _catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
-                                size: 25, color: KColors.flame,
+                                size: 27, color: KColors.flame,
                               ),
                       ),
-                      const SizedBox(height: 7),
+                      const SizedBox(height: 8),
                       Text(bundle.name, maxLines: 2, textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.w600, color: KColors.text)),
-                      const SizedBox(height: 4),
-                                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 3,
-                        runSpacing: 3,
-                        children: [
-                          _CatalogCountBadge(
-                            label: '${leaves.length} service${leaves.length == 1 ? '' : 's'}',
-                            background: const Color(0xFF22344D),
-                            foreground: const Color(0xFF93C5FD),
-                          ),
-                          _CatalogCountBadge(
-                            label: '$count online',
-                            background: const Color(0xFF243D31),
-                            foreground: const Color(0xFF4ADE80),
-                          ),
-                        ],
+                        style: TextStyle(fontSize: 10.5, height: 1.22, fontWeight: FontWeight.w500, color: KColors.text)),
+                      const SizedBox(height: 5),
+                      _CatalogCountBadge(
+                        label: '${leaves.length} service${leaves.length == 1 ? '' : 's'}',
+                        color: const Color(0xFF2563EB),
+                      ),
+                      const SizedBox(height: 2),
+                      _CatalogCountBadge(
+                        label: '$count online',
+                        color: count > 0 ? const Color(0xFF059669) : const Color(0xFFB91C1C),
                       ),
                     ]),
                   ),
@@ -622,7 +626,7 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
           icon: Icon(Icons.close_rounded, color: KColors.text),
         ),
         title: Text(widget.bundle.category.isNotEmpty ? widget.bundle.category : widget.title,
-            style: TextStyle(color: KColors.text, fontWeight: FontWeight.w700)),
+            style: TextStyle(color: KColors.text, fontWeight: FontWeight.w500)),
       ),
       body: Row(children: [
         SizedBox(
@@ -652,7 +656,7 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
                     const SizedBox(height: 7),
                     Text(item.name, textAlign: TextAlign.center, maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10, fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                      style: TextStyle(fontSize: 10, fontWeight: active ? FontWeight.w500 : FontWeight.w500,
                         color: active ? KColors.text : KColors.muted)),
                   ]),
                 ),
@@ -669,49 +673,94 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
                 final service = shownServices[index];
-                return Card(
-                  margin: EdgeInsets.zero, elevation: 0, color: KColors.card,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18),
-                    side: BorderSide(color: KColors.border)),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => widget.onServiceTap(service),
-                    child: Padding(padding: const EdgeInsets.all(13),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(13),
-                        child: Container(
-                          width: 54, height: 54,
-                          color: KColors.flame.withOpacity(.09),
-                          child: service.image.trim().isNotEmpty
-                              ? Image.network(
-                                  service.image,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Icon(
-                                    _catalogIconFor(service.icon.isEmpty ? service.category : service.icon),
-                                    color: KColors.flame, size: 27,
-                                  ),
-                                )
-                              : Icon(
-                                  _catalogIconFor(service.icon.isEmpty ? service.category : service.icon),
-                                  color: KColors.flame, size: 27,
+                return Container(
+                  decoration: BoxDecoration(
+                    color: KColors.card,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: KColors.border),
+                    boxShadow: [BoxShadow(color: KColors.text.withOpacity(.06), blurRadius: 16, offset: const Offset(0, 6))],
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => widget.onServiceTap(service),
+                      child: Padding(padding: const EdgeInsets.all(12),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            Container(
+                              width: 64, height: 64,
+                              clipBehavior: Clip.antiAlias,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [KColors.flame.withOpacity(.22), KColors.amber.withOpacity(.16)],
                                 ),
-                        ),
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: service.image.trim().isNotEmpty
+                                  ? Image.network(
+                                      service.image,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Icon(
+                                        _catalogIconFor(service.icon.isEmpty ? service.category : service.icon),
+                                        color: KColors.flame, size: 30,
+                                      ),
+                                    )
+                                  : Icon(
+                                      _catalogIconFor(service.icon.isEmpty ? service.category : service.icon),
+                                      color: KColors.flame, size: 30,
+                                    ),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(service.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 13.5, height: 1.2, fontWeight: FontWeight.w500, color: KColors.text)),
+                              const SizedBox(height: 5),
+                              Row(children: [
+                                const Icon(Icons.star_rounded, size: 15, color: KColors.amber),
+                                const SizedBox(width: 2),
+                                Text(service.rating > 0 ? service.rating.toStringAsFixed(1) : 'New',
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: KColors.text)),
+                                if (service.tagline.trim().isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Expanded(child: Text(service.tagline, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 10.5, color: KColors.muted))),
+                                ],
+                              ]),
+                              const SizedBox(height: 5),
+                              ProviderCountLabel(count: _counts[service.id]),
+                            ])),
+                            const SizedBox(width: 8),
+                            Container(
+                              width: 34, height: 34,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(colors: [Color(0xFFFF9A2E), KColors.flame]),
+                                shape: BoxShape.circle,
+                                boxShadow: [BoxShadow(color: KColors.flame.withOpacity(.28), blurRadius: 10, offset: const Offset(0, 4))],
+                              ),
+                              child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                            ),
+                          ]),
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: KColors.cardAlt.withOpacity(.7),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(children: [
+                              Text(service.price == 0 ? 'Price on request' : 'Starting ₹${service.price}',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: KColors.flame)),
+                              const Spacer(),
+                              Text('View details', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500, color: KColors.muted)),
+                            ]),
+                          ),
+                        ]),
                       ),
-                      const SizedBox(width: 9),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(service.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: KColors.text)),
-                        const SizedBox(height: 4),
-                        Text(service.price == 0 ? 'Price on request' : 'Starting ₹${service.price}',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w500, color: KColors.muted)),
-                      ])),
-                      Icon(Icons.chevron_right, color: KColors.textDim),
-                    ]),
-                    const SizedBox(height: 7),
-                    ProviderCountLabel(count: _counts[service.id]),
-                      ]),
                     ),
                   ),
                 );
@@ -726,32 +775,32 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
 
 class _CatalogCountBadge extends StatelessWidget {
   final String label;
-  final Color background;
-  final Color foreground;
+  final Color color;
 
-  const _CatalogCountBadge({
-    required this.label,
-    required this.background,
-    required this.foreground,
-  });
+  const _CatalogCountBadge({required this.label, required this.color});
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      label,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 8,
-        fontWeight: FontWeight.w600,
-        color: foreground,
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 5, height: 5,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       ),
-    ),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 8.5,
+            fontWeight: FontWeight.w500,
+            color: color,
+          ),
+        ),
+      ),
+    ],
   );
 }
 
@@ -764,7 +813,7 @@ class ProviderCountLabel extends StatelessWidget {
     Icon(Icons.circle, size: 7, color: count == null ? KColors.textDim : (count! > 0 ? const Color(0xFF4ADE80) : Colors.redAccent)),
     const SizedBox(width: 5),
     Text(count == null ? 'Availability checking' : '$count providers online',
-      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
+      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w500,
         color: count == null ? KColors.muted : (count! > 0 ? const Color(0xFF4ADE80) : Colors.redAccent))),
   ]);
 }
