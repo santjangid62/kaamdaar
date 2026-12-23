@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { AtSign, Camera, Heart, MessageCircle, Send } from "lucide-react";
 import Year from "./Year";
@@ -35,14 +36,16 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-sm">
-            <Link href="/" className="inline-flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-flame text-lg font-bold text-[#071B30]">
-                K
-              </span>
-              <span className="flex flex-col leading-none">
-                <span className="text-[17px] font-bold tracking-tight text-white">{siteName.toUpperCase()}</span>
-                <span className="mt-1 text-[10px] font-semibold tracking-[0.12em] text-amber">{tagline}</span>
-              </span>
+            <Link href="/" className="inline-flex flex-col items-start gap-1">
+              <Image
+                src="/kaamdaar-logo-white.png"
+                alt="Kaamdaar"
+                width={140}
+                height={40}
+                className="h-10 w-auto object-contain"
+                priority
+              />
+              <span className="text-[10px] font-semibold tracking-[0.12em] text-amber">{tagline}</span>
             </Link>
             <p className="mt-4 text-sm leading-6 text-lightblue/80">{description}</p>
             <div className="mt-5 flex gap-2.5">
