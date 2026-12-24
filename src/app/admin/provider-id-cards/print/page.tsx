@@ -1,4 +1,5 @@
 /** Print-ready batch page for Provider ID cards (single, selected or all). */
+export const instant = false;
 import { redirect } from "next/navigation";
 import { all, ready } from "../../../../server/db";
 import { isAuthed } from "../../../../lib/admin/auth";
