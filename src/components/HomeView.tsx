@@ -375,7 +375,7 @@ export default function HomeView({
                       src={photo}
                       alt={t.name}
                       onError={() => setFailedImages((prev) => new Set(prev).add(t.id))}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                      className="h-full w-full object-contain p-6 transition duration-300 group-hover:scale-[1.03]"
                     />
                   ) : (
                     <span className="grid h-full w-full place-items-center text-primary">

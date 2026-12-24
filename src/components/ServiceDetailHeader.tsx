@@ -56,7 +56,7 @@ export default function ServiceDetailHeader({
               fill
               unoptimized
               onError={() => setImgFailed(true)}
-              className="object-cover"
+              className="object-contain p-8"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary-light via-sky to-softorange text-primary">

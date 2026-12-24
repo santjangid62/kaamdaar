@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/app_language.dart';
+import '../core/india_locations.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import 'auth.dart';
@@ -655,7 +656,8 @@ class _AddressesScreenState extends State<AddressesScreen> {
   }
 }
 
-/// Address form with Indian PIN validation and optional map coordinates.
+/// Address form: State -> City -> Area -> PIN (auto) + location detection.
+/// The user only types building and landmark details.
 class AddressForm extends StatefulWidget {
   final Future<bool> Function(Map<String, dynamic>) onSave;
   const AddressForm({super.key, required this.onSave});
@@ -666,21 +668,121 @@ class AddressForm extends StatefulWidget {
 
 class _AddressFormState extends State<AddressForm> {
   final _form = GlobalKey<FormState>();
-  final _label = TextEditingController(text: 'Home');
   final _line1 = TextEditingController();
   final _line2 = TextEditingController();
-  final _city = TextEditingController(text: 'Jaipur');
-  final _pincode = TextEditingController();
+  String _label = 'Home';
+  String _state = '';
+  String _city = '';
+  String _area = '';
+  String _pincode = '';
+  List<IndianState> _states = [];
+  List<IndianDistrict> _districts = [];
+  List<IndianArea> _areas = [];
+  bool _loadingStates = true;
+  bool _loadingDistricts = false;
+  bool _loadingAreas = false;
   bool _busy = false;
   bool _detecting = false;
   double? _lat;
   double? _lng;
   String? _locationStatus;
+  bool _locationError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStates();
+  }
+
+  Future<void> _loadStates() async {
+    try {
+      final list = await IndiaLocations.states();
+      if (!mounted) return;
+      setState(() {
+        _states = list;
+        _loadingStates = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingStates = false);
+    }
+  }
+
+  Future<void> _changeState(String? name) async {
+    if (name == null) return;
+    final st = IndiaLocations.matchByName(_states, name, (s) => s.name);
+    setState(() {
+      _state = st?.name ?? name;
+      _city = '';
+      _area = '';
+      _pincode = '';
+      _lat = null;
+      _lng = null;
+      _districts = [];
+      _areas = [];
+      _loadingDistricts = true;
+      _loadingAreas = false;
+    });
+    if (st == null) {
+      setState(() => _loadingDistricts = false);
+      return;
+    }
+    try {
+      final ds = await IndiaLocations.districts(st.slug);
+      if (!mounted) return;
+      setState(() {
+        _districts = ds;
+        _loadingDistricts = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingDistricts = false);
+    }
+  }
+
+  Future<void> _changeCity(String? name) async {
+    if (name == null) return;
+    final st = IndiaLocations.matchByName(_states, _state, (s) => s.name);
+    final d = IndiaLocations.matchByName(_districts, name, (x) => x.name);
+    setState(() {
+      _city = d?.name ?? name;
+      _area = '';
+      _pincode = '';
+      _lat = null;
+      _lng = null;
+      _areas = [];
+      _loadingAreas = true;
+    });
+    if (st == null || d == null) {
+      if (mounted) setState(() => _loadingAreas = false);
+      return;
+    }
+    try {
+      final ar = await IndiaLocations.areas(st.slug, d.slug);
+      if (!mounted) return;
+      setState(() {
+        _areas = ar;
+        _loadingAreas = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingAreas = false);
+    }
+  }
+
+  void _changeArea(String? name) {
+    if (name == null) return;
+    final a = IndiaLocations.matchByName(_areas, name, (x) => x.name);
+    setState(() {
+      _area = a?.name ?? name;
+      _pincode = a?.pincode ?? '';
+      _lat = a?.lat ?? _lat;
+      _lng = a?.lng ?? _lng;
+    });
+  }
 
   Future<void> _detectLocation() async {
     setState(() {
       _detecting = true;
       _locationStatus = 'Detecting your location…';
+      _locationError = false;
     });
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
@@ -702,26 +804,72 @@ class _AddressFormState extends State<AddressForm> {
       if (fix.accuracy > 150) {
         throw Exception('GPS signal is weak. Move outdoors and retry.');
       }
-      _lat = fix.latitude;
-      _lng = fix.longitude;
-      String line = '';
-      String city = '';
-      String pincode = '';
-      try {
-        final data = await Api.reverseGeocode(fix.latitude, fix.longitude);
-        line = (data['label'] ?? data['area'] ?? '').toString();
-        city = (data['city'] ?? '').toString();
-        pincode = (data['pincode'] ?? '').toString();
-      } catch (_) {}
+      final data = await Api.reverseGeocode(fix.latitude, fix.longitude);
+      final rawState = (data['state'] ?? '').toString().trim();
+      final rawCity = ((data['district'] ?? '') .toString().trim().isNotEmpty
+              ? (data['district'] ?? '')
+              : (data['city'] ?? ''))
+          .toString()
+          .trim();
+      var rawArea = (data['locality'] ?? data['area'] ?? '').toString().trim();
+      if (rawArea.isEmpty) {
+        rawArea = (data['label'] ?? '').toString().split(',').first.trim();
+      }
+      var rawPin = (data['pincode'] ?? '').toString().replaceAll(RegExp(r'\D'), '');
+      if (rawPin.length > 6) rawPin = rawPin.substring(0, 6);
+
+      final stList = _states.isNotEmpty ? _states : await IndiaLocations.states();
+      final st = IndiaLocations.matchByName(stList, rawState, (s) => s.name);
+      if (st == null) {
+        if (!mounted) return;
+        setState(() {
+          _states = stList;
+          _loadingStates = false;
+          _locationError = true;
+          _locationStatus = 'Could not match your state. Select State, City and Area manually.';
+        });
+        return;
+      }
+      final ds = await IndiaLocations.districts(st.slug);
+      final d = IndiaLocations.matchByName(ds, rawCity, (x) => x.name);
+      var ar = <IndianArea>[];
+      IndianArea? matchedArea;
+      if (d != null) {
+        final loaded = await IndiaLocations.areas(st.slug, d.slug);
+        matchedArea = IndiaLocations.matchByName(loaded, rawArea, (x) => x.name);
+        if (matchedArea != null) {
+          ar = loaded;
+        } else if (rawArea.isNotEmpty) {
+          matchedArea = IndianArea(rawArea, rawPin);
+          ar = [...loaded, matchedArea];
+        } else {
+          ar = loaded;
+        }
+      }
       if (!mounted) return;
       setState(() {
-        if (line.trim().isNotEmpty) _line1.text = line.trim();
-        if (city.trim().isNotEmpty) _city.text = city.trim();
-        if (pincode.trim().isNotEmpty) _pincode.text = pincode.trim();
-        _locationStatus = 'Location detected: ${fix.latitude.toStringAsFixed(5)}, ${fix.longitude.toStringAsFixed(5)}. Check the fields and save.';
+        _states = stList;
+        _loadingStates = false;
+        _state = st.name;
+        _districts = ds;
+        _city = d?.name ?? '';
+        _areas = ar;
+        _area = matchedArea?.name ?? '';
+        _pincode = matchedArea?.pincode.isNotEmpty == true ? matchedArea!.pincode : rawPin;
+        _lat = matchedArea?.lat ?? fix.latitude;
+        _lng = matchedArea?.lng ?? fix.longitude;
+        _locationError = d == null;
+        _locationStatus = d == null
+            ? 'District not found for this location. Select City and Area manually.'
+            : 'Location detected. Check area and add building details.';
       });
     } catch (e) {
-      if (mounted) setState(() => _locationStatus = e.toString());
+      if (mounted) {
+        setState(() {
+          _locationError = true;
+          _locationStatus = e.toString().replaceFirst('Exception: ', '');
+        });
+      }
     } finally {
       if (mounted) setState(() => _detecting = false);
     }
@@ -729,25 +877,26 @@ class _AddressFormState extends State<AddressForm> {
 
   @override
   void dispose() {
-    for (final c in [_label, _line1, _line2, _city, _pincode]) {
-      c.dispose();
-    }
+    _line1.dispose();
+    _line2.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (!(_form.currentState?.validate() ?? false)) return;
+    if (validatePincode(_pincode) != null) return;
     setState(() => _busy = true);
     try {
       final ok = await widget.onSave({
-        'label': _label.text.trim(),
+        'label': _label,
         'line1': _line1.text.trim(),
         if (_line2.text.trim().isNotEmpty) 'line2': _line2.text.trim(),
-        'city': _city.text.trim(),
-        'pincode': _pincode.text.trim(),
-        'lat': _lat ?? 26.9124,
-        'lng': _lng ?? 75.7873,
-        'area': _line2.text.trim().isEmpty ? null : _line2.text.trim(),
+        'state': _state,
+        'city': _city,
+        'area': _area,
+        'pincode': _pincode,
+        if (_lat != null) 'lat': _lat,
+        if (_lng != null) 'lng': _lng,
         'isDefault': false,
       });
       if (ok && mounted) Navigator.pop(context, true);
@@ -763,7 +912,7 @@ class _AddressFormState extends State<AddressForm> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
       child: Form(
         key: _form,
@@ -779,65 +928,115 @@ class _AddressFormState extends State<AddressForm> {
                 icon: _detecting
                     ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.my_location_rounded, size: 16),
-                label: const Text('Auto Detect Location'),
+                label: const Text('Auto Detect'),
               ),
             ]),
             if (_locationStatus != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text(_locationStatus!, style: TextStyle(fontSize: 11.5, color: _lat != null ? KColors.green : KColors.muted)),
+                child: Text(_locationStatus!,
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        color: _locationError ? KColors.red : KColors.green)),
               ),
-            const SizedBox(height: 6),
+            Text(
+              'Select state, city and area. PIN code fills automatically. Enter only building and landmark details.',
+              style: TextStyle(fontSize: 11.5, color: KColors.muted),
+            ),
+            const SizedBox(height: 10),
             DropdownButtonFormField<String>(
-              initialValue: 'Home',
+              key: const ValueKey('label'),
+              initialValue: _label,
               items: const ['Home', 'Office', 'Other']
                   .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                   .toList(),
-              onChanged: (v) => _label.text = v ?? 'Home',
+              onChanged: (v) => setState(() => _label = v ?? 'Home'),
               decoration: const InputDecoration(labelText: 'Address type'),
             ),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _line1,
-              decoration: const InputDecoration(
-                  labelText: 'House / Flat / Street',
-                  hintText: 'e.g. 125, Malviya Nagar'),
-              validator: (v) =>
-                  (v ?? '').trim().length < 4 ? 'Enter your street address' : null,
+            DropdownButtonFormField<String>(
+              key: ValueKey('state-$_state'),
+              initialValue: _state.isEmpty ? null : _state,
+              isExpanded: true,
+              items: _states
+                  .map((s) => DropdownMenuItem(value: s.name, child: Text(s.name)))
+                  .toList(),
+              onChanged: _loadingStates ? null : (v) => _changeState(v),
+              decoration: InputDecoration(
+                  labelText: _loadingStates ? 'Loading states…' : 'State'),
+              validator: (v) => (v ?? '').isEmpty ? 'Select state' : null,
             ),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _line2,
-              decoration: const InputDecoration(
-                  labelText: 'Area / Landmark (optional)'),
+            DropdownButtonFormField<String>(
+              key: ValueKey('city-${_districts.length}-$_city'),
+              initialValue: _city.isEmpty ? null : _city,
+              isExpanded: true,
+              items: _districts
+                  .map((d) => DropdownMenuItem(value: d.name, child: Text(d.name)))
+                  .toList(),
+              onChanged: (_state.isEmpty || _loadingDistricts)
+                  ? null
+                  : (v) => _changeCity(v),
+              decoration: InputDecoration(
+                  labelText: _loadingDistricts
+                      ? 'Loading cities…'
+                      : (_state.isEmpty ? 'Select state first' : 'City / district')),
+              validator: (v) => (v ?? '').isEmpty ? 'Select city' : null,
             ),
             const SizedBox(height: 12),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: TextFormField(
-                    controller: _city,
-                    decoration: const InputDecoration(labelText: 'City'),
-                    validator: (v) =>
-                        (v ?? '').trim().isEmpty ? 'City is required' : null,
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('area-${_areas.length}-$_area'),
+                    initialValue: _area.isEmpty ? null : _area,
+                    isExpanded: true,
+                    items: _areas
+                        .map((a) => DropdownMenuItem(value: a.name, child: Text(a.name)))
+                        .toList(),
+                    onChanged: (_city.isEmpty || _loadingAreas)
+                        ? null
+                        : (v) => _changeArea(v),
+                    decoration: InputDecoration(
+                        labelText: _loadingAreas
+                            ? 'Loading areas…'
+                            : (_city.isEmpty ? 'Select city first' : 'Area / locality')),
+                    validator: (v) => (v ?? '').isEmpty ? 'Select area' : null,
                   ),
                 ),
                 const SizedBox(width: 10),
-                Expanded(
+                SizedBox(
+                  width: 118,
                   child: TextFormField(
-                    controller: _pincode,
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
+                    key: ValueKey('pin-$_pincode'),
+                    initialValue: _pincode,
+                    readOnly: true,
                     decoration: const InputDecoration(
-                        labelText: 'PIN code', counterText: ''),
+                      labelText: 'PIN code',
+                      hintText: 'Auto',
+                      suffixIcon: Icon(Icons.lock_outline, size: 15),
+                    ),
                     validator: validatePincode,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            Text('Only valid 6-digit Indian PIN codes are accepted.',
-                style: TextStyle(fontSize: 11, color: KColors.muted)),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _line1,
+              decoration: const InputDecoration(
+                  labelText: 'Building / Flat / Street',
+                  hintText: 'e.g. 125, Shanti Nagar'),
+              validator: (v) =>
+                  (v ?? '').trim().length < 3 ? 'Enter building / street details' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _line2,
+              decoration: const InputDecoration(
+                  labelText: 'Landmark / other details (optional)'),
+            ),
             const SizedBox(height: 14),
             PrimaryBtn(label: 'Save Address', busy: _busy, onPressed: _submit),
           ],

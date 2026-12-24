@@ -706,10 +706,42 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
     }
   }
 
+  /// Provider confirmed "Payment Received". The server auto-verifies the
+  /// payment — no manual Admin approval is needed.
+  Future<void> _confirmPaymentReceived({String? method, String? reference}) async {
+    final b = _booking;
+    if (b == null) return;
+    final useMethod = (method ?? '').trim().isNotEmpty ? method!.trim() : (b.paymentMethod ?? '').trim();
+    final useRef = (reference ?? '').trim().isNotEmpty ? reference!.trim() : (b.paymentReference ?? '').trim();
+    if (useMethod != 'cash' && useMethod != 'upi') {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Customer ka payment method available nahi hai. Cash ya UPI choose karein.')));
+      }
+      return _takePayment();
+    }
+    await _patch({
+      'paymentConfirmed': true,
+      'paymentMethod': useMethod,
+      if (useRef.isNotEmpty) 'paymentReference': useRef,
+    });
+    if (!mounted) return;
+    await _refresh();
+    if (!mounted) return;
+    if (_booking?.paidAt != null || _booking?.paymentStatus == 'verified') {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Payment receive confirm ho gaya — auto verified. Invoice ready hai.')));
+    }
+  }
+
   Future<void> _takePayment() async {
     final b = _booking;
     final me = _me;
     if (b == null || me == null) return;
+    // Customer ne method choose kar liya hai to seedha confirm karein.
+    if ((b.paymentMethod ?? '').isNotEmpty) {
+      return _confirmPaymentReceived();
+    }
     final method = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -743,40 +775,20 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
       final entered = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('UPI transaction reference'),
+          title: const Text('UPI transaction reference (optional)'),
           content: TextField(controller: controller, autofocus: true, decoration: const InputDecoration(labelText: 'UTR / Transaction ID')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Continue')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Payment Received')),
           ],
         ),
       );
       controller.dispose();
-      if (entered == null || entered.length < 6) return;
-      reference = entered;
+      if (entered == null) return;
+      reference = entered.trim();
     }
     if (!mounted) return;
-    setState(() => _busy = true);
-    try {
-      await _patch({
-        'paymentReported': true,
-        'paymentMethod': method,
-        'paymentReference': reference,
-      });
-      if (!mounted) return;
-      await _refresh();
-      if (!mounted) return;
-      if (_booking?.paymentStatus == 'reported') {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Payment report Admin ko bhej di gayi hai. Verification pending hai.')));
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await _confirmPaymentReceived(method: method, reference: reference);
   }
 
   @override
@@ -1156,7 +1168,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
               const Text('Invoice',
                   style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13.5)),
               const Spacer(),
-              Text(paid ? 'VERIFIED' : reported ? 'ADMIN REVIEW' : b.paymentStatus == 'disputed' ? 'DISPUTED' : 'PENDING PAYMENT',
+              Text(paid ? 'PAID — VERIFIED' : reported ? 'AWAITING YOUR VERIFICATION' : b.paymentStatus == 'disputed' ? 'DISPUTED' : 'PENDING PAYMENT',
                   style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w500,
@@ -1345,12 +1357,6 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
       case 'pending_confirm':
         return const SizedBox.shrink();
       case 'completed':
-        if (b.paymentStatus == 'reported') {
-          return CardBox(child: Text(KaamdaarLanguage.text('Payment report sent. Admin verification is pending.', 'Payment report sent. Admin verification is pending.', 'भुगतान रिपोर्ट भेज दी गई है। एडमिन की जाँच बाकी है।'), style: TextStyle(color: PColors.blue, fontSize: 12.5)));
-        }
-        if (b.paymentStatus == 'disputed') {
-          return CardBox(child: Text(KaamdaarLanguage.text('Payment report is disputed. Please contact Admin.', 'Payment report is disputed. Please contact Admin.', 'भुगतान रिपोर्ट पर विवाद है। कृपया एडमिन से संपर्क करें।'), style: TextStyle(color: PColors.red, fontSize: 12.5)));
-        }
         if (b.paidAt != null || b.paymentStatus == 'verified') {
           return Container(
             padding: const EdgeInsets.all(14),
@@ -1364,7 +1370,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Payment ${b.paymentMethod == 'upi' ? 'via UPI' : 'in cash'} recorded — job closed.',
+                    'Payment ${b.paymentMethod == 'upi' ? 'via UPI' : 'in cash'} received & verified — job closed.',
                     style: const TextStyle(fontSize: 12.5, color: PColors.greenDark),
                   ),
                 ),
@@ -1372,12 +1378,64 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
             ),
           );
         }
-        return PrimaryBtn(
-          label: 'Payment Received',
-          icon: Icons.payments,
-          busy: _busy,
-          onPressed: _takePayment,
-        );
+        if (b.paymentStatus == 'disputed') {
+          return CardBox(child: Text(KaamdaarLanguage.text('Payment report is disputed. Please contact Admin.', 'Payment report is disputed. Please contact Admin.', 'भुगतान रिपोर्ट पर विवाद है। कृपया एडमिन से संपर्क करें।'), style: TextStyle(color: PColors.red, fontSize: 12.5)));
+        }
+        if (b.paymentStatus == 'reported') {
+          final submittedByCustomer = b.paymentReportedBy.isNotEmpty && b.paymentReportedBy == b.userId;
+          final hasMethod = (b.paymentMethod ?? '').isNotEmpty;
+          if (submittedByCustomer || hasMethod) {
+            return CardBox(
+              borderColor: PColors.green.withValues(alpha: .45),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  const Icon(Icons.notifications_active_rounded, color: PColors.green, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      submittedByCustomer
+                          ? 'Customer ne ${(b.paymentMethod ?? '').toUpperCase()} se payment kar diya hai — Verify karein'
+                          : 'Customer ne ${(b.paymentMethod ?? '').toUpperCase()} payment choose kiya hai — Verify karein',
+                      style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13.5, color: PColors.text),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 6),
+                Text('Amount: ${rupees((b.grandTotal > 0 ? b.grandTotal : b.amount.toDouble()).round())}${(b.paymentReference ?? '').isEmpty ? '' : ' · Ref: ${b.paymentReference}'}',
+                    style: TextStyle(fontSize: 11.5, color: PColors.muted)),
+                const SizedBox(height: 4),
+                Text('Confirm karte hi payment auto-verified ho jayega aur customer ka invoice download active ho jayega.',
+                    style: TextStyle(fontSize: 11, color: PColors.muted)),
+                const SizedBox(height: 10),
+                PrimaryBtn(
+                  label: 'Payment Received — Verify',
+                  icon: Icons.verified_rounded,
+                  busy: _busy,
+                  onPressed: () => _confirmPaymentReceived(),
+                ),
+              ]),
+            );
+          }
+          return CardBox(child: Text(KaamdaarLanguage.text('Payment report sent. Admin verification is pending.', 'Payment report sent. Admin verification is pending.', 'भुगतान रिपोर्ट भेज दी गई है। एडमिन की जाँच बाकी है।'), style: TextStyle(color: PColors.blue, fontSize: 12.5)));
+        }
+        return Column(children: [
+          if ((b.paymentMethod ?? '').isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Customer ne ${(b.paymentMethod ?? '').toUpperCase()} payment choose kiya hai. Payment receive hone par confirm karein.',
+                style: TextStyle(fontSize: 11.5, color: PColors.muted),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+          PrimaryBtn(
+            label: 'Payment Received',
+            icon: Icons.payments,
+            busy: _busy,
+            onPressed: _takePayment,
+          ),
+        ]);
       case 'cancelled':
         return Container(
           padding: const EdgeInsets.all(14),

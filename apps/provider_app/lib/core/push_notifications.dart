@@ -149,6 +149,31 @@ Future<void> providerNotificationActionBackground(NotificationResponse response)
   }
 }
 
+Future<void> _showPaymentVerifyPending(RemoteMessage message) async {
+  final bookingId = message.data['bookingId']?.toString() ?? '';
+  await _prepareLocalNotifications();
+  await _localNotifications.show(
+    _notificationId(bookingId) + 3,
+    message.data['title']?.toString() ?? 'Customer ne payment kar diya hai',
+    message.data['body']?.toString() ?? 'Job kholkar payment receive verify karein.',
+    const NotificationDetails(
+      android: AndroidNotificationDetails(
+        _jobChannelId,
+        _jobChannelName,
+        channelDescription: 'Kaamdaar payment verification alerts',
+        importance: Importance.max,
+        priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+        category: AndroidNotificationCategory.message,
+        visibility: NotificationVisibility.public,
+        autoCancel: true,
+      ),
+    ),
+    payload: bookingId,
+  );
+}
+
 Future<void> _showScheduledReschedule(RemoteMessage message) async {
   final bookingId = message.data['bookingId']?.toString() ?? '';
   if (bookingId.isEmpty) return;
@@ -243,6 +268,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     await _showScheduledReschedule(message);
     return;
   }
+  if (message.data['type'] == 'payment_verify_pending') {
+    await _showPaymentVerifyPending(message);
+    return;
+  }
   if (message.data['type'] == 'job_offer') {
     await _showBackgroundOffer(message);
   }
@@ -308,6 +337,8 @@ class ProviderPushNotifications {
         }
       } else if (message.data['type'] == 'scheduled_booking_rescheduled') {
         await _showScheduledReschedule(message);
+      } else if (message.data['type'] == 'payment_verify_pending') {
+        await _showPaymentVerifyPending(message);
       } else if (message.data['type'] == 'job_offer') {
         // Show an audible OS notification even while the Provider app is open;
         // the in-app offer screen separately starts the repeating siren.

@@ -95,6 +95,9 @@ export async function PATCH(
   // Keep the provider's legacy `status` field and the dispatch-facing
   // `availabilityStatus` field in sync when an admin edits either one.
   if (collection === "providers") {
+    // The unique QR token is server-owned and generated only once.
+    delete clean.qrCode;
+    delete clean.qrIssuedAt;
     if (typeof clean.status === "string") {
       clean.availabilityStatus = clean.status === "Online" ? "available" : "offline";
     } else if (typeof clean.availabilityStatus === "string") {

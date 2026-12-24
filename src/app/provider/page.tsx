@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
   Bell, BriefcaseBusiness, CalendarX, CheckCircle2, Download, IndianRupee, LogOut,
-  PlayCircle, RefreshCw, Search, Send, ShieldCheck, Star, Video, Wallet, XCircle, Smartphone, ExternalLink, FileText,
+  PlayCircle, Printer, RefreshCw, Search, Send, ShieldCheck, Star, Video, Wallet, XCircle, Smartphone, ExternalLink, FileText, IdCard,
 } from "lucide-react";
 import { bookingBill } from "../../lib/billing";
 import type { Booking, Provider } from "../../lib/types";
@@ -66,7 +66,7 @@ export default function ProviderPortalPage() {
   const [topupRef, setTopupRef] = useState("");
   const [topupBusy, setTopupBusy] = useState(false);
   const [topupMessage, setTopupMessage] = useState("");
-  const [tab, setTab] = useState<"overview" | "bookings" | "missed" | "wallet" | "reviews">("overview");
+  const [tab, setTab] = useState<"overview" | "bookings" | "missed" | "wallet" | "reviews" | "idcard">("overview");
   const [missedPeriod, setMissedPeriod] = useState("today");
   const [missedOutcome, setMissedOutcome] = useState("all");
   const [missedService, setMissedService] = useState("all");
@@ -304,6 +304,14 @@ export default function ProviderPortalPage() {
     return () => window.clearInterval(timer);
   }, [currentOfferId, alertsEnabled, playOfferTone]);
   const completed = useMemo(() => bookings.filter(b => b.providerId === provider?.id && b.status === "completed"), [bookings, provider]);
+  const paymentVerifyJobs = useMemo(() => bookings.filter(b =>
+    b.providerId === provider?.id && b.status === "completed" && !b.paidAt &&
+    b.paymentStatus === "reported"
+  ), [bookings, provider]);
+  const paymentReadyJobs = useMemo(() => bookings.filter(b =>
+    b.providerId === provider?.id && b.status === "completed" && !b.paidAt &&
+    b.paymentStatus !== "reported" && b.paymentStatus !== "disputed" && Boolean(b.paymentMethod)
+  ), [bookings, provider]);
   const earnings = completed.filter(b => b.paymentStatus === "verified" || b.paidAt).reduce((sum, b) => sum + (b.amount || 0) - (b.commission || 0), 0);
   const reviews = provider?.reviews || [];
   const minimumWallet = walletData?.wallet.minimum ?? 0;
@@ -526,7 +534,7 @@ export default function ProviderPortalPage() {
   }
 
   const nav = [
-    ["overview","Overview"],["bookings","Bookings"],["missed","Missed Bookings"],["wallet","Wallet & Payments"],["reviews","Reviews"],
+    ["overview","Overview"],["bookings","Bookings"],["missed","Missed Bookings"],["wallet","Wallet & Payments"],["reviews","Reviews"],["idcard","ID Card & QR"],
   ] as const;
 
   return <main className="min-h-screen bg-slate-100 text-slate-900">
@@ -564,6 +572,17 @@ export default function ProviderPortalPage() {
         {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}
         {notice && <div className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</div>}
         {lowBalance && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><p className="font-normal">Wallet balance low</p><p className="mt-1">Aapka balance minimum {money(minimumWallet)} se kam hai. Jab tak top-up approve nahi hota, aapko naye service requests nahi milenge. Wallet tab se top-up request bhejein.</p></div>}
+        {(paymentVerifyJobs.length > 0 || paymentReadyJobs.length > 0) && <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p className="flex items-center gap-2 font-normal"><Bell size={18}/> Payment notifications</p>
+          {paymentVerifyJobs.map(b => <div key={b.id} className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
+            <div><p className="font-normal">Customer ne payment kar diya hai — Verify karein</p><p className="text-xs text-amber-800">{b.serviceName} · {money(Number(b.grandTotal ?? b.amount))} · {(b.paymentMethod ?? "").toUpperCase()}{b.paymentReference ? ` · Ref ${b.paymentReference}` : ""}</p></div>
+            <button disabled={workflowBusy} onClick={() => { setTab("bookings"); void updateWorkflowBooking(b, { paymentConfirmed: true, paymentMethod: b.paymentMethod, paymentReference: b.paymentReference ?? "" }); }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-normal text-white disabled:opacity-50"><CheckCircle2 size={14}/> Payment Received — Verify</button>
+          </div>)}
+          {paymentReadyJobs.map(b => <div key={b.id} className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
+            <div><p className="font-normal">Customer ne {(b.paymentMethod ?? "").toUpperCase()} choose kiya hai</p><p className="text-xs text-amber-800">{b.serviceName} · {money(Number(b.grandTotal ?? b.amount))} — payment receive hone par confirm karein.</p></div>
+            <button disabled={workflowBusy} onClick={() => { setTab("bookings"); void updateWorkflowBooking(b, { paymentConfirmed: true, paymentMethod: b.paymentMethod }); }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-normal text-white disabled:opacity-50"><CheckCircle2 size={14}/> Payment Received</button>
+          </div>)}
+        </div>}
         {(provider.upiQrCode || provider.upiId) && <div className="flex flex-wrap items-center gap-5 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
           {provider.upiQrCode ? <img src={provider.upiQrCode} alt="Your UPI QR code" className="h-36 w-36 rounded-xl border border-slate-200 bg-white object-contain p-2" /> : null}
           <div className="min-w-0 flex-1">
@@ -619,20 +638,25 @@ export default function ProviderPortalPage() {
               </div>
             </div>}
             {onlineJob.status === "completed" && (onlineJob.paymentStatus === "verified" || onlineJob.paidAt) && <div>
-              <p className="text-sm text-emerald-800">Payment verified. Invoice customer aur aapke liye ready hai.</p>
+              <p className="text-sm text-emerald-800">Payment receive confirm ho gaya — auto verified. Invoice customer aur aapke liye ready hai.</p>
               <button disabled={invoiceBusy} onClick={() => void downloadInvoice(onlineJob.id)} className="mt-3 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-normal text-white disabled:opacity-50"><Download size={18}/> {invoiceBusy ? "Preparing…" : "Download invoice"}</button>
             </div>}
-            {onlineJob.status === "completed" && !(onlineJob.paymentStatus === "verified" || onlineJob.paidAt) && onlineJob.paymentStatus === "reported" && <div>
-              <p className="text-sm text-indigo-900">Payment report bhej di gayi hai. Admin verify karte hi invoice ready ho jayegi.</p>
+            {onlineJob.status === "completed" && !(onlineJob.paymentStatus === "verified" || onlineJob.paidAt) && onlineJob.paymentStatus === "reported" && onlineJob.paymentReportedBy === onlineJob.userId && <div>
+              <p className="text-sm font-normal text-indigo-900">Customer ne {String(onlineJob.paymentMethod ?? "").toUpperCase()} se payment kar diya hai — Verify karein ki payment receive ho gaya.</p>
+              {onlineJob.paymentReference && <p className="mt-1 text-xs text-indigo-700">Reference: {onlineJob.paymentReference}</p>}
+              <button disabled={workflowBusy} onClick={() => void updateWorkflowBooking(onlineJob, { paymentConfirmed: true, paymentMethod: onlineJob.paymentMethod, paymentReference: onlineJob.paymentReference ?? "" })} className="mt-3 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-normal text-white disabled:opacity-50"><CheckCircle2 size={18}/> {workflowBusy ? "Verifying…" : "Payment Received — Verify"}</button>
+            </div>}
+            {onlineJob.status === "completed" && !(onlineJob.paymentStatus === "verified" || onlineJob.paidAt) && onlineJob.paymentStatus === "reported" && onlineJob.paymentReportedBy !== onlineJob.userId && <div>
+              <p className="text-sm text-indigo-900">Payment report bhej di gayi hai. Admin verification pending hai.</p>
             </div>}
             {onlineJob.status === "completed" && !(onlineJob.paymentStatus === "verified" || onlineJob.paidAt) && onlineJob.paymentStatus !== "reported" && <div>
-              <p className="text-sm text-indigo-900">Class complete ho gayi. Customer se payment collect karke yahan report karein; Admin verify karega aur invoice generate hogi.</p>
+              <p className="text-sm text-indigo-900">Class complete ho gayi. Customer se payment receive karke confirm karein — payment turant auto-verify ho jayega aur invoice generate hogi.</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-[140px_1fr_auto]">
-                <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value as "upi" | "cash")} className="rounded-xl border bg-white p-3 text-sm">
+                <select value={onlineJob.paymentMethod ?? paymentMethod} onChange={e => setPaymentMethod(e.target.value as "upi" | "cash")} className="rounded-xl border bg-white p-3 text-sm" disabled={Boolean(onlineJob.paymentMethod)}>
                   <option value="upi">UPI</option><option value="cash">Cash</option>
                 </select>
-                <input value={paymentReference} onChange={e => setPaymentReference(e.target.value)} placeholder={paymentMethod === "upi" ? "UPI transaction / reference ID" : "Receipt reference (optional)"} className="rounded-xl border bg-white p-3 text-sm outline-none" />
-                <button disabled={workflowBusy || (paymentMethod === "upi" && paymentReference.trim().length < 6)} onClick={() => void updateWorkflowBooking(onlineJob, { paymentReported: true, paymentMethod, paymentReference: paymentReference.trim() })} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 font-normal text-white disabled:opacity-50"><Send size={16}/> {workflowBusy ? "Reporting…" : "Report payment"}</button>
+                <input value={paymentReference} onChange={e => setPaymentReference(e.target.value)} placeholder={onlineJob.paymentMethod === "upi" ? "UPI transaction / reference ID (optional)" : "Receipt reference (optional)"} className="rounded-xl border bg-white p-3 text-sm outline-none" />
+                <button disabled={workflowBusy} onClick={() => void updateWorkflowBooking(onlineJob, { paymentConfirmed: true, paymentMethod: onlineJob.paymentMethod ?? paymentMethod, paymentReference: paymentReference.trim() || (onlineJob.paymentReference ?? "") })} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 font-normal text-white disabled:opacity-50"><Send size={16}/> {workflowBusy ? "Confirming…" : "Payment Received"}</button>
               </div>
             </div>}
           </div>
@@ -643,7 +667,7 @@ export default function ProviderPortalPage() {
           </div>
           <div className="grid gap-4 xl:grid-cols-2"><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 font-normal">Recent bookings</h2>{bookings.slice(0,5).map(b=><div key={b.id} className="flex justify-between gap-3 border-t py-3 text-sm"><span><b>{b.serviceName}</b><span className="block text-xs text-slate-400">{date(b.createdAt)}</span></span><span className="text-right font-normal">{b.status.replaceAll("_"," ")}<span className="block">{money(b.amount)}</span></span></div>)}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings yet.</p>}</div><div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 font-normal">Provider profile · View only</h2><dl className="grid grid-cols-2 gap-4 text-sm">{[["Name",provider.name],["Mobile",provider.phone||"—"],["Service areas",provider.city],["Experience",`${provider.experience||0} years`],["Verified",provider.verified?"Yes":"Pending"],["Services",(provider.services||[]).join(", ")||"—"]].map(([k,v])=><div key={k}><dt className="text-slate-400">{k}</dt><dd className="mt-1 font-normal">{v}</dd></div>)}</dl><div className="mt-5 border-t pt-4"><h3 className="mb-1 font-normal">My documents</h3><p className="mb-3 text-xs text-slate-500">Uploaded by Kaamdaar Admin. Tap View to open a document.</p><div className="grid gap-2 sm:grid-cols-2">{([["Aadhaar card", provider.docAadhaar],["Driving licence", provider.docDrivingLicence],["Police verification certificate", provider.docPoliceVerification],["Address proof", provider.docAddressProof]] as const).map(([label, url]) => <div key={label} className="overflow-hidden rounded-xl border border-slate-200 text-sm">{url ? <button type="button" onClick={() => setDocPreview({ label, url })} className="block w-full text-left"><div className="aspect-[4/3] w-full bg-slate-100">{url.match(/\.(png|jpe?g|webp|gif)$/i) ? <img src={url} alt={label} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-slate-400"><FileText size={36}/></div>}</div><div className="flex items-center justify-between gap-3 px-3 py-2.5"><span className="font-normal">{label}</span><span className="inline-flex shrink-0 items-center gap-1 font-normal text-orange-600"><ExternalLink size={14}/> View</span></div></button> : <div className="flex items-center justify-between gap-3 px-3 py-2.5"><span className="font-normal">{label}</span><span className="shrink-0 text-xs text-slate-400">Not uploaded</span></div>}</div>)}</div></div></div></div>
         </>}
-        {tab==="bookings" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-normal">All bookings</h2>{bookings.map(b=>{ const bill = bookingBill(b); const running = b.startedAt && (b.status === "in_progress" || b.status === "pending_confirm"); return <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><p className="font-normal">{b.serviceName} {b.deliveryMode === "online" && <span className="ml-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] text-indigo-700">Online</span>}</p><p className="text-xs text-slate-500">{date(b.createdAt)} · {b.deliveryMode === "online" ? "Online class" : (b.address?.label || b.address?.line1 || "Jaipur")}</p><p className="mt-1 text-xs text-slate-600">Base {money(bill.taxableAmount)} + GST {money(bill.totalGst)} = <b className="text-slate-900">Total {money(bill.grandTotal)}</b>{b.providerId === provider?.id ? ` · Commission −${money(b.commission || 0)} · You get ${money(Math.max(0, bill.grandTotal - Number(b.commission || 0)))}` : ""}</p>{b.paymentMethod && <p className="mt-0.5 text-[11px] text-slate-500">Payment: {b.paymentMethod.toUpperCase()}{b.paymentReference ? ` · Ref ${b.paymentReference}` : ""} · {b.paymentStatus || "unpaid"}</p>}</div><div className="text-right"><p className="font-normal">{money(Number(b.grandTotal ?? b.amount))}</p><p className="text-xs capitalize text-slate-500">{b.status.replaceAll("_"," ")}</p>{running && <p className="mt-1 font-mono text-xs font-normal text-green-700">⏱ {hhmmss(nowMs - b.startedAt!)}</p>}{b.status === "completed" && b.providerId === provider?.id && (b.paidAt || b.paymentStatus === "verified") && <button disabled={invoiceBusy} onClick={()=>void downloadInvoice(b.id)} className="mt-2 inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-normal text-emerald-700 disabled:opacity-50"><Download size={13}/> Invoice</button>}</div></div>; })}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings found.</p>}</div>}
+        {tab==="bookings" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-normal">All bookings</h2>{bookings.map(b=>{ const bill = bookingBill(b); const running = b.startedAt && (b.status === "in_progress" || b.status === "pending_confirm"); return <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><p className="font-normal">{b.serviceName} {b.deliveryMode === "online" && <span className="ml-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] text-indigo-700">Online</span>}</p><p className="text-xs text-slate-500">{date(b.createdAt)} · {b.deliveryMode === "online" ? "Online class" : (b.address?.label || b.address?.line1 || "Jaipur")}</p><p className="mt-1 text-xs text-slate-600">Base {money(bill.taxableAmount)} + GST {money(bill.totalGst)} = <b className="text-slate-900">Total {money(bill.grandTotal)}</b>{b.providerId === provider?.id ? ` · Commission −${money(b.commission || 0)} · You get ${money(Math.max(0, bill.grandTotal - Number(b.commission || 0)))}` : ""}</p>{b.paymentMethod && <p className="mt-0.5 text-[11px] text-slate-500">Payment: {b.paymentMethod.toUpperCase()}{b.paymentReference ? ` · Ref ${b.paymentReference}` : ""} · {b.paymentStatus || "unpaid"}</p>}</div><div className="text-right"><p className="font-normal">{money(Number(b.grandTotal ?? b.amount))}</p><p className="text-xs capitalize text-slate-500">{b.status.replaceAll("_"," ")}</p>{running && <p className="mt-1 font-mono text-xs font-normal text-green-700">⏱ {hhmmss(nowMs - b.startedAt!)}</p>}{b.status === "completed" && b.providerId === provider?.id && !(b.paidAt || b.paymentStatus === "verified") && b.paymentStatus === "reported" && <button disabled={workflowBusy} onClick={()=>void updateWorkflowBooking(b, { paymentConfirmed: true, paymentMethod: b.paymentMethod, paymentReference: b.paymentReference ?? "" })} className="mt-2 inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-normal text-white disabled:opacity-50"><CheckCircle2 size={13}/> Payment Received — Verify</button>}{b.status === "completed" && b.providerId === provider?.id && !(b.paidAt || b.paymentStatus === "verified") && b.paymentStatus !== "reported" && b.paymentStatus !== "disputed" && Boolean(b.paymentMethod) && <button disabled={workflowBusy} onClick={()=>void updateWorkflowBooking(b, { paymentConfirmed: true, paymentMethod: b.paymentMethod })} className="mt-2 inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-normal text-white disabled:opacity-50"><CheckCircle2 size={13}/> Payment Received</button>}{b.status === "completed" && b.providerId === provider?.id && (b.paidAt || b.paymentStatus === "verified") && <button disabled={invoiceBusy} onClick={()=>void downloadInvoice(b.id)} className="mt-2 inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-normal text-emerald-700 disabled:opacity-50"><Download size={13}/> Invoice</button>}</div></div>; })}{bookings.length===0&&<p className="text-sm text-slate-400">No bookings found.</p>}</div>}
         {tab==="missed" && <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
@@ -714,6 +738,30 @@ export default function ProviderPortalPage() {
           <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-3 font-normal">Payment & wallet history</h2>{(walletData?.txns||[]).map(t=><div key={t.id} className="flex justify-between gap-3 border-t py-3 text-sm"><div><p className="font-normal">{t.note || t.kind}</p><p className="text-xs text-slate-400">{date(t.createdAt)} · Balance {money(t.balanceAfter)}</p></div><b className={t.amount<0?"text-red-600":"text-green-700"}>{t.amount<0?"−":"+"}{money(Math.abs(t.amount))}</b></div>)}{!walletData?.txns?.length&&<p className="text-sm text-slate-400">No wallet transactions.</p>}</div>
         </div>}
         {tab==="reviews" && <div className="rounded-2xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-normal">Customer reviews</h2>{reviews.map((r,i)=><article key={i} className="border-t py-4"><div className="flex items-center justify-between"><b>{r.author}</b><span className="flex items-center gap-1 text-amber-600"><Star size={15} fill="currentColor"/>{r.rating}/5</span></div><p className="mt-2 text-sm text-slate-600">{r.text || "No written comment."}</p></article>)}{reviews.length===0&&<p className="text-sm text-slate-400">No reviews received yet.</p>}</div>}
+        {tab==="idcard" && <div className="space-y-4">
+          <style>{`@media print { body * { visibility: hidden; } #provider-id-card-print, #provider-id-card-print * { visibility: visible; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } #provider-id-card-print { position: absolute; left: 0; top: 0; box-shadow: none; } }`}</style>
+          <div className="rounded-2xl bg-white p-5 shadow-sm">
+            <h2 className="flex items-center gap-2 text-lg font-normal text-slate-900"><IdCard size={20} className="text-orange-600"/> ID Card &amp; Unique QR</h2>
+            <p className="mt-1 text-sm text-slate-500">Koi bhi is QR ko scan karke aapki basic details, verification aur police verification status dekh sakta hai. Admin zarurat padne par aapka QR regenerate kar sakta hai.</p>
+            {!provider.qrCode ? <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Aapka unique QR abhi generate nahi hua. Kaamdaar Admin apna QR generate karke ID card de sakta hai.</p> : <>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <a href={`/api/providers/qr/${encodeURIComponent(provider.qrCode)}`} download={`Kaamdaar-Provider-QR-${provider.id}.png`} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-normal text-slate-700"><Download size={16}/> Download QR</a>
+              <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-normal text-white"><Printer size={16}/> Print / Save ID Card</button>
+            </div>
+            <div id="provider-id-card-print" className="mx-auto mt-6 max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
+              <div className="px-5 pb-5 pt-4 text-white" style={{ background: "linear-gradient(90deg, #071B30 0%, #0E2E52 55%, #12406F 100%)", WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" }}>
+                <div className="flex items-center justify-between"><div><p className="text-[10px] uppercase tracking-[0.28em] text-amber-400">Kaamdaar</p><p className="text-sm font-normal">PROFESSIONAL ID CARD</p></div><span className="rounded-full border border-amber-400/60 bg-amber-400/15 px-2.5 py-1 text-[9px] uppercase text-amber-300">Verified Pro</span></div>
+                <div className="mt-4 flex items-center gap-4">{provider.profilePhoto ? <img src={provider.profilePhoto} alt={provider.name} className="h-20 w-20 rounded-2xl border-2 border-amber-400 object-cover" /> : <div className="grid h-20 w-20 place-items-center rounded-2xl border-2 border-amber-400 bg-white/10 text-2xl text-amber-300">{provider.name.slice(0,1).toUpperCase()}</div>}<div className="min-w-0 flex-1"><p className="break-words text-xl font-medium leading-snug text-white" style={{ color: "#ffffff" }}>{provider.name}</p><p className="mt-0.5 font-mono text-[10px] tracking-wider text-amber-200">KMD-PRO-{provider.id.replace(/[^A-Za-z0-9]/g,"").slice(-6).toUpperCase()}</p><div className="mt-2 flex flex-wrap gap-1.5"><span className={`rounded-full px-2 py-0.5 text-[9px] ${provider.verified ? "bg-emerald-400/20 text-emerald-200" : "bg-white/10 text-white/70"}`}>{provider.verified ? "ID Verified" : "ID Pending"}</span><span className={`rounded-full px-2 py-0.5 text-[9px] ${provider.policeVerified ? "bg-sky-400/20 text-sky-200" : "bg-white/10 text-white/70"}`}>{provider.policeVerified ? "Police Verified" : "Police Pending"}</span></div></div></div>
+              </div>
+              <div className="grid grid-cols-[1fr_auto] gap-3 px-5 py-4 text-[11px]">
+                <div className="space-y-2"><div><p className="text-[9px] uppercase tracking-wider text-slate-400">Services</p><p className="font-normal text-slate-800">{(provider.services || []).join(", ") || "—"}</p></div><div><p className="text-[9px] uppercase tracking-wider text-slate-400">Service Areas</p><p className="font-normal text-slate-800">{provider.city || "—"}</p></div><div className="space-y-1 border-t border-slate-200 pt-2 text-slate-700"><p>Mobile: <span className="font-normal text-slate-900">{provider.phone || "—"}</span></p><p>Email: <span className="font-normal text-slate-900">{provider.email || "—"}</span></p><p>Emergency: <span className="font-normal text-slate-900">{provider.emergencyContact || "—"}</span></p></div></div>
+                <div className="flex w-24 flex-col items-center rounded-xl border border-slate-200 bg-slate-50 p-2"><img src={`/api/providers/qr/${encodeURIComponent(provider.qrCode)}`} alt="Provider QR" className="h-20 w-20 bg-white object-contain" /><p className="mt-1 text-center text-[8px] uppercase tracking-wider text-slate-500">Scan to verify</p></div>
+              </div>
+              <div className="flex items-center justify-between bg-[#071B30] px-5 py-2.5 text-[9px] text-slate-300"><span>Official Kaamdaar Professional</span><span className="font-mono text-amber-300">{provider.qrCode}</span></div>
+            </div>
+            </>}
+          </div>
+        </div>}
         {docPreview && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setDocPreview(null)}><div className="relative max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}><button type="button" onClick={() => setDocPreview(null)} className="absolute right-3 top-3 z-10 rounded-full bg-white/90 p-2 text-slate-700 shadow hover:bg-white"><XCircle size={20}/></button><div className="bg-slate-100 p-2">{docPreview.url.match(/\.(png|jpe?g|webp|gif)$/i) ? <img src={docPreview.url} alt={docPreview.label} className="mx-auto max-h-[75vh] w-auto object-contain" /> : <iframe src={docPreview.url} title={docPreview.label} className="h-[75vh] w-full" />}</div><div className="border-t px-4 py-3 text-sm font-normal text-slate-700">{docPreview.label}</div></div></div>}
         <p className="flex items-center gap-2 text-xs text-slate-400"><Smartphone size={14}/> On-site jobs ke travel/arrival steps Provider App mein hote hain. Online classes ka poora flow web dashboard se ho sakta hai. Dashboard refreshes automatically.</p>
       </section>

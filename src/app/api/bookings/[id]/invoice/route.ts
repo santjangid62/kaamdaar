@@ -12,7 +12,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const booking = await get<Booking>("bookings", id);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   if (booking.status !== "completed" || !booking.paidAt || booking.paymentStatus !== "verified") {
-    return NextResponse.json({ error: "Invoice is available after Admin verifies payment" }, { status: 409 });
+    return NextResponse.json({ error: "Invoice is available after the provider confirms payment received" }, { status: 409 });
   }
 
   const admin = await isAuthed();

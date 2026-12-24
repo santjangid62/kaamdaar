@@ -15,6 +15,7 @@ import { recordAudit } from "../../../../../server/audit";
 import { COLLECTION_PERMISSION } from "../../../../../lib/admin/permissions";
 import { hasPermission } from "../../../../../lib/admin/permissions";
 import { ensureProviderWallet } from "../../../../../server/wallet";
+import { generateUniqueProviderQrToken } from "../../../../../server/provider-qr";
 import { cleanAdminUserBody, clearAdminDataCaches, redactRow } from "../../../../../server/admin-data";
 import { translateToHindi } from "../../../../../server/ai-translate";
 
@@ -151,6 +152,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ collection: st
     clean.icon = categoryIconKey(String(clean.name ?? ""), String(clean.categoryName ?? ""));
   }
 
+  if (collection === "providers" && !String(clean.qrCode ?? "").trim()) {
+    clean.qrCode = await generateUniqueProviderQrToken();
+    clean.qrIssuedAt = Date.now();
+  }
   const row = await insert(collection, clean);
   if (collection === "providers") await ensureProviderWallet(row.id);
   clearAdminDataCaches(collection);

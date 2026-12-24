@@ -263,6 +263,18 @@ export default function SectionClient({ def }: { def: SectionDef }) {
     return liveRows.filter((r) => Object.values(r).some((v) => String(v).toLowerCase().includes(needle)));
   }, [liveRows, q]);
 
+  function exportCsv() {
+    const cols = def.columns;
+    const rows = [cols.map((c) => c.label), ...filtered.map((r) => cols.map((c) => String(r[c.key] ?? "")))];
+    const csv = rows.map((row) => row.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${def.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, pages);
   const rows = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
@@ -442,9 +454,11 @@ export default function SectionClient({ def }: { def: SectionDef }) {
           </label>
           <button
             type="button"
-            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-normal text-slate-600 shadow-sm hover:bg-slate-50"
+            onClick={exportCsv}
+            disabled={filtered.length === 0}
+            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-normal text-slate-600 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Download className="h-3.5 w-3.5" /> Export
+            <Download className="h-3.5 w-3.5" /> Export CSV
           </button>
           {canAdd && (
             <button
@@ -464,7 +478,15 @@ export default function SectionClient({ def }: { def: SectionDef }) {
         </div>
       </div>
 
-      {def.collection && <div className="flex justify-end"><button type="button" onClick={() => void refreshCustomers()} disabled={refreshing} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-blue-600"><RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`}/> {lastSynced ? `Synced ${lastSynced.toLocaleTimeString("en-IN")}` : "Refresh list"}</button></div>}\n\n      {(notice || error) && (
+      {def.collection && (
+        <div className="flex justify-end">
+          <button type="button" onClick={() => void refreshCustomers()} disabled={refreshing} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-blue-600">
+            <RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`} /> {lastSynced ? `Synced ${lastSynced.toLocaleTimeString("en-IN")}` : "Refresh list"}
+          </button>
+        </div>
+      )}
+
+      {(notice || error) && (
         <p
           className={`rounded-lg px-3 py-2 text-sm font-normal ${
             error ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-700"

@@ -109,6 +109,9 @@ class ProviderItem {
   final int reviewCount;
   final double distanceKm;
   final String profilePhoto;
+  final String email;
+  final String emergencyContact;
+  final String qrCode;
   final String upiQrCode;
   final String upiId;
   final String docAadhaar;
@@ -122,6 +125,9 @@ class ProviderItem {
         name: (j["name"] ?? "").toString(),
         phone: (j["phone"] ?? "").toString(),
         profilePhoto: (j["profilePhoto"] ?? "").toString(),
+        email: (j["email"] ?? "").toString(),
+        emergencyContact: (j["emergencyContact"] ?? "").toString(),
+        qrCode: (j["qrCode"] ?? "").toString(),
         upiQrCode: (j["upiQrCode"] ?? "").toString(),
         upiId: (j["upiId"] ?? "").toString(),
         docAadhaar: (j["docAadhaar"] ?? "").toString(),
@@ -149,6 +155,9 @@ class ProviderItem {
     required this.name,
     this.phone = "",
     this.profilePhoto = "",
+    this.email = "",
+    this.emergencyContact = "",
+    this.qrCode = "",
     this.upiQrCode = "",
     this.upiId = "",
     this.docAadhaar = "",
@@ -333,6 +342,7 @@ class BookingItem {
   final String? paymentMethod;
   final String? paymentStatus;
   final int? paymentReportedAt;
+  final String paymentReportedBy;
   final String? paymentReference;
   final String? cancelledBy;
   final String? cancellationReason;
@@ -394,6 +404,7 @@ class BookingItem {
         paymentMethod: j["paymentMethod"]?.toString(),
         paymentStatus: j["paymentStatus"]?.toString(),
         paymentReportedAt: _optInt(j["paymentReportedAt"]),
+        paymentReportedBy: (j["paymentReportedBy"] ?? "").toString(),
         paymentReference: j["paymentReference"]?.toString(),
         cancelledBy: j["cancelledBy"]?.toString(),
         cancellationReason: j["cancellationReason"]?.toString(),
@@ -457,6 +468,7 @@ class BookingItem {
     this.paymentMethod,
     this.paymentStatus,
     this.paymentReportedAt,
+    this.paymentReportedBy = "",
     this.paymentReference,
     this.cancelledBy,
     this.cancellationReason,

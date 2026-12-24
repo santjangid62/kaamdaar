@@ -338,14 +338,15 @@ async function replaceFile(tmp: string, target: string): Promise<void> {
   await fs.rm(tmp, { force: true });
 }
 
+async function writeStoreNow(store: Store): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  const tmp = `${DB_FILE}.${process.pid}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");
+  await replaceFile(tmp, DB_FILE);
+}
+
 async function writeStore(store: Store): Promise<void> {
-  const run = async () => {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    const tmp = `${DB_FILE}.${process.pid}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");
-    await replaceFile(tmp, DB_FILE);
-  };
-  queue = queue.then(run, run);
+  queue = queue.then(() => writeStoreNow(store), () => writeStoreNow(store));
   await queue;
 }
 
@@ -792,7 +793,8 @@ export async function nextSequence(key: string): Promise<number> {
     const current = list[key];
     seq = Number(current?.seq ?? 0) + 1;
     list[key] = { id: key, seq, updatedAt: Date.now() } as Doc;
-    await writeStore(store);
+    // Already running inside the write queue; write directly to avoid a self-wait.
+    await writeStoreNow(store);
   };
   queue = queue.then(run, run);
   await queue;
@@ -823,7 +825,8 @@ export async function claimInvoiceNumber(bookingId: string, invoiceNumber: strin
     const current = store.bookings?.[bookingId];
     if (!current || current.invoiceNumber) return;
     store.bookings![bookingId] = { ...current, invoiceNumber, invoiceIssuedAt: now, updatedAt: now } as Doc;
-    await writeStore(store);
+    // Already running inside the write queue; write directly to avoid a self-wait.
+    await writeStoreNow(store);
     claimed = true;
   };
   queue = queue.then(run, run);

@@ -98,7 +98,7 @@ export default function ServiceCard({
               fill
               unoptimized
               onError={() => setImgFailed(true)}
-              className="object-cover transition duration-300 group-hover:scale-[1.03]"
+              className="object-contain p-4 transition duration-300 group-hover:scale-[1.03]"
             />
           ) : (
             <div className={`flex h-full w-full items-center justify-center ${tone}`}>
@@ -115,7 +115,7 @@ export default function ServiceCard({
               </span>
             ) : (
               <>
-                {premiumRate > 0 && (
+                {tier !== "regular" && premiumRate > 0 && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-flame-deep shadow-sm backdrop-blur">
                     <Crown className="h-3 w-3" /> {s.services.premium}
                   </span>

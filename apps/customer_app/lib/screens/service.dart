@@ -1,16 +1,15 @@
 /// Service detail (Overview / Pricing / FAQ tabs) → booking review → dispatch.
 library;
-import 'dart:convert';
 import '../core/app_language.dart';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import 'home.dart' show iconFor;
+import 'profile.dart' show AddressForm;
 import 'tracking.dart';
 
 class ServiceDetailScreen extends StatefulWidget {
@@ -324,7 +323,7 @@ class _BookingScreenState extends State<BookingScreen> {
   SessionUser? _user;
   final _notes = TextEditingController();
   final _couponCtrl = TextEditingController();
-  String _tierPreference = 'both';
+  String _tierPreference = 'regular';
   List<Map<String, dynamic>> _applicableCoupons = [];
   String _couponCode = '';
   int _couponDiscount = 0;
@@ -677,85 +676,32 @@ class _BookingScreenState extends State<BookingScreen> {
   Future<void> _addAddress() async {
     final user = _user;
     if (user == null) return;
-    final ctrl = TextEditingController();
-    final ok = await showDialog<bool>(
+    final before = _addresses.map((a) => a.id).toSet();
+    String? newId;
+    final ok = await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add Address'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Save this address while you are physically at the service location so we can pin it accurately.'),
-            const SizedBox(height: 12),
-            TextField(
-              controller: ctrl,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'House no, Street, Area, City',
-              ),
-            ),
-          ],
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: AddressForm(
+          onSave: (body) async {
+            final list = await Api.addAddress(user.id, body);
+            for (final a in list) {
+              if (!before.contains(a.id)) {
+                newId = a.id;
+                break;
+              }
+            }
+            return true;
+          },
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: FilledButton.styleFrom(backgroundColor: KColors.flame),
-              child: const Text('Save')),
-        ],
       ),
     );
-    if (ok != true || ctrl.text.trim().isEmpty) return;
-    try {
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        throw Exception('Address map pin save karne ke liye location permission dein.');
-      }
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        throw Exception('GPS on karein aur address save dobara karein.');
-      }
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 10),
-        ),
-      );
-      final parts = ctrl.text.split(',').map((e) => e.trim()).toList();
-      var city = '';
-      var pincode = '';
-      var area = '';
-      try {
-        final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
-          'format': 'jsonv2', 'lat': '${position.latitude}', 'lon': '${position.longitude}',
-          'zoom': '18', 'addressdetails': '1',
-        });
-        final response = await http.get(uri, headers: {'User-Agent': 'Kaamdaar/1.0 (address lookup)'});
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body) as Map<String, dynamic>;
-          final address = (data['address'] as Map?)?.cast<String, dynamic>() ?? {};
-          city = (address['city'] ?? address['town'] ?? address['village'] ?? address['state_district'] ?? '').toString();
-          pincode = (address['postcode'] ?? '').toString();
-          area = (address['suburb'] ?? address['neighbourhood'] ?? address['quarter'] ?? '').toString();
-        }
-      } catch (_) {}
-      await Api.addAddress(user.id, {
-        'label': 'Home',
-        'line1': parts.first,
-        if (parts.length > 1 || area.isNotEmpty) 'line2': [if (parts.length > 1) parts.sublist(1).join(', '), if (area.isNotEmpty) area].join(', '),
-        'city': city.isEmpty ? 'Jaipur' : city,
-        'pincode': pincode,
-        'lat': position.latitude,
-        'lng': position.longitude,
-      });
-      await _load();
-    } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+    if (ok != true) return;
+    await _load();
+    if (newId != null && mounted) {
+      final match = _addresses.where((a) => a.id == newId);
+      if (match.isNotEmpty) setState(() => _picked = match.first);
     }
   }
 

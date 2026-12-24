@@ -368,6 +368,8 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
           policeVerified: p.policeVerified ? "true" : "false",
           verified: p.verified ? "true" : "false",
           profilePhoto: p.profilePhoto ?? "",
+          email: p.email ?? "",
+          emergencyContact: p.emergencyContact ?? "",
           upiId: p.upiId ?? "",
           upiQrCode: p.upiQrCode ?? "",
           docAadhaar: p.docAadhaar ?? "",
@@ -413,6 +415,8 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
         fields: [
           { key: "name", label: "Provider name", required: true, help: "Provider ka poora naam — user ko accept ke baad yahi dikhta hai. Koi provider khud register nahi karta, sirf aap yahan se add karte hain." },
           { key: "phone", label: "Phone (+91…)", required: true, help: "10 digit Indian number, jaise +919876543210 — OTP aur notifications yahin jate hain." },
+          { key: "email", label: "Email", help: "Provider ka email — ID card aur public verification page par dikhta hai." },
+          { key: "emergencyContact", label: "Emergency contact no.", help: "Emergency me contact karne ke liye number — Provider ID card par print hota hai." },
           { key: "tier", label: "Provider tier", type: "select", options: ["regular", "premium"], default: "regular", help: "premium = branded Premium salon/Pro; wo Premium rate charge karta hai aur customer ko Premium badge dikhta hai. regular = base rate. Ye choice customer ke filter aur dispatch ko chalti hai." },
           { key: "services", label: "Kaunsi service dega", help: "Service ke slug id (jaise kitchen-cleaning), multiple ho to comma se alag: kitchen-cleaning, utensils. Ye IDs Services section ki table me milti hain." },
           { key: "city", label: "Area / city", help: "Provider kahan ka hai — jaise “Malviya Nagar, Jaipur”. Map par isi ke aas-paas wo dikhta hai." },
@@ -1219,20 +1223,41 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
       };
     }
     case "roles-permissions": {
-      const rows = (await all<{ id: string; role: string; users: number; permissions: string; scope: string }>("settings"))
-        .filter((s) => s.id.startsWith("role_"))
-        .map((s) => ({ id: s.id, role: (s as unknown as { value?: string }).value ?? s.id, users: s.users ?? 0, permissions: s.permissions ?? "—", scope: s.scope ?? "—" }));
+      const roleDefs: Array<{ role: string; scope: string; permissions: string[] }> = [
+        { role: "Super Admin", scope: "Full platform access", permissions: ["*"] },
+        { role: "Operations", scope: "Day-to-day operations", permissions: ["bookings", "customers", "providers", "services", "operations", "complaints"] },
+        { role: "Finance", scope: "Payments & payouts", permissions: ["finance", "reports", "bookings", "customers", "providers"] },
+        { role: "Support", scope: "Customer help desk", permissions: ["customers", "complaints", "cms", "operations"] },
+      ];
+      const adminRows = await all<{ role?: string; status?: string }>("adminUsers");
+      const rows = roleDefs.map((r) => {
+        const members = adminRows.filter((a) => String(a.role ?? "") === r.role);
+        return {
+          id: r.role,
+          role: r.role,
+          scope: r.scope,
+          permissions: r.permissions.includes("*") ? "All sections (full access)" : r.permissions.join(", "),
+          admins: members.length,
+          active: members.filter((a) => String(a.status ?? "Active").toLowerCase() === "active").length,
+        };
+      });
       return {
         title: "Roles & Permissions",
-        description: "RBAC definitions stored as settings (role_* rows).",
+        description: "What each admin role can access. Change an admin's role or permissions from Admin Users (Super Admin).",
         columns: [
           { key: "role", label: "Role" },
-          { key: "users", label: "Users", align: "right" },
-          { key: "permissions", label: "Permissions" },
           { key: "scope", label: "Scope" },
+          { key: "permissions", label: "Permissions" },
+          { key: "admins", label: "Admins", align: "right" },
+          { key: "active", label: "Active", align: "right" },
         ],
         rows,
         readOnly: true,
+        kpis: [
+          { label: "Roles", value: String(rows.length) },
+          { label: "Admin accounts", value: String(adminRows.length) },
+          { label: "Super Admin accounts", value: String(adminRows.filter((a) => String(a.role ?? "") === "Super Admin").length) },
+        ],
       };
     }
     case "system-settings": {

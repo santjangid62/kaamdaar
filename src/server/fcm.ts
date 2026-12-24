@@ -179,6 +179,45 @@ export async function sendProviderBookingCancelled(
 }
 
 
+/** Notify the assigned Pro that the customer submitted payment and needs verification. */
+export async function sendProviderPaymentVerify(
+  tokens: string[],
+  booking: { id: string; serviceName?: string; amount?: number; method?: string },
+): Promise<void> {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw || tokens.length === 0) return;
+  const account = JSON.parse(raw) as ServiceAccount;
+  const projectId = process.env.FIREBASE_PROJECT_ID || account.project_id;
+  if (!account.client_email || !account.private_key || !projectId) return;
+  const bearer = await accessToken(account);
+  const method = String(booking.method ?? "").toUpperCase();
+  await Promise.all([...new Set(tokens)].map(async (token) => {
+    const response = await fetch(
+      `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
+      {
+        method: "POST",
+        headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
+        body: JSON.stringify({
+          message: {
+            token,
+            data: {
+              type: "payment_verify_pending",
+              bookingId: booking.id,
+              title: "Customer ne payment kar diya hai",
+              body: `${booking.serviceName || "Service"} · ₹${Math.round(Number(booking.amount ?? 0))} ${method} — Verify karein ki payment receive ho gaya.`,
+            },
+            android: { priority: "HIGH", ttl: "3600s", collapseKey: `kaamdaar_payment_${booking.id}` },
+          },
+        }),
+      },
+    );
+    if (!response.ok) {
+      const detail = await response.text();
+      console.error("[fcm] payment verify push failed", response.status, detail.slice(0, 500));
+    }
+  }));
+}
+
 /** Notify the assigned Pro when a customer changes a scheduled slot. */
 export async function sendProviderOfflineReminder(
   tokens: string[],

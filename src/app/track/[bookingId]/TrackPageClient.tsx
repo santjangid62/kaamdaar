@@ -11,6 +11,7 @@ import {
   Loader2,
   MapPin,
   RefreshCcw,
+  Share2,
   ShieldCheck,
   ShoppingCart,
   Star,
@@ -70,6 +71,8 @@ function TrackView() {
   const [payRef, setPayRef] = useState("");
   const [payBusy, setPayBusy] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
+  const [payOptionsOpen, setPayOptionsOpen] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!user) return;
@@ -205,24 +208,48 @@ function TrackView() {
     }
   }
 
-  async function submitUpiReference() {
+  async function submitPayment() {
     if (!booking) return;
-    const reference = payRef.trim();
-    if (reference.length < 6) {
-      setPayError("Enter the UPI transaction / reference ID (minimum 6 characters).");
+    const method = booking.paymentMethod;
+    if (method !== "cash" && method !== "upi") {
+      setPayError("Choose Cash or UPI first.");
       return;
     }
     setPayBusy(true);
     setPayError(null);
     try {
-      const updated = await updateBooking(booking.userId, booking.id, { paymentMethod: "upi", paymentReference: reference });
-      if (!updated) throw new Error("Could not submit the UPI payment. Please try again.");
+      const patch: Partial<Booking> = { paymentMethod: method, paymentSubmitted: true };
+      if (payRef.trim()) patch.paymentReference = payRef.trim();
+      const updated = await updateBooking(booking.userId, booking.id, patch);
+      if (!updated) throw new Error("Could not submit the payment. Please try again.");
       setBooking(updated);
       setPayRef("");
     } catch (error) {
-      setPayError(error instanceof Error ? error.message : "Could not submit the UPI payment.");
+      setPayError(error instanceof Error ? error.message : "Could not submit the payment.");
     } finally {
       setPayBusy(false);
+    }
+  }
+
+  async function shareInvoice() {
+    if (!booking) return;
+    setShareBusy(true);
+    try {
+      const blob = await fetchBookingInvoice(booking.id);
+      const file = new File([blob], `Kaamdaar-Invoice-${booking.id}.pdf`, { type: "application/pdf" });
+      if (typeof navigator !== "undefined" && navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Kaamdaar Invoice", text: `Invoice for booking ${booking.id}` });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = `Kaamdaar-Invoice-${booking.id}.pdf`; a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return;
+      window.alert(e instanceof Error ? e.message : "Invoice could not be shared.");
+    } finally {
+      setShareBusy(false);
     }
   }
 
@@ -682,19 +709,25 @@ function TrackView() {
 
           {status === "completed" && !booking.paidAt && (
             <div className="card p-5">
-              <h2 className="font-normal text-navy">Choose payment method</h2>
+              <h2 className="font-normal text-navy">Payment</h2>
               <p className="mt-1 text-sm text-slate-600">Total payable: <b className="text-navy">₹{bill.grandTotal}</b> (base ₹{bill.taxableAmount} + GST ₹{bill.totalGst})</p>
               {booking.paymentStatus === "reported" || booking.paymentStatus === "disputed" ? (
                 <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
                   <p className="font-normal">
-                    {booking.paymentStatus === "disputed" ? "Payment is under review by Admin." : "Payment submitted — Admin verification is pending."}
+                    {booking.paymentStatus === "disputed" ? "Payment is under review by Admin." : "Payment submitted — waiting for the provider to confirm payment received."}
                   </p>
-                  {booking.paymentReference && <p className="mt-1 break-all text-xs">Reference: {booking.paymentReference}</p>}
                   <p className="mt-1 text-xs">Method: {(booking.paymentMethod ?? "—").toUpperCase()}</p>
+                  {booking.paymentReference && <p className="mt-1 break-all text-xs">Reference: {booking.paymentReference}</p>}
+                  <p className="mt-1 text-xs">Provider payment receive confirm karte hi invoice download button active ho jayega.</p>
                 </div>
+              ) : !payOptionsOpen && !booking.paymentMethod ? (
+                <button type="button" onClick={() => setPayOptionsOpen(true)} className="btn-primary mt-4 w-full justify-center">
+                  Make Payment
+                </button>
               ) : (
                 <>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
+                  <p className="mt-3 text-xs text-slate-500">Choose Cash or UPI, then check the Payment Invoice.</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
                     <button type="button" disabled={payBusy} onClick={() => void choosePayment("cash")}
                       className={`rounded-xl border p-3 text-sm font-normal disabled:opacity-50 ${booking.paymentMethod === "cash" ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-700"}`}>
                       Cash
@@ -714,14 +747,14 @@ function TrackView() {
                           key={`${booking.id}-${bill.grandTotal}-${pro?.upiId ?? "qr"}`}
                           src={pro?.upiId ? `/api/bookings/${encodeURIComponent(booking.id)}/payment-qr?amount=${encodeURIComponent(String(bill.grandTotal))}` : pro?.upiQrCode}
                           alt={`UPI QR to pay ₹${bill.grandTotal}`}
-                          className="mx-auto mt-3 h-52 w-52 rounded-xl bg-white p-2 object-contain ring-1 ring-orange-200"
+                          className="mx-auto mt-3 h-48 w-48 rounded-xl bg-white p-2 object-contain ring-1 ring-orange-200"
                         />
                       )}
                       {pro?.upiQrCode && pro?.upiId && (
                         <div className="mt-3 inline-flex flex-col items-center rounded-xl bg-white p-2 ring-1 ring-orange-100">
                           <span className="text-[10px] text-slate-500">Provider uploaded QR</span>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={pro.upiQrCode} alt={`${pro.name} UPI QR`} className="mt-1 h-28 w-28 object-contain" />
+                          <img src={pro.upiQrCode} alt={`${pro.name} UPI QR`} className="mt-1 h-24 w-24 object-contain" />
                         </div>
                       )}
                       {(pro?.upiId || pro?.upiQrCode) && (
@@ -729,21 +762,34 @@ function TrackView() {
                       )}
                       {!pro?.upiId && !pro?.upiQrCode && <p className="mt-3 text-xs text-red-600">Provider UPI QR is not uploaded yet. Please choose Cash or contact support.</p>}
                       <div className="mt-4 text-left">
-                        <label className="text-xs font-normal text-slate-700" htmlFor="upi-ref">UPI transaction / reference ID after payment</label>
+                        <label className="text-xs font-normal text-slate-700" htmlFor="upi-ref">UPI transaction / reference ID (optional)</label>
                         <input id="upi-ref" value={payRef} onChange={(event) => setPayRef(event.target.value)} placeholder="e.g. 426812345678"
                           className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none focus:border-orange-500" />
-                        <button type="button" disabled={payBusy} onClick={() => void submitUpiReference()}
-                          className="btn-primary mt-2 w-full justify-center disabled:opacity-50">
-                          {payBusy ? "Submitting…" : "I have paid — submit reference"}
-                        </button>
-                        <p className="mt-1 text-[11px] text-slate-500">The provider receives the full amount. Admin verifies the reference; commission is debited from the provider wallet.</p>
                       </div>
                     </div>
                   )}
                   {booking.paymentMethod === "cash" && (
                     <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
-                      Pay <b>₹{bill.grandTotal}</b> in cash to {pro?.name ?? "your provider"}. The provider will report collection and Admin will verify it.
+                      Pay <b>₹{bill.grandTotal}</b> in cash to {pro?.name ?? "your provider"}, then tap Payment below.
                     </p>
+                  )}
+                  {booking.paymentMethod && (
+                    <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                      <p className="text-sm font-normal text-navy">Payment Invoice</p>
+                      <dl className="mt-2 space-y-1 text-sm text-slate-600">
+                        <div className="flex justify-between"><dt>Base amount</dt><dd>₹{bill.taxableAmount}</dd></div>
+                        {bill.discount > 0 && <div className="flex justify-between"><dt>Discount</dt><dd>−₹{bill.discount}</dd></div>}
+                        <div className="flex justify-between"><dt>GST (5%)</dt><dd>₹{bill.totalGst}</dd></div>
+                        <div className="flex justify-between border-t border-slate-200 pt-1 text-base font-normal text-navy"><dt>Total payable</dt><dd>₹{bill.grandTotal}</dd></div>
+                      </dl>
+                      <p className="mt-2 text-xs text-slate-500">
+                        Pay {booking.paymentMethod === "upi" ? "using the UPI QR above" : `₹${bill.grandTotal} in cash to ${pro?.name ?? "your provider"}`}, then tap Payment. Provider ko notification jayega ki customer ne payment kar diya hai.
+                      </p>
+                      <button type="button" disabled={payBusy} onClick={() => void submitPayment()}
+                        className="btn-primary mt-3 w-full justify-center disabled:opacity-50">
+                        {payBusy ? "Submitting…" : "Payment"}
+                      </button>
+                    </div>
                   )}
                 </>
               )}
@@ -765,7 +811,12 @@ function TrackView() {
                   comm: booking.commission ?? 0,
                 })}
               </p>
+              <p className="mt-1 text-xs text-green-700">Provider ne payment receive confirm kar diya hai — invoice download aur share active hai.</p>
               <div className="mt-4 flex flex-col gap-2">
+                <button type="button" disabled={shareBusy} onClick={() => void shareInvoice()}
+                  className="btn-primary justify-center disabled:opacity-50">
+                  <Share2 className="h-4 w-4" /> {shareBusy ? "Preparing invoice…" : "Share invoice"}
+                </button>
                 <button type="button" disabled={invoiceBusy} onClick={async () => {
                   setInvoiceBusy(true);
                   try {

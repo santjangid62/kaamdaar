@@ -8,7 +8,6 @@ import {
   fetchIndianAreas,
   fetchIndianDistricts,
   fetchIndianStates,
-  lookupIndianPincode,
   slugForName,
   type IndianArea,
   type IndianDistrict,
@@ -36,6 +35,12 @@ const emptyValue: AddressValue = {
   line1: "",
   line2: "",
 };
+
+function matchName<T extends { name: string }>(list: T[], raw: string): T | undefined {
+  const target = raw.trim().toUpperCase();
+  if (!target) return undefined;
+  return list.find((x) => x.name.trim().toUpperCase() === target);
+}
 
 export default function AddressFields({
   value,
@@ -81,42 +86,61 @@ export default function AddressFields({
     try {
       const point = await browserLocation();
       const geo = await reverseGeocode(point);
-      const nextState = (geo.state ?? "").toUpperCase();
-      const nextCity = (geo.city ?? "").toUpperCase();
-      const nextArea = geo.area || nextCity;
-      const nextPin = geo.pincode ?? "";
-      onChange({
-        ...value,
-        state: nextState || value.state,
-        city: nextCity || value.city,
-        area: nextArea || value.area,
-        pincode: nextPin || value.pincode,
-        lat: point.lat,
-        lng: point.lng,
-      });
-      // try to resolve slugs from the already-loaded state list
-      const st = states.length ? states : await fetchIndianStates();
-      if (!states.length) setStates(st);
-      const ss = slugForName(st, nextState);
-      if (ss) {
-        setStateSlug(ss);
-        const ds = await fetchIndianDistricts(ss);
-        setDistricts(ds);
-        const dd = slugForName(ds, nextCity);
-        if (dd) {
-          setDistrictSlug(dd);
-          const ar = await fetchIndianAreas(ss, dd);
-          const merged = ar.some((a) => a.name.toLowerCase() === nextArea.toLowerCase())
-            ? ar
-            : [...ar, { name: nextArea, pincode: nextPin } as IndianArea];
-          setAreas(merged);
+      const rawState = (geo.state ?? "").trim();
+      const rawCity = (geo.city ?? "").trim();
+      const rawArea = (geo.area || rawCity).trim();
+      const rawPin = (geo.pincode ?? "").replace(/\D/g, "").slice(0, 6);
+
+      const stList = states.length ? states : await fetchIndianStates();
+      if (!states.length) setStates(stList);
+      const st = matchName(stList, rawState);
+      if (!st) {
+        setDistricts([]);
+        setAreas([]);
+        setStateSlug("");
+        setDistrictSlug("");
+        setDetected(false);
+        onChange({ ...value, lat: point.lat, lng: point.lng });
+        setError("Could not match your state. Please select State, City and Area manually.");
+        return;
+      }
+
+      const ds = await fetchIndianDistricts(st.slug);
+      const d = matchName(ds, rawCity);
+      let ar: IndianArea[] = [];
+      let matchedArea: IndianArea | undefined;
+      if (d) {
+        const loaded = await fetchIndianAreas(st.slug, d.slug);
+        matchedArea = matchName(loaded, rawArea);
+        if (matchedArea) {
+          ar = loaded;
+        } else if (rawArea) {
+          const synthetic: IndianArea = { name: rawArea, pincode: rawPin || value.pincode };
+          matchedArea = synthetic;
+          ar = [...loaded, synthetic];
         } else {
-          setAreas([{ name: nextArea, pincode: nextPin } as IndianArea]);
+          ar = loaded;
         }
       }
-      setDetected(true);
+
+      setStateSlug(st.slug);
+      setDistricts(ds);
+      setDistrictSlug(d?.slug ?? "");
+      setAreas(ar);
+      onChange({
+        ...value,
+        state: st.name,
+        city: d?.name ?? "",
+        area: matchedArea?.name ?? "",
+        pincode: matchedArea?.pincode || rawPin || value.pincode,
+        lat: matchedArea?.lat ?? point.lat,
+        lng: matchedArea?.lng ?? point.lng,
+      });
+      setDetected(Boolean(d));
+      if (!d) setError("District not found for this location. Select City and Area manually.");
     } catch {
-      setError("Could not detect your location. Please enter details manually.");
+      setDetected(false);
+      setError("Could not detect your location. Please select State, City and Area manually.");
     } finally {
       setBusy(false);
     }
@@ -151,44 +175,10 @@ export default function AddressFields({
     onChange({
       ...value,
       area: name,
-      pincode: a?.pincode ?? value.pincode,
+      pincode: a?.pincode ?? "",
       lat: a?.lat ?? value.lat,
       lng: a?.lng ?? value.lng,
     });
-  }
-
-  async function handlePincodeChange(pin: string) {
-    const clean = pin.replace(/\D/g, "").slice(0, 6);
-    onChange({ ...value, pincode: clean });
-    if (clean.length === 6) {
-      try {
-        const res = await lookupIndianPincode(clean);
-        const st = await fetchIndianStates();
-        const ss = slugForName(st, res.state);
-        onChange({
-          ...value,
-          pincode: clean,
-          state: res.state || value.state,
-          city: res.district || value.city,
-          area: res.areas[0]?.name || value.area,
-          lat: res.areas[0]?.lat ?? value.lat,
-          lng: res.areas[0]?.lng ?? value.lng,
-        });
-        if (ss) {
-          setStateSlug(ss);
-          const ds = await fetchIndianDistricts(ss);
-          setDistricts(ds);
-          const dd = slugForName(ds, res.district);
-          if (dd) {
-            setDistrictSlug(dd);
-            const ar = await fetchIndianAreas(ss, dd);
-            setAreas(ar);
-          }
-        }
-      } catch {
-        // ignore
-      }
-    }
   }
 
   return (
@@ -212,6 +202,9 @@ export default function AddressFields({
         </button>
       </div>
       {error && <p className="text-xs text-red-600">{error}</p>}
+      <p className="text-xs text-slate-500">
+        State, city, area and PIN code fill automatically. Enter only building and landmark details.
+      </p>
 
       <select
         className="field"
@@ -257,10 +250,11 @@ export default function AddressFields({
         </select>
         <input
           className="field"
-          placeholder="Pin code"
+          placeholder="PIN code (auto)"
           value={value.pincode}
-          onChange={(e) => void handlePincodeChange(e.target.value)}
-          disabled={disabled || detected}
+          readOnly
+          disabled={disabled}
+          aria-label="PIN code (auto-filled from area)"
         />
       </div>
 

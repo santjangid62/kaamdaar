@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { isSuperAuthed } from "../../../lib/super-admin/auth";
-import SuperAdminAdmins from "../../../components/super-admin/SuperAdminAdmins";
+import { isSuperAuthed } from "../../../../lib/super-admin/auth";
+import SuperAdminAdmins from "../../../../components/super-admin/SuperAdminAdmins";
 
 export const instant = false;
 

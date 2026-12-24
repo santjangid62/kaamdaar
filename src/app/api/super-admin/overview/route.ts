@@ -72,6 +72,21 @@ export async function GET() {
   }).sort((a, b) => b.suspendedAt - a.suspendedAt);
   const recent = [...data.auditLogs].sort((a,b)=>dateOf(b.at)-dateOf(a.at)).slice(0,8);
   const recentBookings = [...bookings].sort((a,b)=>dateOf(b.createdAt)-dateOf(a.createdAt)).slice(0,8);
+  const bookingCountByUser = new Map<string, number>();
+  for (const b of bookings) {
+    const userId = String(b.userId ?? "");
+    if (userId) bookingCountByUser.set(userId, (bookingCountByUser.get(userId) ?? 0) + 1);
+  }
+  const customers = [...data.users]
+    .sort((a, b) => dateOf(b.createdAt) - dateOf(a.createdAt))
+    .map((u) => ({
+      id: String(u.id ?? ""),
+      name: [u.firstName, u.lastName].filter(Boolean).join(" ").trim() || String(u.phone ?? "Customer"),
+      phone: String(u.phone ?? ""),
+      status: String(u.status ?? "active").toLowerCase(),
+      bookings: bookingCountByUser.get(String(u.id ?? "")) ?? 0,
+      joined: dateOf(u.createdAt),
+    }));
   return NextResponse.json({
     generatedAt: now,
     metrics: {
@@ -83,7 +98,7 @@ export async function GET() {
     },
     queues:{pendingKyc,pendingPayments,pendingComplaints,pendingPayouts},
     charts:{daily:[...byDay.values()],services:[...byService.values()].sort((a,b)=>b.bookings-a.bookings).slice(0,8),cities:[...byCity.entries()].map(([city,count])=>({city,count})).sort((a,b)=>b.count-a.count).slice(0,8)},
-    recentBookings,recentActivity:recent,suspendedAccounts,
+    recentBookings,recentActivity:recent,suspendedAccounts,customers,
     counts:Object.fromEntries(names.map((name)=>[name,data[name].length])),
   });
 }

@@ -15,6 +15,7 @@ import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../s
 import { isPointServiceable, SERVICE_UNAVAILABLE_MESSAGE } from "../../../../server/service-areas";
 import { ensureProviderWallet } from "../../../../server/wallet";
 import { safeOwnProvider } from "../../../../server/public-data";
+import { generateUniqueProviderQrToken } from "../../../../server/provider-qr";
 
 /** Last 10 digits — tolerates +91, spaces and dashes. */
 function digits(phone: string): string {
@@ -120,6 +121,9 @@ export async function POST(req: Request) {
 
   const created = await insert("providers", {
     ...data,
+    // Every new Provider gets a unique, one-time QR token automatically.
+    qrCode: await generateUniqueProviderQrToken(),
+    qrIssuedAt: Date.now(),
     // new Pros start unverified — admin approves them in KYC queue
     rating: 0,
     jobs: 0,

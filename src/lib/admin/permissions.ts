@@ -42,6 +42,7 @@ export const SLUG_PERMISSION: Record<string, string> = {
   "customer-complaints": "complaints",
   "service-providers": "providers",
   "provider-details": "providers",
+  "provider-id-cards": "providers",
   "kyc-queue": "providers",
   "provider-payouts": "finance",
   "provider-payments": "finance",

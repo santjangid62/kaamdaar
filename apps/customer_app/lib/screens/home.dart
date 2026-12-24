@@ -312,17 +312,9 @@ class _HomeScreenState extends State<HomeScreen> {
       const ProfileScreen(),
     ];
     return PopScope(
-      canPop: _tab == 0,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (_tab != 0) {
-          setState(() {
-            _tab = 0;
-            _visitedTabs.add(0);
-            _saveHomeTab(0);
-          });
-        }
-      },
+      // Android back from any root tab (including Profile) exits the app
+      // directly instead of routing back to Home.
+      canPop: true,
       child: Scaffold(
       body: Stack(children: [
         IndexedStack(

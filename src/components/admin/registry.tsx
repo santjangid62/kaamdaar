@@ -1,5 +1,6 @@
 /** Icon registry: nav icon names → lucide components. */
 import {
+  Activity,
   Banknote,
   BarChart3,
   Bell,
@@ -9,17 +10,21 @@ import {
   Contact,
   CreditCard,
   Download,
+  FileSpreadsheet,
   FileText,
   Grid3X3,
   Headset,
   IdCard,
   Image as ImageIcon,
+  KeyRound,
   LayoutDashboard,
   Lightbulb,
   List,
   ListTree,
+  MapPin,
   Monitor,
   PieChart,
+  Receipt,
   Search,
   Settings,
   Shield,
@@ -51,6 +56,7 @@ export const ICONS: Record<string, LucideIcon> = {
   ListTree,
   Tag,
   FileText,
+  FileSpreadsheet,
   CreditCard,
   Wallet,
   ChartPie: PieChart,
@@ -64,6 +70,10 @@ export const ICONS: Record<string, LucideIcon> = {
   Settings,
   Search,
   Download,
+  MapPin,
+  Activity,
+  Receipt,
+  KeyRound,
 };
 
 export function icon(name: string): LucideIcon {

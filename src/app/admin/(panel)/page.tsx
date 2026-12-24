@@ -5,8 +5,9 @@
  */
 import Link from "next/link";
 import { connection } from "next/server";
-import { Calendar, Download } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { getOverview } from "../../../server/adminStats";
+import DashboardHeader from "../../../components/admin/DashboardHeader";
 import { BarChart, ChartLegend, LineChart } from "../../../components/admin/charts";
 import TopServicesCard from "../../../components/admin/TopServicesCard";
 import {
@@ -34,33 +35,6 @@ import {
 // the dashboard reads the whole database on the server — same blocking rule
 // as the panel layout, so Next does not try to prerender it
 export const instant = false;
-
-function PageHeader() {
-  return (
-    <div className="relative mb-1 flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50/80 p-6 shadow-[var(--shadow-card)] sm:p-8">
-      <div>
-        <h1 className="text-2xl font-normal tracking-tight text-navy sm:text-3xl">Dashboard</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Welcome back! Here&apos;s what&apos;s happening with Kaamdaar today.
-        </p>
-      </div>
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-normal text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:text-blue-700"
-        >
-          <Download className="h-3.5 w-3.5" /> Export Report
-        </button>
-        <button
-          type="button"
-          className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-normal text-slate-600 shadow-sm hover:bg-slate-50"
-        >
-          <Calendar className="h-3.5 w-3.5" /> Last 30 Days
-        </button>
-      </div>
-    </div>
-  );
-}
 
 function RangePill() {
   return (
@@ -121,10 +95,20 @@ export default async function AdminDashboardPage() {
   await connection();
   const data = await getOverview();
   const topServices = data.topServices.map((s) => ({ ...s, rating: 0 }));
+  const exportRows: Array<[string, string, string]> = [
+    ...data.metrics.cards.map((c) => ["Key metrics", c.label, String(c.value)] as [string, string, string]),
+    ["Today", "Services today", String(data.today.total)],
+    ["Today", "Completed today", String(data.today.completed)],
+    ["Today", "Collected today", String(data.today.revenue)],
+    ["Live", "Running now", String(data.running.length)],
+    ["Live", "Waiting for a Pro", String(data.pending.length)],
+    ["Upcoming", "Scheduled", String(data.upcoming.length)],
+    ...data.latest.map((b) => ["Latest booking", String(b.customer ?? ""), `${String(b.service ?? "")} · ${String(b.amount ?? "")} · ${String(b.status ?? "")}`] as [string, string, string]),
+  ];
 
   return (
     <div className="space-y-5">
-      <PageHeader />
+      <DashboardHeader exportRows={exportRows} />
       <MetricCards cards={data.metrics.cards} revenue={data.metrics.revenue} revenueDelta={data.metrics.revenueDelta} commission={data.metrics.commission} />
 
       {/* ---- ops view: today, running, waiting, upcoming ---- */}

@@ -74,6 +74,14 @@ export interface Provider {
   upiId?: string;
   /** Provider's UPI QR uploaded by Admin (/api/uploads/<id> or https URL). */
   upiQrCode?: string;
+  /** Provider email shown on the ID card and public verification page. */
+  email?: string;
+  /** Emergency contact number printed on the Provider ID card. */
+  emergencyContact?: string;
+  /** One-time unique public QR token for the Provider ID card. Never regenerated. */
+  qrCode?: string;
+  /** When the unique QR token was issued. */
+  qrIssuedAt?: number;
   /** KYC documents uploaded by Admin; viewable by Admin and by the Pro in their app. */
   docAadhaar?: string;
   docDrivingLicence?: string;
@@ -359,6 +367,10 @@ export interface Booking {
   paymentMethod?: PaymentMethod;
   /** Transient provider PATCH flag; the API consumes it and does not persist it. */
   paymentReported?: boolean;
+  /** Transient customer flag: customer tapped Payment on the Payment Invoice. */
+  paymentSubmitted?: boolean;
+  /** Transient provider flag: provider confirmed Payment Received. */
+  paymentConfirmed?: boolean;
   paymentStatus?: "unpaid" | "selected" | "reported" | "verified" | "disputed";
   paymentSelectedAt?: number;
   paymentReportedAt?: number;

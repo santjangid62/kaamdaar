@@ -14,7 +14,7 @@ import { firebaseIdentityFromRequest } from "../../../../server/firebase-auth";
 import { safeEqualText } from "../../../../server/security";
 import { advanceProviderDispatch } from "../../../../server/dispatch";
 import { inc } from "../../../../server/metrics";
-import { cancelProviderJobOffer, sendProviderBookingCancelled } from "../../../../server/fcm";
+import { cancelProviderJobOffer, sendProviderBookingCancelled, sendProviderPaymentVerify } from "../../../../server/fcm";
 import { recordCustomerCancellation } from "../../../../server/suspension";
 import type {
   Booking,
@@ -114,7 +114,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // Customers may cancel their own active booking; provider lifecycle changes are server-verified.
   if (actorRole === "customer") {
     const keys = Object.keys(body.patch ?? {});
-    const customerFields = new Set(["status", "cancellationReason", "paymentMethod", "paymentReference", "date", "slot"]);
+    const customerFields = new Set(["status", "cancellationReason", "paymentMethod", "paymentReference", "paymentSubmitted", "date", "slot"]);
     if (keys.some((key) => !customerFields.has(key))) {
       return NextResponse.json({ error: "Customers cannot edit provider or dispatch fields" }, { status: 403 });
     }
@@ -211,7 +211,25 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         }
       }
     }
-    if (body.patch?.paymentReference !== undefined) {
+    if (body.patch?.paymentSubmitted === true) {
+      // Customer tapped the Payment button on the Payment Invoice. Both Cash
+      // and UPI are allowed; the Provider is notified to confirm receipt.
+      if (booking.status !== "completed" || booking.paidAt || booking.paymentReportedAt ||
+          booking.paymentStatus === "verified" || !booking.providerId) {
+        return NextResponse.json({ error: "Payment can be submitted only once for an unpaid completed booking" }, { status: 409 });
+      }
+      const productMethod = String(body.patch?.paymentMethod ?? booking.paymentMethod ?? "");
+      if (!new Set(["cash", "upi"]).has(productMethod)) {
+        return NextResponse.json({ error: "Choose Cash or UPI before making the payment" }, { status: 422 });
+      }
+      const reference = String(body.patch?.paymentReference ?? "").trim().slice(0, 100);
+      changes.paymentMethod = productMethod;
+      if (reference) changes.paymentReference = reference;
+      changes.paymentStatus = "reported";
+      changes.paymentSelectedAt = booking.paymentSelectedAt ?? Date.now();
+      changes.paymentReportedAt = Date.now();
+      changes.paymentReportedBy = booking.userId;
+    } else if (body.patch?.paymentReference !== undefined) {
       if (booking.status !== "completed" || booking.paidAt || booking.paymentReportedAt ||
           booking.paymentStatus === "verified" || !booking.providerId) {
         return NextResponse.json({ error: "UPI payment can be reported only once for an unpaid completed booking" }, { status: 409 });
@@ -222,7 +240,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       }
       const reference = String(body.patch?.paymentReference ?? "").trim().slice(0, 100);
       if (reference.length < 6) {
-        return NextResponse.json({ error: "UPI transaction/reference ID is required for Admin verification" }, { status: 422 });
+        return NextResponse.json({ error: "UPI transaction/reference ID is required" }, { status: 422 });
       }
       changes.paymentMethod = "upi";
       changes.paymentReference = reference;
@@ -382,25 +400,30 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       }
       changes.completedAt = Date.now();
     }
-    if (body.patch?.paymentReported === true) {
-      if (booking.status !== "completed" || booking.paymentStatus === "verified" || booking.paymentReportedAt) {
-        return NextResponse.json({ error: "Payment can be reported once, after customer completion verification" }, { status: 409 });
+    if (body.patch?.paymentReported === true || body.patch?.paymentConfirmed === true) {
+      // Provider confirmed "Payment Received". This closes the payment
+      // automatically — no manual Admin approval is needed.
+      if (booking.status !== "completed" || booking.paidAt || booking.paymentStatus === "verified") {
+        return NextResponse.json({ error: "Payment can be confirmed once, after customer completion verification" }, { status: 409 });
       }
-      const method = String(body.patch?.paymentMethod ?? "");
+      const method = String(body.patch?.paymentMethod ?? booking.paymentMethod ?? "");
       if (!new Set(["cash", "upi"]).has(method)) return NextResponse.json({ error: "Select cash or UPI payment" }, { status: 422 });
       if (booking.paymentMethod && booking.paymentMethod !== method) {
         return NextResponse.json({ error: "Provider payment method must match the customer's selection" }, { status: 409 });
       }
-      const reference = String(body.patch?.paymentReference ?? "").trim().slice(0, 100);
-      if (method === "upi" && reference.length < 6) return NextResponse.json({ error: "UPI transaction/reference ID is required for Admin verification" }, { status: 422 });
-      changes.paymentStatus = "reported";
-      changes.paymentReportedAt = Date.now();
-      changes.paymentReportedBy = authenticatedProviderId;
+      const reference = String(body.patch?.paymentReference ?? booking.paymentReference ?? "").trim().slice(0, 100);
+      const now = Date.now();
+      changes.paymentStatus = "verified";
       changes.paymentMethod = method;
       changes.paymentReference = reference;
+      changes.paymentReportedAt = booking.paymentReportedAt ?? now;
+      changes.paymentReportedBy = booking.paymentReportedBy ?? authenticatedProviderId;
+      changes.paymentVerifiedAt = now;
+      changes.paymentVerifiedBy = authenticatedProviderId;
+      changes.paidAt = now;
     }
     if (body.patch?.paidAt !== undefined) {
-      return NextResponse.json({ error: "Only Admin can verify and finalize a reported payment" }, { status: 403 });
+      return NextResponse.json({ error: "Payment is verified automatically when the provider confirms receipt" }, { status: 403 });
     }
   }
 
@@ -713,7 +736,17 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (changes.navigationStartedAt) {
     added.push(newEvent("provider", "navigation", "Pro started navigation to the customer"));
   }
-  if (changes.paymentReportedAt) added.push(newEvent("provider", "payment_reported", `Provider reported ${String(changes.paymentMethod).toUpperCase()} payment; awaiting Admin verification`));
+  const customerSubmittedPayment = actorRole === "customer" &&
+    (body.patch?.paymentSubmitted === true || body.patch?.paymentReference !== undefined);
+  const providerConfirmedPayment = actorRole === "provider" &&
+    (body.patch?.paymentReported === true || body.patch?.paymentConfirmed === true);
+  if (customerSubmittedPayment) {
+    added.push(newEvent("customer", "payment_submitted", `Customer submitted ${String(changes.paymentMethod ?? booking.paymentMethod).toUpperCase()} payment; provider verification pending`));
+  }
+  if (providerConfirmedPayment) {
+    added.push(newEvent("provider", "payment_reported", `Provider confirmed ${String(changes.paymentMethod).toUpperCase()} payment received`));
+    added.push(newEvent("provider", "paid", "Payment auto-verified after provider confirmation"));
+  }
   if (pinged && !booking.livePoint) {
     added.push(newEvent("provider", "ping", "Live GPS tracking started"));
   }
@@ -874,17 +907,47 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     });
   }
 
-  if (changes.paymentReportedAt) {
+  if (customerSubmittedPayment && updated.providerId) {
+    const provider = await get<Provider & { phone?: string; fcmTokens?: string[] }>("providers", updated.providerId);
     await insert("notifications", {
       id: uid("ntf"),
-      type: "booking_payment_report",
-      title: "Provider reported a booking payment",
-      message: `${booking.providerName} reported ${String(changes.paymentMethod).toUpperCase()} collection of ₹${booking.amount} for booking ${booking.id}. Admin verification is pending.`,
-      userId: booking.userId,
-      userName: booking.providerName || "Provider",
-      phone: "",
+      type: "payment_verify_pending",
+      title: "Customer submitted payment — verify now",
+      message: `Customer ne ${String(updated.paymentMethod ?? "").toUpperCase()} se ₹${updated.amount} payment submit kiya hai (booking ${updated.id}). Verify karein ki payment receive ho gaya.`,
+      userId: updated.providerId,
+      userName: updated.providerName || provider?.name || "Provider",
+      phone: provider?.phone || "",
+      providerId: updated.providerId,
+      providerName: updated.providerName || provider?.name || "Provider",
+      platform: "Payment verification",
+      bookingId: updated.id,
+      readAt: null,
+      createdAt: Date.now(),
+    });
+    if (provider?.fcmTokens?.length) {
+      try {
+        await sendProviderPaymentVerify(provider.fcmTokens, {
+          id: updated.id,
+          serviceName: updated.serviceName,
+          amount: updated.amount,
+          method: updated.paymentMethod,
+        });
+      } catch (error) {
+        console.error("[fcm] payment verify push failed", error);
+      }
+    }
+  }
+  if (providerConfirmedPayment) {
+    await insert("notifications", {
+      id: uid("ntf"),
+      type: "payment_verified",
+      title: "Payment received — invoice ready",
+      message: `${updated.providerName} ne aapka ${String(updated.paymentMethod ?? "").toUpperCase()} payment (₹${updated.amount}) receive karke verify kar diya hai. Ab invoice download ya share kar sakte hain.`,
+      userId: updated.userId,
+      userName: updated.phone || "Customer",
+      phone: updated.phone || "",
       platform: "Booking payment",
-      bookingId: booking.id,
+      bookingId: updated.id,
       readAt: null,
       createdAt: Date.now(),
     });

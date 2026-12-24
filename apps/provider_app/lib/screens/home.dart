@@ -21,6 +21,7 @@ import '../core/models.dart';
 import '../core/theme.dart';
 import 'auth.dart';
 import 'job.dart';
+import 'id_card.dart';
 import 'feedback.dart';
 
 class ProviderShell extends StatefulWidget {
@@ -123,6 +124,7 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
       MissedBookingsTab(),
       WalletTab(),
       ProfileTab(),
+      IdCardTab(),
     ];
     return Scaffold(
       body: IndexedStack(
@@ -154,6 +156,7 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
                   _providerNavItem(2, Icons.event_busy_rounded, KaamdaarLanguage.text('Cancelled', 'Cancel')),
                   _providerNavItem(3, Icons.account_balance_wallet_rounded, KaamdaarLanguage.text('Wallet', 'Wallet')),
                   _providerNavItem(4, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
+                  _providerNavItem(5, Icons.badge_rounded, KaamdaarLanguage.text('ID Card', 'ID Card')),
                 ]),
               ),
             ),

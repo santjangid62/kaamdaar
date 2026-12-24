@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../core/api.dart';
 import '../core/app_language.dart';
+import '../core/models.dart';
 import '../core/theme.dart';
 import 'home.dart';
 import 'setup.dart';

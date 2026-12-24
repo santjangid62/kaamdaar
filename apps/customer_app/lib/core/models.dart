@@ -177,6 +177,8 @@ class AddressItem {
   final String line1;
   final String line2;
   final String city;
+  final String state;
+  final String area;
   final String pincode;
   final double? lat;
   final double? lng;
@@ -188,6 +190,8 @@ class AddressItem {
         line1: (j["line1"] ?? "").toString(),
         line2: (j["line2"] ?? "").toString(),
         city: (j["city"] ?? "").toString(),
+        state: (j["state"] ?? "").toString(),
+        area: (j["area"] ?? "").toString(),
         pincode: (j["pincode"] ?? "").toString(),
         lat: j["lat"] == null ? null : _num(j["lat"]).toDouble(),
         lng: j["lng"] == null ? null : _num(j["lng"]).toDouble(),
@@ -200,6 +204,8 @@ class AddressItem {
     required this.line1,
     this.line2 = "",
     required this.city,
+    this.state = "",
+    this.area = "",
     required this.pincode,
     this.lat,
     this.lng,
@@ -212,15 +218,21 @@ class AddressItem {
         "line1": line1,
         if (line2.isNotEmpty) "line2": line2,
         "city": city,
+        if (state.isNotEmpty) "state": state,
+        if (area.isNotEmpty) "area": area,
         "pincode": pincode,
         if (lat != null) "lat": lat,
         if (lng != null) "lng": lng,
         "isDefault": isDefault,
       };
 
-  String get oneLine => [line1, if (line2.isNotEmpty) line2, city, pincode]
-      .where((s) => s.isNotEmpty)
-      .join(", ");
+  String get oneLine {
+    final seen = <String>{};
+    return [line1, line2, area, city, state, pincode]
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty && seen.add(s.toLowerCase()))
+        .join(", ");
+  }
 }
 
 class ReviewItem {

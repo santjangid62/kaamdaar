@@ -3,9 +3,9 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { MapPin, RefreshCw, Navigation, Users, Phone, AlertTriangle, Clock3 } from "lucide-react";
-import type { LiveProvider, LiveBookingLocation } from "../../../components/admin/live-provider-map";
+import type { LiveProvider, LiveBookingLocation } from "../../../../components/admin/live-provider-map";
 
-const LiveProviderMap = dynamic(() => import("../../../components/admin/live-provider-map"), { ssr: false });
+const LiveProviderMap = dynamic(() => import("../../../../components/admin/live-provider-map"), { ssr: false });
 
 type Point = { lat: number; lng: number; accuracy?: number };
 type LiveBooking = {
@@ -81,8 +81,8 @@ export default function AdminLiveLocationsPage() {
   }), [providers]);
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-8">
-      <div className="mx-auto max-w-7xl">
+    <div className="space-y-5">
+      <div className="max-w-7xl">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-normal uppercase tracking-wider text-blue-700">Kaamdaar Admin</p>
@@ -183,6 +183,6 @@ export default function AdminLiveLocationsPage() {
         </section>
         <p className="mt-6 flex items-center justify-center gap-2 text-xs text-slate-400"><RefreshCw className="h-3.5 w-3.5" /> Auto-refresh every 5 seconds · Last refresh: {lastRefresh ? new Date(lastRefresh).toLocaleTimeString() : "—"} · Customer GPS is shared only while a booking is active.</p>
       </div>
-    </main>
+    </div>
   );
 }

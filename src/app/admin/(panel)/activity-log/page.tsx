@@ -45,7 +45,7 @@ export default async function ActivityLogPage() {
         title="Timeline"
         right={<span className="text-[10px] font-normal text-slate-400">newest first</span>}
       >
-        <ActivityLog rows={rows} />
+        <ActivityLog rows={rows} filterable />
       </WidgetCard>
     </div>
   );

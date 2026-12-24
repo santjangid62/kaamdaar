@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MapPin, Search, X } from "lucide-react";
+import { MapPin, Search, Star, X } from "lucide-react";
 import ServiceCard from "./ServiceCard";
 import { FALLBACK_ICON, ICONS, categoryIconKey } from "../lib/service-icons";
 import { useApp } from "./AppProvider";
@@ -34,7 +34,7 @@ export default function ServicesExplorer(props: Props) {
 
 function Explorer({ initialQuery, initialCategory, initialTier, services, subServices = [], categories = [], subcategories = [] }: Props) {
   const router = useRouter();
-  const { location } = useApp();
+  const { location, providers } = useApp();
   const { s, lang } = useLang();
   const [q, setQ] = useState(initialQuery);
   const [cat, setCat] = useState(initialCategory);
@@ -42,6 +42,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
   // null follows the current tier's top price until the customer moves it.
   const [maxPrice, setMaxPrice] = useState<number | null>(null);
   const [minRating, setMinRating] = useState(0);
+  const [onlineOnly, setOnlineOnly] = useState(false);
   const [sort, setSort] = useState<Sort>("relevance");
   // One batched request for every card's live Pro count, refreshed in place.
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -81,6 +82,17 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
   );
   const priceLimit = maxPrice ?? priceCeiling;
 
+  const onlineCountFor = (svc: Service) => {
+    const roster = providers.filter((provider) => {
+      if (!(provider.verified === true && provider.availabilityStatus === "available" && !provider.activeBookingId)) return false;
+      if (!(provider.services ?? []).includes(svc.id)) return false;
+      if (tier === "premium") return provider.tier === "premium";
+      if (tier === "regular") return provider.tier !== "premium";
+      return true;
+    }).length;
+    return counts[svc.id] ?? roster;
+  };
+
   const serviceCategoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
     services.forEach((svc) => counts.set(svc.category, (counts.get(svc.category) ?? 0) + 1));
@@ -97,7 +109,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
     if (nextCat !== "All") params.set("cat", nextCat);
     if (tier !== "all") params.set("tier", tier);
     const qs = params.toString();
-    router.push(`/services${qs ? `?${qs}` : ""}`);
+    router.push(`/services${qs ? `?${qs}` : ""}`, { scroll: false });
   }
 
   const results = useMemo(() => {
@@ -128,7 +140,8 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
       }
       const rating = svc.rating ?? 0;
       const matchRating = minRating === 0 || (rating > 0 && rating >= minRating);
-      return matchTerm && matchCat && rateOf(svc) <= priceLimit && matchRating;
+      const matchOnline = !onlineOnly || onlineCountFor(svc) > 0;
+      return matchTerm && matchCat && rateOf(svc) <= priceLimit && matchRating && matchOnline;
     });
     const sorted = [...list];
     if (sort === "price-asc") sorted.sort((a, b) => rateOf(a) - rateOf(b));
@@ -136,10 +149,10 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
     if (sort === "name") sorted.sort((a, b) => a.name.localeCompare(b.name));
     return sorted;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [services, q, cat, priceLimit, sort, tier, minRating, counts]);
+  }, [services, q, cat, priceLimit, sort, tier, minRating, counts, onlineOnly, providers]);
 
   const place = location?.label?.split(",")[0] ?? s.services.yourArea;
-  const activeFilters = (cat !== "All" ? 1 : 0) + (maxPrice != null ? 1 : 0) + (tier !== "all" ? 1 : 0) + (minRating > 0 ? 1 : 0);
+  const activeFilters = (cat !== "All" ? 1 : 0) + (maxPrice != null ? 1 : 0) + (tier !== "all" ? 1 : 0) + (minRating > 0 ? 1 : 0) + (onlineOnly ? 1 : 0);
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-12">
@@ -158,7 +171,8 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                   setMaxPrice(null);
                   setTier("all");
                   setMinRating(0);
-                  router.push("/services");
+                  setOnlineOnly(false);
+                  router.push("/services", { scroll: false });
                 }}
                 className="flex items-center gap-1 text-xs font-semibold text-flame-deep hover:underline"
               >
@@ -244,7 +258,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                       if (q.trim()) next.set("q", q.trim());
                       if (cat !== "All") next.set("cat", cat);
                       if (option !== "all") next.set("tier", option);
-                      router.push(`/services${next.toString() ? `?${next}` : ""}`);
+                      router.push(`/services${next.toString() ? `?${next}` : ""}`, { scroll: false });
                     }}
                     className={`rounded-xl border px-2 py-2 text-xs font-semibold transition ${
                       tier === option
@@ -263,22 +277,69 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
 
             <fieldset className="mt-5">
               <legend className="text-sm font-semibold text-navy">{lang === "hi" ? "रेटिंग" : "Rating"}</legend>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {[0, 1, 2, 3, 4, 5].map((r) => (
+              <div className="mt-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMinRating(0)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    minRating === 0
+                      ? "border-flame bg-flame text-[#071B30]"
+                      : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
+                  }`}
+                >
+                  {lang === "hi" ? "सभी" : "All"}
+                </button>
+                <div className="flex items-center gap-0.5 rounded-full border border-[#C9D9EC] bg-white px-2 py-1.5 shadow-[0_2px_6px_rgba(0,28,60,0.04)]">
+                  {[1, 2, 3, 4, 5].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setMinRating(r)}
+                      aria-label={`${r} stars and up`}
+                      className="p-0.5 transition hover:scale-110"
+                    >
+                      <Star
+                        className={`h-5 w-5 transition ${
+                          r <= minRating
+                            ? "fill-amber-hover text-amber-hover"
+                            : "text-[#C9D9EC] hover:text-amber-hover/60"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+                {minRating > 0 && (
+                  <span className="text-xs font-semibold tabular-nums text-navy">{minRating}★+</span>
+                )}
+              </div>
+            </fieldset>
+
+            <fieldset className="mt-5">
+              <legend className="text-sm font-semibold text-navy">{lang === "hi" ? "उपलब्धता" : "Availability"}</legend>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {((["all", "online"] as const)).map((option) => (
                   <button
-                    key={r}
+                    key={option}
                     type="button"
-                    onClick={() => setMinRating(r)}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                      minRating === r
+                    aria-pressed={option === "online" ? onlineOnly : !onlineOnly}
+                    onClick={() => setOnlineOnly(option === "online")}
+                    className={`rounded-xl border px-2 py-2 text-xs font-semibold transition ${
+                      (option === "online") === onlineOnly
                         ? "border-flame bg-flame text-[#071B30]"
                         : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
                     }`}
                   >
-                    {r === 0 ? (lang === "hi" ? "सभी" : "All") : `${r}★+`}
+                    {option === "online"
+                      ? (lang === "hi" ? "अभी ऑनलाइन" : "Online now")
+                      : (lang === "hi" ? "सभी" : "All")}
                   </button>
                 ))}
               </div>
+              <p className="mt-2 text-xs leading-5 text-[#5A687B]">
+                {onlineOnly
+                  ? (lang === "hi" ? "सिर्फ वे सेवाएं जिनके प्रो अभी ऑनलाइन हैं।" : "Only services with providers online right now.")
+                  : (lang === "hi" ? "सभी सेवाएं दिखाएं।" : "Show all services.")}
+              </p>
             </fieldset>
 
             <div className="mt-5">
@@ -390,7 +451,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                   type="button"
                   onClick={() => {
                     setTier("all");
-                    router.push("/services");
+                    router.push("/services", { scroll: false });
                   }}
                   className="btn-primary mt-4"
                 >

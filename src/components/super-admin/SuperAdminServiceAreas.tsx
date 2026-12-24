@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, Loader2, Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Loader2, MapPin, Plus, Trash2 } from "lucide-react";
 
 type AreaRow = {
   id: string;
@@ -39,12 +38,12 @@ export default function SuperAdminServiceAreas() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ ...emptyForm });
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
       const r = await fetch("/api/super-admin/service-areas", { cache: "no-store" });
-      if (!r.ok) throw new Error("Could not load service areas");
+      if (!r.ok) throw new Error(r.status === 401 ? "Session expired. Please sign in again." : "Could not load service areas");
       const d = await r.json();
       setRows(d.rows ?? []);
     } catch (e) {
@@ -52,12 +51,12 @@ export default function SuperAdminServiceAreas() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(t);
-  }, []);
+  }, [load]);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -103,20 +102,27 @@ export default function SuperAdminServiceAreas() {
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-blue-100 bg-gradient-to-r from-white to-blue-50 p-5 shadow-sm">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-normal tracking-tight text-[#102a56]">Service Areas</h1>
+          <div className="mb-1 flex items-center gap-2 text-xs font-normal uppercase tracking-wider text-orange-600">
+            <MapPin size={15} /> Super Admin
+          </div>
+          <h1 className="text-2xl font-normal tracking-tight text-navy">Service Areas</h1>
           <p className="mt-1 text-sm text-slate-500">Control where Kaamdaar services are available. Changes apply to web, apps and bookings.</p>
         </div>
-        <div className="flex gap-2">
-          <Link href="/super-admin" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-600">
-            <ArrowLeft size={14} /> Dashboard
-          </Link>
-          <button onClick={() => setShowForm((v) => !v)} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-normal text-white">
-            <Plus size={14} /> New Area
-          </button>
-        </div>
-      </header>
+        <button onClick={() => setShowForm((v) => !v)} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2.5 text-xs font-normal text-white shadow-sm transition hover:bg-blue-700">
+          <Plus size={14} /> New Area
+        </button>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[["Total areas", rows.length], ["Active", rows.filter((r) => r.active !== false).length], ["Inactive", rows.filter((r) => r.active === false).length]].map(([label, value]) => (
+          <div key={String(label)} className="card p-4">
+            <p className="text-xs font-normal text-slate-500">{String(label)}</p>
+            <p className="mt-1 text-2xl font-normal text-navy">{Number(value).toLocaleString("en-IN")}</p>
+          </div>
+        ))}
+      </div>
 
       {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
 

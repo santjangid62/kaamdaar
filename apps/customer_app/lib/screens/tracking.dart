@@ -50,6 +50,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   List<ProviderItem> _nearbyProviders = [];
   int _lastNearbyFetchAt = 0;
   bool _nearbyLoading = false;
+  bool _payOptionsOpen = false;
 
   @override
   void initState() {
@@ -382,12 +383,12 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _cancelScheduledBooking(BookingItem booking) async {
-    final confirmed = await _confirm(
-      'Cancel scheduled booking?',
-      'You can cancel only until 2 hours before the selected slot. This action cannot be undone.',
+    final reason = await _pickCancelReason(
+      title: 'Cancel scheduled booking?',
+      note: 'You can cancel only until 2 hours before the selected slot. This action cannot be undone.',
     );
-    if (!confirmed || !mounted || _user == null) return;
-    await _patch({'status': 'cancelled', 'cancellationReason': 'Cancelled by customer'});
+    if (reason == null || !mounted || _user == null) return;
+    await _patch({'status': 'cancelled', 'cancellationReason': reason});
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Your scheduled booking has been cancelled.')),
@@ -455,11 +456,54 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     return ok == true;
   }
 
+  Future<String?> _pickCancelReason({String title = 'Cancel booking?', String note = 'The Professional will be notified immediately.'}) async {
+    final reasons = [
+      'Changed my mind',
+      'Found a better price',
+      'Booked by mistake',
+      'Provider taking too long',
+      'Other',
+    ];
+    String selected = reasons.first;
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSt) => AlertDialog(
+          title: Text(title),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(note, style: TextStyle(color: KColors.muted, fontSize: 12.5)),
+            const SizedBox(height: 10),
+            Text(KaamdaarLanguage.text('Why are you cancelling?', 'Kyon cancel kar rahe hain?'), style: TextStyle(color: KColors.muted, fontSize: 12.5)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: reasons.map((r) => ChoiceChip(
+              label: Text(r),
+              selected: selected == r,
+              selectedColor: KColors.flame.withOpacity(.2),
+              onSelected: (_) => setSt(() => selected = r),
+            )).toList()),
+            const SizedBox(height: 10),
+            TextField(controller: controller, maxLines: 2, decoration: InputDecoration(labelText: KaamdaarLanguage.text('Additional note (optional)', 'Aur kuch (optional)'))),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(KaamdaarLanguage.text('Keep booking', 'Booking rehne dein'))),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: KColors.red),
+              onPressed: () => Navigator.pop(ctx, selected + (controller.text.trim().isEmpty ? '' : ' — ' + controller.text.trim())),
+              child: Text(KaamdaarLanguage.text('Cancel booking', 'Booking cancel karein')),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    return reason;
+  }
+
   Future<void> _cancel() async {
-    if (!await _confirm('Cancel booking?', 'The Professional will be notified immediately.')) {
-      return;
-    }
-    await _patch({'status': 'cancelled'});
+    final reason = await _pickCancelReason();
+    if (reason == null) return;
+    await _patch({'status': 'cancelled', 'cancellationReason': reason});
   }
 
 
@@ -567,19 +611,24 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _submitUpiReference(BookingItem b) async {
-    final ref = _upiRef.text.trim();
-    if (ref.length < 6) {
+  Future<void> _submitPayment(BookingItem b) async {
+    final selected = b.paymentMethod;
+    if (selected != 'cash' && selected != 'upi') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('UPI transaction / reference ID kam se kam 6 characters ka hona chahiye.')),
+        const SnackBar(content: Text('Pehle Cash ya UPI choose karein.')),
       );
       return;
     }
-    await _patch({'paymentMethod': 'upi', 'paymentReference': ref});
-    if (mounted && (_booking?.paymentStatus == 'reported' || _booking?.paymentStatus == 'disputed')) {
+    final ref = _upiRef.text.trim();
+    await _patch({
+      'paymentSubmitted': true,
+      'paymentMethod': selected,
+      if (ref.isNotEmpty) 'paymentReference': ref,
+    });
+    if (mounted && _booking?.paymentStatus == 'reported') {
       _upiRef.clear();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('UPI payment submit ho gaya. Admin verify karega.')),
+        const SnackBar(content: Text('Payment submit ho gaya. Provider ko notification bhej di gayi hai — verify karte hi invoice download active ho jayegi.')),
       );
     }
   }
@@ -589,6 +638,8 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     final selected = b.paymentMethod;
     final reported = b.paymentStatus == 'reported' || b.paymentStatus == 'disputed';
     final payable = b.grandTotal > 0 ? b.grandTotal : b.amount.toDouble();
+    final subtotal = b.subtotal > 0 ? b.subtotal : payable / 1.05;
+    final totalGst = b.totalGst > 0 ? b.totalGst : (payable - subtotal);
     final profile = b.providerProfile;
     final upiId = profile?.upiId ?? '';
     final qrCode = profile?.upiQrCode ?? '';
@@ -596,34 +647,56 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Choose Payment Method',
-                               style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
-          const SizedBox(height: 6),
-          Text('Total payable: ${rupees(payable.round())}',
-              style: const TextStyle(fontWeight: FontWeight.normal)),
+          Text('Payment', style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
+          const SizedBox(height: 4),
+          Text('Total payable: ${rupees(payable.round())}', style: const TextStyle(fontWeight: FontWeight.normal)),
           if (reported) ...[
             const SizedBox(height: 8),
-            Text(
-                b.paymentReportedBy.isNotEmpty && b.paymentReportedBy == b.userId
-                    ? (b.paymentStatus == 'disputed'
-                        ? 'Payment Admin review mein hai.'
-                        : 'UPI payment submit ho gaya — Admin verification pending hai.')
-                    : KaamdaarLanguage.text('Payment reported by provider. Admin verification is pending.', 'Payment reported by provider. Admin verification is pending.', 'प्रोफेशनल ने भुगतान की जानकारी दी है। एडमिन की जाँच बाकी है।'),
-                style: TextStyle(color: KColors.green, fontWeight: FontWeight.normal)),
-            if (b.paymentReference.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text('Reference: ${b.paymentReference}', style: TextStyle(fontSize: 12, color: KColors.muted)),
-            ],
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: KColors.flame.withValues(alpha: .08),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(
+                  b.paymentStatus == 'disputed'
+                      ? 'Payment Admin review mein hai.'
+                      : b.paymentReportedBy.isNotEmpty && b.paymentReportedBy == b.userId
+                          ? 'Payment submit ho gaya — provider confirmation pending hai. Provider ke confirm karte hi invoice download active ho jayegi.'
+                          : KaamdaarLanguage.text('Payment reported by provider. Admin verification is pending.', 'Payment reported by provider. Admin verification is pending.', 'प्रोफेशनल ने भुगतान की जानकारी दी है। एडमिन की जाँच बाकी है।'),
+                  style: TextStyle(color: KColors.green, fontWeight: FontWeight.normal, fontSize: 12.5),
+                ),
+                const SizedBox(height: 4),
+                Text('Method: ${(b.paymentMethod ?? '—').toUpperCase()}', style: TextStyle(fontSize: 11.5, color: KColors.muted)),
+                if (b.paymentReference.isNotEmpty)
+                  Text('Reference: ${b.paymentReference}', style: TextStyle(fontSize: 11.5, color: KColors.muted)),
+              ]),
+            ),
+          ] else if (!_payOptionsOpen && (selected == null || selected.isEmpty)) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _busy ? null : () => setState(() => _payOptionsOpen = true),
+                icon: const Icon(Icons.payments_outlined),
+                label: const Text('Make Payment'),
+              ),
+            ),
           ] else ...[
             const SizedBox(height: 10),
-            if (selected != null)
-              Text('Selected: ${selected.toUpperCase()}',
-                  style: TextStyle(color: KColors.green, fontWeight: FontWeight.normal)),
+            Text('Cash ya UPI choose karein:', style: TextStyle(fontSize: 11.5, color: KColors.muted)),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _busy ? null : () => _patch({'paymentMethod': 'cash'}),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: selected == 'cash' ? KColors.flame.withValues(alpha: .10) : null,
+                      side: BorderSide(color: selected == 'cash' ? KColors.flame : KColors.muted.withValues(alpha: .35)),
+                    ),
                     icon: const Icon(Icons.payments_outlined),
                     label: const Text('Cash'),
                   ),
@@ -632,6 +705,9 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: _busy ? null : () => _patch({'paymentMethod': 'upi'}),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: selected == 'upi' ? KColors.flame : KColors.muted.withValues(alpha: .55),
+                    ),
                     icon: const Icon(Icons.qr_code_2),
                     label: const Text('UPI'),
                   ),
@@ -661,8 +737,8 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                       borderRadius: BorderRadius.circular(12),
                       child: Image.network(
                         '${Api.baseUrl}/api/bookings/${b.id}/payment-qr?v=${payable.toStringAsFixed(2)}',
-                        width: 210,
-                        height: 210,
+                        width: 200,
+                        height: 200,
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => Padding(
                           padding: const EdgeInsets.all(12),
@@ -680,8 +756,8 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                       borderRadius: BorderRadius.circular(10),
                       child: Image.network(
                         Api.assetUrl(qrCode),
-                        width: 132,
-                        height: 132,
+                        width: 120,
+                        height: 120,
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                       ),
@@ -698,38 +774,53 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                     Text('Payable amount: ${rupees(payable.round())}${upiId.isNotEmpty ? ' • UPI ID: $upiId' : ''}',
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: KColors.text)),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     TextField(
                       controller: _upiRef,
                       decoration: const InputDecoration(
-                        labelText: 'UPI transaction / reference ID',
+                        labelText: 'UPI transaction / reference ID (optional)',
                         hintText: 'Payment ke baad UTR / reference ID',
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: _busy ? null : () => _submitUpiReference(b),
-                        icon: const Icon(Icons.check_circle_outline),
-                        label: const Text('I have paid — submit reference'),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text('Poora amount provider ko milta hai. Admin reference verify karega; 10% commission provider wallet se debit hota hai.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 10.5, color: KColors.muted)),
                   ],
                 ]),
               ),
             ] else if (selected == 'cash') ...[
               const SizedBox(height: 10),
-              Text('Cash mein ${rupees(payable.round())} provider ko dein. Provider collection report karega aur Admin verify karega.',
+              Text('Cash mein ${rupees(payable.round())} provider ko dein, phir neeche Payment dabayein.',
                   style: TextStyle(fontSize: 11.5, color: KColors.muted)),
-            ] else ...[
-              const SizedBox(height: 6),
-              Text('Choose how you will pay the professional.',
-                  style: TextStyle(fontSize: 11.5, color: KColors.muted)),
+            ],
+            if (selected != null && selected.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: KColors.bg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: KColors.muted.withValues(alpha: .25)),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Payment Invoice', style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
+                  const Divider(height: 18),
+                  _row('Base amount', rupees(subtotal.round())),
+                  if (totalGst > 0) _row('GST (5%)', rupees(totalGst.round())),
+                  const Divider(height: 18),
+                  _row('Total payable', rupees(payable.round()), bold: true),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _busy ? null : () => _submitPayment(b),
+                      icon: const Icon(Icons.check_circle_outline),
+                      label: const Text('Payment'),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text('Payment dabate hi provider ko notification jayega ki customer ne payment kar diya hai. Provider verify karte hi invoice download/share active ho jayegi.',
+                      style: TextStyle(fontSize: 10.5, color: KColors.muted)),
+                ]),
+              ),
             ],
           ],
         ],
@@ -1595,9 +1686,9 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     final discount = b.discount > 0 ? b.discount : (subtotal - taxable > 0 ? subtotal - taxable : 0.0);
     final paid = b.paidAt != null || b.paymentStatus == 'verified';
     final statusLabel = paid
-        ? 'PAID'
+        ? 'PAID — VERIFIED'
         : b.paymentStatus == 'reported'
-            ? 'ADMIN VERIFICATION PENDING'
+            ? 'PROVIDER VERIFICATION PENDING'
             : b.paymentStatus == 'disputed'
                 ? 'PAYMENT UNDER REVIEW'
                 : 'PAYMENT PENDING';
@@ -1635,11 +1726,15 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
           Text('Payment reference: ${b.paymentReference}', style: TextStyle(fontSize: 11.5, color: KColors.muted)),
       ],
       const SizedBox(height: 12),
-      SizedBox(width: double.infinity, child: OutlinedButton.icon(
-        onPressed: () => _downloadInvoice(b),
-        icon: const Icon(Icons.picture_as_pdf_outlined),
-        label: const Text('Download / Share Invoice PDF'),
-      )),
+      if (paid)
+        SizedBox(width: double.infinity, child: OutlinedButton.icon(
+          onPressed: () => _downloadInvoice(b),
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          label: const Text('Download / Share Invoice PDF'),
+        ))
+      else
+        Text('Provider payment receive confirm karega tabhi invoice download/share active hoga.',
+            style: TextStyle(fontSize: 11.5, color: KColors.muted)),
     ]));
   }
 
