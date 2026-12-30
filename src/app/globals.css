@@ -30,13 +30,13 @@
   --color-flame: #2E5C9A;
   --color-flame-deep: #1B3B6F;
   --color-flame-600: #1B3B6F;
-  --color-flame-400: #5B84C4;
+  --color-flame-400: #2E5C9A;
   --color-flame-100: #E8EDF5;
   --color-flame-50: #F0F4FA;
   --color-on-flame: #FFFFFF;
 
-  --color-amber: #5B84C4;
-  --color-amber-hover: #2E5C9A;
+  --color-amber: #C45100;
+  --color-amber-hover: #9A3F00;
   --color-on-amber: #FFFFFF;
 
   --color-offwhite: #F4F6F9;
@@ -46,9 +46,9 @@
   --color-lightblue: #DCE5F2;
   --color-softorange: #E8EDF5;
   --color-border: #C9D9EC;
-  --color-slate: #5A687B;
-  --color-muted: #5A687B;
-  --color-textdim: #94A3B8;
+  --color-slate: #475569;
+  --color-muted: #475569;
+  --color-textdim: #64748B;
 
   /* Provider surfaces — blue, matching the app theme */
   --color-provider-green: #0E9F6E;
@@ -103,13 +103,13 @@
   --text-primary: #0F2244;
   --text-body: #0F2244;
   --text-secondary: #334155;
-  --text-muted: #5A687B;
+  --text-muted: #475569;
   --border: #C9D9EC;
   --success: #028761;
   --warning: #FF7D00;
   --danger: #D44242;
   --info: #1B3B6F;
-  --disabled: #94A3B8;
+  --disabled: #64748B;
   --radius-xs: 8px;
   --radius-sm: 10px;
   --radius-md: 12px;
@@ -204,7 +204,7 @@
 
 /* Flame CTA — orange with dark ink label (Stitch button-primary) */
 @utility btn-primary {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-flame px-5 py-2.5 text-sm font-semibold text-[#0F2244] shadow-sm transition hover:bg-amber-hover disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-flame px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-flame-deep disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 /* Trust blue CTA (web search / primary) */
@@ -214,7 +214,7 @@
 
 /* Gold CTA — navy text keeps it readable */
 @utility btn-accent {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber px-5 py-2.5 text-sm font-semibold text-[#0F2244] shadow-sm transition hover:bg-amber-hover disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-hover disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility btn-ghost {
