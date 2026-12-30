@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { useApp } from "./AppProvider";
 
 const PERM_KEY = "kaamdaar.permissions-asked";
@@ -15,6 +16,7 @@ const LOC_KEY = "kaamdaar.location";
 export default function PermissionGate() {
   const { detectLocation } = useApp();
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let asked = false;
@@ -27,54 +29,60 @@ export default function PermissionGate() {
   }, []);
 
   async function allow() {
-    // Location permission + detection (handled by AppProvider; no duplicate).
-    if (typeof navigator !== "undefined" && navigator.geolocation) {
-      // Trigger the browser permission prompt first; AppProvider does the rest.
-      await new Promise<void>((resolve) => {
-        navigator.geolocation.getCurrentPosition(
-          () => resolve(),
-          () => resolve(),
-          { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 },
-        );
-      });
-    }
-    if (typeof window !== "undefined" && "Notification" in window) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      // Location permission + detection (handled by AppProvider; no duplicate).
+      if (typeof navigator !== "undefined" && navigator.geolocation) {
+        // Trigger the browser permission prompt first; AppProvider does the rest.
+        await new Promise<void>((resolve) => {
+          navigator.geolocation.getCurrentPosition(
+            () => resolve(),
+            () => resolve(),
+            { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 },
+          );
+        });
+      }
+      if (typeof window !== "undefined" && "Notification" in window) {
+        try {
+          await Notification.requestPermission();
+        } catch {
+          /* ignore */
+        }
+      }
+      if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach((track) => track.stop());
+        } catch {
+          /* ignore */
+        }
+      }
+      // Delegate location detection + persistence to AppProvider. Only detect
+      // when no point is saved yet, so a manual choice is never clobbered.
+      let hasSavedLocation = false;
       try {
-        await Notification.requestPermission();
+        hasSavedLocation = !!window.localStorage.getItem(LOC_KEY);
       } catch {
         /* ignore */
       }
-    }
-    if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
+      if (!hasSavedLocation) {
+        try {
+          await detectLocation();
+        } catch {
+          /* LocationNotice can retry later */
+        }
+      }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach((track) => track.stop());
+        window.localStorage.setItem(PERM_KEY, "1");
       } catch {
         /* ignore */
       }
+      setOpen(false);
+      // No full-page reload: AppProvider state already updated via context.
+    } finally {
+      setBusy(false);
     }
-    // Delegate location detection + persistence to AppProvider. Only detect
-    // when no point is saved yet, so a manual choice is never clobbered.
-    let hasSavedLocation = false;
-    try {
-      hasSavedLocation = !!window.localStorage.getItem(LOC_KEY);
-    } catch {
-      /* ignore */
-    }
-    if (!hasSavedLocation) {
-      try {
-        await detectLocation();
-      } catch {
-        /* LocationNotice can retry later */
-      }
-    }
-    try {
-      window.localStorage.setItem(PERM_KEY, "1");
-    } catch {
-      /* ignore */
-    }
-    setOpen(false);
-    // No full-page reload: AppProvider state already updated via context.
   }
 
   function skip() {
@@ -107,9 +115,11 @@ export default function PermissionGate() {
           <button
             type="button"
             onClick={() => void allow()}
-            className="btn-primary w-full"
+            disabled={busy}
+            className="btn-primary w-full disabled:cursor-wait disabled:opacity-70"
           >
-            Allow permissions
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+            {busy ? "Allowing…" : "Allow permissions"}
           </button>
           <button
             type="button"
