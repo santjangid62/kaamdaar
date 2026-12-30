@@ -54,28 +54,28 @@ export default function Footer() {
                 className="h-8 w-auto object-contain"
                 priority
               />
-              <span className="text-[10px] font-normal tracking-[0.16em] text-amber">{tagline}</span>
+              <span className="text-[10px] font-normal tracking-[0.16em] text-amber-100">{tagline}</span>
             </Link>
-            <p className="mt-2.5 max-w-sm text-xs leading-5 text-lightblue/80">{description}</p>
-            <p className="mt-2.5 inline-flex items-center gap-1.5 text-xs text-lightblue/80">
-              <ShieldCheck className="h-3.5 w-3.5 text-amber" /> Police-verified experts · Jaipur &amp; nearby areas
+            <p className="mt-2.5 max-w-sm text-xs leading-5 text-lightblue">{description}</p>
+            <p className="mt-2.5 inline-flex items-center gap-1.5 text-xs text-lightblue">
+              <ShieldCheck className="h-3.5 w-3.5 text-amber-100" /> Police-verified experts · Jaipur &amp; nearby areas
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
-              <a href="mailto:support@kaamdaar.in" className="inline-flex items-center gap-1.5 text-lightblue/85 transition hover:text-amber">
-                <Mail className="h-3.5 w-3.5 text-amber" /> support@kaamdaar.in
+              <a href="mailto:support@kaamdaar.in" className="inline-flex items-center gap-1.5 text-lightblue transition hover:text-amber-100">
+                <Mail className="h-3.5 w-3.5 text-amber-100" /> support@kaamdaar.in
               </a>
-              <Link href="/services" className="inline-flex items-center gap-1 text-amber transition hover:text-amber-hover">
+              <Link href="/services" className="inline-flex items-center gap-1 text-amber-100 transition hover:text-white">
                 Book a service <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
             <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3">
-              <p className="text-[11px] font-normal uppercase tracking-[0.16em] text-white/70">Download Kaamdaar app</p>
+              <p className="text-[11px] font-normal uppercase tracking-[0.16em] text-white">Download Kaamdaar app</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <a
                   href="/downloads/kaamdaar-customer-lan.apk"
                   download
-                  className="inline-flex items-center gap-2 rounded-lg bg-amber px-3 py-2 text-xs font-normal text-navy transition hover:bg-amber-hover"
+                  className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-100 px-3 py-2 text-xs font-normal text-amber-900 transition hover:bg-amber-200"
                 >
                   <Download className="h-4 w-4" /> Android app
                 </a>
@@ -111,17 +111,17 @@ export default function Footer() {
           <FooterColumn title={s.footer.support} links={supportLinks} />
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-white/10 py-4 text-[11px] text-lightblue/70 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2 border-t border-white/10 py-4 text-[11px] text-lightblue lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <p>
               © <Year /> Unique IT Solutions. {s.footer.rights}
             </p>
             {legalLinks.map((l) => (
-              <Link key={l.href} href={l.href} className="transition hover:text-amber">
+              <Link key={l.href} href={l.href} className="transition hover:text-amber-100">
                 {l.label}
               </Link>
             ))}
-            <Link href="/help" className="inline-flex items-center gap-1 transition hover:text-amber">
+            <Link href="/help" className="inline-flex items-center gap-1 transition hover:text-amber-100">
               <MessageCircle className="h-3 w-3" /> Help
             </Link>
           </div>
@@ -145,13 +145,13 @@ function FooterColumn({
 }) {
   return (
     <div className="lg:col-span-2">
-      <h3 className="text-[11px] font-normal uppercase tracking-[0.16em] text-white/70">{title}</h3>
+      <h3 className="text-[11px] font-normal uppercase tracking-[0.16em] text-white">{title}</h3>
       <ul className="mt-2.5 space-y-1.5 text-[13px]">
         {links.map((l) => (
           <li key={l.href + l.label}>
             <Link
               href={l.href}
-              className="inline-flex items-center gap-1.5 text-lightblue/85 transition hover:text-amber"
+              className="inline-flex items-center gap-1.5 text-lightblue transition hover:text-amber-100"
             >
               {l.label}
             </Link>

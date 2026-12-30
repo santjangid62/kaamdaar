@@ -35,7 +35,7 @@ export default function ServiceDetailHeader({
 
   return (
     <div>
-      <nav className="mb-5 flex flex-wrap items-center gap-1.5 text-sm text-[#5A687B]">
+      <nav className="mb-5 flex flex-wrap items-center gap-1.5 text-sm text-[#334155]">
         <Link href="/" className="transition hover:text-primary">
           {s.detail.home}
         </Link>
@@ -82,14 +82,14 @@ export default function ServiceDetailHeader({
             </div>
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-navy">
               <span className="text-amber-hover">★</span> 4.9
-              <span className="font-normal text-[#5A687B]">({s.detail.reviewsCount})</span>
+              <span className="font-normal text-[#334155]">({s.detail.reviewsCount})</span>
             </span>
           </div>
 
           <h1 className="text-2xl font-bold leading-tight tracking-tight text-navy sm:text-[32px] sm:leading-10">
             {name}
           </h1>
-          <p className="max-w-3xl text-sm leading-6 text-[#5A687B] sm:text-base">{tagline}</p>
+          <p className="max-w-3xl text-sm leading-6 text-[#334155] sm:text-base">{tagline}</p>
         </div>
       </div>
     </div>

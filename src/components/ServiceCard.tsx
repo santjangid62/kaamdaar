@@ -110,7 +110,7 @@ export default function ServiceCard({
               {cat(service.category)}
             </span>
             {isPremium ? (
-              <span className="rounded-full bg-amber px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#0F2244] shadow-sm">
+              <span className="rounded-full border border-amber-200 bg-amber-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-800 shadow-sm">
                 {s.services.premium}
               </span>
             ) : (
@@ -121,7 +121,7 @@ export default function ServiceCard({
                   </span>
                 )}
                 {service.popular && (
-                  <span className="rounded-full bg-amber px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#0F2244] shadow-sm">
+                  <span className="rounded-full border border-amber-200 bg-amber-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-800 shadow-sm">
                     {s.services.popularBadge}
                   </span>
                 )}
@@ -147,8 +147,8 @@ export default function ServiceCard({
             <h3 className="text-[17px] font-bold leading-6 text-navy transition group-hover:text-primary">
               {name}
             </h3>
-            <p className="line-clamp-2 text-sm leading-5 text-[#5A687B]">{tagline}</p>
-            <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-[#5A687B]">
+            <p className="line-clamp-2 text-sm leading-5 text-[#334155]">{tagline}</p>
+            <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-[#334155]">
               <Clock className="h-3.5 w-3.5" /> {duration}
               {isPremium && <span className="text-flame-deep">• {s.services.premiumRate}</span>}
             </p>
@@ -156,17 +156,17 @@ export default function ServiceCard({
 
           <div className="flex items-center justify-between gap-3 border-t border-[#C9D9EC] pt-3">
             <div className="min-w-0">
-              <span className="block text-[11px] text-[#5A687B]">{langStartingAt(s)}</span>
+              <span className="block text-[11px] text-[#334155]">{langStartingAt(s)}</span>
               <p className="font-mono text-xl font-bold leading-7 text-navy">
                 ₹{shownRate}
-                <span className="font-sans text-xs font-medium text-[#5A687B]">/{unitLabel}</span>
+                <span className="font-sans text-xs font-medium text-[#334155]">/{unitLabel}</span>
               </p>
             </div>
             <span
               className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold transition ${
                 unavailable
-                  ? "bg-amber text-[#0F2244] group-hover:bg-amber-hover"
-                  : "bg-flame text-[#0F2244] group-hover:bg-amber-hover"
+                  ? "border border-amber-200 bg-amber-100 text-amber-900 group-hover:bg-amber-200"
+                  : "bg-flame text-white group-hover:bg-flame-deep"
               }`}
             >
               {unavailable ? (s.services.bookLater ?? "Book Later") : s.providers.bookNow}
@@ -194,20 +194,20 @@ export default function ServiceCard({
             <button
               type="button"
               onClick={() => setShowUnavailable(false)}
-              className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-sky text-[#5A687B] transition hover:bg-lightblue hover:text-navy"
+              className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-sky text-[#334155] transition hover:bg-lightblue hover:text-navy"
               aria-label="Close"
             >
               <X className="h-4 w-4" />
             </button>
             <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-softorange">
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-flame text-[#0F2244] shadow-lg shadow-flame/25">
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-flame text-white shadow-lg shadow-flame/25">
                 <CalendarClock className="h-7 w-7" />
               </span>
             </div>
             <h3 id="no-provider-title" className="mt-5 text-xl font-bold text-navy">
               {s.services.bookLater ?? "Book Later"}
             </h3>
-            <p className="mt-2 text-[15px] leading-6 text-[#5A687B]">{NO_PROVIDER_POPUP}</p>
+            <p className="mt-2 text-[15px] leading-6 text-[#334155]">{NO_PROVIDER_POPUP}</p>
             <button
               type="button"
               onClick={() => setShowUnavailable(false)}

@@ -220,7 +220,7 @@ export default function AreasWeServe() {
                             className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition ${
                               live
                                 ? "bg-flame-50 text-flame-600 group-hover:bg-flame group-hover:text-white"
-                                : "bg-slate-100 text-slate-400"
+                                : "bg-slate-100 text-slate-600"
                             }`}
                           >
                             <MapPin className="h-4 w-4" />
@@ -229,7 +229,7 @@ export default function AreasWeServe() {
                             <h3 className="truncate text-sm font-normal text-navy">
                               {a.name}
                             </h3>
-                            <p className="truncate text-[11px] text-slate-500">
+                            <p className="truncate text-[11px] text-slate-600">
                               {a.city} · {formatDistance(a.km)} {t("away", "दूर")}
                             </p>
                           </div>
@@ -239,7 +239,7 @@ export default function AreasWeServe() {
                           className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-normal ${
                             live
                               ? "bg-emerald-50 text-emerald-700"
-                              : "bg-slate-100 text-slate-500"
+                              : "bg-slate-100 text-slate-600"
                           }`}
                         >
                           <span
@@ -253,7 +253,7 @@ export default function AreasWeServe() {
 
                       <div className="mt-3.5">
                         {a.providers.length === 0 ? (
-                          <p className="flex items-center gap-1.5 text-[11px] font-normal text-slate-500">
+                          <p className="flex items-center gap-1.5 text-[11px] font-normal text-slate-600">
                             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" />
                             {s.areas.noPros}
                           </p>
@@ -327,7 +327,7 @@ export default function AreasWeServe() {
             )}
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 pt-4">
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-600">
                 {fill(s.providers.radiusNote, { km: radiusKm })}
               </p>
               <Link

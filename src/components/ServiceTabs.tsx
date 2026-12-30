@@ -140,16 +140,16 @@ export default function ServiceTabs({ service }: { service: Service }) {
             <table className="mt-4 w-full text-sm">
               <tbody className="divide-y divide-slate-100">
                 <tr>
-                  <td className="py-3 text-slate-500">
+                  <td className="py-3 text-slate-600">
                     {s.detail.priceRows.starting}
                   </td>
                   <td className="py-3 text-right font-normal text-slate-900">
                     ₹{service.price}
-                    <span className="font-normal text-slate-500">/{unitLabel}</span>
+                    <span className="font-normal text-slate-600">/{unitLabel}</span>
                   </td>
                 </tr>
                 <tr>
-                  <td className="py-3 text-slate-500">
+                  <td className="py-3 text-slate-600">
                     {s.detail.priceRows.duration}
                   </td>
                   <td className="py-3 text-right font-normal text-slate-800">
@@ -157,14 +157,14 @@ export default function ServiceTabs({ service }: { service: Service }) {
                   </td>
                 </tr>
                 <tr>
-                  <td className="py-3 text-slate-500">{s.detail.priceRows.billing}</td>
+                  <td className="py-3 text-slate-600">{s.detail.priceRows.billing}</td>
                   <td className="py-3 text-right font-normal text-slate-800">
                     {unitLabel}
                   </td>
                 </tr>
                 {service.slots && (
                   <tr>
-                    <td className="py-3 text-slate-500">{s.detail.priceRows.slots}</td>
+                    <td className="py-3 text-slate-600">{s.detail.priceRows.slots}</td>
                     <td className="py-3 text-right font-normal text-slate-800">
                       {service.slots.join(" · ")}
                     </td>
@@ -191,14 +191,14 @@ export default function ServiceTabs({ service }: { service: Service }) {
                     />
                   ))}
                 </div>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-slate-600">
                   {s.detail.reviewsCount}
                 </p>
               </div>
               <div className="flex-1 space-y-1.5">
                 {DISTRIBUTION.map((d) => (
                   <div key={d.stars} className="flex items-center gap-2 text-xs">
-                    <span className="w-3 font-normal text-slate-500">
+                    <span className="w-3 font-normal text-slate-600">
                       {d.stars}
                     </span>
                     <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
@@ -207,7 +207,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
                         style={{ width: `${d.pct}%` }}
                       />
                     </span>
-                    <span className="w-8 text-right text-slate-400">
+                    <span className="w-8 text-right text-slate-600">
                       {d.pct}%
                     </span>
                   </div>
@@ -228,7 +228,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
                     <p className="text-sm font-normal text-slate-900">
                       {REVIEW_NAMES[idx]}
                     </p>
-                    <p className="flex items-center gap-2 text-xs text-slate-400">
+                    <p className="flex items-center gap-2 text-xs text-slate-600">
                       <span className="flex gap-0.5">
                         {Array.from({ length: REVIEW_RATINGS[idx] }).map((_, i) => (
                           <span
@@ -240,7 +240,7 @@ export default function ServiceTabs({ service }: { service: Service }) {
                       {r.when}
                     </p>
                   </div>
-                  <ThumbsUp className="ml-auto h-4 w-4 text-slate-300" />
+                  <ThumbsUp className="ml-auto h-4 w-4 text-slate-500" />
                 </div>
                 <p className="mt-3 text-sm leading-6 text-slate-600">{r.text}</p>
               </article>
@@ -283,7 +283,7 @@ export function PriceMeta({
         <IndianRupee className="h-6 w-6" />
         {isPremium ? premium : service.price}
       </span>
-      <span className="pb-1.5 text-sm text-[#5A687B]">
+      <span className="pb-1.5 text-sm text-[#334155]">
         {isPremium ? s.services.premiumRate : s.detail.startingPriceLabel}
       </span>
     </div>

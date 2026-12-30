@@ -193,7 +193,7 @@ export default function HomeView({
           <div className="flex flex-col gap-6 lg:col-span-7">
             <div className="inline-flex items-center gap-2 self-start rounded-full border border-navy-soft bg-navy-700 px-3.5 py-1.5">
               <span className="h-2 w-2 rounded-full bg-amber" />
-              <span className="text-xs font-semibold tracking-wide text-amber">
+              <span className="text-xs font-semibold tracking-wide text-amber-100">
                 {lang === "hi"
                   ? `${location?.city || "जयपुर"} • ${onlinePros || 350}+ वेरिफाइड प्रो ऑनलाइन`
                   : `${(location?.city || "Jaipur").toUpperCase()} • ${onlinePros || 350}+ VERIFIED PROS ONLINE`}
@@ -202,7 +202,7 @@ export default function HomeView({
 
             <h1 className="text-balance text-[2.5rem] font-bold leading-[1.08] tracking-[-0.02em] text-white sm:text-5xl lg:text-[44px] lg:leading-[52px]">
               {heroLead}{" "}
-              <span className="text-amber">{heroAccent}</span>
+              <span className="text-amber-200">{heroAccent}</span>
             </h1>
 
             <p className="max-w-prose text-pretty text-base leading-7 text-lightblue sm:text-lg">
@@ -214,13 +214,13 @@ export default function HomeView({
             </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <span className="text-xs text-lightblue/80">{lang === "hi" ? "लोकप्रिय:" : "Popular:"}</span>
+              <span className="text-xs text-lightblue">{lang === "hi" ? "लोकप्रिय:" : "Popular:"}</span>
               {popularChips.map((label, i) => (
                 <button
                   key={label}
                   type="button"
                   onClick={() => router.push(`/services?q=${encodeURIComponent(popularQueries[i])}`)}
-                  className="rounded-full border border-navy-soft bg-navy-700 px-3 py-1 text-xs font-semibold text-white transition hover:border-amber hover:text-amber"
+                  className="rounded-full border border-navy-soft bg-navy-700 px-3 py-1 text-xs font-semibold text-white transition hover:border-amber hover:text-amber-100"
                 >
                   {label}
                 </button>
@@ -252,7 +252,7 @@ export default function HomeView({
                     <p className="text-[15px] font-semibold text-[#0F2244]">
                       {lang === "hi" ? "पुलिस-वेरिफाइड एक्सपर्ट्स" : "Police-Verified Experts"}
                     </p>
-                    <p className="text-xs text-[#5A687B]">
+                    <p className="text-xs text-[#334155]">
                       {lang === "hi" ? "OTP स्टार्ट और 3-दिन सपोर्ट" : "OTP start & 3-day service support"}
                     </p>
                   </div>
@@ -288,7 +288,7 @@ export default function HomeView({
             <h2 className="text-2xl font-bold tracking-tight text-navy sm:text-[32px] sm:leading-10">
               {lang === "hi" ? "सभी कैटेगरी" : "All Categories"}
             </h2>
-            <p className="mt-1.5 text-sm text-[#5A687B]">
+            <p className="mt-1.5 text-sm text-[#334155]">
               {lang === "hi" ? "पारदर्शी कीमत और आस-पास के प्रोफेशनल देखने के लिए कैटेगरी चुनें।" : "Pick a category to browse transparent pricing and nearby professionals."}
             </p>
           </div>
@@ -311,7 +311,7 @@ export default function HomeView({
                 </span>
                 <div>
                   <h3 className="text-[15px] font-semibold leading-snug text-[#0F2244]">{catLabel(record.name)}</h3>
-                  <p className="mt-0.5 text-xs tabular-nums text-[#5A687B]">
+                  <p className="mt-0.5 text-xs tabular-nums text-[#334155]">
                     {catServices.length} {lang === "hi" ? "सेवाएं" : "services"}
                   </p>
                 </div>
@@ -327,7 +327,7 @@ export default function HomeView({
           <h2 className="text-2xl font-bold tracking-tight text-navy sm:text-[32px] sm:leading-10">
             {s.popular.heading}
           </h2>
-          <p className="mt-1.5 text-sm text-[#5A687B]">
+          <p className="mt-1.5 text-sm text-[#334155]">
             {fill(s.popular.sub, { n: liveServices.length })}
           </p>
         </div>
@@ -384,7 +384,7 @@ export default function HomeView({
                     </span>
                   )}
                   {Number(t.premiumPrice) > 0 && (
-                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-amber px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#0F2244] shadow-sm">
+                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-800 shadow-sm">
                       <Crown className="h-3 w-3" /> {s.services.premium}
                     </span>
                   )}
@@ -405,7 +405,7 @@ export default function HomeView({
                       </span>
                     </div>
                     <h3 className="text-lg font-bold leading-6 text-[#0F2244]">{tileLabel(t.id, t.name)}</h3>
-                    <p className="line-clamp-2 text-sm leading-5 text-[#5A687B]">
+                    <p className="line-clamp-2 text-sm leading-5 text-[#334155]">
                       {t.tagline || (t.includes && t.includes.length
                         ? t.includes.slice(0, 2).map((item, i) => itemLabel(t.id, item, i)).join(", ")
                         : t.description)}
@@ -413,12 +413,12 @@ export default function HomeView({
                   </div>
                   <div className="flex items-center justify-between gap-3 border-t border-[#C9D9EC] pt-3">
                     <div>
-                      <span className="block text-xs text-[#5A687B]">{lang === "hi" ? "शुरुआती कीमत" : "Starting at"}</span>
+                      <span className="block text-xs text-[#334155]">{lang === "hi" ? "शुरुआती कीमत" : "Starting at"}</span>
                       <p className="inline-flex items-center font-mono text-xl font-bold tabular-nums text-navy">
                         <IndianRupee className="mr-0.5 h-4 w-4" />{t.price}
                       </p>
                     </div>
-                    <span className="inline-flex min-h-11 items-center justify-center rounded-xl bg-flame px-5 py-2 text-sm font-semibold text-[#0F2244] transition group-hover:bg-amber-hover">
+                    <span className="inline-flex min-h-11 items-center justify-center rounded-xl bg-flame px-5 py-2 text-sm font-semibold text-white transition group-hover:bg-flame-deep">
                       {s.providers.bookNow}
                     </span>
                   </div>
@@ -436,25 +436,25 @@ export default function HomeView({
             <h2 className="text-2xl font-bold tracking-tight text-navy sm:text-[32px] sm:leading-10">
               {lang === "hi" ? "आपका कामदार सफर" : "Your Kaamdaar Journey"}
             </h2>
-            <p className="mt-1.5 text-sm text-[#5A687B]">{s.how.sub}</p>
+            <p className="mt-1.5 text-sm text-[#334155]">{s.how.sub}</p>
           </div>
           <div className="mt-9 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {s.how.steps.map((step, i) => {
               const Icon = STEPS_ICONS[i] ?? ShieldCheck;
-              const tone = ["bg-primary text-white", "bg-navy text-white", "bg-flame text-[#0F2244]", "bg-provider-green text-white"][i % 4];
+              const tone = ["bg-primary text-white", "bg-navy text-white", "bg-flame text-white", "bg-provider-green text-white"][i % 4];
               return (
                 <div key={step.title} className="flex flex-col gap-3 rounded-2xl border border-[#C9D9EC] bg-sky p-5">
                   <span className={`grid h-11 w-11 place-items-center rounded-xl ${tone}`}>
                     <Icon className="h-5 w-5" />
                   </span>
                   <h3 className="text-base font-bold text-[#0F2244]">{step.title}</h3>
-                  <p className="text-sm leading-6 text-[#5A687B]">{step.body}</p>
+                  <p className="text-sm leading-6 text-[#334155]">{step.body}</p>
                 </div>
               );
             })}
           </div>
           <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#C9D9EC] bg-white p-5 sm:flex-row sm:px-7">
-            <p className="text-center text-sm text-[#5A687B] sm:text-left">
+            <p className="text-center text-sm text-[#334155] sm:text-left">
               {lang === "hi" ? "पूरी प्रक्रिया और जरूरी जानकारी जानना चाहते हैं?" : "Want to see the complete process and helpful details?"}
             </p>
             <Link href="/how-it-works" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark">
@@ -468,15 +468,15 @@ export default function HomeView({
       {/* ── voice booking + trust & safety ───────────────── */}
       <section className="mx-auto grid max-w-7xl gap-6 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:py-16">
         <div className="flex flex-col items-start gap-4 rounded-3xl bg-navy p-7 text-white sm:p-9">
-          <span className="inline-flex items-center gap-2 rounded-full border border-navy-soft bg-navy-700 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber">
+          <span className="inline-flex items-center gap-2 rounded-full border border-navy-soft bg-navy-700 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber-100">
             <Mic className="h-3.5 w-3.5" /> {s.voice.eyebrow}
           </span>
           <h2 className="text-2xl font-bold leading-tight text-white sm:text-[30px]">{s.voice.heading}</h2>
-          <p className="max-w-lg text-base leading-7 text-lightblue/85">{s.voice.sub}</p>
+          <p className="max-w-lg text-base leading-7 text-lightblue">{s.voice.sub}</p>
           <button
             type="button"
             onClick={() => openVoiceAssistant(true)}
-            className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber px-6 py-2.5 text-sm font-semibold text-[#0F2244] transition hover:bg-amber-hover"
+            className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-100 px-6 py-2.5 text-sm font-semibold text-amber-900 transition hover:bg-amber-200"
           >
             <Mic className="h-4 w-4" /> {s.voice.cta}
           </button>
@@ -489,7 +489,7 @@ export default function HomeView({
           <h2 className="text-2xl font-bold leading-tight text-navy sm:text-[30px]">
             {lang === "hi" ? "वेरिफाइड प्रो और 3-दिन सपोर्ट" : "Verified Pros & 3-Day Support"}
           </h2>
-          <p className="text-sm text-[#5A687B]">{s.verified.sub}</p>
+          <p className="text-sm text-[#334155]">{s.verified.sub}</p>
           <ul className="mt-1 space-y-3">
             {s.verified.checks.map((item) => (
               <li key={item} className="flex items-start gap-2.5 text-sm font-medium text-[#0F2244]">
@@ -500,7 +500,7 @@ export default function HomeView({
               </li>
             ))}
           </ul>
-          <Link href="/services" className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl bg-flame px-6 py-2.5 text-sm font-semibold text-[#0F2244] transition hover:bg-amber-hover">
+          <Link href="/services" className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl bg-flame px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-flame-deep">
             {s.verified.cta} <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -524,7 +524,7 @@ export default function HomeView({
                   <Star key={k} className="h-4 w-4 fill-amber-hover text-amber-hover" />
                 ))}
               </div>
-              <blockquote className="mt-3 text-sm leading-6 text-[#334155]">
+              <blockquote className="mt-3 text-sm leading-6 text-[#1E293B]">
                 “{s.testimonials.quotes[i]}”
               </blockquote>
               <figcaption className="mt-4 flex items-center gap-3">
@@ -533,7 +533,7 @@ export default function HomeView({
                 </span>
                 <span className="text-sm">
                   <span className="block font-semibold text-[#0F2244]">{t.name}</span>
-                  <span className="block text-xs text-[#5A687B]">{t.place}</span>
+                  <span className="block text-xs text-[#334155]">{t.place}</span>
                 </span>
               </figcaption>
             </figure>
@@ -556,14 +556,14 @@ export default function HomeView({
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-softorange">
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-flame text-[#0F2244]">
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-flame text-white">
                 <CalendarCheck className="h-7 w-7" />
               </span>
             </div>
             <h3 className="mt-5 text-xl font-bold text-[#0F2244]">
               {s.services.bookLater ?? "Book Later"}
             </h3>
-            <p className="mt-2 text-[15px] leading-6 text-[#5A687B]">
+            <p className="mt-2 text-[15px] leading-6 text-[#334155]">
               No providers are available for this service right now. Please try again after some time.
             </p>
             <button

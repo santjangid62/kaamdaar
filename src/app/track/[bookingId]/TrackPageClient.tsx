@@ -257,7 +257,7 @@ function TrackView() {
 
   if (!ready || (user && !loaded)) {
     return (
-      <div className="flex justify-center py-24 text-slate-400">
+      <div className="flex justify-center py-24 text-slate-600">
         <Loader2 className="h-6 w-6 animate-spin" />
       </div>
     );
@@ -322,10 +322,10 @@ function TrackView() {
           <section className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl">
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-softorange text-flame-deep"><ShieldCheck className="h-6 w-6" /></div>
             <h2 id="service-otp-title" className="mt-3 text-lg font-bold text-navy">{status === "arrived" ? "Service start OTP" : "Work completion OTP"}</h2>
-            <p className="mt-1 text-sm text-[#5A687B]">{status === "arrived" ? "Provider ke pahunchne par ye code share karein." : "Kaam verify karne ke liye ye code provider ko batayein."}</p>
-            <p className="mt-5 rounded-2xl bg-navy py-4 font-mono text-4xl font-bold tracking-[0.35em] text-amber">{otpValue}</p>
+            <p className="mt-1 text-sm text-[#334155]">{status === "arrived" ? "Provider ke pahunchne par ye code share karein." : "Kaam verify karne ke liye ye code provider ko batayein."}</p>
+            <p className="mt-5 rounded-2xl bg-navy py-4 font-mono text-4xl font-bold tracking-[0.35em] text-amber-200">{otpValue}</p>
             <p className="mt-3 text-xs font-semibold text-flame-deep">OTP expires in {mmss(otpRemaining)}</p>
-            <p className="mt-1 text-[11px] text-[#94A3B8]">Expired hone par naya OTP automatically generate hoga.</p>
+            <p className="mt-1 text-[11px] text-[#64748B]">Expired hone par naya OTP automatically generate hoga.</p>
           </section>
         </div>
       )}
@@ -338,12 +338,12 @@ function TrackView() {
           <h1 className="text-2xl font-bold tracking-tight text-navy sm:text-[32px] sm:leading-10">
             {booking.serviceName}
           </h1>
-          <p className="mt-0.5 text-sm text-[#5A687B]">
+          <p className="mt-0.5 text-sm text-[#334155]">
             {booking.date} · {booking.slot} · ₹{booking.amount}
           </p>
         </div>
         <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase ${
-          status === "completed" ? "bg-provider-card-alt text-provider-green-dark" : status === "cancelled" ? "bg-red-50 text-[#D44242]" : "bg-flame text-[#0F2244]"
+          status === "completed" ? "bg-provider-card-alt text-provider-green-dark" : status === "cancelled" ? "bg-red-50 text-[#D44242]" : "bg-flame text-white"
         }`}>
           <span className="h-2 w-2 rounded-full bg-current opacity-70" />
           {s.bookings.status[status]}
@@ -362,13 +362,13 @@ function TrackView() {
           <p className="mt-2 text-sm leading-6 text-red-800">{booking.dispatchFailedMessage || "Maaf kijiye, 5 minute tak koi professional aapki booking accept nahi kar saka. Kripya dobara booking karein ya support se sampark karein."}</p>
           <p className="mt-2 text-xs font-normal text-red-700">No provider has been assigned and no service visit has been confirmed.</p>
           <dl className="mt-4 grid gap-2 rounded-xl bg-white/70 p-4 text-sm text-slate-700 sm:grid-cols-2">
-            <div><dt className="text-xs text-slate-500">Service</dt><dd className="font-normal text-slate-900">{booking.serviceName}</dd></div>
-            <div><dt className="text-xs text-slate-500">Date &amp; slot</dt><dd className="font-normal text-slate-900">{booking.date} · {booking.slot}</dd></div>
-            <div className="sm:col-span-2"><dt className="text-xs text-slate-500">Address</dt><dd className="font-normal text-slate-900">{booking.address.label}, {booking.address.line1}{booking.address.line2 ? `, ${booking.address.line2}` : ""}, {booking.address.city} {booking.address.pincode}</dd></div>
-            <div><dt className="text-xs text-slate-500">Base price</dt><dd>₹{bill.subtotal}</dd></div>
-            {bill.discount > 0 && <div><dt className="text-xs text-slate-500">Discount</dt><dd>−₹{bill.discount}</dd></div>}
-            <div><dt className="text-xs text-slate-500">GST (5%)</dt><dd>₹{bill.totalGst}</dd></div>
-            <div><dt className="text-xs text-slate-500">Total payable</dt><dd className="font-normal text-slate-900">₹{bill.grandTotal}</dd></div>
+            <div><dt className="text-xs text-slate-600">Service</dt><dd className="font-normal text-slate-900">{booking.serviceName}</dd></div>
+            <div><dt className="text-xs text-slate-600">Date &amp; slot</dt><dd className="font-normal text-slate-900">{booking.date} · {booking.slot}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-xs text-slate-600">Address</dt><dd className="font-normal text-slate-900">{booking.address.label}, {booking.address.line1}{booking.address.line2 ? `, ${booking.address.line2}` : ""}, {booking.address.city} {booking.address.pincode}</dd></div>
+            <div><dt className="text-xs text-slate-600">Base price</dt><dd>₹{bill.subtotal}</dd></div>
+            {bill.discount > 0 && <div><dt className="text-xs text-slate-600">Discount</dt><dd>−₹{bill.discount}</dd></div>}
+            <div><dt className="text-xs text-slate-600">GST (5%)</dt><dd>₹{bill.totalGst}</dd></div>
+            <div><dt className="text-xs text-slate-600">Total payable</dt><dd className="font-normal text-slate-900">₹{bill.grandTotal}</dd></div>
           </dl>
         </div>
       )}
@@ -377,7 +377,7 @@ function TrackView() {
       {isOnline && !booking.dispatchFailedAt && status !== "cancelled" && onlineStepIdx >= 0 && (
         <ol className="mt-4 flex flex-wrap gap-1.5">
           {ONLINE_STEPS.map((st, i) => (
-            <li key={st} className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-normal ${i < onlineStepIdx ? "bg-green-50 text-green-700" : i === onlineStepIdx ? "bg-flame text-navy" : "bg-slate-100 text-slate-400"}`}>
+            <li key={st} className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-normal ${i < onlineStepIdx ? "bg-green-50 text-green-700" : i === onlineStepIdx ? "bg-flame text-navy" : "bg-slate-100 text-slate-600"}`}>
               {i < onlineStepIdx && <CheckCircle2 className="h-3.5 w-3.5" />}
               {s.bookings.status[st] ?? st.replaceAll("_", " ")}
             </li>
@@ -395,7 +395,7 @@ function TrackView() {
                   ? "bg-green-50 text-green-700"
                   : i === stepIdx
                     ? "bg-flame text-navy"
-                    : "bg-slate-100 text-slate-400"
+                    : "bg-slate-100 text-slate-600"
               }`}
             >
               {i < stepIdx && <CheckCircle2 className="h-3.5 w-3.5" />}
@@ -417,7 +417,7 @@ function TrackView() {
               radiusKm={1.5}
             />
           ) : (
-            <div className="card flex items-center gap-3 p-5 text-sm text-slate-500">
+            <div className="card flex items-center gap-3 p-5 text-sm text-slate-600">
               {isOnline ? <Video className="h-5 w-5 shrink-0 text-indigo-600" /> : <MapPin className="h-5 w-5 shrink-0 text-flame-600" />}
               {isOnline ? <span><b className="text-slate-800">Online live class</b>{booking.notes ? ` · Topic: ${booking.notes}` : " · Teacher will start the class from their dashboard"}</span> : `${booking.address.label}, ${booking.address.city}`}
             </div>
@@ -457,7 +457,7 @@ function TrackView() {
                 <p className="text-xs font-normal text-slate-600">
                   Live GPS updates are shown on the map as the Professional moves.
                 </p>
-                <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+                <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
                   <MapPin className="h-3.5 w-3.5 text-flame-600" /> {d.sharedLocation}
                 </p>
                 <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
@@ -467,7 +467,7 @@ function TrackView() {
                       Pro is {liveDistanceKm.toFixed(2)} km away · live GPS
                     </span>
                   ) : (
-                    <span className="rounded-full bg-slate-100 px-2.5 py-1 font-normal text-slate-500">
+                    <span className="rounded-full bg-slate-100 px-2.5 py-1 font-normal text-slate-600">
                       Waiting for the Pro&apos;s GPS
                     </span>
                   )}
@@ -493,7 +493,7 @@ function TrackView() {
                       <span className="font-normal text-slate-800">{ev.title}</span>
                       {ev.detail ? ` — ${ev.detail}` : ""}
                     </span>
-                    <span className="shrink-0 font-mono text-[10px] text-slate-400">
+                    <span className="shrink-0 font-mono text-[10px] text-slate-600">
                       {new Date(ev.at).toLocaleTimeString("en-IN", {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -658,7 +658,7 @@ function TrackView() {
               <h2 className="flex items-center gap-2 font-normal text-navy">
                 <ShoppingCart className="h-5 w-5 text-flame-600" /> {status === "in_progress" ? "Add services during work" : "Add services from this Provider"}
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-slate-600">
                 {status === "in_progress"
                   ? `Add other services offered by ${pro.name}. Work starts only after the extra work is verified with your OTP; bill, GST and timer update then.`
                   : `Only services offered by ${pro.name} can be added. They stay in this booking and its final invoice.`}
@@ -675,7 +675,7 @@ function TrackView() {
                   <p className="text-sm font-normal text-slate-800">Choose additional services</p>
                   <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
                     {cartServices.length === 0 ? (
-                      <p className="text-sm text-slate-500">This provider has no other services available to add.</p>
+                      <p className="text-sm text-slate-600">This provider has no other services available to add.</p>
                     ) : cartServices.map((service) => (
                       <label key={service.id} className="flex cursor-pointer items-start gap-3 rounded-lg bg-slate-50 p-3">
                         <input type="checkbox" checked={cartSelected.includes(service.id)}
@@ -684,7 +684,7 @@ function TrackView() {
                             : current.filter((id) => id !== service.id))} />
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-normal text-slate-800">{service.name}</span>
-                          <span className="block text-xs text-slate-500">{service.duration || "Duration as required"}</span>
+                          <span className="block text-xs text-slate-600">{service.duration || "Duration as required"}</span>
                         </span>
                         <span className="text-sm font-normal text-navy">₹{service.price}</span>
                       </label>
@@ -726,7 +726,7 @@ function TrackView() {
                 </button>
               ) : (
                 <>
-                  <p className="mt-3 text-xs text-slate-500">Choose Cash or UPI, then check the Payment Invoice.</p>
+                  <p className="mt-3 text-xs text-slate-600">Choose Cash or UPI, then check the Payment Invoice.</p>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     <button type="button" disabled={payBusy} onClick={() => void choosePayment("cash")}
                       className={`rounded-xl border p-3 text-sm font-normal disabled:opacity-50 ${booking.paymentMethod === "cash" ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-700"}`}>
@@ -752,7 +752,7 @@ function TrackView() {
                       )}
                       {pro?.upiQrCode && pro?.upiId && (
                         <div className="mt-3 inline-flex flex-col items-center rounded-xl bg-white p-2 ring-1 ring-orange-100">
-                          <span className="text-[10px] text-slate-500">Provider uploaded QR</span>
+                          <span className="text-[10px] text-slate-600">Provider uploaded QR</span>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={pro.upiQrCode} alt={`${pro.name} UPI QR`} className="mt-1 h-24 w-24 object-contain" />
                         </div>
@@ -782,7 +782,7 @@ function TrackView() {
                         <div className="flex justify-between"><dt>GST (5%)</dt><dd>₹{bill.totalGst}</dd></div>
                         <div className="flex justify-between border-t border-slate-200 pt-1 text-base font-normal text-navy"><dt>Total payable</dt><dd>₹{bill.grandTotal}</dd></div>
                       </dl>
-                      <p className="mt-2 text-xs text-slate-500">
+                      <p className="mt-2 text-xs text-slate-600">
                         Pay {booking.paymentMethod === "upi" ? "using the UPI QR above" : `₹${bill.grandTotal} in cash to ${pro?.name ?? "your provider"}`}, then tap Payment. Provider ko notification jayega ki customer ne payment kar diya hai.
                       </p>
                       <button type="button" disabled={payBusy} onClick={() => void submitPayment()}
@@ -847,7 +847,7 @@ function TrackView() {
           {status === "scheduled" && (
             <div className="card p-5 text-center">
               <p className="font-normal text-navy">{s.bookings.status.scheduled}</p>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-slate-600">
                 {fill(d.scheduleNote, { date: booking.date, time: booking.slot })}
               </p>
             </div>
@@ -858,7 +858,7 @@ function TrackView() {
             <div className="card p-5 text-center">
               <Loader2 className="mx-auto h-6 w-6 animate-spin text-flame-600" />
               <p className="mt-2 font-normal text-navy">{d.searching}</p>
-              <p className="mt-1 text-sm text-slate-500">{d.searchingNote}</p>
+              <p className="mt-1 text-sm text-slate-600">{d.searchingNote}</p>
             </div>
           )}
 
@@ -899,7 +899,7 @@ export default function TrackPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-24 text-center text-sm text-slate-400">Loading…</div>
+        <div className="py-24 text-center text-sm text-slate-600">Loading…</div>
       }
     >
       <TrackView />

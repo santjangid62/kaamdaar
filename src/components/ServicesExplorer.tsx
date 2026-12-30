@@ -193,7 +193,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                   }`}
                 >
                   <span className="flex-1 text-left">{lang === "hi" ? "सभी सेवाएं" : "All Services"}</span>
-                  <span className={`font-mono text-xs tabular-nums ${cat === "All" ? "text-amber" : "text-[#5A687B]"}`}>{services.length}</span>
+                  <span className={`font-mono text-xs tabular-nums ${cat === "All" ? "text-amber-100" : "text-navy"}`}>{services.length}</span>
                 </button>
               </li>
               {categoryList.map((record) => {
@@ -212,7 +212,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="flex-1 text-left">{lang === "hi" ? (record.nameHi || record.name) : record.name}</span>
-                      <span className="font-mono text-xs tabular-nums text-[#5A687B]">{count}</span>
+                      <span className="font-mono text-xs tabular-nums text-[#334155]">{count}</span>
                     </button>
                     {subs.length > 0 && (
                       <ul className="ml-5 mt-1 space-y-1 border-l border-[#C9D9EC] pl-2.5">
@@ -225,11 +225,11 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                                 type="button"
                                 onClick={() => go(q, sc.id)}
                                 className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium transition ${
-                                  subSelected ? "bg-primary-light text-primary" : "text-[#5A687B] hover:bg-sky/60"
+                                  subSelected ? "bg-primary-light text-primary" : "text-[#334155] hover:bg-sky/60"
                                 }`}
                               >
                                 <span className="flex-1 text-left">{lang === "hi" ? (sc.nameHi || sc.name) : sc.name}</span>
-                                <span className="text-[10px] tabular-nums text-[#94A3B8]">{subCount}</span>
+                                <span className="text-[10px] tabular-nums text-[#475569]">{subCount}</span>
                               </button>
                             </li>
                           );
@@ -262,7 +262,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                     }}
                     className={`rounded-xl border px-2 py-2 text-xs font-semibold transition ${
                       tier === option
-                        ? "border-flame bg-flame text-[#0F2244]"
+                        ? "border-flame bg-flame text-white"
                         : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
                     }`}
                   >
@@ -270,7 +270,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-xs leading-5 text-[#5A687B]">
+              <p className="mt-2 text-xs leading-5 text-[#334155]">
                 {tier === "premium" ? s.services.premiumNote : tier === "regular" ? s.services.regularNote : s.services.allNote}
               </p>
             </fieldset>
@@ -283,7 +283,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                   onClick={() => setMinRating(0)}
                   className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                     minRating === 0
-                      ? "border-flame bg-flame text-[#0F2244]"
+                      ? "border-flame bg-flame text-white"
                       : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
                   }`}
                 >
@@ -302,7 +302,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                         className={`h-5 w-5 transition ${
                           r <= minRating
                             ? "fill-amber-hover text-amber-hover"
-                            : "text-[#C9D9EC] hover:text-amber-hover/60"
+                            : "text-[#C9D9EC] hover:text-amber-hover"
                         }`}
                       />
                     </button>
@@ -325,7 +325,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                     onClick={() => setOnlineOnly(option === "online")}
                     className={`rounded-xl border px-2 py-2 text-xs font-semibold transition ${
                       (option === "online") === onlineOnly
-                        ? "border-flame bg-flame text-[#0F2244]"
+                        ? "border-flame bg-flame text-white"
                         : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
                     }`}
                   >
@@ -335,7 +335,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-xs leading-5 text-[#5A687B]">
+              <p className="mt-2 text-xs leading-5 text-[#334155]">
                 {onlineOnly
                   ? (lang === "hi" ? "सिर्फ वे सेवाएं जिनके प्रो अभी ऑनलाइन हैं।" : "Only services with providers online right now.")
                   : (lang === "hi" ? "सभी सेवाएं दिखाएं।" : "Show all services.")}
@@ -357,7 +357,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                 className="mt-3 w-full accent-primary"
                 aria-label="Maximum price"
               />
-              <div className="mt-1 flex justify-between text-xs text-[#94A3B8]">
+              <div className="mt-1 flex justify-between text-xs text-[#475569]">
                 <span>₹50</span>
                 <span>₹{priceCeiling}</span>
               </div>
@@ -376,12 +376,12 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
         </div>
 
         <div className="rounded-2xl border border-[#C9D9EC] bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#5A687B]">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#334155]">
             {lang === "hi" ? "स्पॉन्सर्ड" : "Sponsored"}
           </p>
           <div className="mt-3 flex flex-col gap-3">
             <div className="rounded-xl bg-navy p-4 text-white">
-              <p className="text-[10px] uppercase tracking-widest text-amber">Advertisement</p>
+              <p className="text-[10px] uppercase tracking-widest text-amber-100">Advertisement</p>
               <p className="mt-1.5 text-sm font-semibold">Grow your business with Kaamdaar</p>
             </div>
             <div className="rounded-xl bg-softorange p-4 text-navy">
@@ -402,12 +402,12 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
           className="mb-5 flex flex-col gap-2.5 rounded-2xl border border-[#C9D9EC] bg-white p-2.5 shadow-[0_4px_16px_rgba(0,28,60,0.05)] sm:flex-row sm:items-center"
         >
           <div className="relative flex min-w-0 flex-1 items-center">
-            <Search className="pointer-events-none absolute left-3 h-5 w-5 text-[#5A687B]" />
+            <Search className="pointer-events-none absolute left-3 h-5 w-5 text-[#334155]" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={s.services.searchPlaceholder}
-              className="w-full border-0 bg-transparent py-2.5 pl-10 pr-3 text-sm text-[#0F2244] outline-none placeholder:text-[#94A3B8]"
+              className="w-full border-0 bg-transparent py-2.5 pl-10 pr-3 text-sm text-[#0F2244] outline-none placeholder:text-[#475569]"
             />
           </div>
           <button type="submit" className="btn-primary shrink-0 px-6 py-2.5">
@@ -416,14 +416,14 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
         </form>
 
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-[#5A687B]">
+          <p className="text-sm text-[#334155]">
             <span className="font-semibold text-navy">{results.length}</span>{" "}
             {q ? `${s.services.resultsFor} “${q}”` : s.services.resultsWord}
-            <span className="mt-1 flex items-center gap-1 text-xs text-[#94A3B8] sm:mt-0 sm:inline-flex">
+            <span className="mt-1 flex items-center gap-1 text-xs text-[#475569] sm:mt-0 sm:inline-flex">
               {s.services.inLabel} <MapPin className="h-3.5 w-3.5 text-flame" /> {place}
             </span>
           </p>
-          <label className="flex items-center gap-2 text-xs text-[#5A687B]">
+          <label className="flex items-center gap-2 text-xs text-[#334155]">
             {s.services.sortBy}
             <select
               value={sort}
@@ -446,7 +446,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                 <p className="font-semibold text-navy">
                   No {tier === "premium" ? s.services.premium : s.services.regular} services with available providers right now.
                 </p>
-                <p className="mt-1 text-sm text-[#5A687B]">{s.services.noServiceAvailableNote}</p>
+                <p className="mt-1 text-sm text-[#334155]">{s.services.noServiceAvailableNote}</p>
                 <button
                   type="button"
                   onClick={() => {
@@ -463,7 +463,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                 <p className="font-semibold text-navy">
                   {fill(s.services.empty1, { q: q ? `“${q}”` : "" })}
                 </p>
-                <p className="mt-1 text-sm text-[#5A687B]">{s.services.empty2}</p>
+                <p className="mt-1 text-sm text-[#334155]">{s.services.empty2}</p>
               </>
             )}
           </div>

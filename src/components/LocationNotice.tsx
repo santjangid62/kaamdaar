@@ -32,7 +32,7 @@ export default function LocationNotice() {
       <div className="flex w-full max-w-md flex-col items-center text-center">
         <Image src="/kaamdaar-logo.png" alt="Kaamdaar" width={180} height={48} priority className="h-12 w-auto" />
         <h2 id="location-gate-title" className="mt-8 text-2xl font-normal tracking-tight text-slate-900">{heading}</h2>
-        <p className="mt-2 max-w-xs text-sm leading-6 text-slate-500">{intro}</p>
+        <p className="mt-2 max-w-xs text-sm leading-6 text-slate-600">{intro}</p>
         <div className="mt-6 flex w-full items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-left">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" />
           <p className="text-xs leading-5 text-slate-600">{s.location.gateNote}</p>
@@ -42,9 +42,9 @@ export default function LocationNotice() {
           {locating ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <Navigation className="h-5 w-5" />}
           {locating ? s.location.locating : locationError ? s.location.tryAgain : s.location.allowContinue}
         </button>
-        <p className="mt-4 text-center text-[11px] leading-5 text-slate-400">{s.location.gatePermission}</p>
+        <p className="mt-4 text-center text-[11px] leading-5 text-slate-600">{s.location.gatePermission}</p>
         {!isStaff && (
-          <button type="button" onClick={dismissLocationPrompt} className="mt-3 w-full rounded-xl px-4 py-2 text-sm font-normal text-slate-500 transition hover:bg-slate-100 hover:text-slate-700">
+          <button type="button" onClick={dismissLocationPrompt} className="mt-3 w-full rounded-xl px-4 py-2 text-sm font-normal text-slate-600 transition hover:bg-slate-100 hover:text-slate-700">
             {s.location.dismiss}
           </button>
         )}

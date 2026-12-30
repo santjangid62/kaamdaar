@@ -40,7 +40,7 @@ function LanguageSwitcher() {
         title={s.nav.language}
         aria-expanded={open}
       >
-        <Languages className="h-4 w-4 text-amber" />
+        <Languages className="h-4 w-4 text-amber-100" />
         {lang === "en" ? "EN / HI" : "HI / EN"}
       </button>
       {open && (
@@ -96,7 +96,7 @@ export default function Navbar() {
             className="h-10 w-auto object-contain transition group-hover:opacity-90"
             priority
           />
-          <span className="text-[10px] font-semibold tracking-[0.12em] text-amber">{tagline}</span>
+          <span className="text-[10px] font-semibold tracking-[0.12em] text-amber-100">{tagline}</span>
         </Link>
 
         {/* Desktop navigation — always visible on larger screens. */}
@@ -107,8 +107,8 @@ export default function Navbar() {
               <Link
                 key={l.href}
                 href={l.href}
-                className={`text-sm font-medium transition-colors hover:text-amber ${
-                  active ? "text-amber" : "text-white"
+                className={`text-sm font-medium transition-colors hover:text-amber-100 ${
+                  active ? "text-amber-100" : "text-white"
                 }`}
               >
                 {l.label}
@@ -122,7 +122,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => openVoiceAssistant(true)}
-            className="grid h-10 w-10 place-items-center rounded-xl border border-navy-soft bg-navy-700 text-amber transition hover:bg-navy-soft"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-navy-soft bg-navy-700 text-amber-100 transition hover:bg-navy-soft"
             title={s.nav.voice}
             aria-label={s.nav.voice}
           >
@@ -140,7 +140,7 @@ export default function Navbar() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={user.photo} alt="My profile" className="h-7 w-7 rounded-full object-cover ring-2 ring-amber" />
                 ) : (
-                  <UserIcon className="h-4 w-4 text-amber" />
+                  <UserIcon className="h-4 w-4 text-amber-100" />
                 )}
               </Link>
               <button
@@ -149,7 +149,7 @@ export default function Navbar() {
                   logout();
                   router.push("/");
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-white/85 transition hover:bg-white/10 hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-white transition hover:bg-white/10 hover:text-white"
               >
                 <LogOut className="h-4 w-4" /> {s.nav.logout}
               </button>
@@ -157,7 +157,7 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-flame px-5 py-2.5 text-sm font-semibold text-[#0F2244] transition hover:bg-amber-hover"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-flame px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-flame-deep"
             >
               <LogIn className="h-4 w-4" />
               {lang === "hi" ? "लॉगिन / साइन अप" : "Login / Sign Up"}
@@ -190,7 +190,7 @@ export default function Navbar() {
                 }}
                 className="flex items-center gap-1.5 rounded-xl border border-navy-soft bg-navy-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-navy-soft"
               >
-                <Mic className="h-4 w-4 text-amber" /> {s.nav.voice}
+                <Mic className="h-4 w-4 text-amber-100" /> {s.nav.voice}
               </button>
               <LanguageSwitcher />
             </div>
@@ -201,7 +201,7 @@ export default function Navbar() {
                   key={l.href}
                   href={l.href}
                   onClick={() => setMenuOpen(false)}
-                  className="rounded-xl px-3 py-2.5 text-sm font-medium text-white transition hover:bg-navy-700 hover:text-amber"
+                  className="rounded-xl px-3 py-2.5 text-sm font-medium text-white transition hover:bg-navy-700 hover:text-amber-100"
                 >
                   {l.label}
                 </Link>
@@ -219,7 +219,7 @@ export default function Navbar() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={user.photo} alt="My profile" className="h-8 w-8 rounded-full object-cover ring-2 ring-amber" />
                   ) : (
-                    <UserIcon className="h-4 w-4 text-amber" />
+                    <UserIcon className="h-4 w-4 text-amber-100" />
                   )}
                   {s.nav.myProfile}
                 </Link>
@@ -230,7 +230,7 @@ export default function Navbar() {
                     setMenuOpen(false);
                     router.push("/");
                   }}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-white/85 transition hover:bg-white/10"
+                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-white transition hover:bg-white/10"
                 >
                   <LogOut className="h-4 w-4" /> {s.nav.logout}
                 </button>
@@ -239,7 +239,7 @@ export default function Navbar() {
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-flame px-4 py-2.5 text-center text-sm font-semibold text-[#0F2244] transition hover:bg-amber-hover"
+                className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-flame px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-flame-deep"
               >
                 <LogIn className="h-4 w-4" />
                 {lang === "hi" ? "लॉगिन / साइन अप" : "Login / Sign Up"}

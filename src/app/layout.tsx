@@ -6,6 +6,7 @@ import { AppProvider } from "../components/AppProvider";
 import { LangProvider } from "../lib/i18n";
 import ConsentNotice from "../components/ConsentNotice";
 import LocationNotice from "../components/LocationNotice";
+import PermissionGate from "../components/PermissionGate";
 import Assistant from "../components/Assistant";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AppProvider>
           <LangProvider>
             <Suspense fallback={null}>
+              <PermissionGate />
               <LocationNotice />
             </Suspense>
             <Suspense fallback={<Navbar />}>

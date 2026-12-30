@@ -475,7 +475,7 @@ function ProvidersFlow() {
       return (
         <div className="section-shell py-16 text-center" aria-busy>
           <Loader2 className="mx-auto h-6 w-6 animate-spin text-blue-600" />
-          <p className="mt-3 text-sm text-slate-500">{s.common.loading}</p>
+          <p className="mt-3 text-sm text-slate-600">{s.common.loading}</p>
         </div>
       );
     }
@@ -494,7 +494,7 @@ function ProvidersFlow() {
       <button
         type="button"
         onClick={() => router.back()}
-        className="mb-4 flex items-center gap-1.5 text-sm font-normal text-slate-500 hover:text-blue-600"
+        className="mb-4 flex items-center gap-1.5 text-sm font-normal text-slate-600 hover:text-blue-600"
       >
         <ArrowLeft className="h-4 w-4" /> {s.providers.back}
       </button>
@@ -504,7 +504,7 @@ function ProvidersFlow() {
           <h1 className="text-2xl font-normal tracking-tight text-slate-900 sm:text-3xl">
             {isOnline ? `${results.length} teacher${results.length === 1 ? "" : "s"} available` : fill(s.dispatch.nearbyTitle, { n: results.length })}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-600">
             {isOnline
               ? `Live online class for ${labels(service).name}. Teacher class accept karke web/app se class chalayega.`
               : fill(s.dispatch.nearbySub, {
@@ -548,13 +548,13 @@ function ProvidersFlow() {
                 : s.dispatch.searching}
             </p>
             {phase === "searching" && (
-              <p className="mt-0.5 text-xs text-slate-500">{s.dispatch.searchingNote}</p>
+              <p className="mt-0.5 text-xs text-slate-600">{s.dispatch.searchingNote}</p>
             )}
           </div>
           )}
         </div>
       ) : (
-        <div className="mt-6 flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 p-12 text-slate-500">
+        <div className="mt-6 flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 p-12 text-slate-600">
           {locating ? (
             <p className="flex items-center gap-2">
               <Loader2 className="h-5 w-5 animate-spin" /> {s.providers.waiting}
@@ -577,7 +577,7 @@ function ProvidersFlow() {
           <div className="mb-5 rounded-2xl border border-blue-100 bg-blue-50/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div><h2 className="font-normal text-slate-900">Customize your service</h2>
-                <p className="text-xs text-slate-500">Add related services to the same booking.</p></div>
+                <p className="text-xs text-slate-600">Add related services to the same booking.</p></div>
               <span className="rounded-full bg-white px-3 py-1 text-xs font-normal text-blue-700">{selectedAddOns.length} add-ons</span>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -587,7 +587,7 @@ function ProvidersFlow() {
                     onChange={e => setSelectedSubServiceIds(current => e.target.checked ? [...current,item.id] : current.filter(id=>id!==item.id))}
                     className="h-4 w-4 accent-blue-600"/>
                   <span className="min-w-0 flex-1"><span className="block text-sm font-normal text-slate-800">{item.name}</span>
-                    <span className="text-xs text-slate-500">{minutesFor(item) || "—"} min</span></span>
+                    <span className="text-xs text-slate-600">{minutesFor(item) || "—"} min</span></span>
                   <span className="text-sm font-normal text-slate-900">+₹{item.price}</span>
                 </label>
               ))}
@@ -635,7 +635,7 @@ function ProvidersFlow() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-normal text-slate-900">{isOnline ? "Available Teachers" : "Nearby Premium & Regular Pros"}</h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-600">
                   {isOnline ? "Verified teachers for this online class. Choose which tier gets this request." : "Premium Pros charge their brand rate. Choose which Pros get this request."}
                 </p>
               </div>
@@ -646,7 +646,7 @@ function ProvidersFlow() {
                     type="button"
                     onClick={() => setTierFilter(tier)}
                     className={`rounded-full px-3 py-1 text-xs font-normal transition ${
-                      tierFilter === tier ? "bg-white text-navy shadow-sm" : "text-slate-500"
+                      tierFilter === tier ? "bg-white text-navy shadow-sm" : "text-slate-600"
                     }`}
                   >
                     {tier === "both" ? "All" : tier === "premium" ? "Premium" : "Regular"}
@@ -666,12 +666,12 @@ function ProvidersFlow() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="truncate text-sm font-normal text-slate-900">{provider.name}</span>
                         <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-normal ${
-                          premium ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-600"
+                          premium ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"
                         }`}>
                           {premium && <Crown className="h-3 w-3" />} {premium ? "Premium" : "Regular"}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-500">
+                      <p className="mt-0.5 text-xs text-slate-600">
                         {provider.rating} ★ · {isOnline ? "Online class" : formatDistance(distanceKm)} · ₹{priceOf(service)} {service.unit}
                       </p>
                     </div>
@@ -680,7 +680,7 @@ function ProvidersFlow() {
               })}
             </div>
             {visibleResults.length === 0 && (
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-slate-600">
                 No {tierFilter} Pro is free nearby right now. Choose “All” or another tier.
               </p>
             )}
@@ -692,7 +692,7 @@ function ProvidersFlow() {
             <p className="font-normal text-slate-900">
               {fill(s.dispatch.noProviders, { km: WIDE_RING_KM })}
             </p>
-            <p className="mt-1 text-sm text-slate-500">{s.dispatch.noProvidersNote}</p>
+            <p className="mt-1 text-sm text-slate-600">{s.dispatch.noProvidersNote}</p>
             <Link href="/services" className="btn-ghost mt-4">
               {s.common.browse}
             </Link>
@@ -731,7 +731,7 @@ function ProvidersFlow() {
               <AddressFields value={tempAddressValue} onChange={setTempAddressValue} />
             ) : (
               <div className="space-y-2">
-                {addresses.length === 0 && <p className="text-xs text-slate-500">No saved addresses. Add one in your profile.</p>}
+                {addresses.length === 0 && <p className="text-xs text-slate-600">No saved addresses. Add one in your profile.</p>}
                 {addresses.map((a) => (
                   <button
                     key={a.id}
@@ -742,7 +742,7 @@ function ProvidersFlow() {
                     <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border-2 ${selectedAddressId === a.id ? "border-blue-600" : "border-slate-300"}`}>{selectedAddressId === a.id && <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />}</span>
                     <span className="min-w-0">
                       <span className="block text-sm font-normal text-navy">{a.label}{a.isDefault ? " · Default" : ""}</span>
-                      <span className="block truncate text-xs text-slate-500">{[a.area, a.line1].filter(Boolean).join(", ")}, {a.city} {a.pincode ? `– ${a.pincode}` : ""}</span>
+                      <span className="block truncate text-xs text-slate-600">{[a.area, a.line1].filter(Boolean).join(", ")}, {a.city} {a.pincode ? `– ${a.pincode}` : ""}</span>
                     </span>
                   </button>
                 ))}
@@ -756,7 +756,7 @@ function ProvidersFlow() {
             <div className="flex items-start gap-2.5 text-sm text-slate-600">
               <Navigation className="mt-0.5 h-4 w-4 shrink-0 text-flame-600" />
               <p>
-                <span className="mt-0.5 block text-xs text-slate-400">
+                <span className="mt-0.5 block text-xs text-slate-600">
                   {isOnline
                     ? (results[0] ? "Verified teacher selected by rating · Online live class" : "No teacher is online right now. Send request to check availability.")
                     : (results[0] ? `${formatDistance(results[0].distanceKm)} · ${s.dispatch.radiusBadge.replace("{km}", String(matchInfo.radiusKm))}` : "No provider is online nearby yet — we will keep searching up to 5 km for 5 minutes.")}
@@ -803,8 +803,8 @@ function ProvidersFlow() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="font-normal text-slate-900">{s.dispatch.searching}</p>
-              <p className="text-sm text-slate-500">{isOnline ? `Online class request · ${dispatchProgress.totalNotified || dispatchProgress.currentNotified} teacher(s) notified` : `Ring ${Math.max(1, dispatchProgress.ringKm)} / 5 km · ${dispatchProgress.totalNotified} providers notified · ${dispatchProgress.currentNotified} in this ring`}</p>
-              <p className="text-xs font-normal text-slate-500">Time remaining: {new Date(Math.max(0, dispatchProgress.deadlineAt - now)).toISOString().slice(14, 19)}</p>
+              <p className="text-sm text-slate-600">{isOnline ? `Online class request · ${dispatchProgress.totalNotified || dispatchProgress.currentNotified} teacher(s) notified` : `Ring ${Math.max(1, dispatchProgress.ringKm)} / 5 km · ${dispatchProgress.totalNotified} providers notified · ${dispatchProgress.currentNotified} in this ring`}</p>
+              <p className="text-xs font-normal text-slate-600">Time remaining: {new Date(Math.max(0, dispatchProgress.deadlineAt - now)).toISOString().slice(14, 19)}</p>
             </div>
             <button type="button" disabled={busy} onClick={() => void (async () => { if (!user || !bookingId) return; if (!window.confirm(s.bookings.cancelConfirmBooking)) return; setBusy(true); try { await updateBooking(user.id, bookingId, { status: "cancelled" }); setPhase("idle"); setBookingId(null); void refreshUser(); } finally { setBusy(false); } })()} className="btn-ghost px-3 py-2 text-sm">
               <X className="h-4 w-4" /> {s.dispatch.cancelRequest}
@@ -822,7 +822,7 @@ function ProvidersFlow() {
           <div>
             <div className="flex items-center gap-2 text-sm font-normal text-green-700">
               <CheckCircle2 className="h-4 w-4" /> {s.dispatch.foundTitle}
-              <span className="font-normal text-slate-500">— {s.dispatch.foundSub}</span>
+              <span className="font-normal text-slate-600">— {s.dispatch.foundSub}</span>
             </div>
 
             {/* --------- accepted Pro's full detail card --------- */}
@@ -923,7 +923,7 @@ export default function ProvidersPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-24 text-center text-sm text-slate-400">Loading…</div>
+        <div className="py-24 text-center text-sm text-slate-600">Loading…</div>
       }
     >
       <ProvidersFlow />

@@ -430,6 +430,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // the gate.
     if (hasSavedLocation || promptDismissedThisSession) return;
 
+    // Permissions are granted through PermissionGate first. Until the visitor
+    // has answered it, skip auto-detection so the browser prompts come from
+    // that gate in the right order.
+    let permissionsAsked = false;
+    try {
+      permissionsAsked = window.localStorage.getItem("kaamdaar.permissions-asked") === "1";
+    } catch {
+      /* ignore storage restrictions */
+    }
+    if (!permissionsAsked) return;
+
     // First visit: ask the browser for a device fix. Staff workspaces skip the
     // gate so admins/providers are not blocked after signing in.
     if (isStaffRoute) return;

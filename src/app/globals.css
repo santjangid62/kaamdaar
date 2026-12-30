@@ -46,9 +46,9 @@
   --color-lightblue: #DCE5F2;
   --color-softorange: #E8EDF5;
   --color-border: #C9D9EC;
-  --color-slate: #475569;
-  --color-muted: #475569;
-  --color-textdim: #64748B;
+  --color-slate: #334155;
+  --color-muted: #334155;
+  --color-textdim: #334155;
 
   /* Provider surfaces — blue, matching the app theme */
   --color-provider-green: #0E9F6E;
@@ -103,7 +103,7 @@
   --text-primary: #0F2244;
   --text-body: #0F2244;
   --text-secondary: #334155;
-  --text-muted: #475569;
+  --text-muted: #334155;
   --border: #C9D9EC;
   --success: #028761;
   --warning: #FF7D00;
@@ -214,7 +214,7 @@
 
 /* Gold CTA — navy text keeps it readable */
 @utility btn-accent {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-hover disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-100 px-5 py-2.5 text-sm font-semibold text-amber-900 shadow-sm transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility btn-ghost {

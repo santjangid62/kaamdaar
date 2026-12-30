@@ -33,11 +33,11 @@ export default function HelpView() {
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-8 text-blue-100 sm:text-lg">{s.help.sub}</p>
           <div className="relative mx-auto mt-8 max-w-xl">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
             <input
               placeholder={s.help.searchPlaceholder}
               aria-label={s.help.searchPlaceholder}
-              className="w-full rounded-full border-0 bg-white py-3.5 pl-11 pr-4 text-sm text-slate-900 outline-none ring-2 ring-transparent transition placeholder:text-slate-400 focus:ring-flame"
+              className="w-full rounded-full border-0 bg-white py-3.5 pl-11 pr-4 text-sm text-slate-900 outline-none ring-2 ring-transparent transition placeholder:text-slate-600 focus:ring-flame"
             />
           </div>
         </div>
@@ -58,7 +58,7 @@ export default function HelpView() {
                 </span>
                 <div>
                   <h2 className="font-normal text-navy">{c.title}</h2>
-                  <p className="mt-0.5 text-sm text-slate-500">{c.body}</p>
+                  <p className="mt-0.5 text-sm text-slate-600">{c.body}</p>
                 </div>
               </div>
             );
@@ -102,7 +102,7 @@ export default function HelpView() {
               >
                 {s.help.complain}
               </a>
-              <p className="pt-2 text-center text-xs text-slate-400">
+              <p className="pt-2 text-center text-xs text-slate-600">
                 support@kaamdaar.in · 7:00 AM – 10:00 PM
               </p>
               <Link

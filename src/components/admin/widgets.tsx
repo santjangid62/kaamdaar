@@ -133,7 +133,7 @@ export function MetricCards({
 
       <Link href="/admin/commission" aria-label="Open revenue and commission" className="block rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50 via-white to-orange-50/60 p-4 shadow-[0_10px_28px_-20px_rgba(180,83,9,0.35)] transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-[0_18px_36px_-22px_rgba(180,83,9,0.35)] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
         <div className="flex items-start justify-between gap-2">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-100 text-amber-600">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-100 text-amber-800">
             <Wallet className="h-5 w-5" />
           </span>
         </div>
