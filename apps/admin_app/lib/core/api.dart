@@ -96,6 +96,31 @@ class Api {
     return data;
   }
 
+  static Future<Map<String, dynamic>> patch(String path, Map body) async {
+    final r = await http
+        .patch(Uri.parse('$baseUrl$path'), headers: await _headers(), body: jsonEncode(body))
+        .timeout(const Duration(seconds: 20));
+    final data = await _decode(r);
+    if (r.statusCode >= 400) {
+      throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
+    }
+    return data;
+  }
+
+  /* ---------------- data CRUD ---------------- */
+
+  static Future<Map<String, dynamic>> dataGet(String collection) =>
+      get('/api/admin/data/$collection');
+
+  static Future<Map<String, dynamic>> dataCreate(String collection, Map<String, dynamic> body) =>
+      post('/api/admin/data/$collection', body);
+
+  static Future<Map<String, dynamic>> dataUpdate(String collection, String id, Map<String, dynamic> body) =>
+      patch('/api/admin/data/$collection/$id', body);
+
+  static Future<Map<String, dynamic>> dataDelete(String collection, String id) =>
+      delete('/api/admin/data/$collection/$id');
+
   /* ---------------- auth ---------------- */
 
   static Future<bool> isLoggedIn() async {

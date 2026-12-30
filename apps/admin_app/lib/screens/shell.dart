@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/nav.dart';
 import '../core/theme.dart';
+import 'bookings_screen.dart';
+import 'customers_screen.dart';
 import 'dashboard.dart';
+import 'providers_screen.dart';
 import 'section_screen.dart';
 
 class AdminShell extends StatefulWidget {
@@ -33,6 +36,12 @@ class _AdminShellState extends State<AdminShell> {
     Widget body;
     if (_slug == '') {
       body = DashboardScreen(onNavigate: _navigate);
+    } else if (_slug == 'all-bookings') {
+      body = const BookingsScreen();
+    } else if (_slug == 'customers') {
+      body = const CustomersScreen();
+    } else if (_slug == 'service-providers') {
+      body = const ProvidersScreen();
     } else {
       body = SectionScreen(slug: _slug, onNavigate: _navigate);
     }
