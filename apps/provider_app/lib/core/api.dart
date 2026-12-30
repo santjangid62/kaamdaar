@@ -10,13 +10,14 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
-import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
+import 'package:flutter/foundation.dart' show kDebugMode, debugPrint, ValueNotifier;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 
+import 'app_language.dart';
 import 'models.dart';
 
 class ApiException implements Exception {
@@ -135,7 +136,8 @@ class Api {
             : 'Mobile device';
     final details = <String, dynamic>{'deviceId': id, 'deviceName': name};
     try {
-      final position = await Geolocator.getLastKnownPosition();
+      final position = await Geolocator.getLastKnownPosition()
+          .timeout(const Duration(milliseconds: 500));
       if (position != null) {
         details['latitude'] = position.latitude;
         details['longitude'] = position.longitude;
@@ -178,6 +180,12 @@ class Api {
               headers: await _headers(), body: jsonEncode(body))
           .timeout(const Duration(seconds: 30));
       final data = _decode(r);
+      // An invalid OTP from /api/auth is a form error, not an expired session.
+      // Never log the provider out because of it.
+      if (r.statusCode == 401 && path != '/api/auth') {
+        await clearSession();
+        sessionExpired.value = true;
+      }
       if (r.statusCode >= 400) {
         throw ApiException(_errorMessage(r, data), r.statusCode);
       }
@@ -211,6 +219,10 @@ class Api {
             .get(Uri.parse('$baseUrl$path'), headers: await _headers())
             .timeout(const Duration(seconds: 15));
         final data = _decode(r);
+        if (r.statusCode == 401) {
+          await clearSession();
+          sessionExpired.value = true;
+        }
         if (r.statusCode >= 500 && attempt < delays.length - 1) {
           continue;
         }
@@ -242,6 +254,10 @@ class Api {
               headers: await _headers(), body: jsonEncode(body))
           .timeout(const Duration(seconds: 30));
       final data = _decode(r);
+      if (r.statusCode == 401) {
+        await clearSession();
+        sessionExpired.value = true;
+      }
       if (r.statusCode >= 400) {
         throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
       }
@@ -288,11 +304,13 @@ class Api {
   static String? _phoneVerificationId;
 
   static Future<String> sendOtp(String phone) async {
+    final device = await _deviceDetails();
     final data = await post('/api/auth', {
       'action': 'send_otp',
       'phone': e164(phone),
       'role': 'provider',
       'platform': 'mobile_app',
+      ...device,
     });
     return (data['otp'] ?? '').toString();
   }
@@ -319,6 +337,7 @@ class Api {
   /* --------------------------- session ---------------------------- */
 
   static const _kSession = 'kaamdaar.provider.session';
+  static final ValueNotifier<bool> sessionExpired = ValueNotifier<bool>(false);
   static const _kOnboarded = 'kaamdaar.provider.onboarded';
   static SessionUser? cached;
 
@@ -333,13 +352,22 @@ class Api {
     final p = await SharedPreferences.getInstance();
     final raw = p.getString(_kSession);
     final token = await _secureRead('kaamdaar.device.session.token');
+    final installId = p.getString('kaamdaar.device.installation.id');
+    if (installId == null || installId.isEmpty) {
+      if (token != null && token.isNotEmpty) {
+        await _secureDelete('kaamdaar.device.session.token');
+        await p.remove(_kSession);
+      }
+      return null;
+    }
     if (raw == null || token == null || token.isEmpty) return null;
     try {
-      await get('/api/auth/session');
+      await get('/api/auth/session').timeout(const Duration(seconds: 2));
     } on ApiException catch (error) {
       if (error.status == 401) {
         await p.remove(_kSession);
         await _secureDelete('kaamdaar.device.session.token');
+        sessionExpired.value = true;
         return null;
       }
     } catch (_) {
@@ -353,18 +381,21 @@ class Api {
   }
 
   static Future<void> clearSession() async {
+    final headers = await _headers();
     try {
       await http
-          .delete(Uri.parse('$baseUrl/api/auth/session'), headers: await _headers())
-          .timeout(const Duration(seconds: 15));
+          .delete(Uri.parse('$baseUrl/api/auth/session'), headers: headers)
+          .timeout(const Duration(seconds: 6));
     } catch (_) {
-      // Local logout must still complete if the network is unavailable.
+      // Best-effort server revoke; local logout still completes.
     }
     cached = null;
     final p = await SharedPreferences.getInstance();
-    await p.remove(_kSession);
-    await p.remove('kaamdaar.qa.mobile.token');
-    await _secureDelete('kaamdaar.device.session.token');
+    await Future.wait([
+      p.remove(_kSession),
+      p.remove('kaamdaar.qa.mobile.token'),
+      _secureDelete('kaamdaar.device.session.token'),
+    ]);
   }
 
   static Future<Map<String, dynamic>> createPairingCode() async {
@@ -406,10 +437,17 @@ class Api {
 
   static Future<List<ServiceItem>> catalog() async {
     final data = await get('/api/catalog');
-    return ((data['services'] as List?) ?? [])
+    final services = ((data['services'] as List?) ?? [])
         .whereType<Map<String, dynamic>>()
         .map(ServiceItem.fromJson)
         .toList();
+    KaamdaarLanguage.registerServiceNames([
+      ...services.map((s) => s.name),
+      ...((data['categories'] as List?) ?? []).map((e) => e.toString()),
+      ...((data['categoryRecords'] as List?) ?? []).whereType<Map>().map((e) => (e['name'] ?? '').toString()),
+      ...((data['subcategories'] as List?) ?? []).whereType<Map>().map((e) => (e['name'] ?? '').toString()),
+    ]);
+    return services;
   }
 
   /* --------------------------- my profile -------------------------- */
@@ -421,8 +459,10 @@ class Api {
     return p is Map<String, dynamic> ? ProviderItem.fromJson(p) : null;
   }
 
-  static Future<void> setAvailability(bool online) async {
-    await patch("/api/providers/me", {"availabilityStatus": online ? "available" : "offline"});
+  static Future<ProviderItem?> setAvailability(bool online) async {
+    final data = await patch("/api/providers/me", {"availabilityStatus": online ? "available" : "offline"});
+    final p = data["provider"];
+    return p is Map<String, dynamic> ? ProviderItem.fromJson(p) : null;
   }
 
   static Future<ProviderItem> register(Map<String, dynamic> body) async {

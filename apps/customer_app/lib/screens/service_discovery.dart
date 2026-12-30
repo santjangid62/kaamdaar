@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../core/tr_text.dart';
 
 import '../core/api.dart';
 
@@ -309,7 +310,7 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
                     const SizedBox(height: 5),
                     Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: active ? KColors.flame : KColors.navy,
+                      style: TextStyle(color: active ? KColors.flame : KColors.accent,
                         fontSize: 10.5, fontWeight: active ? FontWeight.w500 : FontWeight.w500)),
                   ]),
                 ),
@@ -400,76 +401,67 @@ class _BlinkitStyleServiceCatalogState extends State<BlinkitStyleServiceCatalog>
               physics: const NeverScrollableScrollPhysics(),
               itemCount: bundles.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3, mainAxisSpacing: 11, crossAxisSpacing: 11,
-                childAspectRatio: .59,
+                crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12,
+                mainAxisExtent: 162,
               ),
               itemBuilder: (context, index) {
                 final bundle = bundles[index];
                 final leaves = _leaves(bundle);
                 final count = leaves.fold<int>(0, (sum, item) => sum + (_counts[item.id] ?? 0));
-                return InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => _CategoryBrowseScreen(
-                      title: bundle.name, services: widget.services, bundle: bundle,
-                      subcategories: widget.subcategories,
-                      providerCounts: _counts, latitude: widget.latitude, longitude: widget.longitude,
-                      onServiceTap: widget.onServiceTap,
-                    ),
-                  )),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(7, 12, 7, 9),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [KColors.card, KColors.cardAlt.withOpacity(.55)],
+                return Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => _CategoryBrowseScreen(
+                        title: bundle.name, services: widget.services, bundle: bundle,
+                        subcategories: widget.subcategories,
+                        providerCounts: _counts, latitude: widget.latitude, longitude: widget.longitude,
+                        onServiceTap: widget.onServiceTap,
                       ),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: KColors.border),
-                      boxShadow: [BoxShadow(color: KColors.text.withOpacity(.07), blurRadius: 16, offset: const Offset(0, 7))],
-                    ),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Container(
-                        width: 54, height: 54,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [KColors.flame.withOpacity(.20), KColors.amber.withOpacity(.16)],
+                    )),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
+                      decoration: BoxDecoration(
+                        color: KColors.card,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: KColors.border),
+                        boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.08), blurRadius: 16, offset: const Offset(0, 6))],
+                      ),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Container(
+                          width: 78, height: 62,
+                          decoration: BoxDecoration(
+                            color: KColors.cardAlt,
+                            borderRadius: BorderRadius.circular(16),
                           ),
-                          borderRadius: BorderRadius.circular(17),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: bundle.image.trim().isNotEmpty
-                            ? Image.network(
-                                bundle.image,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Icon(
+                          clipBehavior: Clip.antiAlias,
+                          child: bundle.image.trim().isNotEmpty
+                              ? Image.network(
+                                  bundle.image,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Icon(
+                                    _catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
+                                    size: 30, color: KColors.accent,
+                                  ),
+                                )
+                              : Icon(
                                   _catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
-                                  size: 27, color: KColors.flame,
+                                  size: 30, color: KColors.accent,
                                 ),
-                              )
-                            : Icon(
-                                _catalogIconFor(bundle.icon.isEmpty ? bundle.name : bundle.icon),
-                                size: 27, color: KColors.flame,
-                              ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(bundle.name, maxLines: 2, textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10.5, height: 1.22, fontWeight: FontWeight.w500, color: KColors.text)),
-                      const SizedBox(height: 5),
-                      _CatalogCountBadge(
-                        label: '${leaves.length} service${leaves.length == 1 ? '' : 's'}',
-                        color: const Color(0xFF2563EB),
-                      ),
-                      const SizedBox(height: 2),
-                      _CatalogCountBadge(
-                        label: '$count online',
-                        color: count > 0 ? const Color(0xFF059669) : const Color(0xFFB91C1C),
-                      ),
-                    ]),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(bundle.name, maxLines: 2, textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600, color: KColors.accent)),
+                        const SizedBox(height: 5),
+                        _CatalogCountBadge(
+                          label: '$count online',
+                          color: count > 0 ? const Color(0xFF1E9E6A) : const Color(0xFFB91C1C),
+                        ),
+                      ]),
+                    ),
                   ),
                 );
               },
@@ -737,7 +729,7 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
                             Container(
                               width: 34, height: 34,
                               decoration: BoxDecoration(
-                                gradient: const LinearGradient(colors: [Color(0xFFFF9A2E), KColors.flame]),
+                                gradient: const LinearGradient(colors: [Color(0xFF4A7DC9), KColors.flame]),
                                 shape: BoxShape.circle,
                                 boxShadow: [BoxShadow(color: KColors.flame.withOpacity(.28), blurRadius: 10, offset: const Offset(0, 4))],
                               ),
@@ -753,9 +745,12 @@ class _CategoryBrowseScreenState extends State<_CategoryBrowseScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(children: [
-                              Text(service.price == 0 ? 'Price on request' : 'Starting ₹${service.price}',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: KColors.flame)),
-                              const Spacer(),
+                              Expanded(
+                                child: Text(service.price == 0 ? 'Price on request' : 'Starting ₹${service.price}',
+                                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: KColors.flame)),
+                              ),
+                              const SizedBox(width: 6),
                               Text('View details', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500, color: KColors.muted)),
                             ]),
                           ),
@@ -812,8 +807,11 @@ class ProviderCountLabel extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
     Icon(Icons.circle, size: 7, color: count == null ? KColors.textDim : (count! > 0 ? const Color(0xFF4ADE80) : Colors.redAccent)),
     const SizedBox(width: 5),
-    Text(count == null ? 'Availability checking' : '$count providers online',
-      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w500,
-        color: count == null ? KColors.muted : (count! > 0 ? const Color(0xFF4ADE80) : Colors.redAccent))),
+    Flexible(
+      child: Text(count == null ? 'Availability checking' : '$count providers online',
+        maxLines: 1, overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w500,
+          color: count == null ? KColors.muted : (count! > 0 ? const Color(0xFF4ADE80) : Colors.redAccent))),
+    ),
   ]);
 }

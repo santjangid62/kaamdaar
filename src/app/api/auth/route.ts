@@ -7,13 +7,14 @@ import { createHash } from "node:crypto";
 import { find, get, insert, patch, ready, remove, upsert } from "../../../server/db";
 import type { Provider, User } from "../../../lib/types";
 import { createUserRegisteredNotification } from "../../../server/notifications";
-import { normalizeIndianPhone, verifyFirebasePhoneToken } from "../../../server/firebase-auth";
-import { createDeviceSession, createWebSessionToken } from "../../../server/device-sessions";
+import { firebaseIdentityFromRequest, normalizeIndianPhone, verifyFirebasePhoneToken } from "../../../server/firebase-auth";
+import { createDeviceSession, createWebSessionToken, deviceConflictMessage, getActiveDeviceSession } from "../../../server/device-sessions";
 import { recordAudit } from "../../../server/audit";
 import { devOtpCode, devPhoneLoginError } from "../../../server/dev-auth";
 import { migrateLegacyBlockedIfNeeded, refreshAccountStatus, type CustomerAccount } from "../../../server/suspension";
 import { checkRateLimit, clientIp, safeEqualText } from "../../../server/security";
 import { safeOwnProvider, safeUser } from "../../../server/public-data";
+import { applyReferralForNewUser } from "../../../server/referrals";
 
 const PHONE_RE = /^\+91[6-9]\d{9}$/;
 
@@ -40,6 +41,7 @@ export async function POST(req: Request) {
     otp?: string;
     deviceId?: string;
     deviceName?: string;
+    referralCode?: string;
     locationLabel?: string;
     latitude?: number;
     longitude?: number;
@@ -111,6 +113,40 @@ export async function POST(req: Request) {
         );
       }
     }
+    // One account = one phone. Before sending any OTP, check whether the same
+    // number is still logged in on another phone. If it is, stop here so the
+    // second phone shows the "already logged in" popup instead of an OTP box.
+    if (platform === "mobile_app" && body.deviceId?.trim()) {
+      let accountId = "";
+      if (role === "provider") {
+        const own = await find<Provider & { id: string }>(
+          "providers",
+          (p) => normalizeIndianPhone(p.phone ?? "") === phone,
+        );
+        accountId = own[0]?.id ?? "";
+      } else {
+        const own = await find<User & { id: string }>(
+          "users",
+          (u) => normalizeIndianPhone(u.phone ?? "") === phone,
+        );
+        accountId = own[0]?.id ?? "";
+      }
+      if (accountId) {
+        const active = await getActiveDeviceSession(role, accountId);
+        if (active && active.deviceId !== body.deviceId.trim()) {
+          return NextResponse.json({
+            code: "DEVICE_ALREADY_ACTIVE",
+            error: deviceConflictMessage(active),
+            existingDevice: {
+              deviceName: active.deviceName || "Unknown device",
+              location: active.locationLabel || "Location unavailable",
+              locationAt: active.locationAt ?? null,
+              loginAt: active.loginAt ?? 0,
+            },
+          }, { status: 409 });
+        }
+      }
+    }
     const otp = String(Math.floor(100000 + Math.random() * 900000));
     const otpId = `${role}:${phone}`;
     await upsert("loginOtps" as never, otpId, {
@@ -124,6 +160,27 @@ export async function POST(req: Request) {
     // customer record). Returning the OTP lets the client show it on screen
     // without Firebase SMS during this testing phase.
     return NextResponse.json({ otp, expiresInSec: 300 });
+  } else if (body.action === "verify_profile_otp") {
+    // Confirms an OTP for a profile change on the already signed-in device.
+    // It checks the code only and does not create or replace a device session.
+    if (role !== "customer" || !phone) {
+      return NextResponse.json({ error: "A valid Indian mobile number is required" }, { status: 400 });
+    }
+    const identity = await firebaseIdentityFromRequest(req);
+    if (!identity || identity.role !== "customer" || normalizeIndianPhone(identity.phone ?? "") !== phone) {
+      return NextResponse.json({ error: "Sign in to your account to verify this OTP" }, { status: 401 });
+    }
+    const otpId = `customer:${phone}`;
+    const record = await get<{ id: string; otp?: string; expiresAt?: number }>(
+      "loginOtps" as never,
+      otpId,
+    );
+    if (!record || !record.otp || !safeEqualText((body.otp ?? "").trim(), String(record.otp)) ||
+        Number(record.expiresAt ?? 0) < Date.now()) {
+      return NextResponse.json({ error: "Invalid or expired OTP" }, { status: 401 });
+    }
+    await remove("loginOtps" as never, record.id);
+    return NextResponse.json({ verified: true });
   } else if (body.action === "verify_otp") {
     if (!phone) {
       return NextResponse.json({ error: "A valid Indian mobile number is required" }, { status: 400 });
@@ -188,9 +245,12 @@ export async function POST(req: Request) {
       });
       if ("conflict" in result) {
         const d = result.conflict.existingDevice;
-        const when = d.loginAt ? new Date(d.loginAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "Unknown";
-        const locationTime = d.locationAt ? new Date(d.locationAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "";
-        const message = `${result.conflict.error} Authorized device: ${d.deviceName}. Location: ${d.location}.${locationTime ? ` Location updated: ${locationTime}.` : ""} Login time: ${when}.`;
+        const message = deviceConflictMessage({
+          deviceName: d.deviceName,
+          locationLabel: d.location,
+          locationAt: d.locationAt,
+          loginAt: d.loginAt,
+        });
         return { sessionToken: undefined, response: NextResponse.json({ ...result.conflict, error: message }, { status: 409 }) };
       }
       return { sessionToken: result.token, response: null };
@@ -251,7 +311,7 @@ export async function POST(req: Request) {
     const response = NextResponse.json({ provider: safeOwnProvider(provider as Provider & Record<string, unknown>), ...(mobileSession.sessionToken ? { sessionToken: mobileSession.sessionToken } : {}) });
     if (body.platform === "web") {
       const token = createWebSessionToken({ phone, uid: verifiedUid, role: "provider", accountId: provider.id });
-      response.cookies.set({ name: "kaamdaar_session", value: token, httpOnly: true, secure: process.env.NODE_ENV !== "development", sameSite: "lax", path: "/", maxAge: 12 * 60 * 60 });
+      response.cookies.set({ name: "kaamdaar_session", value: token, httpOnly: true, secure: process.env.NODE_ENV !== "development", sameSite: "lax", path: "/", maxAge: 30 * 24 * 60 * 60 });
     }
     return response;
   }
@@ -284,7 +344,7 @@ export async function POST(req: Request) {
     const response = NextResponse.json({ user: safeUser(account as User & Record<string, unknown>), isNew: false, ...(account.status === "suspended" ? { suspended: true } : {}), ...(mobileSession.sessionToken ? { sessionToken: mobileSession.sessionToken } : {}) });
     if (body.platform === "web") {
       const token = createWebSessionToken({ phone, uid: verifiedUid, role: "customer", accountId: account.id });
-      response.cookies.set({ name: "kaamdaar_session", value: token, httpOnly: true, secure: process.env.NODE_ENV !== "development", sameSite: "lax", path: "/", maxAge: 12 * 60 * 60 });
+      response.cookies.set({ name: "kaamdaar_session", value: token, httpOnly: true, secure: process.env.NODE_ENV !== "development", sameSite: "lax", path: "/", maxAge: 30 * 24 * 60 * 60 });
     }
     return response;
   }
@@ -303,6 +363,13 @@ export async function POST(req: Request) {
   });
   const mobileSession = await issueMobileSession("customer", user.id);
   if (mobileSession.response) return mobileSession.response;
+  if (body.referralCode) {
+    try {
+      await applyReferralForNewUser(user, body.referralCode);
+    } catch (error) {
+      console.error("[referral] signup referral could not be applied", error);
+    }
+  }
   await createUserRegisteredNotification(user);
   try {
     await recordAudit({ actor: "customer", action: "login", module: "Authentication", title: "New customer verified phone login", description: `platform=${platform}`, severity: "success" });
@@ -310,7 +377,7 @@ export async function POST(req: Request) {
   const response = NextResponse.json({ user: safeUser(user), isNew: true, ...(mobileSession.sessionToken ? { sessionToken: mobileSession.sessionToken } : {}) });
   if (body.platform === "web") {
     const token = createWebSessionToken({ phone, uid: verifiedUid, role: "customer", accountId: user.id });
-    response.cookies.set({ name: "kaamdaar_session", value: token, httpOnly: true, secure: process.env.NODE_ENV !== "development", sameSite: "lax", path: "/", maxAge: 12 * 60 * 60 });
+    response.cookies.set({ name: "kaamdaar_session", value: token, httpOnly: true, secure: process.env.NODE_ENV !== "development", sameSite: "lax", path: "/", maxAge: 30 * 24 * 60 * 60 });
   }
   return response;
 }

@@ -22,7 +22,7 @@ function initialForm(def: SectionDef, row?: Record<string, string | number>): Fo
     const value = row?.[f.key];
     if (value === undefined || value === null) {
       state[f.key] = "";
-    } else if (f.type === "list" && Array.isArray(value)) {
+    } else if ((f.type === "list" || f.type === "images") && Array.isArray(value)) {
       state[f.key] = (value as unknown as string[]).join("\n");
     } else if (f.type === "multiselect" && Array.isArray(value)) {
       state[f.key] = (value as unknown as string[]).join(",");
@@ -45,7 +45,7 @@ function toPayload(def: SectionDef, form: FormState): Record<string, unknown> {
       payload[f.key] = n;
     } else if (f.type === "toggle") {
       payload[f.key] = raw === "true" || raw === "on";
-    } else if (f.type === "list") {
+    } else if (f.type === "list" || f.type === "images") {
       payload[f.key] = raw
         .split("\n")
         .map((line) => line.trim().replace(/^[•\-]\s*/, ""))
@@ -69,6 +69,7 @@ function UploadField({ field, value, onChange }: { field: Field; value: string; 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isPdf = /\.pdf(\?|$)/i.test(value);
+  const isVideo = /\.(mp4|webm)(\?|$)/i.test(value);
   async function pick(file: File | undefined) {
     if (!file) return;
     setBusy(true);
@@ -93,6 +94,8 @@ function UploadField({ field, value, onChange }: { field: Field; value: string; 
         {value ? (
           isPdf ? (
             <a href={value} target="_blank" rel="noreferrer" className="flex h-14 w-14 items-center justify-center rounded-lg bg-red-50 text-[11px] font-normal text-red-600">PDF</a>
+          ) : isVideo ? (
+            <video src={value} muted playsInline className="h-14 w-14 rounded-lg border border-slate-200 bg-black object-cover" />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={value} alt={field.label} className="h-14 w-14 rounded-lg border border-slate-200 object-cover" />
@@ -103,7 +106,7 @@ function UploadField({ field, value, onChange }: { field: Field; value: string; 
         <div className="flex flex-1 flex-wrap items-center gap-2">
           <button type="button" disabled={busy} onClick={() => inputRef.current?.click()}
             className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-normal text-slate-700 hover:bg-slate-50 disabled:opacity-50">
-            {busy ? "Uploading…" : value ? "Replace" : field.type === "image" ? "Upload photo" : "Upload file"}
+            {busy ? "Uploading…" : value ? "Replace" : field.type === "image" ? "Upload media" : "Upload file"}
           </button>
           {value && (
             <>
@@ -111,12 +114,65 @@ function UploadField({ field, value, onChange }: { field: Field; value: string; 
               <button type="button" onClick={() => onChange("")} className="text-xs text-red-500 underline">Remove</button>
             </>
           )}
-          <span className="w-full text-[11px] text-slate-400">JPG, PNG, WEBP or PDF · max 5 MB</span>
+          <span className="w-full text-[11px] text-slate-400">{field.type === "image" ? "JPG, PNG, WEBP or GIF · max 5 MB" : "JPG, PNG, WEBP, GIF, PDF or MP4 · video max 10 MB"}</span>
         </div>
       </div>
       <input ref={inputRef} type="file" className="hidden"
-        accept={field.type === "image" ? "image/jpeg,image/png,image/webp" : "image/jpeg,image/png,image/webp,application/pdf"}
+        accept={field.type === "image" ? "image/jpeg,image/png,image/webp,image/gif" : "image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4"}
         onChange={(e) => void pick(e.target.files?.[0])} />
+      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+function ImagesField({ field, value, onChange }: { field: Field; value: string; onChange: (v: string) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const urls = value.split("\n").map((line) => line.trim()).filter(Boolean);
+  async function pick(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setBusy(true);
+    setError(null);
+    const added: string[] = [];
+    try {
+      for (const file of Array.from(files)) {
+        const body = new FormData();
+        body.append("file", file);
+        const res = await fetch("/api/admin/uploads", { method: "POST", body });
+        const data = await res.json().catch(() => ({})) as { url?: string; error?: string };
+        if (!res.ok || !data.url) throw new Error(data.error || "Upload failed");
+        added.push(data.url);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Upload failed");
+    } finally {
+      if (added.length) onChange([...urls, ...added].join("\n"));
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  }
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap gap-2">
+        {urls.map((url, index) => (
+          <div key={`${url}-${index}`} className="relative">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={url} alt={`${field.label} ${index + 1}`} className="h-16 w-24 rounded-lg border border-slate-200 object-cover" />
+            <button type="button" onClick={() => onChange(urls.filter((_, i) => i !== index).join("\n"))}
+              className="absolute -right-1.5 -top-1.5 rounded-full bg-red-500 px-1.5 text-[11px] leading-4 text-white" title="Remove">×</button>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button type="button" disabled={busy} onClick={() => inputRef.current?.click()}
+          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-normal text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+          {busy ? "Uploading…" : "Upload images"}
+        </button>
+        <span className="text-[11px] text-slate-400">Select one or more images · JPG, PNG, WEBP or GIF · max 5 MB each</span>
+      </div>
+      <input ref={inputRef} type="file" multiple className="hidden" accept="image/jpeg,image/png,image/webp,image/gif"
+        onChange={(e) => void pick(e.target.files)} />
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
   );
@@ -125,6 +181,9 @@ function UploadField({ field, value, onChange }: { field: Field; value: string; 
 function FieldInput({ field, value, onChange }: { field: Field; value: string; onChange: (v: string) => void }) {
   if (field.type === "image" || field.type === "file") {
     return <UploadField field={field} value={value} onChange={onChange} />;
+  }
+  if (field.type === "images") {
+    return <ImagesField field={field} value={value} onChange={onChange} />;
   }
   if (field.type === "toggle") {
     return (
@@ -586,7 +645,7 @@ export default function SectionClient({ def }: { def: SectionDef }) {
               {(def.fields ?? []).map((f) => (
                 <label
                   key={f.key}
-                  className={f.full || f.type === "textarea" || f.type === "list" || f.type === "image" || f.type === "file" ? "sm:col-span-2" : ""}
+                  className={f.full || f.type === "textarea" || f.type === "list" || f.type === "image" || f.type === "images" || f.type === "file" ? "sm:col-span-2" : ""}
                 >
                   <span className="mb-1 block text-xs font-normal text-slate-500">
                     {f.label}

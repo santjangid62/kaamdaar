@@ -113,8 +113,8 @@ export default function BookingBox({
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-2.5">
-        <button type="button" onClick={() => setMode("instant")} className={`min-h-11 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${mode === "instant" ? "border-flame bg-flame text-[#071B30]" : "border-[#C9D9EC] bg-white text-navy hover:border-primary"}`}>{s.booking.instantCta}</button>
-        <button type="button" onClick={() => setMode("scheduled")} className={`min-h-11 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${mode === "scheduled" ? "border-flame bg-flame text-[#071B30]" : "border-[#C9D9EC] bg-white text-navy hover:border-primary"}`}>{s.booking.scheduledCta}</button>
+        <button type="button" onClick={() => setMode("instant")} className={`min-h-11 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${mode === "instant" ? "border-flame bg-flame text-[#0F2244]" : "border-[#C9D9EC] bg-white text-navy hover:border-primary"}`}>{s.booking.instantCta}</button>
+        <button type="button" onClick={() => setMode("scheduled")} className={`min-h-11 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${mode === "scheduled" ? "border-flame bg-flame text-[#0F2244]" : "border-[#C9D9EC] bg-white text-navy hover:border-primary"}`}>{s.booking.scheduledCta}</button>
       </div>
 
       <div className="mt-5">
@@ -142,7 +142,7 @@ export default function BookingBox({
               onClick={() => setDate(d.value)}
               className={`rounded-lg border px-1 py-2 text-[11px] font-normal leading-4 transition ${
                 date === d.value
-                  ? "border-flame bg-flame text-[#071B30]"
+                  ? "border-flame bg-flame text-[#0F2244]"
                   : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
               }`}
             >
@@ -169,7 +169,7 @@ export default function BookingBox({
                 onClick={() => setTime(slot.start)}
                 className={`rounded-lg border px-1 py-2 text-xs font-normal transition ${
                   time === slot.start
-                    ? "border-flame bg-flame text-[#071B30]"
+                    ? "border-flame bg-flame text-[#0F2244]"
                     : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
                 }`}
               >

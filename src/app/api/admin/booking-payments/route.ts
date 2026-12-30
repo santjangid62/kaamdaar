@@ -4,6 +4,7 @@ import { isAuthed, getAdminSession } from "../../../../lib/admin/auth";
 import { hasPermission } from "../../../../lib/admin/permissions";
 import { appendEvents, newEvent } from "../../../../server/events";
 import { debitCommission } from "../../../../server/wallet";
+import { notifyCustomerPush } from "../../../../server/fcm";
 import type { Booking } from "../../../../lib/types";
 
 export async function GET() {
@@ -73,5 +74,17 @@ export async function PATCH(req: Request) {
   const updated = await patch<Booking>("bookings", booking.id, body.action === "verify"
     ? { paymentStatus: "verified", paidAt: now, paymentVerifiedAt: now, paymentVerifiedBy: "admin", events }
     : { paymentStatus: "disputed", paymentDisputeNote: String(body.note ?? "Needs review").slice(0,300), events });
+  if (body.action === "verify" && updated) {
+    try {
+      await notifyCustomerPush(booking.userId, {
+        type: "payment_verified",
+        title: "Payment received — invoice ready",
+        body: `Your ${booking.paymentMethod?.toUpperCase() ?? ""} payment of ₹${booking.amount} for ${booking.serviceName || "your booking"} is verified. The invoice is ready to download.`,
+        bookingId: booking.id,
+      });
+    } catch (error) {
+      console.error("[fcm] admin payment verified push failed", error);
+    }
+  }
   return NextResponse.json({ booking: updated });
 }

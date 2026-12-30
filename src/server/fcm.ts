@@ -1,4 +1,5 @@
 import { createSign } from "node:crypto";
+import { get, patch } from "./db";
 
 type ServiceAccount = {
   project_id: string;
@@ -75,7 +76,8 @@ export async function sendProviderJobOffer(
     },
   };
 
-  await Promise.all(tokens.map(async (token) => {
+  const uniqueTokens = [...new Set(tokens.map((token) => token.trim()).filter(Boolean))];
+  await Promise.all(uniqueTokens.map(async (token) => {
     const response = await fetch(
       `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
       {
@@ -178,6 +180,194 @@ export async function sendProviderBookingCancelled(
   }));
 }
 
+
+export type CustomerPushPayload = {
+  type: string;
+  title: string;
+  body: string;
+  bookingId?: string;
+  ttlSeconds?: number;
+};
+
+export type CustomerPushResult = {
+  tokens: number;
+  sent: number;
+  failed: number;
+  errors: string[];
+  /** Tokens that FCM rejected as unregistered or permanently invalid. */
+  invalidTokens: string[];
+};
+
+/** True when an FCM error means this device token can never work again. */
+function isInvalidTokenError(status: number, detail: string): boolean {
+  let errorStatus = "";
+  let errorCode = "";
+  let message = detail;
+  try {
+    const parsed = JSON.parse(detail) as {
+      error?: { status?: string; message?: string; details?: Array<{ errorCode?: string }> };
+    };
+    errorStatus = parsed.error?.status ?? "";
+    message = parsed.error?.message ?? detail;
+    errorCode = parsed.error?.details?.find((entry) => entry?.errorCode)?.errorCode ?? "";
+  } catch {
+    // Non-JSON error body: fall back to the HTTP status.
+  }
+  if (status === 404 || errorStatus === "NOT_FOUND" || errorCode === "UNREGISTERED") return true;
+  if (errorCode === "SENDER_ID_MISMATCH") return true;
+  if (
+    (status === 400 || errorStatus === "INVALID_ARGUMENT" || errorCode === "INVALID_ARGUMENT") &&
+    /registration token/i.test(message)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Send a visible notification to customer devices (Android app + web).
+ * The top-level `notification` block lets Android and the web service worker
+ * show the alert while the app is closed; the data block carries the booking
+ * id so the app can open the right booking.
+ */
+export async function sendCustomerPush(
+  tokens: string[],
+  payload: CustomerPushPayload,
+): Promise<CustomerPushResult> {
+  const unique = [...new Set(tokens.map((token) => token.trim()).filter(Boolean))];
+  const result: CustomerPushResult = { tokens: unique.length, sent: 0, failed: 0, errors: [], invalidTokens: [] };
+  if (unique.length === 0) return result;
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw) {
+    result.errors.push("FIREBASE_SERVICE_ACCOUNT_JSON is not configured");
+    return result;
+  }
+  const account = JSON.parse(raw) as ServiceAccount;
+  const projectId = process.env.FIREBASE_PROJECT_ID || account.project_id;
+  if (!account.client_email || !account.private_key || !projectId) {
+    result.errors.push("Firebase service account is missing required fields");
+    return result;
+  }
+  const bearer = await accessToken(account);
+  const ttl = Math.max(60, Math.round(payload.ttlSeconds ?? 3600));
+  const data: Record<string, string> = {
+    type: payload.type,
+    title: payload.title,
+    body: payload.body,
+  };
+  if (payload.bookingId) data.bookingId = payload.bookingId;
+  await Promise.all(unique.map(async (token) => {
+    try {
+      const response = await fetch(
+        `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${bearer}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            message: {
+              token,
+              notification: { title: payload.title, body: payload.body },
+              data,
+              android: {
+                priority: "HIGH",
+                ttl: `${ttl}s`,
+                collapseKey: payload.bookingId ? `kaamdaar_booking_${payload.bookingId}` : `kaamdaar_${payload.type}`,
+                notification: {
+                  channelId: "kaamdaar_updates_v1",
+                  sound: "default",
+                },
+              },
+              webpush: {
+                headers: { Urgency: "high", TTL: String(ttl) },
+                notification: {
+                  title: payload.title,
+                  body: payload.body,
+                  icon: "/kaamdaar-icon.png",
+                },
+              },
+            },
+          }),
+        },
+      );
+      if (response.ok) {
+        result.sent += 1;
+        return;
+      }
+      result.failed += 1;
+      const detail = await response.text();
+      result.errors.push(`${response.status} ${detail.slice(0, 200)}`);
+      if (isInvalidTokenError(response.status, detail)) result.invalidTokens.push(token);
+      console.error("[fcm] customer push failed", response.status, detail.slice(0, 500));
+    } catch (error) {
+      result.failed += 1;
+      result.errors.push(error instanceof Error ? error.message : String(error));
+      console.error("[fcm] customer push request failed", error);
+    }
+  }));
+  return result;
+}
+
+/** Send a push to every saved device token of one customer. */
+export async function notifyCustomerPush(
+  userId: string,
+  payload: CustomerPushPayload,
+): Promise<CustomerPushResult> {
+  if (!userId) return { tokens: 0, sent: 0, failed: 0, errors: [], invalidTokens: [] };
+  const user = await get<{ id?: string; fcmTokens?: string[] }>("users", userId);
+  const tokens = user?.fcmTokens ?? [];
+  const result = await sendCustomerPush(tokens, payload);
+  if (result.invalidTokens.length > 0) {
+    // Re-read before saving so a token saved by another device is kept.
+    const fresh = await get<{ id?: string; fcmTokens?: string[] }>("users", userId);
+    const current = fresh?.fcmTokens ?? [];
+    const invalid = new Set(result.invalidTokens);
+    const kept = current.filter((token) => !invalid.has(token.trim()));
+    if (kept.length !== current.length) {
+      await patch("users", userId, { fcmTokens: kept });
+    }
+  }
+  return result;
+}
+
+/** Notify a Pro that an offer expired without a response (missed booking). */
+export async function sendProviderJobMissed(
+  tokens: string[],
+  booking: { id: string; serviceName?: string; amount?: number },
+): Promise<void> {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw || tokens.length === 0) return;
+  const account = JSON.parse(raw) as ServiceAccount;
+  const projectId = process.env.FIREBASE_PROJECT_ID || account.project_id;
+  if (!account.client_email || !account.private_key || !projectId) return;
+  const bearer = await accessToken(account);
+  await Promise.all([...new Set(tokens)].map(async (token) => {
+    const response = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          token,
+          data: {
+            type: "job_offer_missed",
+            bookingId: booking.id,
+            serviceName: booking.serviceName || "Service",
+            amount: String(Math.round(Number(booking.amount ?? 0))),
+            title: "Booking Missed",
+            body: `${booking.serviceName || "Service"} booking miss ho gayi — 1 minute mein accept nahi kiya.`,
+          },
+          android: { priority: "HIGH", ttl: "300s", collapseKey: `kaamdaar_missed_${booking.id}` },
+        },
+      }),
+    });
+    if (!response.ok) {
+      const detail = await response.text();
+      console.error("[fcm] missed booking push failed", response.status, detail.slice(0, 500));
+    }
+  }));
+}
 
 /** Notify the assigned Pro that the customer submitted payment and needs verification. */
 export async function sendProviderPaymentVerify(

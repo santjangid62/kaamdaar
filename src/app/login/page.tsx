@@ -25,6 +25,7 @@ function LoginFlow() {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next") || "/dashboard";
+  const referralCode = params.get("ref") || "";
   const { signIn, user } = useApp();
   const { s } = useLang();
   // set right before our own redirect so the generic "already signed in"
@@ -101,7 +102,7 @@ function LoginFlow() {
     setError(null);
     setBusy(true);
     try {
-      const { user: record, isNew } = await verifyOtp(phone, otp);
+      const { user: record, isNew } = await verifyOtp(phone, otp, "customer", referralCode);
       handledRedirect.current = true;
       signIn(record);
       // Honour the page the user was on before login (e.g. a booking flow)
@@ -117,6 +118,7 @@ function LoginFlow() {
     } catch (error) {
       otpAttempted.current = "";
       setError(error instanceof Error ? error.message : s.login.verifyFail);
+    } finally {
       setBusy(false);
     }
   }

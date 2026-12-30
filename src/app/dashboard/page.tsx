@@ -9,6 +9,9 @@ import {
   BadgeCheck,
   BookOpenText,
   CalendarDays,
+  Copy,
+  Gift,
+  Share2,
   CheckCircle2,
   Clock,
   HelpCircle,
@@ -82,6 +85,7 @@ function DashboardContent() {
   const [suggestion, setSuggestion] = useState("");
   const [suggestionBusy, setSuggestionBusy] = useState(false);
   const [suggestionStatus, setSuggestionStatus] = useState("");
+  const [copiedCode, setCopiedCode] = useState(false);
 
   useEffect(() => {
     if (booked) document.getElementById("bookings")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -226,7 +230,7 @@ function DashboardContent() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={user.photo} alt={displayName} className="h-12 w-12 rounded-2xl object-cover ring-2 ring-orange-100" />
                 ) : (
-                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-[#0E2E52] to-[#12406F] text-sm font-medium text-white">
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-[#152E57] to-[#2E5C9A] text-sm font-medium text-white">
                     {initials || "K"}
                   </span>
                 )}
@@ -258,7 +262,7 @@ function DashboardContent() {
 
           {/* ── Main content ───────────────────────────── */}
           <main className="min-w-0 space-y-6">
-            <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#071B30] via-[#0E2E52] to-[#12406F] p-6 text-white shadow-[0_20px_50px_-28px_rgba(6,47,88,0.55)] sm:p-7">
+            <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0F2244] via-[#152E57] to-[#2E5C9A] p-6 text-white shadow-[0_20px_50px_-28px_rgba(6,47,88,0.55)] sm:p-7">
               <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-orange-500/20 blur-3xl" />
               <div className="relative flex flex-wrap items-end justify-between gap-5">
                 <div className="min-w-0">
@@ -302,6 +306,50 @@ function DashboardContent() {
                       <p className="mt-1.5 text-xs text-slate-500">{label}</p>
                     </div>
                   ))}
+                </div>
+
+                <div className="rounded-2xl border border-orange-100 bg-gradient-to-r from-orange-50 to-amber-50 p-5 shadow-sm sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <span className="grid h-9 w-9 place-items-center rounded-xl bg-orange-500 text-white"><Gift className="h-4 w-4" /></span>
+                      <div>
+                        <h2 className="text-base font-medium text-slate-900">Refer &amp; Earn</h2>
+                        <p className="mt-0.5 text-xs text-slate-600">Share your code. Earn 5 points for every new customer.</p>
+                      </div>
+                    </div>
+                    <Link href="/refer" className="text-sm font-normal text-orange-600 hover:underline">How it works</Link>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <div className="rounded-xl border border-orange-200 bg-white px-4 py-2.5 font-mono text-sm font-medium text-slate-900">
+                      {user.referralCode || "—"}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!user.referralCode) return;
+                        try { await navigator.clipboard.writeText(user.referralCode); } catch { /* ignore */ }
+                        setCopiedCode(true);
+                        window.setTimeout(() => setCopiedCode(false), 2000);
+                      }}
+                      className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-normal text-white transition hover:bg-orange-600"
+                    >
+                      <Copy className="h-4 w-4" /> {copiedCode ? "Copied" : "Copy code"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!user.referralCode) return;
+                        const link = `${window.location.origin}/login?ref=${encodeURIComponent(user.referralCode)}`;
+                        try { await navigator.clipboard.writeText(link); } catch { /* ignore */ }
+                        setCopiedCode(true);
+                        window.setTimeout(() => setCopiedCode(false), 2000);
+                      }}
+                      className="inline-flex items-center gap-2 rounded-xl border border-orange-300 bg-white px-4 py-2.5 text-sm font-normal text-orange-700 transition hover:bg-orange-50"
+                    >
+                      <Share2 className="h-4 w-4" /> Copy referral link
+                    </button>
+                  </div>
+                  <p className="mt-3 text-xs text-slate-600">Points can be used in your next 3 bookings.</p>
                 </div>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -439,7 +487,7 @@ function DashboardContent() {
                     <textarea value={suggestion} onChange={(e) => setSuggestion(e.target.value)} rows={3} placeholder="Tell us what we can do better..." className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-orange-400" />
                   </label>
                   {suggestionStatus && <p className="text-sm font-normal text-slate-600">{suggestionStatus}</p>}
-                  <button type="submit" disabled={suggestionBusy} className="inline-flex items-center gap-2 rounded-xl bg-[#071B30] px-4 py-2.5 text-sm font-normal text-white transition hover:bg-[#12406F] disabled:opacity-50">
+                  <button type="submit" disabled={suggestionBusy} className="inline-flex items-center gap-2 rounded-xl bg-[#0F2244] px-4 py-2.5 text-sm font-normal text-white transition hover:bg-[#2E5C9A] disabled:opacity-50">
                     <Send className="h-4 w-4" /> {suggestionBusy ? "Sending..." : "Send suggestion"}
                   </button>
                 </form>

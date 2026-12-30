@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, UserRoundPlus, CreditCard, ChevronRight } from "lucide-react";
+import { Bell, UserRoundPlus, CreditCard, ChevronRight, UserX } from "lucide-react";
 
 type Notice = {
   id: string; type: string; title: string; userId: string; userName: string; phone: string;
@@ -117,8 +117,8 @@ export default function AdminNotificationsBell() {
           </header>
           <div className="max-h-[min(65vh,26rem)] overflow-y-auto">
             {items.length ? items.slice(0, 8).map((item) => (
-              <Link key={item.id} href={item.type === "booking_payment_report" ? "/admin/payment-confirmations" : "/admin/customers"} onClick={() => setOpen(false)} className="flex gap-3 border-b border-slate-50 px-4 py-3.5 transition hover:bg-slate-50">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-600">{item.type === "booking_payment_report" ? <CreditCard className="h-4 w-4" /> : <UserRoundPlus className="h-4 w-4" />}</span>
+              <Link key={item.id} href={item.type === "booking_payment_report" ? "/admin/payment-confirmations" : item.type === "customer_account_suspended" ? "/admin/suspended-accounts" : "/admin/customers"} onClick={() => setOpen(false)} className="flex gap-3 border-b border-slate-50 px-4 py-3.5 transition hover:bg-slate-50">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-600">{item.type === "booking_payment_report" ? <CreditCard className="h-4 w-4" /> : item.type === "customer_account_suspended" ? <UserX className="h-4 w-4" /> : <UserRoundPlus className="h-4 w-4" />}</span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-start justify-between gap-2"><span className="text-xs font-normal text-navy">{item.title}</span><span className="shrink-0 text-[10px] text-slate-400">{timeAgo(item.createdAt)}</span></span>
                   <span className="mt-1 block text-[11px] leading-5 text-slate-500">{item.type === "booking_payment_report" ? (item.message ?? item.userName) : `${item.userName} · ${item.phone}`}</span>

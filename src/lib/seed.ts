@@ -306,6 +306,60 @@ export const SERVICES: Service[] = [
     price: 179,
     unit: "per task",
   },
+  {
+    id: "home-refresh-combo",
+    name: "Home Refresh Combo",
+    category: "Cleaning",
+    tagline: "Bathroom surface cleaning + sweeping and mopping + dusting",
+    description:
+      "A complete home refresh in one visit. The Pro cleans bathroom surfaces, sweeps and mops the floors and dusts the rooms. Book all three tasks together at a combo price.",
+    includes: ["Bathroom surface cleaning", "Sweeping and mopping", "Dusting", "Supplies carried by Pro"],
+    excludes: ["Inside bathroom fittings", "Wall washing", "Furniture shifting"],
+    duration: "2–3 hrs",
+    price: 999,
+    unit: "per task",
+    popular: true,
+  },
+  {
+    id: "kitchen-refresh-combo",
+    name: "Kitchen Refresh Combo",
+    category: "Cleaning",
+    tagline: "Fridge surface cleaning + microwave cleaning + gas stove cleaning",
+    description:
+      "Refresh your kitchen in one visit. Includes fridge surface cleaning, microwave cleaning (inside and outside) and gas stove cleaning.",
+    includes: ["Fridge surface cleaning", "Microwave cleaning", "Gas stove cleaning", "Supplies carried by Pro"],
+    excludes: ["Inside fridge deep degreasing", "Chimney motor cleaning", "Cabinet inside cleaning"],
+    duration: "2–3 hrs",
+    price: 699,
+    unit: "per task",
+    popular: true,
+  },
+  {
+    id: "terrace-cleaning",
+    name: "Terrace Cleaning",
+    category: "Cleaning",
+    tagline: "Sweeping, washing and draining the terrace or roof",
+    description:
+      "Terrace and roof cleaning with sweeping, floor scrubbing, washing and drain clearing. Add it to any home cleaning booking or book it alone.",
+    includes: ["Terrace sweeping", "Floor scrubbing and washing", "Drain clearing", "Water supply from customer"],
+    excludes: ["Terrace waterproofing", "Repair work", "Heavy debris removal"],
+    duration: "60–90 min",
+    price: 349,
+    unit: "per task",
+  },
+  {
+    id: "appliance-repair-service",
+    name: "Appliance Repair & Service",
+    category: "Appliances",
+    tagline: "Repair for AC, fridge, washing machine and microwave with 60-day warranty",
+    description:
+      "Doorstep appliance repair and service for AC, fridge, washing machine and microwave. Every repair comes with a 60-day warranty on the repair work and parts fitted by the Pro.",
+    includes: ["Diagnosis at home", "Repair by verified Pro", "60-day warranty on repair"],
+    excludes: ["Gas refilling", "Spare part cost", "Brand warranty work"],
+    duration: "45–90 min",
+    price: 299,
+    unit: "per visit",
+  },
 ];
 
 export function getService(id: string): Service | undefined {

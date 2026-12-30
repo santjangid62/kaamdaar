@@ -3,7 +3,8 @@ library;
 import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../core/tr_text.dart';
 
 import '../core/api.dart';
 import '../core/app_language.dart';
@@ -12,6 +13,7 @@ import '../core/models.dart';
 import '../core/theme.dart';
 import 'auth.dart';
 import 'bookings.dart';
+import 'service.dart' show ServiceDetailScreen;
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -77,9 +79,75 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<bool> _confirmWithOtp() async {
+    final current = _user;
+    if (current == null) return false;
+    String devCode = '';
+    try {
+      devCode = await Api.sendOtp(current.phone);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      return false;
+    }
+    if (!mounted) return false;
+    final controller = TextEditingController();
+    String? error;
+    bool busy = false;
+    final verified = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Verify OTP to update profile'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('Enter the 6-digit OTP sent to +91 ${current.phone.replaceAll('+91', '')}.'),
+            const SizedBox(height: 10),
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              autofocus: true,
+              decoration: const InputDecoration(hintText: '6-digit OTP', counterText: ''),
+            ),
+            if (devCode.isNotEmpty) Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('Test OTP: $devCode', style: const TextStyle(color: KColors.green, fontSize: 12, fontWeight: FontWeight.w500)),
+            ),
+            if (error != null) Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: const TextStyle(color: KColors.red, fontSize: 12)),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: busy ? null : () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: busy ? null : () async {
+                final code = controller.text.replaceAll(RegExp(r'\D'), '');
+                if (code.length != 6) {
+                  setLocal(() => error = 'Enter the 6-digit OTP sent to your mobile');
+                  return;
+                }
+                setLocal(() { busy = true; error = null; });
+                try {
+                  await Api.verifyProfileOtp(current.phone, code);
+                  if (ctx.mounted) Navigator.pop(ctx, true);
+                } catch (e) {
+                  setLocal(() { busy = false; error = e.toString(); });
+                }
+              },
+              child: Text(busy ? 'Verifying…' : 'Verify'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    return verified == true;
+  }
+
   Future<void> _pickProfilePhoto() async {
     final current = _user;
     if (current == null) return;
+    if (!await _confirmWithOtp()) return;
     try {
       final picked = await ImagePicker().pickImage(
         source: ImageSource.gallery,
@@ -142,14 +210,126 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Row(children: [const Icon(Icons.language), const SizedBox(width: 12), const Text('English'), if (current == 'en') const Spacer(), if (current == 'en') Icon(Icons.check, color: KColors.green)])),
           SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'hinglish'),
             child: Row(children: [const Icon(Icons.chat_bubble_outline), const SizedBox(width: 12), const Text('Hinglish'), if (current == 'hinglish') const Spacer(), if (current == 'hinglish') Icon(Icons.check, color: KColors.green)])),
-          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'hi'),
-            child: Row(children: [const Icon(Icons.translate_rounded), const SizedBox(width: 12), const Text('हिन्दी (Hindi)'), if (current == 'hi') const Spacer(), if (current == 'hi') Icon(Icons.check, color: KColors.green)])),
         ],
       ),
     );
     if (selected == null) return;
     await KaamdaarLanguage.save(selected);
     if (mounted) setState(() {});
+  }
+
+  Future<void> _editProfile() async {
+    final current = _user;
+    if (current == null) return;
+    if (!await _confirmWithOtp()) return;
+    final first = TextEditingController(text: current.firstName);
+    final last = TextEditingController(text: current.lastName);
+    final email = TextEditingController(text: current.email);
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit profile'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: first, decoration: const InputDecoration(labelText: 'First name')),
+            const SizedBox(height: 10),
+            TextField(controller: last, decoration: const InputDecoration(labelText: 'Last name (optional)')),
+            const SizedBox(height: 10),
+            TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email (optional)')),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (save == true) {
+      try {
+        final updated = await Api.updateProfile(current.id, {
+          'firstName': first.text.trim(),
+          'lastName': last.text.trim(),
+          'email': email.text.trim(),
+        });
+        if (!mounted) return;
+        setState(() => _user = updated);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated')));
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+    first.dispose();
+    last.dispose();
+    email.dispose();
+  }
+
+  Future<void> _manageSubscription() async {
+    final current = _user;
+    if (current == null) return;
+    final active = current.subscriptionActive;
+    final expiry = current.subscriptionExpiresAt == null
+        ? ''
+        : DateTime.fromMillisecondsSinceEpoch(current.subscriptionExpiresAt!).toLocal().toString().split(' ').first;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(Icons.workspace_premium_rounded, color: KColors.flame, size: 36),
+        title: const Text('Kaamdaar Plus'),
+        content: Text(active
+            ? 'Your subscription is active till $expiry. You get 10% off all bookings.'
+            : 'Subscribe for ₹99 and get 10% off all bookings for 30 days.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: active ? KColors.red : KColors.flame),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(active ? 'Cancel subscription' : 'Subscribe ₹99'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (!active) {
+      // Dummy payment screen: choose a method, then complete a fake payment.
+      final method = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Payment method'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(leading: const Icon(Icons.account_balance_wallet), title: const Text('UPI'), onTap: () => Navigator.pop(ctx, 'UPI')),
+            ListTile(leading: const Icon(Icons.credit_card), title: const Text('Card'), onTap: () => Navigator.pop(ctx, 'Card')),
+          ]),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel'))],
+        ),
+      );
+      if (method == null) return;
+      // Dummy processing delay.
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    try {
+      await Api.setSubscription(current.id, !active);
+      final refreshed = await Api.refreshProfile(current.phone);
+      if (!mounted) return;
+      setState(() => _user = refreshed);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(active ? 'Subscription cancelled' : 'Kaamdaar Plus active — 10% off all bookings'),
+      ));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  void _showRewards() {
+    final points = _user?.rewardsPoints ?? 0;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(Icons.card_giftcard_rounded, color: KColors.flame, size: 36),
+        title: Text('$points reward points'),
+        content: const Text('You earn 1 reward point for every ₹100 of a completed booking. 1 point = ₹1. Turn on "Use reward points" on the booking screen to use points up to 20% of the bill.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+      ),
+    );
   }
 
   Future<void> _logout() async {
@@ -333,14 +513,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(width: 10),
                 _stat('Completed', '$done', Icons.check_circle),
                 const SizedBox(width: 10),
-                _stat('Rating', '4.8', Icons.star),
+                _stat('Rewards', '${_user?.rewardsPoints ?? 0}', Icons.card_giftcard),
               ],
             ),
             const SizedBox(height: 18),
+            _tile(Icons.edit_outlined, 'Edit Profile', _editProfile),
             _tile(Icons.receipt_long, 'My Bookings', () {
               Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const BookingsScreen()));
             }),
+            _tile(Icons.favorite_border_rounded, 'My Wishlist', () async {
+              await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const WishlistScreen()));
+              _load();
+            }),
+            _tile(Icons.card_giftcard_rounded, 'Reward points (${_user?.rewardsPoints ?? 0})', _showRewards),
+            _tile(Icons.workspace_premium_outlined, 'Kaamdaar Plus${_user?.subscriptionActive == true ? ' • Active' : ''}', _manageSubscription),
             _tile(Icons.location_on_outlined, 'Saved Addresses', () async {
               await Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AddressesScreen()));
@@ -352,7 +540,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: Icon(Icons.notifications_active_outlined, color: KColors.navy, size: 22),
+                  secondary: Icon(Icons.notifications_active_outlined, color: KColors.accent, size: 22),
                   title: Text('Notifications', style: TextStyle(fontSize: 14, fontWeight: FontWeight.normal, color: KColors.text)),
                   subtitle: Text(_notificationsEnabled ? 'On — booking and offer alerts' : 'Off — only essential booking updates', style: TextStyle(fontSize: 11.5, color: KColors.muted)),
                   value: _notificationsEnabled,
@@ -367,7 +555,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: Icon(Icons.dark_mode_outlined, color: KColors.isDark ? KColors.flame : KColors.navy, size: 22),
+                  secondary: Icon(Icons.dark_mode_outlined, color: KColors.accent, size: 22),
                   title: Text('Dark mode', style: TextStyle(fontSize: 14, fontWeight: FontWeight.normal, color: KColors.text)),
                   subtitle: Text(KColors.isDark ? 'On — dark theme' : 'Off — light theme', style: TextStyle(fontSize: 11.5, color: KColors.muted)),
                   value: KColors.isDark,
@@ -465,7 +653,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         onTap: onTap,
         child: Row(
           children: [
-            IconBox(icon: icon, color: danger ? KColors.red : KColors.navy, size: 38, iconSize: 20, radius: 11, tint: 0.10),
+            IconBox(icon: icon, color: danger ? KColors.red : KColors.accent, size: 38, iconSize: 20, radius: 11, tint: 0.10),
             const SizedBox(width: 12),
             Expanded(
               child: Text(label,
@@ -533,7 +721,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
     }
   }
 
-  Future<void> _add() async {
+  Future<void> _add({AddressItem? existing}) async {
     final user = _user;
     if (user == null) return;
     final added = await showModalBottomSheet<bool>(
@@ -542,6 +730,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
         child: AddressForm(
+          initial: existing,
           onSave: (body) async {
             await Api.addAddress(user.id, body);
             return true;
@@ -640,6 +829,12 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                 ),
                               ),
                               IconButton(
+                                tooltip: 'Edit address',
+                                onPressed: () => _add(existing: a),
+                                icon: Icon(Icons.edit_outlined,
+                                    color: KColors.blue, size: 20),
+                              ),
+                              IconButton(
                                 onPressed: () => _delete(a),
                                 icon: Icon(Icons.delete_outline,
                                     color: KColors.red, size: 20),
@@ -660,7 +855,8 @@ class _AddressesScreenState extends State<AddressesScreen> {
 /// The user only types building and landmark details.
 class AddressForm extends StatefulWidget {
   final Future<bool> Function(Map<String, dynamic>) onSave;
-  const AddressForm({super.key, required this.onSave});
+  final AddressItem? initial;
+  const AddressForm({super.key, required this.onSave, this.initial});
 
   @override
   State<AddressForm> createState() => _AddressFormState();
@@ -691,6 +887,18 @@ class _AddressFormState extends State<AddressForm> {
   @override
   void initState() {
     super.initState();
+    final a = widget.initial;
+    if (a != null) {
+      _line1.text = a.line1;
+      _line2.text = a.line2;
+      _label = ['Home', 'Office', 'Other'].contains(a.label) ? a.label : 'Other';
+      _state = a.state;
+      _city = a.city;
+      _area = a.area;
+      _pincode = a.pincode;
+      _lat = a.lat;
+      _lng = a.lng;
+    }
     _loadStates();
   }
 
@@ -702,9 +910,35 @@ class _AddressFormState extends State<AddressForm> {
         _states = list;
         _loadingStates = false;
       });
+      if (widget.initial != null && _state.isNotEmpty) await _applyInitialLocation();
     } catch (_) {
       if (mounted) setState(() => _loadingStates = false);
     }
+  }
+
+  Future<void> _applyInitialLocation() async {
+    final st = IndiaLocations.matchByName(_states, _state, (s) => s.name);
+    if (st == null) return;
+    try {
+      final ds = await IndiaLocations.districts(st.slug);
+      final d = _city.isEmpty ? null : IndiaLocations.matchByName(ds, _city, (x) => x.name);
+      var ar = <IndianArea>[];
+      if (d != null) {
+        try { ar = await IndiaLocations.areas(st.slug, d.slug); } catch (_) {}
+        if (_area.isNotEmpty && !ar.any((x) => x.name.toLowerCase() == _area.toLowerCase())) {
+          ar = [...ar, IndianArea(_area, _pincode)];
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _state = st.name;
+        _districts = ds;
+        if (d != null) {
+          _city = d.name;
+          _areas = ar;
+        }
+      });
+    } catch (_) {}
   }
 
   Future<void> _changeState(String? name) async {
@@ -888,6 +1122,7 @@ class _AddressFormState extends State<AddressForm> {
     setState(() => _busy = true);
     try {
       final ok = await widget.onSave({
+        if (widget.initial != null) 'id': widget.initial!.id,
         'label': _label,
         'line1': _line1.text.trim(),
         if (_line2.text.trim().isNotEmpty) 'line2': _line2.text.trim(),
@@ -897,7 +1132,7 @@ class _AddressFormState extends State<AddressForm> {
         'pincode': _pincode,
         if (_lat != null) 'lat': _lat,
         if (_lng != null) 'lng': _lng,
-        'isDefault': false,
+        'isDefault': widget.initial?.isDefault ?? false,
       });
       if (ok && mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -921,8 +1156,8 @@ class _AddressFormState extends State<AddressForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              const Expanded(child: Text('Add Address',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.normal))),
+              Expanded(child: Text(widget.initial == null ? 'Add Address' : 'Edit Address',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.normal))),
               TextButton.icon(
                 onPressed: _detecting ? null : _detectLocation,
                 icon: _detecting
@@ -1046,6 +1281,107 @@ class _AddressFormState extends State<AddressForm> {
   }
 }
 
+
+class WishlistScreen extends StatefulWidget {
+  const WishlistScreen({super.key});
+
+  @override
+  State<WishlistScreen> createState() => _WishlistScreenState();
+}
+
+class _WishlistScreenState extends State<WishlistScreen> {
+  List<ServiceItem> _items = [];
+  SessionUser? _user;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final user = await Api.restoreSession();
+      if (user == null) {
+        if (mounted) setState(() => _loading = false);
+        return;
+      }
+      final ids = await Api.wishlist(user.id);
+      final catalogue = await Api.catalog();
+      if (!mounted) return;
+      setState(() {
+        _user = user;
+        _items = catalogue.where((s) => ids.contains(s.id) && s.parent.isEmpty).toList();
+      });
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _remove(ServiceItem s) async {
+    final user = _user;
+    if (user == null) return;
+    try {
+      await Api.toggleWishlist(user.id, s.id, save: false);
+      if (mounted) setState(() => _items.removeWhere((item) => item.id == s.id));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('My Wishlist')),
+      body: _loading
+          ? Center(child: CircularProgressIndicator(color: KColors.flame))
+          : _items.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.favorite_border_rounded, size: 54, color: KColors.textDim),
+                      const SizedBox(height: 10),
+                      Text('No saved services yet', style: TextStyle(color: KColors.muted, fontWeight: FontWeight.w500)),
+                      const SizedBox(height: 4),
+                      Text('Tap the heart icon on any service to save it here.', textAlign: TextAlign.center, style: TextStyle(color: KColors.muted, fontSize: 12.5)),
+                    ]),
+                  ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _items.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final s = _items[index];
+                    return CardBox(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => ServiceDetailScreen(service: s)),
+                      ),
+                      child: Row(children: [
+                        IconBox(icon: Icons.handyman_rounded, color: KColors.flame, size: 42, iconSize: 20, radius: 12),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14)),
+                            const SizedBox(height: 2),
+                            Text('${s.category} • Starting ${rupees(s.price)}', style: TextStyle(fontSize: 12, color: KColors.muted)),
+                          ]),
+                        ),
+                        IconButton(
+                          tooltip: 'Remove from wishlist',
+                          onPressed: () => _remove(s),
+                          icon: const Icon(Icons.favorite_rounded, color: KColors.red),
+                        ),
+                      ]),
+                    );
+                  },
+                ),
+    );
+  }
+}
 
 /// Supports both uploaded data URLs (web FileReader) and hosted image URLs.
 ImageProvider<Object>? _profileImage(String value) {

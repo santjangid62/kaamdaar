@@ -1,6 +1,8 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import './tr_text.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'theme.dart';
 
@@ -66,6 +68,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
             : 'Location permission is required. Please allow it to continue.');
       }
       _permissionGranted = true;
+      try { await FirebaseMessaging.instance.requestPermission(); } catch (_) {}
       if (mounted) setState(() => _message = 'Verifying your current GPS location…');
       var fix = await Geolocator.getCurrentPosition(locationSettings:
           const LocationSettings(accuracy: LocationAccuracy.bestForNavigation,
@@ -114,7 +117,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
           fit: BoxFit.contain, errorBuilder: (_, __, ___) => Text(widget.appTitle.toUpperCase(),
             style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.normal))),
         const SizedBox(height: 12),
-        const Text('HAR KAAM TURANT', style: TextStyle(color: Color(0xFFFFC857),
+        const Text('HAR KAAM TURANT', style: TextStyle(color: Color(0xFF8FB3E0),
           fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.normal)),
         const SizedBox(height: 28), CircularProgressIndicator(color: widget.accent),
         const Spacer(),
@@ -167,7 +170,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(_ready ? Icons.check_circle_rounded :
                   (_checking ? Icons.radar_rounded : Icons.info_outline_rounded),
-                  color: _ready ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24)),
+                  color: _ready ? const Color(0xFF4ADE80) : const Color(0xFF6B9BD1)),
                 const SizedBox(width: 10),
                 Expanded(child: Text(_ready && _accuracy != null
                   ? 'Verified · GPS accuracy ' + _accuracy!.toStringAsFixed(0) + ' metres'
@@ -200,7 +203,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))))),
             ],
             const SizedBox(height: 20),
-            const Text('Login and dashboard unlock only after location verification.',
+            const Text('Location permission is required to use Kaamdaar Provider. Denying it blocks app entry.',
               textAlign: TextAlign.center, style: TextStyle(color: PColors.muted, fontSize: 11)),
             const SizedBox(height: 12),
             const Text('© Unique IT Solutions · A Unit of Unique Computers, The Best One',

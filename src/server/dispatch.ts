@@ -1,17 +1,21 @@
 import { all, claimDispatchAdvance, get, insert, uid } from "./db";
 import type { Booking, Provider } from "../lib/types";
 import { appendEvents, newEvent } from "./events";
-import { cancelProviderJobOffer, sendProviderJobOffer } from "./fcm";
+import { cancelProviderJobOffer, notifyCustomerPush, sendProviderJobMissed, sendProviderJobOffer } from "./fcm";
 import { haversineKm } from "../lib/geo";
 import { providerTierOf, tierMatches } from "../lib/pricing";
 import { inc } from "./metrics";
 import { minWallet } from "./settings";
 import { ensureProviderWallet } from "./wallet";
+import { refundCancelledBookingRewards } from "./rewards";
 
 const MAX_RADIUS_KM = 5;
-const RING_WINDOW_MS = 40_000;
+const RING_WINDOW_MS = 60_000;
 const TOTAL_SEARCH_MS = 5 * 60_000;
 const LIVE_LOCATION_MAX_AGE_MS = 2 * 60_000;
+// A Pro who comes back online inside the open ring may take a few seconds to
+// refresh GPS; accept a slightly older fix for that in-ring re-scan.
+const RING_RESCAN_LIVE_MS = 5 * 60_000;
 
 /**
  * Progressive provider dispatch. Each non-empty one-kilometre ring gets up to
@@ -63,6 +67,12 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
           }
         }
         const failed = await claimDispatchAdvance(booking.id, expiresAt, {
+          ...(booking.mode === "scheduled" ? {
+            status: "cancelled" as const,
+            cancelledAt: now,
+            cancelledBy: "system",
+            scheduledAssignmentStatus: "cancelled",
+          } : {}),
           notifiedIds: [],
           missedProviderIds: [...nextMissed],
           providerOfferHistory: previousHistory,
@@ -74,6 +84,13 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
         });
         if (!failed) return;
         inc("dispatch.failed");
+        if (booking.mode === "scheduled") {
+          try {
+            await refundCancelledBookingRewards(booking);
+          } catch (error) {
+            console.error("[rewards] online dispatch cancellation refund failed", error);
+          }
+        }
         const users = await all<{ id: string; phone?: string }>("users");
         const customer = users.find((user) => user.id === booking.userId);
         await insert("notifications", {
@@ -89,10 +106,30 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
           readAt: null,
           createdAt: now,
         });
+        try {
+          await notifyCustomerPush(booking.userId, {
+            type: "booking_provider_unavailable",
+            title: "No teacher available right now",
+            body: "No eligible teacher was available for this online class. Please try again.",
+            bookingId: booking.id,
+          });
+        } catch (error) {
+          console.error("[fcm] customer dispatch-failed push failed", error);
+        }
         if (notified.length) {
           const tokens = providers.filter((p) => notified.includes(p.id)).flatMap((p) => p.fcmTokens ?? []);
           try { await cancelProviderJobOffer(tokens, booking.id); }
           catch (error) { console.error("[fcm] online offer cancellation failed", error); }
+          const missedTokens = providers
+            .filter((p) => notified.includes(p.id) && !rejected.has(p.id))
+            .flatMap((p) => p.fcmTokens ?? []);
+          try {
+            await sendProviderJobMissed(missedTokens, {
+              id: booking.id,
+              serviceName: booking.serviceName,
+              amount: booking.grandTotal ?? booking.amount ?? 0,
+            });
+          } catch (error) { console.error("[fcm] online missed booking push failed", error); }
         }
       };
 
@@ -158,11 +195,12 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
     const missed = new Set(booking.missedProviderIds ?? []);
     const ringIds = [...new Set(booking.dispatchRingIds ?? outstanding)];
     const allResponded = ringIds.length > 0 && ringIds.every((id) => rejected.has(id) || missed.has(id));
-
-    if (now < expiresAt && !allResponded) return;
-    // Keep the final 4–5 km ring open until the full five-minute deadline,
-    // even if every provider in that last ring rejects early.
-    if (allResponded && Number(booking.dispatchRingKm ?? 0) >= MAX_RADIUS_KM && now < deadline) return;
+    const currentRing = Math.max(1, Number(booking.dispatchRingKm ?? 0));
+    const finalRingHeldOpen = currentRing >= MAX_RADIUS_KM && now < deadline;
+    // The ring that is already open stays live until its own window closes.
+    // While it is live, keep looking only inside that same ring for providers
+    // who finish a job and come online again (or move into the ring).
+    const watchingCurrentRing = now < expiresAt && (!allResponded || finalRingHeldOpen);
 
     const providers = await all<Provider & {
       fcmTokens?: string[];
@@ -180,13 +218,75 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
       .map((row) => row.providerId)
       .filter(Boolean));
     const providerById = new Map(providers.map((provider) => [provider.id, provider]));
+    const previouslyContacted = new Set([
+      ...(booking.notifiedIds ?? []),
+      ...(booking.dispatchRingIds ?? []),
+      ...(booking.missedProviderIds ?? []),
+      ...(booking.rejectedProviderIds ?? []),
+      ...(booking.providerOfferHistory ?? []).map((row) => row.providerId),
+    ]);
+    const isEligible = (
+      provider: Provider & { fcmTokens?: string[]; activeBookingId?: string; locationUpdatedAt?: number },
+      ringKm: number,
+      liveWindowMs: number,
+    ) => {
+      const distance = booking.originPoint ? haversineKm(booking.originPoint, provider) : Infinity;
+      const inRing = distance <= ringKm;
+      const live = provider.locationUpdatedAt != null && now - provider.locationUpdatedAt <= liveWindowMs;
+      const walletRows = wallets.filter((row) => row.providerId === provider.id);
+      const wallet = (walletRows.find((row) => row.id === provider.id) ?? walletRows.sort((a, b) => Number(b.balance ?? 0) - Number(a.balance ?? 0))[0])?.balance ?? 0;
+      return inRing &&
+        tierMatches(booking.tierPreference, providerTierOf(provider)) &&
+        !previouslyContacted.has(provider.id) &&
+        provider.verified === true &&
+        provider.availabilityStatus === "available" &&
+        !provider.activeBookingId &&
+        !busyIds.has(provider.id) &&
+        live &&
+        wallet >= minimum &&
+        (provider.services ?? []).includes(booking.serviceId);
+    };
+
+    if (watchingCurrentRing) {
+      const queue = booking.dispatchQueueIds ?? [];
+      const newcomers = queue
+        .map((id) => providerById.get(id))
+        .filter((provider): provider is Provider & { fcmTokens?: string[]; activeBookingId?: string; locationUpdatedAt?: number } => Boolean(provider))
+        .filter((provider) => isEligible(provider, currentRing, RING_RESCAN_LIVE_MS));
+      if (newcomers.length === 0) return;
+      const newIds = newcomers.map((provider) => provider.id);
+      const advanced = await claimDispatchAdvance(booking.id, expiresAt, {
+        notifiedIds: [...new Set([...outstanding, ...newIds])],
+        dispatchRingIds: [...new Set([...ringIds, ...newIds])],
+        dispatchNotifiedTotal: Number(booking.dispatchNotifiedTotal ?? 0) + newcomers.length,
+        events: appendEvents(booking.events, [
+          newEvent("system", "dispatch_ring", `${newcomers.length} more provider(s) became available in the open ${currentRing} km ring`),
+        ]),
+      });
+      if (!advanced) return;
+      const tokens = newcomers.flatMap((provider) => provider.fcmTokens ?? []);
+      try {
+        await sendProviderJobOffer(tokens, {
+          id: booking.id,
+          serviceName: booking.serviceName,
+          serviceId: booking.serviceId,
+          offerExpiresAt: expiresAt,
+        });
+      } catch (error) {
+        console.error("[fcm] ring re-scan provider offer could not be sent", error);
+      }
+      return;
+    }
+
     const previousHistory = [...(booking.providerOfferHistory ?? [])];
     const nextMissed = new Set(missed);
     const expiredNow = now >= expiresAt && !allResponded;
+    const newlyMissed: string[] = [];
     if (expiredNow) {
       for (const providerId of outstanding) {
         if (!rejected.has(providerId)) {
           nextMissed.add(providerId);
+          newlyMissed.push(providerId);
           if (!previousHistory.some((row) => row.providerId === providerId && row.outcome === "missed")) {
             previousHistory.push({ providerId, outcome: "missed", at: now });
           }
@@ -221,6 +321,13 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
       });
       if (failed) {
         inc("dispatch.failed");
+        if (booking.mode === "scheduled") {
+          try {
+            await refundCancelledBookingRewards(booking);
+          } catch (error) {
+            console.error("[rewards] dispatch cancellation refund failed", error);
+          }
+        }
         const users = await all<{ id: string; phone?: string }>("users");
         const customer = users.find((user) => user.id === booking.userId);
         await insert("notifications", {
@@ -242,10 +349,36 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
           readAt: null,
           createdAt: now,
         });
+        try {
+          await notifyCustomerPush(booking.userId, {
+            type: "booking_provider_unavailable",
+            title: booking.mode === "scheduled"
+              ? "Scheduled booking cancelled — no provider available"
+              : Number(booking.dispatchNotifiedTotal ?? 0) === 0 ? "No Nearby Provider Found" : "No provider accepted your request",
+            body: booking.mode === "scheduled"
+              ? "Your Scheduled booking is Cancelled due to Unavailability of Providers."
+              : Number(booking.dispatchNotifiedTotal ?? 0) === 0
+                ? "No eligible provider was found within 5 km right now."
+                : "Nearby providers were notified, but no one accepted the request. Please try again.",
+            bookingId: booking.id,
+          });
+        } catch (error) {
+          console.error("[fcm] customer dispatch-failed push failed", error);
+        }
         if (outstanding.length) {
           const tokens = providers.filter((p) => outstanding.includes(p.id)).flatMap((p) => p.fcmTokens ?? []);
           try { await cancelProviderJobOffer(tokens, booking.id); }
           catch (error) { console.error("[fcm] final-ring offer cancellation failed", error); }
+        }
+        if (newlyMissed.length) {
+          const missedTokens = providers.filter((p) => newlyMissed.includes(p.id)).flatMap((p) => p.fcmTokens ?? []);
+          try {
+            await sendProviderJobMissed(missedTokens, {
+              id: booking.id,
+              serviceName: booking.serviceName,
+              amount: booking.grandTotal ?? booking.amount ?? 0,
+            });
+          } catch (error) { console.error("[fcm] final-ring missed booking push failed", error); }
         }
       }
       return;
@@ -258,36 +391,11 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
     // A Pro is notified only ONCE per booking: everyone already contacted in an
     // earlier ring (notified, missed, rejected or recorded in offer history) is
     // excluded from every later ring, including the final 5 km broadcast.
-    const previouslyContacted = new Set([
-      ...(booking.notifiedIds ?? []),
-      ...(booking.dispatchRingIds ?? []),
-      ...(booking.missedProviderIds ?? []),
-      ...(booking.rejectedProviderIds ?? []),
-      ...(booking.providerOfferHistory ?? []).map((row) => row.providerId),
-    ]);
     const queue = booking.dispatchQueueIds ?? [];
     const ringProviders = queue
       .map((id) => providerById.get(id))
       .filter((provider): provider is Provider & { fcmTokens?: string[]; activeBookingId?: string; locationUpdatedAt?: number } => Boolean(provider))
-      .filter((provider) => {
-        const distance = booking.originPoint ? haversineKm(booking.originPoint, provider) : Infinity;
-        // Ring 1 must include a Pro standing at the customer's exact point
-        // (distance 0); otherwise that Pro is skipped until the 5 km broadcast.
-        const inRing = distance <= nextRing;
-        const live = provider.locationUpdatedAt != null && now - provider.locationUpdatedAt <= LIVE_LOCATION_MAX_AGE_MS;
-        const walletRows = wallets.filter((row) => row.providerId === provider.id);
-        const wallet = (walletRows.find((row) => row.id === provider.id) ?? walletRows.sort((a, b) => Number(b.balance ?? 0) - Number(a.balance ?? 0))[0])?.balance ?? 0;
-        return inRing &&
-          tierMatches(booking.tierPreference, providerTierOf(provider)) &&
-          !previouslyContacted.has(provider.id) &&
-          provider.verified === true &&
-          provider.availabilityStatus === "available" &&
-          !provider.activeBookingId &&
-          !busyIds.has(provider.id) &&
-          live &&
-          wallet >= minimum &&
-          (provider.services ?? []).includes(booking.serviceId);
-      });
+      .filter((provider) => isEligible(provider, nextRing, LIVE_LOCATION_MAX_AGE_MS));
 
     const ringExpiry = nextRing === MAX_RADIUS_KM
       ? deadline
@@ -326,6 +434,13 @@ export async function advanceProviderDispatch(bookingId: string): Promise<void> 
       const tokens = providers.filter((p) => oldRecipients.includes(p.id)).flatMap((p) => p.fcmTokens ?? []);
       try { await cancelProviderJobOffer(tokens, booking.id); }
       catch (error) { console.error("[fcm] expired-ring offer cancellation failed", error); }
+      try {
+        await sendProviderJobMissed(tokens, {
+          id: booking.id,
+          serviceName: booking.serviceName,
+          amount: booking.grandTotal ?? booking.amount ?? 0,
+        });
+      } catch (error) { console.error("[fcm] expired-ring missed booking push failed", error); }
     }
 
     if (ringProviders.length) {

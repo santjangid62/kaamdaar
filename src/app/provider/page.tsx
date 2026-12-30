@@ -9,6 +9,9 @@ import {
 import { bookingBill } from "../../lib/billing";
 import type { Booking, Provider } from "../../lib/types";
 import { sendOtp, verifyOtp, resetOtpFlow } from "../../lib/auth-service";
+import { useLang } from "../../lib/i18n";
+import { trAdmin } from "../../lib/admin-i18n";
+import { useDomTranslate } from "../../lib/dom-translate";
 import { registerWebPush } from "../../lib/web-push";
 import { serverNow, syncServerClock } from "../../lib/store";
 
@@ -51,6 +54,10 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export default function ProviderPortalPage() {
+  const { lang, setLang } = useLang();
+  const hi = lang === "hi";
+  const L = (en: string, h: string) => (hi ? h : en);
+  useDomTranslate(lang, trAdmin);
   const [step, setStep] = useState<"login" | "dashboard">("login");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
@@ -239,7 +246,7 @@ export default function ProviderPortalPage() {
     (b.notifiedIds || []).includes(provider?.id || "") &&
     !(b.missedProviderIds || []).includes(provider?.id || "") &&
     !(b.rejectedProviderIds || []).includes(provider?.id || "") &&
-    (b.offerExpiresAt ?? ((b.dispatchedAt ?? b.createdAt) + 40_000)) > nowMs
+    (b.offerExpiresAt ?? ((b.dispatchedAt ?? b.createdAt) + 60_000)) > nowMs
   ), [bookings, provider, nowMs]);
   const active = useMemo(() => bookings.find(b => b.providerId === provider?.id && ACTIVE.includes(b.status) && b.deliveryMode !== "online"), [bookings, provider]);
   const onlineJob = useMemo(() => bookings.find(b =>
@@ -251,7 +258,7 @@ export default function ProviderPortalPage() {
   const activeOffer = incoming.find((booking) => booking.id === activeOfferId) ?? incoming[0] ?? null;
   const currentOfferId = activeOffer?.id ?? null;
   const activeOfferExpiry = activeOffer
-    ? activeOffer.offerExpiresAt ?? ((activeOffer.dispatchedAt ?? activeOffer.createdAt) + 40_000)
+    ? activeOffer.offerExpiresAt ?? ((activeOffer.dispatchedAt ?? activeOffer.createdAt) + 60_000)
     : 0;
   const offerSecondsLeft = activeOffer ? Math.max(0, Math.ceil((activeOfferExpiry - offerClock) / 1000)) : 0;
 
@@ -494,6 +501,9 @@ export default function ProviderPortalPage() {
   if (step !== "dashboard" || !provider) {
     return <main className="flex min-h-screen items-center justify-center bg-navy px-4 py-10">
       <div className="w-full max-w-sm">
+        <div className="mb-3 flex justify-end">
+          <button type="button" onClick={() => setLang(hi ? "en" : "hi")} className="rounded-lg border border-white/25 px-2.5 py-1.5 text-xs font-normal text-white/85 hover:bg-white/10">{hi ? "English" : "हिंदी"}</button>
+        </div>
         <div className="mb-9 flex justify-center">
           <Image
             src="/kaamdaar-logo-white.png"
@@ -507,23 +517,23 @@ export default function ProviderPortalPage() {
         <div className="rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
           {!otpSent ? (
             <form onSubmit={requestProviderOtp} className="space-y-5">
-              <div className="text-sm leading-6 text-slate-600">Apne Kaamdaar Provider account mein registered mobile number enter karein. OTP verify hone ke baad Provider Dashboard khulega.</div>
-              <label className="block text-sm font-normal text-slate-800">Registered mobile number
+              <div className="text-sm leading-6 text-slate-600">{L("Enter the mobile number registered with your Kaamdaar Provider account. The Provider Dashboard opens after OTP verification.", "अपने Kaamdaar प्रोफेशनल अकाउंट में रजिस्टर्ड मोबाइल नंबर डालें। OTP सत्यापन के बाद प्रोफेशनल डैशबोर्ड खुलेगा।")}</div>
+              <label className="block text-sm font-normal text-slate-800">{L("Registered mobile number", "रजिस्टर्ड मोबाइल नंबर")}
                 <div className="mt-2 flex items-stretch overflow-hidden rounded-xl border border-slate-200">
                   <span className="grid place-items-center bg-slate-50 px-4 text-base font-normal text-slate-700">+91</span>
-                  <input value={phone} onChange={e=>setPhone(normalizePhoneInput(e.target.value))} onBlur={e=>setPhone(normalizePhoneInput(e.target.value))} inputMode="numeric" autoComplete="tel-national" type="tel" pattern="[6-9][0-9]{9}" maxLength={10} minLength={10} required placeholder="10-digit mobile number" className="w-full border-0 p-3.5 text-center text-xl tracking-wider outline-none focus:border-orange-500" />
+                  <input value={phone} onChange={e=>setPhone(normalizePhoneInput(e.target.value))} onBlur={e=>setPhone(normalizePhoneInput(e.target.value))} inputMode="numeric" autoComplete="tel-national" type="tel" pattern="[6-9][0-9]{9}" maxLength={10} minLength={10} required placeholder={L("10-digit mobile number", "10 अंकों का मोबाइल नंबर")} className="w-full border-0 p-3.5 text-center text-xl tracking-wider outline-none focus:border-orange-500" />
                 </div>
               </label>
-              <button disabled={busy || !/^[6-9]\d{9}$/.test(phone)} className="w-full rounded-xl bg-flame p-3.5 font-normal text-navy disabled:opacity-50">{busy?"Sending OTP…":"Send OTP"}</button>
+              <button disabled={busy || !/^[6-9]\d{9}$/.test(phone)} className="w-full rounded-xl bg-flame p-3.5 font-normal text-navy disabled:opacity-50">{busy?L("Sending OTP…","OTP भेजा जा रहा है…"):L("Send OTP","OTP भेजें")}</button>
             </form>
           ) : (
             <form onSubmit={verifyProviderCode} className="space-y-5">
-              <p className="text-sm text-slate-600">OTP sent to <strong>+91{phone}</strong></p>
-              <label className="block text-sm font-normal text-slate-800">6-digit OTP
+              <p className="text-sm text-slate-600">{L("OTP sent to", "OTP भेजा गया:")} <strong>+91{phone}</strong></p>
+              <label className="block text-sm font-normal text-slate-800">{L("6-digit OTP", "6 अंकों का OTP")}
                 <input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,6))} inputMode="numeric" autoComplete="one-time-code" required minLength={6} maxLength={6} placeholder="••••••" className="mt-2 w-full rounded-xl border border-slate-200 p-3.5 text-center text-2xl tracking-[0.5em] outline-none focus:border-orange-500" />
               </label>
-              <button disabled={busy || otp.length!==6} className="w-full rounded-xl bg-flame p-3.5 font-normal text-navy disabled:opacity-50">{busy?"Verifying…":"Verify OTP & Login"}</button>
-              <button type="button" onClick={backToPhone} className="w-full rounded-xl border p-3 text-sm font-normal text-slate-600">Change mobile number</button>
+              <button disabled={busy || otp.length!==6} className="w-full rounded-xl bg-flame p-3.5 font-normal text-navy disabled:opacity-50">{busy?L("Verifying…","सत्यापन हो रहा है…"):L("Verify OTP & Login","OTP सत्यापित करें और लॉगिन करें")}</button>
+              <button type="button" onClick={backToPhone} className="w-full rounded-xl border p-3 text-sm font-normal text-slate-600">{L("Change mobile number", "मोबाइल नंबर बदलें")}</button>
             </form>
           )}
           {shownOtp && otpSent && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-normal text-amber-700">Use OTP {shownOtp} to sign in.</p>}
@@ -534,7 +544,7 @@ export default function ProviderPortalPage() {
   }
 
   const nav = [
-    ["overview","Overview"],["bookings","Bookings"],["missed","Missed Bookings"],["wallet","Wallet & Payments"],["reviews","Reviews"],["idcard","ID Card & QR"],
+    ["overview",L("Overview","अवलोकन")],["bookings",L("Bookings","बुकिंग")],["missed",L("Missed Bookings","छूटी बुकिंग")],["wallet",L("Wallet & Payments","वॉलेट और भुगतान")],["reviews",L("Reviews","समीक्षाएँ")],["idcard",L("ID Card & QR","ID कार्ड और QR")],
   ] as const;
 
   return <main className="min-h-screen bg-slate-100 text-slate-900">
@@ -562,25 +572,25 @@ export default function ProviderPortalPage() {
     <header className="sticky top-0 z-20 border-b bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4">
         <div className="flex items-center gap-3">{provider.profilePhoto ? <img src={provider.profilePhoto} alt={provider.name} className="h-12 w-12 rounded-full object-cover ring-2 ring-orange-200" /> : <div className="rounded-xl bg-orange-100 p-2 text-orange-600"><BriefcaseBusiness/></div>}<div><p className="text-xs font-normal uppercase tracking-widest text-orange-600">Kaamdaar Pro</p><h1 className="font-normal">{provider.name}</h1><p className="text-xs text-slate-500">{provider.phone} · {provider.city}</p></div></div>
-        <div className="flex items-center gap-2"><span className={`inline-flex rounded-full px-3 py-1 text-xs font-normal ${locationStatus === "live" ? "bg-green-50 text-green-700" : locationStatus === "off" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"}`}><span className="mr-1">●</span> {locationStatus === "live" ? "Location live" : locationStatus === "off" ? "Location off" : "Finding location…"}</span><button onClick={enableIncomingAlerts} className={`rounded-xl border px-3 py-2 text-xs font-normal ${alertsEnabled ? "border-green-200 bg-green-50 text-green-700" : "border-orange-200 bg-orange-50 text-orange-700"}`} title="Enable request sound and desktop notifications">{alertsEnabled ? "Alerts enabled" : "Enable alerts"}</button><button onClick={()=>void refresh(provider)} className="rounded-xl border p-2" title="Refresh"><RefreshCw size={18}/></button><button onClick={()=>void logout()} className="rounded-xl border p-2" title="Logout"><LogOut size={18}/></button></div>
+        <div className="flex items-center gap-2"><span className={`inline-flex rounded-full px-3 py-1 text-xs font-normal ${locationStatus === "live" ? "bg-green-50 text-green-700" : locationStatus === "off" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"}`}><span className="mr-1">●</span> {locationStatus === "live" ? L("Location live","लोकेशन लाइव") : locationStatus === "off" ? L("Location off","लोकेशन बंद") : L("Finding location…","लोकेशन ढूँढ रहे हैं…")}</span><button onClick={enableIncomingAlerts} className={`rounded-xl border px-3 py-2 text-xs font-normal ${alertsEnabled ? "border-green-200 bg-green-50 text-green-700" : "border-orange-200 bg-orange-50 text-orange-700"}`} title={L("Enable request sound and desktop notifications","अनुरोध की आवाज़ और डेस्कटॉप सूचनाएँ चालू करें")}>{alertsEnabled ? L("Alerts enabled","सूचनाएँ चालू") : L("Enable alerts","सूचनाएँ चालू करें")}</button><button onClick={() => setLang(hi ? "en" : "hi")} className="rounded-xl border px-3 py-2 text-xs font-normal" title={L("Change language","भाषा बदलें")}>{hi ? "English" : "हिंदी"}</button><button onClick={()=>void refresh(provider)} className="rounded-xl border p-2" title={L("Refresh","रीफ़्रेश करें")}><RefreshCw size={18}/></button><button onClick={()=>void logout()} className="rounded-xl border p-2" title={L("Logout","लॉग आउट")}><LogOut size={18}/></button></div>
       </div>
     </header>
     <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[220px_1fr]">
-      <aside className="h-fit rounded-2xl bg-white p-3 shadow-sm"><nav className="grid grid-cols-2 gap-2 lg:grid-cols-1">{nav.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={`rounded-xl px-4 py-3 text-left text-sm font-normal ${tab===id?"bg-slate-900 text-white":"text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}</nav><div className="mt-4 rounded-xl bg-orange-50 p-3 text-xs leading-5 text-orange-900">On-site booking ka work flow Provider App mein chalega. Online class (online service) ka poora flow — accept, class start, complete, OTP, payment report aur invoice — isi web dashboard se ho sakta hai.</div></aside>
+      <aside className="h-fit rounded-2xl bg-white p-3 shadow-sm"><nav className="grid grid-cols-2 gap-2 lg:grid-cols-1">{nav.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={`rounded-xl px-4 py-3 text-left text-sm font-normal ${tab===id?"bg-slate-900 text-white":"text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}</nav><div className="mt-4 rounded-xl bg-orange-50 p-3 text-xs leading-5 text-orange-900">{L("On-site booking work happens in the Provider App. The full online class flow — accept, start class, complete, OTP, payment report and invoice — is available on this web dashboard.", "ऑन-साइट बुकिंग का काम प्रोफेशनल ऐप में होता है। ऑनलाइन क्लास का पूरा प्रवाह — स्वीकार, क्लास शुरू, पूरा करना, OTP, भुगतान रिपोर्ट और इनवॉइस — इसी वेब डैशबोर्ड से हो सकता है।")}</div></aside>
       <section className="min-w-0 space-y-6">
         {locationStatus === "off" && locationError && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{locationError}</div>}
         {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}
         {notice && <div className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</div>}
-        {lowBalance && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><p className="font-normal">Wallet balance low</p><p className="mt-1">Aapka balance minimum {money(minimumWallet)} se kam hai. Jab tak top-up approve nahi hota, aapko naye service requests nahi milenge. Wallet tab se top-up request bhejein.</p></div>}
+        {lowBalance && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><p className="font-normal">{L("Wallet balance low", "वॉलेट बैलेंस कम है")}</p><p className="mt-1">Aapka balance minimum {money(minimumWallet)} se kam hai. Jab tak top-up approve nahi hota, aapko naye service requests nahi milenge. Wallet tab se top-up request bhejein.</p></div>}
         {(paymentVerifyJobs.length > 0 || paymentReadyJobs.length > 0) && <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
           <p className="flex items-center gap-2 font-normal"><Bell size={18}/> Payment notifications</p>
           {paymentVerifyJobs.map(b => <div key={b.id} className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
             <div><p className="font-normal">Customer ne payment kar diya hai — Verify karein</p><p className="text-xs text-amber-800">{b.serviceName} · {money(Number(b.grandTotal ?? b.amount))} · {(b.paymentMethod ?? "").toUpperCase()}{b.paymentReference ? ` · Ref ${b.paymentReference}` : ""}</p></div>
-            <button disabled={workflowBusy} onClick={() => { setTab("bookings"); void updateWorkflowBooking(b, { paymentConfirmed: true, paymentMethod: b.paymentMethod, paymentReference: b.paymentReference ?? "" }); }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-normal text-white disabled:opacity-50"><CheckCircle2 size={14}/> Payment Received — Verify</button>
+            <button disabled={workflowBusy} onClick={() => { setTab("bookings"); void updateWorkflowBooking(b, { paymentConfirmed: true, paymentMethod: b.paymentMethod, paymentReference: b.paymentReference ?? "" }); }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-normal text-white disabled:opacity-50"><CheckCircle2 size={14}/> {L("Payment Received — Verify", "भुगतान प्राप्त — सत्यापित करें")}</button>
           </div>)}
           {paymentReadyJobs.map(b => <div key={b.id} className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
             <div><p className="font-normal">Customer ne {(b.paymentMethod ?? "").toUpperCase()} choose kiya hai</p><p className="text-xs text-amber-800">{b.serviceName} · {money(Number(b.grandTotal ?? b.amount))} — payment receive hone par confirm karein.</p></div>
-            <button disabled={workflowBusy} onClick={() => { setTab("bookings"); void updateWorkflowBooking(b, { paymentConfirmed: true, paymentMethod: b.paymentMethod }); }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-normal text-white disabled:opacity-50"><CheckCircle2 size={14}/> Payment Received</button>
+            <button disabled={workflowBusy} onClick={() => { setTab("bookings"); void updateWorkflowBooking(b, { paymentConfirmed: true, paymentMethod: b.paymentMethod }); }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-normal text-white disabled:opacity-50"><CheckCircle2 size={14}/> {L("Payment Received", "भुगतान प्राप्त")}</button>
           </div>)}
         </div>}
         {(provider.upiQrCode || provider.upiId) && <div className="flex flex-wrap items-center gap-5 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
@@ -749,7 +759,7 @@ export default function ProviderPortalPage() {
               <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-normal text-white"><Printer size={16}/> Print / Save ID Card</button>
             </div>
             <div id="provider-id-card-print" className="mx-auto mt-6 max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
-              <div className="px-5 pb-5 pt-4 text-white" style={{ background: "linear-gradient(90deg, #071B30 0%, #0E2E52 55%, #12406F 100%)", WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" }}>
+              <div className="px-5 pb-5 pt-4 text-white" style={{ background: "linear-gradient(90deg, #0F2244 0%, #152E57 55%, #2E5C9A 100%)", WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" }}>
                 <div className="flex items-center justify-between"><div><p className="text-[10px] uppercase tracking-[0.28em] text-amber-400">Kaamdaar</p><p className="text-sm font-normal">PROFESSIONAL ID CARD</p></div><span className="rounded-full border border-amber-400/60 bg-amber-400/15 px-2.5 py-1 text-[9px] uppercase text-amber-300">Verified Pro</span></div>
                 <div className="mt-4 flex items-center gap-4">{provider.profilePhoto ? <img src={provider.profilePhoto} alt={provider.name} className="h-20 w-20 rounded-2xl border-2 border-amber-400 object-cover" /> : <div className="grid h-20 w-20 place-items-center rounded-2xl border-2 border-amber-400 bg-white/10 text-2xl text-amber-300">{provider.name.slice(0,1).toUpperCase()}</div>}<div className="min-w-0 flex-1"><p className="break-words text-xl font-medium leading-snug text-white" style={{ color: "#ffffff" }}>{provider.name}</p><p className="mt-0.5 font-mono text-[10px] tracking-wider text-amber-200">KMD-PRO-{provider.id.replace(/[^A-Za-z0-9]/g,"").slice(-6).toUpperCase()}</p><div className="mt-2 flex flex-wrap gap-1.5"><span className={`rounded-full px-2 py-0.5 text-[9px] ${provider.verified ? "bg-emerald-400/20 text-emerald-200" : "bg-white/10 text-white/70"}`}>{provider.verified ? "ID Verified" : "ID Pending"}</span><span className={`rounded-full px-2 py-0.5 text-[9px] ${provider.policeVerified ? "bg-sky-400/20 text-sky-200" : "bg-white/10 text-white/70"}`}>{provider.policeVerified ? "Police Verified" : "Police Pending"}</span></div></div></div>
               </div>
@@ -757,7 +767,7 @@ export default function ProviderPortalPage() {
                 <div className="space-y-2"><div><p className="text-[9px] uppercase tracking-wider text-slate-400">Services</p><p className="font-normal text-slate-800">{(provider.services || []).join(", ") || "—"}</p></div><div><p className="text-[9px] uppercase tracking-wider text-slate-400">Service Areas</p><p className="font-normal text-slate-800">{provider.city || "—"}</p></div><div className="space-y-1 border-t border-slate-200 pt-2 text-slate-700"><p>Mobile: <span className="font-normal text-slate-900">{provider.phone || "—"}</span></p><p>Email: <span className="font-normal text-slate-900">{provider.email || "—"}</span></p><p>Emergency: <span className="font-normal text-slate-900">{provider.emergencyContact || "—"}</span></p></div></div>
                 <div className="flex w-24 flex-col items-center rounded-xl border border-slate-200 bg-slate-50 p-2"><img src={`/api/providers/qr/${encodeURIComponent(provider.qrCode)}`} alt="Provider QR" className="h-20 w-20 bg-white object-contain" /><p className="mt-1 text-center text-[8px] uppercase tracking-wider text-slate-500">Scan to verify</p></div>
               </div>
-              <div className="flex items-center justify-between bg-[#071B30] px-5 py-2.5 text-[9px] text-slate-300"><span>Official Kaamdaar Professional</span><span className="font-mono text-amber-300">{provider.qrCode}</span></div>
+              <div className="flex items-center justify-between bg-[#0F2244] px-5 py-2.5 text-[9px] text-slate-300"><span>Official Kaamdaar Professional</span><span className="font-mono text-amber-300">{provider.qrCode}</span></div>
             </div>
             </>}
           </div>

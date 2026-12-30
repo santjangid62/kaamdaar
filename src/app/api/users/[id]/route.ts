@@ -84,6 +84,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (typeof body.notificationsEnabled === "boolean") {
     changes.notificationsEnabled = body.notificationsEnabled;
   }
+  if (Array.isArray(body.wishlist)) {
+    changes.wishlist = [...new Set(body.wishlist.map((sid) => String(sid ?? "").trim()).filter(Boolean))].slice(0, 100);
+  }
   if (typeof body.themePreference === "string") {
     const theme = body.themePreference.trim().toLowerCase();
     if (!["light", "dark", "system"].includes(theme)) {

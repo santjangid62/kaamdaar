@@ -40,7 +40,7 @@ export default function HeroSearch() {
           placeholder={s.hero.searchPlaceholder}
           aria-label={s.hero.searchAria}
           size={1}
-          className="min-w-0 w-full border-0 bg-transparent py-2.5 pl-10 pr-3 text-sm text-[#071B30] outline-none placeholder:text-[#5A687B] focus:ring-0"
+          className="min-w-0 w-full border-0 bg-transparent py-2.5 pl-10 pr-3 text-sm text-[#0F2244] outline-none placeholder:text-[#5A687B] focus:ring-0"
         />
       </div>
       <button type="submit" className="btn-blue shrink-0 px-6 py-2.5">

@@ -627,6 +627,52 @@ Do not let the bot guess these values. Populate from current production settings
 
 If a value is blank or unverified, use the “No verified data” response.
 
+## 18B. New Kaamdaar features (wishlist, rewards, tips, recurring, multi-service, subscription, warranty, combos)
+
+**Q: How do I save a service to my wishlist?**
+**Hindi:** किसी भी सेवा को विशलिस्ट में सेव करने के लिए सेवा के हार्ट आइकन पर टैप करें। विशलिस्ट प्रोफ़ाइल में "My Wishlist" सेक्शन में मिलती है।
+**English:** Tap the heart icon on any service to save it to your wishlist. You can open your wishlist from "My Wishlist" in your profile.
+
+**Q: What are reward points and how do I use them?**
+**Hindi:** हर पूरी हुई बुकिंग पर हर ₹100 के लिए 1 रिवॉर्ड पॉइंट मिलता है। 1 पॉइंट = ₹1। बुकिंग करते समय "Use reward points" चालू करें; बिल के 20% तक पॉइंट इस्तेमाल हो सकते हैं।
+**English:** You earn 1 reward point for every ₹100 of a completed booking. 1 point = ₹1. Turn on "Use reward points" while booking to use points up to 20% of the bill.
+
+**Q: How do I give a tip to the professional?**
+**Hindi:** सेवा पूरी होने के बाद भुगतान स्क्रीन पर ₹20, ₹50, ₹100 या अपनी राशि का टिप चुनें। टिप प्रोफेशनल को सीधे मिलती है।
+**English:** After the service is completed, choose ₹20, ₹50, ₹100 or a custom tip on the payment screen. The tip goes directly to the professional.
+
+**Q: Can I book recurring service on selected days?**
+**Hindi:** हाँ। बुकिंग करते समय "Recurring" चुनें और उन दिनों को चुनें जिन दिन सेवा दोहरानी है।
+**English:** Yes. While booking, choose "Recurring" and select the weekdays when the service should repeat.
+
+**Q: Can I book more than one service at a time?**
+**Hindi:** हाँ। बुकिंग स्क्रीन पर "Add another service" से एक ही विज़िट में कई सेवाएँ जोड़ सकते हैं। कुल बिल में सभी सेवाएँ जुड़ जाती हैं।
+**English:** Yes. On the booking screen, use "Add another service" to add multiple services in one visit. All services are included in one total bill.
+
+**Q: Can I book a service for someone else?**
+**Hindi:** हाँ। बुकिंग स्क्रीन पर "Book for someone else" चालू करें और उस व्यक्ति का नाम और मोबाइल नंबर दें जो सेवा के समय पते पर मौजूद रहेगा। प्रोफेशनल उसी नंबर पर संपर्क करेगा। बुकिंग की जानकारी परिवार के साथ शेयर भी कर सकते हैं।
+**English:** Yes. Turn on "Book for someone else" on the booking screen and enter the name and mobile number of the person who will be at the address. The professional will call that number. You can also share the booking details with your family.
+
+**Q: What is Kaamdaar Plus subscription?**
+**Hindi:** Kaamdaar Plus एक सब्सक्रिप्शन है: ₹99 में 30 दिन तक हर बुकिंग पर 10% छूट। प्रोफ़ाइल में "Kaamdaar Plus" से चालू या बंद करें।
+**English:** Kaamdaar Plus is a subscription: pay ₹99 for 30 days and get 10% off every booking. Turn it on or off from "Kaamdaar Plus" in your profile.
+
+**Q: Is there a warranty on appliance repair?**
+**Hindi:** हाँ। एप्लायंस रिपेयर और सर्विस (AC, फ्रिज, वॉशिंग मशीन, माइक्रोवेव) पर 60 दिन की वारंटी मिलती है।
+**English:** Yes. Appliance repair and service (AC, fridge, washing machine, microwave) comes with a 60-day warranty on the repair work.
+
+**Q: What are combo services?**
+**Hindi:** Home Refresh Combo में बाथरूम सरफेस सफाई + झाड़ू-पोछा + डस्टिंग शामिल है। Kitchen Refresh Combo में फ्रिज सरफेस, माइक्रोवेव और गैस स्टोव की सफाई शामिल है। टेरेस क्लीनिंग भी अलग से बुक कर सकते हैं।
+**English:** Home Refresh Combo includes bathroom surface cleaning + sweeping and mopping + dusting. Kitchen Refresh Combo includes fridge surface cleaning + microwave cleaning + gas stove cleaning. Terrace cleaning can also be booked separately.
+
+**Q: Can I book a past service again?**
+**Hindi:** हाँ। बुकिंग इतिहास या पूरी हुई बुकिंग की डिटेल स्क्रीन पर "Book Again" दबाकर वही सेवा फिर से बुक करें।
+**English:** Yes. Tap "Book Again" on your booking history or the completed booking details screen to book the same service again.
+
+**Q: Why is my provider account suspended?**
+**Hindi:** अगर किसी प्रोवाइडर ने पिछले 60 दिनों में कोई सेवा पूरी नहीं की है, तो उसका अकाउंट अस्थायी रूप से सस्पेंड कर दिया जाता है। दोबारा चालू करने के लिए Kaamdaar Admin से संपर्क करें।
+**English:** If a provider has not completed any service in the past 60 days, the account is temporarily suspended. Contact Kaamdaar Admin to reactivate it.
+
 ## 19. Testing checklist before production
 
 - [ ] Hindi, English and Hinglish greetings.

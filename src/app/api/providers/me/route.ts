@@ -16,6 +16,8 @@ import { isPointServiceable, SERVICE_UNAVAILABLE_MESSAGE } from "../../../../ser
 import { ensureProviderWallet } from "../../../../server/wallet";
 import { safeOwnProvider } from "../../../../server/public-data";
 import { generateUniqueProviderQrToken } from "../../../../server/provider-qr";
+import { PROVIDER_SUSPENDED_MESSAGE, syncProviderInactivity } from "../../../../server/provider-inactivity";
+import type { Booking } from "../../../../lib/types";
 
 /** Last 10 digits — tolerates +91, spaces and dashes. */
 function digits(phone: string): string {
@@ -52,8 +54,23 @@ export async function GET(req: Request) {
   if (normalizeIndianPhone(phone) !== identity.phone || !validPhone(phone)) {
     return NextResponse.json({ error: "Valid Indian mobile is required" }, { status: 422 });
   }
-  const provider = await findOwnProvider(identity);
-  if (provider) await ensureProviderWallet(provider.id);
+  let provider = await findOwnProvider(identity);
+  if (provider) {
+    provider = (await syncProviderInactivity(provider)) as Provider;
+    // Keep the completed-jobs counter in sync with real completed bookings so
+    // the profile never shows 0 jobs after a job is completed.
+    try {
+      const completed = (await all<Booking>("bookings")).filter(
+        (b) => b.providerId === provider!.id && b.status === "completed",
+      ).length;
+      if (completed > Number(provider.jobs ?? 0)) {
+        provider = (await patch<Provider>("providers", provider.id, { jobs: completed })) ?? provider;
+      }
+    } catch {
+      // Non-fatal: count refresh retries on the next call.
+    }
+    await ensureProviderWallet(provider.id);
+  }
   const safe = provider
     ? safeOwnProvider(provider as Provider & Record<string, unknown>)
     : (provider as Provider & Record<string, unknown> | null);
@@ -153,9 +170,13 @@ export async function PATCH(req: Request) {
   if (body.availabilityStatus !== "available" && body.availabilityStatus !== "offline") {
     return NextResponse.json({ error: "Choose available or offline status" }, { status: 422 });
   }
-  const provider = await findOwnProvider(identity) as (Provider & { status?: string }) | null;
+  let provider = await findOwnProvider(identity) as (Provider & { status?: string }) | null;
   if (!provider) return NextResponse.json({ error: "Provider profile not found" }, { status: 404 });
+  provider = (await syncProviderInactivity(provider)) as typeof provider;
   if (provider.status === "blocked") return NextResponse.json({ error: "Provider account is blocked" }, { status: 403 });
+  if (provider.status === "suspended") {
+    return NextResponse.json({ error: PROVIDER_SUSPENDED_MESSAGE, code: "PROVIDER_INACTIVE_SUSPENDED" }, { status: 403 });
+  }
   if (body.availabilityStatus === "available" && !provider.verified) {
     return NextResponse.json({ error: "KYC approval is required before receiving jobs" }, { status: 403 });
   }

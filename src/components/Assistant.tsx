@@ -648,9 +648,9 @@ export default function Assistant() {
               .map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.text })),
           }),
         });
-        const data = (await res.json()) as { reply?: string | null };
+        const data = (await res.json()) as { reply?: string | null; action?: AssistantAction };
         const reply = data.reply
-          ? { text: data.reply }
+          ? { text: data.reply, ...(data.action ? { action: data.action } : {}) }
           : fallbackReply(responseLang);
         push({ role: "bot", ...reply });
         if (viaVoice) speakOut(reply.text, responseLang);

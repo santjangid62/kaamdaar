@@ -7,6 +7,7 @@ import { isPointServiceable } from "../../../../server/service-areas";
 import { advanceProviderDispatch } from "../../../../server/dispatch";
 import { newEvent, appendEvents } from "../../../../server/events";
 import { safeEqualText } from "../../../../server/security";
+import { refundCancelledBookingRewards } from "../../../../server/rewards";
 
 function slotStartMinutes(value: string): number | null {
   const match = value.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i);
@@ -68,6 +69,11 @@ export async function GET(req: Request) {
       ]),
     });
     if (!claimed) continue;
+    try {
+      await refundCancelledBookingRewards(booking);
+    } catch (error) {
+      console.error("[rewards] expired booking refund failed", error);
+    }
     const users = await all<{ id: string; phone?: string }>("users");
     const customer = users.find((user) => user.id === booking.userId);
     try {

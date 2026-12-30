@@ -343,7 +343,7 @@ function TrackView() {
           </p>
         </div>
         <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase ${
-          status === "completed" ? "bg-provider-card-alt text-provider-green-dark" : status === "cancelled" ? "bg-red-50 text-[#D44242]" : "bg-flame text-[#071B30]"
+          status === "completed" ? "bg-provider-card-alt text-provider-green-dark" : status === "cancelled" ? "bg-red-50 text-[#D44242]" : "bg-flame text-[#0F2244]"
         }`}>
           <span className="h-2 w-2 rounded-full bg-current opacity-70" />
           {s.bookings.status[status]}

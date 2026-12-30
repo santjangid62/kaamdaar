@@ -5,7 +5,7 @@
  * client can never set those itself.
  */
 import { NextResponse } from "next/server";
-import { all, get, insert, listWhere, patch, ready } from "../../../server/db";
+import { all, get, insert, listWhere, patch, ready, uid } from "../../../server/db";
 import { commissionRate, gstConfig } from "../../../server/settings";
 import { calculateBill, commissionOnBase } from "../../../lib/billing";
 import { couponCodeOf, incrementCouponUsage, validateCouponCode } from "../../../server/coupons";
@@ -19,6 +19,8 @@ import { tryH3Cell } from "../../../lib/h3";
 import { inc } from "../../../server/metrics";
 import { newEvent } from "../../../server/events";
 import { advanceProviderDispatch } from "../../../server/dispatch";
+import { scheduleNextRecurring } from "../../../server/recurring";
+import { quoteRedemption, redemptionPatch, type RewardAccount } from "../../../server/rewards";
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../server/firebase-auth";
 import { generateOtp } from "../../../lib/dispatch";
 import { migrateLegacyBlockedIfNeeded, refreshAccountStatus, type CustomerAccount } from "../../../server/suspension";
@@ -63,6 +65,18 @@ function cleanAddress(raw: unknown): Address | null {
 
 // live dispatch inbox — never cached, the mobile apps poll it every few seconds
 export const instant = false;
+
+type BookingRequestBody = Partial<Booking> & {
+  /** Extra top-level services booked together in one visit. */
+  extraServiceIds?: string[];
+  contactName?: string;
+  contactPhone?: string;
+  bookFor?: string;
+  recurringDays?: string[];
+  recurringUntil?: string;
+  useRewards?: boolean;
+  rewardsToUse?: number;
+};
 
 export async function GET(req: Request) {
   await ready();
@@ -180,9 +194,9 @@ export async function POST(req: Request) {
   if (identity.role !== "customer" || !identity.accountId) {
     return NextResponse.json({ error: "Customer account required" }, { status: 403 });
   }
-  let body: Partial<Booking>;
+  let body: BookingRequestBody;
   try {
-    body = (await req.json()) as Partial<Booking>;
+    body = (await req.json()) as BookingRequestBody;
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
@@ -258,7 +272,15 @@ export async function POST(req: Request) {
     : [];
   const selectedSubs = requestedIds.map((sid) => catalogue.find((s) => s.id === sid && s.parent === parentService.id && s.active !== false));
   if (selectedSubs.some((s) => !s)) return NextResponse.json({ error: "One or more selected add-on services are invalid" }, { status: 422 });
-  const selectedRows = [parentService, ...selectedSubs.filter(Boolean) as Service[]];
+  // Multiple different services can be booked together in one visit.
+  const extraServiceIds = Array.isArray(body.extraServiceIds)
+    ? [...new Set(body.extraServiceIds.map((sid) => String(sid ?? "").trim()).filter(Boolean))]
+        .filter((sid) => sid !== parentService.id && !requestedIds.includes(sid))
+        .slice(0, 10)
+    : [];
+  const extraServices = extraServiceIds.map((sid) => catalogue.find((s) => s.id === sid && !s.parent && s.active !== false));
+  if (extraServices.some((s) => !s)) return NextResponse.json({ error: "One or more additional services are invalid" }, { status: 422 });
+  const selectedRows = [parentService, ...selectedSubs.filter(Boolean) as Service[], ...extraServices.filter(Boolean) as Service[]];
   const requestedTier = String(body.tierPreference ?? "both");
   const tierPreference: TierPreference =
     requestedTier === "premium" || requestedTier === "regular" ? requestedTier : "both";
@@ -282,7 +304,24 @@ export async function POST(req: Request) {
     couponRow = result.coupon;
     discount = result.discount;
   }
-  const bill = calculateBill(amount, discount, await gstConfig());
+  // Kaamdaar Plus subscribers get 10% off all bookings.
+  const subscription = (user as unknown as { subscriptionPlan?: { active?: boolean; expiresAt?: number } }).subscriptionPlan;
+  const subscriptionActive = Boolean(subscription?.active) && Number(subscription?.expiresAt ?? 0) > Date.now();
+  const subscriptionDiscount = subscriptionActive ? Math.round(amount * 0.10) : 0;
+  // Reward points: 1 point = ₹1, usable up to 20% of the service amount.
+  // Creating a booking deducts only redeemed points; the referral 3-booking
+  // window advances on real completed bookings (see server/rewards.ts).
+  const maxRewardDiscount = Math.min(
+    Math.round(amount * 0.2),
+    Math.max(0, amount - discount - subscriptionDiscount),
+  );
+  const rewardAccount = user as unknown as RewardAccount;
+  const { used: rewardsUsed, referralUsed: referralPointsUsed } =
+    quoteRedemption(rewardAccount, maxRewardDiscount, body.useRewards === true);
+  const buildRewardsPatch = (bookingId: string): Record<string, unknown> =>
+    redemptionPatch(rewardAccount, rewardsUsed, referralPointsUsed, bookingId);
+  const totalDiscount = Math.min(amount, discount + subscriptionDiscount + rewardsUsed);
+  const bill = calculateBill(amount, totalDiscount, await gstConfig());
   const durationMinutes = selectedRows.reduce((sum, s) => sum + Math.max(0, Number((s as Service & { durationMinutes?: number }).durationMinutes) || (() => {
     const matches = String(s.duration ?? "").match(/\d+/g) ?? [];
     return matches.length ? Math.round(matches.map(Number).reduce((a,b)=>a+b,0) / matches.length) : 0;
@@ -328,6 +367,42 @@ export async function POST(req: Request) {
   const date = String(body.date ?? "").trim().slice(0, 20);
   const slot = String(body.slot ?? "ASAP").trim().slice(0, 40) || "ASAP";
   const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 500) : "";
+  // Book for someone else: the contact person at the address gets the Pro's call.
+  const bookFor = body.bookFor === "other" ? "other" : "self";
+  const contactName = bookFor === "other" ? String(body.contactName ?? "").trim().slice(0, 80) : "";
+  const contactPhoneRaw = String(body.contactPhone ?? "").replace(/\D/g, "");
+  const contactPhone = bookFor === "other" ? contactPhoneRaw.slice(-10) : "";
+  if (bookFor === "other") {
+    if (contactName.length < 2) {
+      return NextResponse.json({ error: "Enter the name of the person who will be at the address" }, { status: 422 });
+    }
+    if (!/^[6-9][0-9]{9}$/.test(contactPhone)) {
+      return NextResponse.json({ error: "Enter a valid 10-digit mobile number for the contact person" }, { status: 422 });
+    }
+  }
+  // Recurring booking: repeat on the selected weekdays.
+  const recurringDays = requestedMode === "recurring" && Array.isArray(body.recurringDays)
+    ? [...new Set(body.recurringDays.map((d) => String(d ?? "").toLowerCase().slice(0, 3)).filter((d) => ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].includes(d)))].slice(0, 7)
+    : [];
+  if (requestedMode === "recurring" && recurringDays.length === 0) {
+    return NextResponse.json({ error: "Select at least one repeat day for a recurring booking" }, { status: 422 });
+  }
+  const recurringUntil = requestedMode === "recurring" && /^\d{4}-\d{2}-\d{2}$/.test(String(body.recurringUntil ?? ""))
+    ? String(body.recurringUntil)
+    : undefined;
+  const bookingExtras = {
+    bookFor,
+    contactName: contactName || undefined,
+    contactPhone: contactPhone || undefined,
+    extraServiceIds,
+    recurringDays: recurringDays.length ? recurringDays : undefined,
+    recurringUntil,
+    subscriptionDiscount,
+    rewardsUsed,
+    referralPointsUsed,
+    couponDiscount: discount,
+    tipAmount: 0,
+  };
 
   if (requestedMode === "scheduled") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !slot || slot === "ASAP") {
@@ -354,6 +429,7 @@ export async function POST(req: Request) {
       date,
       slot,
       notes,
+      ...bookingExtras,
       userId,
       providerId: "",
       providerName: "",
@@ -409,6 +485,21 @@ export async function POST(req: Request) {
       createdAt: Date.now(),
     });
     if (couponRow) await incrementCouponUsage(couponRow);
+    {
+      const rewardsPatch = buildRewardsPatch(booking.id);
+      if (Object.keys(rewardsPatch).length) await patch("users", userId, rewardsPatch);
+    }
+    try {
+      const { notifyCustomerPush } = await import("../../../server/fcm");
+      await notifyCustomerPush(userId, {
+        type: "scheduled_booking_confirmed",
+        title: "Your scheduled booking is confirmed",
+        body: `Your ${combinedServiceName} booking is confirmed for ${date} · ${slot}. We will assign a provider 5 hours before your slot.`,
+        bookingId: booking.id,
+      });
+    } catch (error) {
+      console.error("[fcm] scheduled booking push failed", error);
+    }
     inc("bookings.created.scheduled");
     return NextResponse.json({ booking, scheduled: true, providerAssignmentAt: scheduledAt - 5 * 60 * 60_000 });
   }
@@ -453,6 +544,7 @@ export async function POST(req: Request) {
     date,
     slot,
     notes,
+    ...bookingExtras,
     userId,
     // nobody is assigned at creation — a Pro must accept the offer first
     providerId: "",
@@ -482,7 +574,7 @@ export async function POST(req: Request) {
     commission: commissionOnBase(bill.taxableAmount, rate),
     status: "dispatched",
     createdAt: now,
-    // Dispatcher opens the 1 km ring immediately, then expands every 40 seconds.
+    // Dispatcher opens the 1 km ring immediately, then expands every 60 seconds.
     offerExpiresAt: now,
     notifiedIds: [],
     dispatchRingIds: [],
@@ -513,9 +605,33 @@ export async function POST(req: Request) {
   // Start the first one-kilometre ring immediately; later rings advance
   // from customer/provider polling and explicit provider rejections.
   if (couponRow) await incrementCouponUsage(couponRow);
+  {
+    const rewardsPatch = buildRewardsPatch(booking.id);
+    if (Object.keys(rewardsPatch).length) await patch("users", userId, rewardsPatch);
+  }
   await advanceProviderDispatch(booking.id);
   inc("bookings.created.instant");
   const currentBooking = await get<Booking>("bookings", booking.id) ?? booking;
+  try {
+    const { notifyCustomerPush } = await import("../../../server/fcm");
+    await notifyCustomerPush(userId, {
+      type: "booking_created",
+      title: requestedMode === "recurring" ? "Recurring booking started" : "Booking request sent",
+      body: `We are finding a nearby Pro for ${combinedServiceName}. You will get an update when a Pro accepts.`,
+      bookingId: currentBooking.id,
+      ttlSeconds: 300,
+    });
+  } catch (error) {
+    console.error("[fcm] booking created push failed", error);
+  }
+  if (requestedMode === "recurring") {
+    // Schedule the first next repeat occurrence as a normal scheduled booking.
+    try {
+      await scheduleNextRecurring(currentBooking);
+    } catch {
+      // Non-fatal: the current booking is already created.
+    }
+  }
 
   // Persist real catalogue demand so homepage ranking learns from actual bookings.
   const serviceRow = await get<{ id: string; bookingCount?: number }>("services", parentService.id);

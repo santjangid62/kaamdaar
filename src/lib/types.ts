@@ -95,6 +95,12 @@ export interface Provider {
   availabilityStatus?: "available" | "busy" | "offline";
   availabilityUpdatedAt?: number;
   synthetic?: boolean; // dev-mode filler, never persisted
+  /** Account lifecycle status; "suspended" = no completed service in the last 60 days. */
+  status?: string;
+  suspendedAt?: number;
+  suspensionReason?: string;
+  lastServiceAt?: number;
+  createdAt?: number;
 }
 
 /** Snapshot of the accepted Pro shown to the user during tracking. */
@@ -117,6 +123,11 @@ export interface ProviderProfile {
   /** Frozen UPI QR and UPI ID so the customer can pay the assigned Pro directly. */
   upiQrCode?: string;
   upiId?: string;
+  /** Frozen ID card details shown to the customer when the Pro arrives. */
+  phone?: string;
+  email?: string;
+  emergencyContact?: string;
+  qrCode?: string;
 }
 
 export interface GeoPoint {
@@ -176,6 +187,32 @@ export interface User {
   notificationsEnabled?: boolean;
   /** Preferred app theme, saved across logins. */
   themePreference?: "light" | "dark" | "system";
+  /** Saved service IDs in the customer's wishlist. */
+  wishlist?: string[];
+  /** Customer who referred this account at signup. */
+  referredBy?: string;
+  /** Reward points (1 point = ₹1) earned on completed bookings and referrals. */
+  rewardsPoints?: number;
+  rewardsHistory?: Array<{ id: string; type: "earn" | "redeem" | "referral" | "expire" | "refund"; points: number; bookingId?: string; referredUserId?: string; at: number }>;
+  rewardsAwardedBookings?: string[];
+  /** Cancelled bookings whose reward points were already refunded. */
+  rewardsRefundedBookings?: string[];
+  /** Completed real bookings that already used one referral usage slot. */
+  referralCountedBookings?: string[];
+  /** Portion of rewardsPoints earned from referrals (usable in next 3 bookings). */
+  referralPoints?: number;
+  /** Bookings remaining in which referral points can be used. */
+  referralBookingsLeft?: number;
+  /** Kaamdaar Plus subscription: 10% off all bookings. */
+  subscriptionPlan?: {
+    plan: string;
+    active: boolean;
+    discountPercent: number;
+    price: number;
+    startedAt?: number;
+    expiresAt?: number;
+    cancelledAt?: number;
+  };
 }
 
 export interface Coupon {
@@ -202,6 +239,10 @@ export interface CouponAd {
   title: string;
   description?: string;
   image?: string;
+  /** image | gif | carousel | video */
+  adType?: string;
+  images?: string[];
+  video?: string;
   placement: string;
   couponCode?: string;
   startDate?: string | number;
@@ -275,6 +316,25 @@ export interface Booking {
   duration?: string;
   /** Optional customer note shown to the provider. */
   notes?: string;
+  /** Extra top-level services booked together in one visit. */
+  extraServiceIds?: string[];
+  /** Book for someone else: contact person at the service address. */
+  bookFor?: "self" | "other";
+  contactName?: string;
+  contactPhone?: string;
+  /** Recurring booking repeat weekdays. */
+  recurringDays?: string[];
+  recurringUntil?: string;
+  /** Set on auto-created recurring follow-ups; points to the first booking id. */
+  recurringParentId?: string;
+  /** Discounts applied at creation. */
+  subscriptionDiscount?: number;
+  rewardsUsed?: number;
+  /** Part of rewardsUsed that came from the referral points bucket. */
+  referralPointsUsed?: number;
+  couponDiscount?: number;
+  /** Optional tip added by the customer for the professional. */
+  tipAmount?: number;
   amount: number;
   /** Immutable price/time snapshot of the parent service and selected add-ons. */
   selectedSubServiceIds?: string[];

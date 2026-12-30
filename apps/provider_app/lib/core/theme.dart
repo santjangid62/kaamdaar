@@ -1,28 +1,30 @@
 /// Kaamdaar Provider theme — dark charcoal surfaces with flame orange accents.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import './tr_text.dart';
 import 'package:flutter/services.dart';
 
 class PColors {
-  // Provider identity: greenish palette (Requirement 20), distinct from the
-  // customer app's navy/orange branding.
-  static const bg = Color(0xFFF2FAF5);
+  // Same brand theme as the customer app (reference home screen): deep blue
+  // primary on a soft grey-blue canvas, white rounded cards, orange accent.
+  static const bg = Color(0xFFF4F6FA);
   static const card = Color(0xFFFFFFFF);
-  static const cardAlt = Color(0xFFE6F6EE);
-  static const border = Color(0xFFBFE2D1);
-  static const text = Color(0xFF0B2A1E);
-  static const muted = Color(0xFF557166);
-  static const textDim = Color(0xFF90ADA0);
+  static const cardAlt = Color(0xFFEEF3FB);
+  static const border = Color(0xFFE2E8F2);
+  static const text = Color(0xFF10213D);
+  static const muted = Color(0xFF64748B);
+  static const textDim = Color(0xFF94A3B8);
 
-  static const green = Color(0xFF0E9F6E);
-  static const greenDark = Color(0xFF045B3A);
-  static const ink = Color(0xFF0B2A1E);
-  static const amber = Color(0xFFFFCD38);
+  static const green = Color(0xFF1E9E6A);
+  static const greenDark = Color(0xFF1B3B6F);
+  static const ink = Color(0xFF10213D);
+  static const amber = Color(0xFF6B9BD1);
   static const red = Color(0xFFDC4545);
-  static const blue = Color(0xFF1A7F6B);
-  static const surface = Color(0xFFF2FAF5);
-  static const flame = Color(0xFF0E9F6E);
+  static const blue = Color(0xFF1B3B6F);
+  static const surface = Color(0xFFF4F6FA);
+  static const flame = Color(0xFF1B3B6F);
+  static const accent = Color(0xFF2B5CA8);
 }
 
 ThemeData providerTheme() {
@@ -44,14 +46,14 @@ ThemeData providerTheme() {
   );
   return base.copyWith(
     appBarTheme: const AppBarTheme(
-      backgroundColor: PColors.greenDark,
-      foregroundColor: Colors.white,
+      backgroundColor: PColors.card,
+      foregroundColor: PColors.blue,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
-      titleTextStyle: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w500),
-      iconTheme: IconThemeData(color: Colors.white),
+      systemOverlayStyle: SystemUiOverlayStyle.dark,
+      titleTextStyle: TextStyle(color: PColors.text, fontSize: 18, fontWeight: FontWeight.w600),
+      iconTheme: IconThemeData(color: PColors.blue),
     ),
     textTheme: base.textTheme.apply(
       bodyColor: PColors.text,
@@ -99,7 +101,7 @@ ThemeData providerTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: PColors.flame, width: 1.8),
+        borderSide: const BorderSide(color: PColors.blue, width: 1.8),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
@@ -130,7 +132,7 @@ ThemeData providerTheme() {
     ),
     datePickerTheme: const DatePickerThemeData(
       backgroundColor: PColors.card,
-      headerBackgroundColor: PColors.greenDark,
+      headerBackgroundColor: PColors.blue,
       headerForegroundColor: Colors.white,
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(color: PColors.flame),

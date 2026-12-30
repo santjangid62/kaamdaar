@@ -19,6 +19,8 @@ import { matchProvidersInRings } from "../lib/match";
 import { haversineKm } from "../lib/geo";
 import { inc } from "./metrics";
 import { applyPenalty } from "./wallet";
+import { notifyCustomerPush } from "./fcm";
+import { refundCancelledBookingRewards } from "./rewards";
 import type { Booking, Provider } from "../lib/types";
 
 /** An accepted Pro must reach the customer within this window. */
@@ -82,6 +84,11 @@ async function notifyCustomer(booking: Booking, type: string, title: string, mes
     readAt: null,
     createdAt: now,
   });
+  try {
+    await notifyCustomerPush(booking.userId, { type, title, body: message, bookingId: booking.id });
+  } catch (error) {
+    console.error("[fcm] customer no-show push failed", error);
+  }
 }
 
 async function notifyProvider(providerId: string, booking: Booking, type: string, title: string, message: string, now: number) {
@@ -212,6 +219,11 @@ async function cancelCustomerAbsent(booking: Booking, now: number): Promise<bool
   });
   if (!claimed) return false;
 
+  try {
+    await refundCancelledBookingRewards(booking);
+  } catch (error) {
+    console.error("[rewards] no-show cancellation refund failed", error);
+  }
   await releaseProviderBooking(providerId, booking.id);
   await notifyCustomer(booking, "booking_customer_no_show",
     "Booking cancelled — customer not available",

@@ -47,6 +47,10 @@ export function toProfile(provider: Provider, distanceKm: number): ProviderProfi
     policeVerificationDoc: provider.policeVerified ? provider.docPoliceVerification : undefined,
     upiQrCode: provider.upiQrCode,
     upiId: provider.upiId,
+    phone: provider.phone,
+    email: provider.email,
+    emergencyContact: provider.emergencyContact,
+    qrCode: provider.qrCode,
   };
 }
 

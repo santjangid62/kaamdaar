@@ -11,13 +11,14 @@ import 'dart:typed_data';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
-import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
+import 'package:flutter/foundation.dart' show kDebugMode, debugPrint, ValueNotifier;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/services.dart';
 
+import 'app_language.dart';
 import 'models.dart';
 
 class ApiException implements Exception {
@@ -197,6 +198,12 @@ class Api {
               headers: await _headers(), body: jsonEncode(body))
           .timeout(const Duration(seconds: 30));
       final data = await _decode(r);
+      // An invalid OTP from /api/auth is a form error, not an expired session.
+      // Never log the customer out because of it.
+      if (r.statusCode == 401 && path != '/api/auth') {
+        await clearSession();
+        sessionExpired.value = true;
+      }
       if (r.statusCode >= 400) {
         throw ApiException(_errorMessage(r, data), r.statusCode);
       }
@@ -232,6 +239,10 @@ class Api {
         final data = await _decode(r);
         if (r.statusCode >= 500 && attempt < delays.length - 1) {
           continue;
+        }
+        if (r.statusCode == 401) {
+          await clearSession();
+          sessionExpired.value = true;
         }
         if (r.statusCode >= 400) {
           throw ApiException(_errorMessage(r, data), r.statusCode);
@@ -273,6 +284,10 @@ class Api {
               headers: await _headers(), body: jsonEncode(body))
           .timeout(const Duration(seconds: 30));
       final data = await _decode(r);
+      if (r.statusCode == 401) {
+        await clearSession();
+        sessionExpired.value = true;
+      }
       if (r.statusCode >= 400) {
         throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
       }
@@ -312,11 +327,13 @@ class Api {
   static String? _phoneVerificationId;
 
   static Future<String> sendOtp(String phone) async {
+    final device = await _deviceDetails();
     final data = await post('/api/auth', {
       'action': 'send_otp',
       'phone': e164(phone),
       'role': 'customer',
       'platform': 'mobile_app',
+      ...device,
     });
     return (data['otp'] ?? '').toString();
   }
@@ -336,6 +353,17 @@ class Api {
     await saveSession(user);
     return (user: user, isNew: data['isNew'] == true);
   }
+  /// Verify an OTP for the signed-in customer without logging in again.
+  static Future<void> verifyProfileOtp(String phone, String code) async {
+    await post('/api/auth', {
+      'action': 'verify_profile_otp',
+      'phone': e164(phone),
+      'otp': code.trim(),
+      'role': 'customer',
+      'platform': 'mobile_app',
+    });
+  }
+
   /// Fetch the latest customer profile from the shared backend.
   static Future<SessionUser> refreshProfile(String phone) async {
     final data = await get('/api/users/resolve?phone=${Uri.encodeQueryComponent(e164(phone))}');
@@ -355,6 +383,7 @@ class Api {
   /* -------------------------- session --------------------------- */
 
   static const _kSession = 'kaamdaar.customer.session';
+  static final ValueNotifier<bool> sessionExpired = ValueNotifier<bool>(false);
   static const _kOnboarded = 'kaamdaar.onboarded';
   static SessionUser? cached;
 
@@ -369,6 +398,16 @@ class Api {
     final p = await SharedPreferences.getInstance();
     final raw = p.getString(_kSession);
     final token = await _secureRead('kaamdaar.device.session.token');
+    // Uninstall or cache clear removes the saved device id; treat that as a
+    // forced logout so the old device session cannot stay active.
+    final installId = p.getString('kaamdaar.device.installation.id');
+    if (installId == null || installId.isEmpty) {
+      if (token != null && token.isNotEmpty) {
+        await _secureDelete('kaamdaar.device.session.token');
+        await p.remove(_kSession);
+      }
+      return null;
+    }
     if (raw == null || token == null || token.isEmpty) return null;
     try {
       await get('/api/auth/session').timeout(const Duration(seconds: 2));
@@ -376,6 +415,7 @@ class Api {
       if (error.status == 401) {
         await p.remove(_kSession);
         await _secureDelete('kaamdaar.device.session.token');
+        sessionExpired.value = true;
         return null;
       }
     } catch (_) {
@@ -388,20 +428,17 @@ class Api {
     return cached;
   }
 
-  static Future<void> _revokeSession(Map<String, String> headers) async {
+  /// Logout: revoke the server session first, then clear local state. This
+  /// keeps the admin panel from still showing this device as logged in.
+  static Future<void> clearSession() async {
+    final headers = await _headers();
     try {
       await http
           .delete(Uri.parse('$baseUrl/api/auth/session'), headers: headers)
           .timeout(const Duration(seconds: 6));
     } catch (_) {
-      // Best-effort server revoke; local logout already finished.
+      // Best-effort server revoke; local logout still completes.
     }
-  }
-
-  /// Fast logout: clear local state first, then revoke the server session in
-  /// the background so signing out never waits on the network.
-  static Future<void> clearSession() async {
-    final headers = await _headers();
     cached = null;
     final p = await SharedPreferences.getInstance();
     await Future.wait([
@@ -409,7 +446,6 @@ class Api {
       p.remove('kaamdaar.qa.mobile.token'),
       _secureDelete('kaamdaar.device.session.token'),
     ]);
-    unawaited(_revokeSession(headers));
   }
 
   static Future<Map<String, dynamic>> createPairingCode() async {
@@ -433,10 +469,19 @@ class Api {
   static Future<List<ServiceItem>> catalog({double? lat, double? lng}) async {
     final q = (lat != null && lng != null) ? '?lat=$lat&lng=$lng' : '';
     final data = await get('/api/catalog$q');
-    return ((data['services'] as List?) ?? [])
+    _catalogMetaLoaded = true;
+    _applyCatalogMeta(data);
+    final services = ((data['services'] as List?) ?? [])
         .whereType<Map<String, dynamic>>()
         .map(ServiceItem.fromJson)
         .toList();
+    KaamdaarLanguage.registerServiceNames([
+      ...services.map((s) => s.name),
+      ...((data['categories'] as List?) ?? []).map((e) => e.toString()),
+      ...((data['categoryRecords'] as List?) ?? []).whereType<Map>().map((e) => (e['name'] ?? '').toString()),
+      ...((data['subcategories'] as List?) ?? []).whereType<Map>().map((e) => (e['name'] ?? '').toString()),
+    ]);
+    return services;
   }
 
   static final Map<String, String> categoryIconKeys = <String, String>{};
@@ -445,9 +490,10 @@ class Api {
   static List<Map<String, dynamic>> categoryRecords = <Map<String, dynamic>>[];
   /// Admin-managed subcategory records — same source as the web.
   static List<Map<String, dynamic>> subcategoryRecords = <Map<String, dynamic>>[];
+  static bool _catalogMetaLoaded = false;
+  static List<String> _catalogCategoryNames = const [];
 
-  static Future<List<String>> categories() async {
-    final data = await get('/api/catalog');
+  static void _applyCatalogMeta(Map<String, dynamic> data) {
     final records = ((data['categoryRecords'] as List?) ?? [])
         .whereType<Map>()
         .map((row) => Map<String, dynamic>.from(row))
@@ -478,15 +524,25 @@ class Api {
         .where((row) => (row['icon'] ?? '').toString().trim().isNotEmpty)
         .map((row) => MapEntry((row['id'] ?? '').toString(), (row['icon'] ?? '').toString())));
     // Prefer admin-managed category records (ordered, active) so the app shows
-    // the same categories, in the same order, as the web. Fall back to the
-    // derived name list only when no records exist.
+    // the same categories, in the same order, as the web.
     if (records.isNotEmpty) {
-      return records
+      _catalogCategoryNames = records
           .map((row) => (row['name'] ?? '').toString())
           .where((name) => name.isNotEmpty)
           .toList();
+    } else {
+      _catalogCategoryNames = ((data['categories'] as List?) ?? []).map((e) => '$e').toList();
     }
-    return ((data['categories'] as List?) ?? []).map((e) => '$e').toList();
+  }
+
+  static Future<List<String>> categories() async {
+    // Reuse the catalogue response when it was already loaded; this removes a
+    // duplicate /api/catalog request on home-screen startup.
+    if (_catalogMetaLoaded) return _catalogCategoryNames;
+    final data = await get('/api/catalog');
+    _catalogMetaLoaded = true;
+    _applyCatalogMeta(data);
+    return _catalogCategoryNames;
   }
 
   /* ------------------- service area, coupons, ads ------------------- */
@@ -497,6 +553,51 @@ class Api {
 
   static Future<Map<String, dynamic>> reverseGeocode(double lat, double lng) =>
       get('/api/geocode?lat=$lat&lng=$lng');
+
+  /// Registers the device FCM token so the customer gets booking updates.
+  static Future<void> registerDeviceToken(String token) async {
+    await post('/api/users/device-token', {'token': token, 'platform': 'android'});
+  }
+
+  /// Place-name suggestions for the location search box.
+  static Future<List<Map<String, dynamic>>> searchLocations(String query) async {
+    final data = await get('/api/geocode?q=${Uri.encodeQueryComponent(query)}');
+    return ((data['results'] as List?) ?? [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+  }
+
+  /// Shared wishlist state so the home heart markers stay in sync with every
+  /// add/remove, including removals made directly on the Wishlist screen.
+  static final ValueNotifier<Set<String>> wishlistChanges =
+      ValueNotifier<Set<String>>(<String>{});
+
+  static List<String> _syncWishlist(Map<String, dynamic> data) {
+    final list = ((data['wishlist'] as List?) ?? []).map((e) => e.toString()).toList();
+    wishlistChanges.value = list.toSet();
+    return list;
+  }
+
+  /// Wishlist: saved service IDs for the signed-in customer.
+  static Future<List<String>> wishlist(String userId) async {
+    final data = await get('/api/users/${Uri.encodeComponent(userId)}/wishlist');
+    return _syncWishlist(data);
+  }
+
+  static Future<List<String>> toggleWishlist(String userId, String serviceId, {bool? save}) async {
+    final data = await post('/api/users/${Uri.encodeComponent(userId)}/wishlist', {
+      'serviceId': serviceId,
+      if (save != null) 'action': save ? 'add' : 'remove',
+    });
+    return _syncWishlist(data);
+  }
+
+  /// Kaamdaar Plus subscription (10% off all bookings).
+  static Future<Map<String, dynamic>> setSubscription(String userId, bool active) async {
+    return post('/api/users/${Uri.encodeComponent(userId)}/subscription', {
+      'action': active ? 'subscribe' : 'cancel',
+    });
+  }
 
   /// Own profile with saved preferences (notification switch, theme).
   static Future<Map<String, dynamic>> userProfile(String userId) async {
@@ -608,6 +709,10 @@ class Api {
               '$baseUrl/api/users/${Uri.encodeComponent(userId)}/addresses/${Uri.encodeComponent(addressId)}'),
               headers: await _headers())
           .timeout(const Duration(seconds: 30));
+      if (r.statusCode == 401) {
+        await clearSession();
+        sessionExpired.value = true;
+      }
       if (r.statusCode >= 400) {
         throw ApiException('Could not remove address', r.statusCode);
       }

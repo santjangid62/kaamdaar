@@ -8,15 +8,19 @@ import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../core/tr_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:printing/printing.dart';
+import 'package:flutter/services.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
+import '../widgets/ad_placeholder.dart';
 import '../core/theme.dart';
+import 'service.dart' show BookingScreen;
 
 class TrackScreen extends StatefulWidget {
   final String bookingId;
@@ -35,10 +39,12 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
   bool _busy = false;
   bool _refreshing = false;
   String? _error;
-  int _rating = 0;
-  int _serviceRating = 0;
+  int _rating = 5;
+  int _serviceRating = 5;
+  int _tipAmount = 0;
   final _reviewText = TextEditingController();
   final _upiRef = TextEditingController();
+  final _customTipCtrl = TextEditingController();
   Map<String, dynamic>? _savedReview;
   DateTime? _startedAt;
   final _complaintText = TextEditingController();
@@ -81,6 +87,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     _ticker?.cancel();
     _reviewText.dispose();
     _upiRef.dispose();
+    _customTipCtrl.dispose();
     _complaintText.dispose();
     super.dispose();
   }
@@ -149,6 +156,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       final previouslyFailed = _booking?.dispatchFailedAt != null;
       setState(() {
         _booking = b;
+        if (b != null) _tipAmount = b.tipAmount;
         _error = b == null ? 'Booking not found.' : null;
         if (savedReview != null) {
           _savedReview = savedReview;
@@ -514,6 +522,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       appBar: AppBar(
         title: Text(b == null ? 'Track Booking' : b.serviceName),
         actions: [
+          if (b != null) IconButton(tooltip: 'Share booking', onPressed: () => _shareBooking(b), icon: const Icon(Icons.share_outlined)),
           IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
         ],
       ),
@@ -560,11 +569,16 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                           ],
                           const SizedBox(height: 14),
                           _providerCard(b),
+                          if (b.providerProfile != null &&
+                              ['arrived', 'in_progress', 'pending_confirm', 'completed'].contains(b.status)) ...[
+                            const SizedBox(height: 14),
+                            _providerIdCard(b),
+                          ],
                           if (['accepted', 'scheduled', 'enroute', 'arrived'].contains(b.status)) ...[
                             const SizedBox(height: 14),
                             _providerCartCard(b),
                           ],
-                          if (b.liveLat != null && b.liveLng != null && b.liveLat!.abs() <= 90 && b.liveLng!.abs() <= 180) ...[
+                          if (['accepted', 'enroute', 'arrived', 'in_progress'].contains(b.status) && b.liveLat != null && b.liveLng != null && b.liveLat!.abs() <= 90 && b.liveLng!.abs() <= 180) ...[
                             const SizedBox(height: 14),
                             _liveMap(b),
                           ],
@@ -611,6 +625,33 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _setTip(int amount) async {
+    setState(() => _tipAmount = amount);
+    await _patch({'tipAmount': amount});
+  }
+
+  Future<void> _pickCustomTip() async {
+    _customTipCtrl.clear();
+    final value = await showDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Custom tip'),
+        content: TextField(
+          controller: _customTipCtrl,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Tip amount (₹)', hintText: 'Up to 2000'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, int.tryParse(_customTipCtrl.text.trim()) ?? 0), child: const Text('Add tip')),
+        ],
+      ),
+    );
+    if (value == null) return;
+    final tip = value < 0 ? 0 : (value > 2000 ? 2000 : value);
+    await _setTip(tip);
+  }
+
   Future<void> _submitPayment(BookingItem b) async {
     final selected = b.paymentMethod;
     if (selected != 'cash' && selected != 'upi') {
@@ -623,6 +664,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
     await _patch({
       'paymentSubmitted': true,
       'paymentMethod': selected,
+      if (_tipAmount != b.tipAmount) 'tipAmount': _tipAmount,
       if (ref.isNotEmpty) 'paymentReference': ref,
     });
     if (mounted && _booking?.paymentStatus == 'reported') {
@@ -650,6 +692,28 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
           Text('Payment', style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
           const SizedBox(height: 4),
           Text('Total payable: ${rupees(payable.round())}', style: const TextStyle(fontWeight: FontWeight.normal)),
+          if (!reported) ...[
+            const SizedBox(height: 10),
+            Text('Add a tip for your professional', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: KColors.text)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, runSpacing: 6, children: [
+              for (final amount in [0, 20, 50, 100]) ChoiceChip(
+                label: Text(amount == 0 ? 'No tip' : '₹$amount'),
+                selected: _tipAmount == amount,
+                selectedColor: KColors.flame.withOpacity(.2),
+                onSelected: _busy ? null : (_) => _setTip(amount),
+              ),
+              ActionChip(
+                avatar: Icon(Icons.edit, size: 14, color: KColors.flame),
+                label: Text(_tipAmount > 0 && ![20, 50, 100].contains(_tipAmount) ? '₹$_tipAmount' : 'Custom'),
+                onPressed: _busy ? null : _pickCustomTip,
+              ),
+            ]),
+            if (_tipAmount > 0) Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('Tip ₹$_tipAmount is added to the payable amount.', style: TextStyle(fontSize: 11, color: KColors.muted)),
+            ),
+          ],
           if (reported) ...[
             const SizedBox(height: 8),
             Container(
@@ -868,11 +932,70 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         ],
       );
     }
+    if (b.status == 'completed' || b.status == 'cancelled' || b.dispatchFailedAt != null) {
+      return Row(children: [
+        Expanded(
+          child: SizedBox(
+            height: 50,
+            child: OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: KColors.text,
+                side: BorderSide(color: KColors.border),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              child: const Text('Back to Home'),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: SizedBox(
+            height: 50,
+            child: FilledButton.icon(
+              onPressed: () => _bookAgain(b),
+              style: FilledButton.styleFrom(
+                backgroundColor: KColors.flame,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              icon: const Icon(Icons.replay_rounded, size: 18),
+              label: const Text('Book Again'),
+            ),
+          ),
+        ),
+      ]);
+    }
     return GhostBtn(
       label: 'Back to Home',
       onPressed: () => Navigator.of(context).pop(),
       color: KColors.text,
     );
+  }
+
+  Future<void> _bookAgain(BookingItem b) async {
+    try {
+      final catalogue = await Api.catalog();
+      ServiceItem? service;
+      for (final item in catalogue) {
+        if (item.id == b.serviceId) { service = item; break; }
+      }
+      if (!mounted) return;
+      if (service == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This service is no longer available.')));
+        return;
+      }
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookingScreen(service: service!)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _shareBooking(BookingItem b) async {
+    final text = 'Kaamdaar booking ${b.id}\nService: ${b.serviceName}\nDate: ${b.date} • ${b.slot}\nStatus: ${b.status}\nAmount: ${rupees((b.grandTotal > 0 ? b.grandTotal : b.amount.toDouble()).round())}\nAddress: ${b.address.oneLine}';
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Booking details copied. Paste in WhatsApp to share with family.')));
+    }
   }
 
   Widget _serviceTimerCard() {
@@ -1125,6 +1248,129 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
       ),
     );
   }
+
+  /// Provider ID card, shown to the customer once the Pro has arrived at the
+  /// service location. Same details as the Pro's own ID card in the Pro app.
+  Widget _providerIdCard(BookingItem b) {
+    final p = b.providerProfile!;
+    final tail = p.id.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+    final idNumber = 'KMD-PRO-${(tail.length > 6 ? tail.substring(tail.length - 6) : tail).toUpperCase()}';
+    final photoUrl = Api.assetUrl(p.profilePhoto);
+    return CardBox(
+      padding: const EdgeInsets.all(0),
+      child: Column(children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+          decoration: const BoxDecoration(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+            gradient: LinearGradient(
+              colors: [Color(0xFF071B30), Color(0xFF0E2E52), Color(0xFF12406F)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('KAAMDAAR', style: TextStyle(fontSize: 10, letterSpacing: 3, color: Color(0xFF6B9BD1))),
+                  Text('PROFESSIONAL ID CARD', style: TextStyle(fontSize: 13, fontWeight: FontWeight.normal, color: Colors.white)),
+                ]),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  color: const Color(0x2EFBBF24),
+                  border: Border.all(color: const Color(0x99FBBF24)),
+                ),
+                child: const Text('Verified Pro', style: TextStyle(fontSize: 9, color: Color(0xFFFCD34D))),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            Row(children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: photoUrl.isNotEmpty
+                    ? Image.network(photoUrl, width: 66, height: 66, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _idCardPhotoFallback(p.name))
+                    : _idCardPhotoFallback(p.name),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(p.name, style: const TextStyle(fontSize: 17, color: Colors.white, fontWeight: FontWeight.normal), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 3),
+                  Text(idNumber, style: const TextStyle(fontSize: 10.5, letterSpacing: 1.1, color: Color(0xFFFDE68A), fontFamily: 'monospace')),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    _idBadge(p.verified ? 'ID Verified' : 'ID Pending', p.verified ? const Color(0xFF34D399) : Colors.white70),
+                    _idBadge(p.policeVerified ? 'Police Verified' : 'Police Pending', p.policeVerified ? const Color(0xFF7DD3FC) : Colors.white70),
+                  ]),
+                ]),
+              ),
+            ]),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _idInfo('Mobile', p.phone.isEmpty ? '—' : p.phone),
+                const SizedBox(height: 6),
+                _idInfo('Email', p.email.isEmpty ? '—' : p.email),
+                const SizedBox(height: 6),
+                _idInfo('Emergency Contact', p.emergencyContact.isEmpty ? '—' : p.emergencyContact),
+                const SizedBox(height: 6),
+                _idInfo('Service', b.serviceName),
+              ]),
+            ),
+            if (p.qrCode.isNotEmpty) ...[
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: KColors.cardAlt, borderRadius: BorderRadius.circular(12), border: Border.all(color: KColors.border)),
+                child: Column(children: [
+                  Image.network(
+                    '${Api.baseUrl}/api/providers/qr/${Uri.encodeComponent(p.qrCode)}',
+                    width: 84, height: 84, fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const SizedBox(width: 84, height: 84, child: Center(child: Icon(Icons.qr_code_2, size: 48, color: Color(0xFF94A3B8)))),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('SCAN TO VERIFY', style: TextStyle(fontSize: 7.5, letterSpacing: 1, color: KColors.muted)),
+                ]),
+              ),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _idCardPhotoFallback(String name) => Container(
+    width: 66, height: 66,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: const Color(0x26FFFFFF),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFF6B9BD1), width: 2),
+    ),
+    child: Text(name.isEmpty ? 'P' : name[0].toUpperCase(), style: const TextStyle(fontSize: 24, color: Color(0xFFFCD34D))),
+  );
+
+  Widget _idBadge(String label, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+    decoration: BoxDecoration(color: color.withValues(alpha: .18), borderRadius: BorderRadius.circular(999)),
+    child: Text(label, style: TextStyle(fontSize: 9.5, color: color)),
+  );
+
+  Widget _idInfo(String label, String value) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(label.toUpperCase(), style: TextStyle(fontSize: 8.5, letterSpacing: .8, color: KColors.muted)),
+    const SizedBox(height: 1),
+    Text(value, style: TextStyle(fontSize: 12, color: KColors.text)),
+  ]);
 
   Future<void> _openPoliceCertificate(String url) async {
     final full = Api.assetUrl(url);
@@ -1432,7 +1678,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
                     style: TextStyle(
                         fontSize: 9.5,
                         fontWeight: done ? FontWeight.normal : FontWeight.normal,
-                        color: done ? KColors.navy : KColors.textDim)),
+                        color: done ? KColors.accent : KColors.textDim)),
               ],
             ),
           );
@@ -1462,6 +1708,14 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
               StatusChip(status: b.status),
             ],
           ),
+          if (b.contactName.isNotEmpty || b.contactPhone.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Row(children: [
+              Icon(Icons.contact_phone_outlined, size: 15, color: KColors.muted),
+              const SizedBox(width: 6),
+              Expanded(child: Text('Contact at address: ${b.contactName}${b.contactPhone.isNotEmpty ? ' • +91 ${b.contactPhone}' : ''}', style: TextStyle(fontSize: 12, color: KColors.muted))),
+            ]),
+          ],
           if (b.notes.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text('Note: ${b.notes}',
@@ -1748,7 +2002,7 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
         Text(value,
             style: TextStyle(
                 fontWeight: bold ? FontWeight.normal : FontWeight.normal,
-                color: bold ? KColors.navy : KColors.text)),
+                color: bold ? KColors.accent : KColors.text)),
       ],
     );
   }
@@ -1917,7 +2171,11 @@ class _TrackScreenState extends State<TrackScreen> with WidgetsBindingObserver {
           ),
           PrimaryBtn(
             label: _busy ? 'Saving…' : (review == null ? 'Submit Review' : 'Save One-Time Edit'),
-            onPressed: _busy || _rating == 0 || _serviceRating == 0 ? null : () async {
+            onPressed: _busy ? null : () async {
+              if (_rating == 0 || _serviceRating == 0) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select stars for the professional and the service.')));
+                return;
+              }
               setState(() => _busy = true);
               try {
                 if (review == null) {

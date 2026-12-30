@@ -10,6 +10,10 @@ class SessionUser {
   final String referralCode;
   final String photo;
   final bool suspended;
+  final List<String> wishlist;
+  final int rewardsPoints;
+  final bool subscriptionActive;
+  final int? subscriptionExpiresAt;
 
   SessionUser({
     required this.id,
@@ -20,6 +24,10 @@ class SessionUser {
     this.referralCode = "",
     this.photo = "",
     this.suspended = false,
+    this.wishlist = const [],
+    this.rewardsPoints = 0,
+    this.subscriptionActive = false,
+    this.subscriptionExpiresAt,
   });
 
   String get name {
@@ -27,16 +35,26 @@ class SessionUser {
     return full.isEmpty ? phone : full;
   }
 
-  factory SessionUser.fromJson(Map<String, dynamic> j) => SessionUser(
-        id: (j["id"] ?? j["phone"] ?? "").toString(),
-        phone: (j["phone"] ?? "").toString(),
-        firstName: (j["firstName"] ?? "").toString(),
-        lastName: (j["lastName"] ?? "").toString(),
-        email: (j["email"] ?? "").toString(),
-        referralCode: (j["referralCode"] ?? "").toString(),
-        photo: (j["photo"] ?? "").toString(),
-        suspended: j["suspended"] == true || j["status"] == "suspended",
-      );
+  factory SessionUser.fromJson(Map<String, dynamic> j) {
+    final plan = j["subscriptionPlan"] is Map
+        ? Map<String, dynamic>.from(j["subscriptionPlan"] as Map)
+        : const <String, dynamic>{};
+    final expiresAt = (plan["expiresAt"] as num?)?.toInt();
+    return SessionUser(
+      id: (j["id"] ?? j["phone"] ?? "").toString(),
+      phone: (j["phone"] ?? "").toString(),
+      firstName: (j["firstName"] ?? "").toString(),
+      lastName: (j["lastName"] ?? "").toString(),
+      email: (j["email"] ?? "").toString(),
+      referralCode: (j["referralCode"] ?? "").toString(),
+      photo: (j["photo"] ?? "").toString(),
+      suspended: j["suspended"] == true || j["status"] == "suspended",
+      wishlist: (j["wishlist"] as List? ?? []).map((e) => e.toString()).toList(),
+      rewardsPoints: (j["rewardsPoints"] as num?)?.toInt() ?? 0,
+      subscriptionActive: plan["active"] == true && (expiresAt == null || expiresAt > DateTime.now().millisecondsSinceEpoch),
+      subscriptionExpiresAt: expiresAt,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         "id": id,
@@ -47,6 +65,8 @@ class SessionUser {
         "referralCode": referralCode,
         "photo": photo,
         "suspended": suspended,
+        "wishlist": wishlist,
+        "rewardsPoints": rewardsPoints,
       };
 }
 
@@ -265,6 +285,10 @@ class ProviderProfile {
   final String policeVerificationDoc;
   final String upiQrCode;
   final String upiId;
+  final String phone;
+  final String email;
+  final String emergencyContact;
+  final String qrCode;
 
   factory ProviderProfile.fromJson(Map<String, dynamic> j) => ProviderProfile(
         id: (j["id"] ?? "").toString(),
@@ -273,6 +297,10 @@ class ProviderProfile {
         policeVerificationDoc: (j["policeVerificationDoc"] ?? "").toString(),
         upiQrCode: (j["upiQrCode"] ?? "").toString(),
         upiId: (j["upiId"] ?? "").toString(),
+        phone: (j["phone"] ?? "").toString(),
+        email: (j["email"] ?? "").toString(),
+        emergencyContact: (j["emergencyContact"] ?? "").toString(),
+        qrCode: (j["qrCode"] ?? "").toString(),
         rating: _num(j["rating"]).toDouble(),
         jobs: _int(j["jobs"]),
         experience: _int(j["experience"]),
@@ -303,6 +331,10 @@ class ProviderProfile {
     this.policeVerificationDoc = "",
     this.upiQrCode = "",
     this.upiId = "",
+    this.phone = "",
+    this.email = "",
+    this.emergencyContact = "",
+    this.qrCode = "",
   });
 }
 
@@ -367,6 +399,13 @@ class BookingItem {
   final String paymentReference;
   final String paymentReportedBy;
   final String notes;
+  final String bookFor;
+  final String contactName;
+  final String contactPhone;
+  final int tipAmount;
+  final int rewardsUsed;
+  final double subscriptionDiscount;
+  final List<String> recurringDays;
 
   factory BookingItem.fromJson(Map<String, dynamic> j) => BookingItem(
         id: (j["id"] ?? "").toString(),
@@ -435,6 +474,13 @@ class BookingItem {
         paymentReference: (j["paymentReference"] ?? "").toString(),
         paymentReportedBy: (j["paymentReportedBy"] ?? "").toString(),
         notes: (j["notes"] ?? "").toString(),
+        bookFor: (j["bookFor"] ?? "self").toString(),
+        contactName: (j["contactName"] ?? "").toString(),
+        contactPhone: (j["contactPhone"] ?? "").toString(),
+        tipAmount: _int(j["tipAmount"]),
+        rewardsUsed: _int(j["rewardsUsed"]),
+        subscriptionDiscount: _num(j["subscriptionDiscount"]).toDouble(),
+        recurringDays: _strList(j["recurringDays"]),
       );
 
   const BookingItem({
@@ -497,6 +543,13 @@ class BookingItem {
     this.paymentReference = "",
     this.paymentReportedBy = "",
     this.notes = "",
+    this.bookFor = "self",
+    this.contactName = "",
+    this.contactPhone = "",
+    this.tipAmount = 0,
+    this.rewardsUsed = 0,
+    this.subscriptionDiscount = 0,
+    this.recurringDays = const [],
   });
 
   bool get isLive =>

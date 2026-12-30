@@ -1,0 +1,31 @@
+{
+  "name": "Kaamdaar — Har Kaam Turant",
+  "short_name": "Kaamdaar",
+  "description": "Book trusted home service professionals, track live bookings and manage your Kaamdaar account.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5FAFF",
+  "theme_color": "#001C3C",
+  "icons": [
+    {
+      "src": "/kaamdaar-icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/kaamdaar-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Customer Home", "url": "/", "description": "Book a home service" },
+    { "name": "My Bookings", "url": "/dashboard", "description": "Track and manage bookings" },
+    { "name": "Provider Portal", "url": "/provider", "description": "Manage jobs and wallet" },
+    { "name": "Admin Panel", "url": "/admin", "description": "Kaamdaar Admin console" },
+    { "name": "Super Admin", "url": "/super-admin", "description": "Super Admin console" }
+  ]
+}

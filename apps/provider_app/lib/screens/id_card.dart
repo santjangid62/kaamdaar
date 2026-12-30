@@ -1,7 +1,8 @@
 /// Provider ID Card & unique QR — a dedicated section inside the Provider app.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../core/tr_text.dart';
 import 'dart:async';
 
 import '../core/api.dart';
@@ -114,7 +115,7 @@ class _IdCardTabState extends State<IdCardTab> {
                         Row(children: [
                           const Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('KAAMDAAR', style: TextStyle(fontSize: 10, letterSpacing: 3, color: Color(0xFFFBBF24))),
+                              Text('KAAMDAAR', style: TextStyle(fontSize: 10, letterSpacing: 3, color: Color(0xFF6B9BD1))),
                               Text('PROFESSIONAL ID CARD', style: TextStyle(fontSize: 13, fontWeight: FontWeight.normal, color: Colors.white)),
                             ]),
                           ),
@@ -227,7 +228,7 @@ class _IdCardTabState extends State<IdCardTab> {
         decoration: BoxDecoration(
           color: const Color(0x26FFFFFF),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFFBBF24), width: 2),
+          border: Border.all(color: const Color(0xFF6B9BD1), width: 2),
         ),
         child: Text(name.isEmpty ? 'P' : name[0].toUpperCase(), style: const TextStyle(fontSize: 26, color: Color(0xFFFCD34D))),
       );

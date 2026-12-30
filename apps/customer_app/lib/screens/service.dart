@@ -2,7 +2,8 @@
 library;
 import '../core/app_language.dart';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../core/tr_text.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../core/api.dart';
@@ -22,6 +23,53 @@ class ServiceDetailScreen extends StatefulWidget {
 
 class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
   int _tab = 0;
+  SessionUser? _user;
+  bool _wishlisted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadWishlist();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loadWishlist();
+  }
+
+  Future<void> _loadWishlist() async {
+    try {
+      final user = await Api.restoreSession();
+      if (user == null) return;
+      final list = await Api.wishlist(user.id);
+      if (mounted) setState(() {
+        _user = user;
+        _wishlisted = list.contains(widget.service.id);
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _toggleWishlist() async {
+    final user = _user ?? await Api.restoreSession();
+    if (user == null) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please log in to save services to your wishlist.')));
+      return;
+    }
+    try {
+      final list = await Api.toggleWishlist(user.id, widget.service.id);
+      if (!mounted) return;
+      setState(() {
+        _user = user;
+        _wishlisted = list.contains(widget.service.id);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_wishlisted ? 'Saved to wishlist' : 'Removed from wishlist'),
+      ));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +82,13 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
             pinned: true,
             backgroundColor: KColors.navy,
             foregroundColor: Colors.white,
+            actions: [
+              IconButton(
+                tooltip: 'Save to wishlist',
+                onPressed: _toggleWishlist,
+                icon: Icon(_wishlisted ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: _wishlisted ? const Color(0xFFFF6B6B) : Colors.white),
+              ),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
                 decoration: BoxDecoration(
@@ -100,7 +155,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                     children: const [
                       _Badge(icon: Icons.verified, label: 'Verified Experts'),
                       _Badge(icon: Icons.currency_rupee, label: 'Transparent Pricing'),
-                      _Badge(icon: Icons.workspace_premium, label: 'Warranty on Service'),
+                      _Badge(icon: Icons.workspace_premium, label: '60-day warranty*'),
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -205,7 +260,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                         a: 'Most bookings are assigned within a few minutes and Pros reach in about 30 minutes, depending on your area.'),
                     const _Faq(
                         q: 'Is the service guaranteed?',
-                        a: 'Yes — every service carries a workmanship warranty. If an issue reappears, we re-visit free of cost.'),
+                        a: 'Yes — every service carries a workmanship warranty. Appliance repair (AC, fridge, washing machine, microwave) has a 60-day warranty. If the same issue comes back, the Pro re-visits.'),
                     const _Faq(
                         q: 'When do I pay?',
                         a: 'After the service is completed. Pay by UPI or cash directly to the Professional.'),
@@ -319,10 +374,18 @@ class _BookingScreenState extends State<BookingScreen> {
   List<AddressItem> _addresses = [];
   List<ServiceItem> _subServices = [];
   final Set<String> _selectedSubServiceIds = {};
+  final Set<String> _extraServiceIds = {};
+  List<ServiceItem> _otherServices = [];
   AddressItem? _picked;
   SessionUser? _user;
   final _notes = TextEditingController();
+  final _contactName = TextEditingController();
+  final _contactPhone = TextEditingController();
   final _couponCtrl = TextEditingController();
+  bool _bookForOther = false;
+  bool _recurringSelected = false;
+  bool _useRewards = false;
+  final Set<String> _recurringDays = {};
   String _tierPreference = 'regular';
   List<Map<String, dynamic>> _applicableCoupons = [];
   String _couponCode = '';
@@ -422,11 +485,15 @@ class _BookingScreenState extends State<BookingScreen> {
       final addrs = await Api.addresses(user.id);
       final catalogue = await Api.catalog();
       final subServices = catalogue.where((item) => item.parent == widget.service.id).toList();
+      final otherServices = catalogue.where((item) =>
+        item.parent.isEmpty && item.id != widget.service.id &&
+        item.deliveryMode == widget.service.deliveryMode).toList();
       if (!mounted) return;
       setState(() {
         _user = user;
         _addresses = addrs;
         _subServices = subServices;
+        _otherServices = otherServices;
         _picked = addrs.cast<AddressItem?>().firstWhere(
               (a) => a!.isDefault,
               orElse: () => addrs.isEmpty ? null : addrs.first,
@@ -451,14 +518,30 @@ class _BookingScreenState extends State<BookingScreen> {
     return item.price;
   }
 
-  /// Subtotal before coupon and GST for the selected service tier.
+  List<ServiceItem> get _extraServices => _otherServices.where((item) => _extraServiceIds.contains(item.id)).toList();
+
+  /// Subtotal before coupon and GST for all selected services and add-ons.
   int get _totalAmount => _priceOf(widget.service) + _subServices
       .where((item) => _selectedSubServiceIds.contains(item.id))
+      .fold<int>(0, (sum, item) => sum + _priceOf(item)) + _extraServices
       .fold<int>(0, (sum, item) => sum + _priceOf(item));
 
   double _round2(double v) => (v * 100).round() / 100;
   int get _discountApplied => _couponDiscount > _totalAmount ? _totalAmount : _couponDiscount;
-  double get _taxableAmount => _round2((_totalAmount - _discountApplied).clamp(0, 1 << 30).toDouble());
+  int get _subscriptionDiscount {
+    if (_user?.subscriptionActive != true) return 0;
+    return (_totalAmount * 0.10).round();
+  }
+  int get _rewardsUsed {
+    if (!_useRewards || _user == null) return 0;
+    final available = _user!.rewardsPoints;
+    final maxUse = (_totalAmount * 0.20).round();
+    final remaining = _totalAmount - _discountApplied - _subscriptionDiscount;
+    var use = available < maxUse ? available : maxUse;
+    if (use > remaining) use = remaining;
+    return use < 0 ? 0 : use;
+  }
+  double get _taxableAmount => _round2((_totalAmount - _discountApplied - _subscriptionDiscount - _rewardsUsed).clamp(0, 1 << 30).toDouble());
   double get _cgstAmount => _gstEnabled ? _round2(_taxableAmount * _cgstRate / 100) : 0;
   double get _sgstAmount => _gstEnabled ? _round2(_taxableAmount * _sgstRate / 100) : 0;
   double get _totalGst => _round2(_cgstAmount + _sgstAmount);
@@ -467,7 +550,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
   Future<void> _loadCoupons() async {
     try {
-      final ids = [widget.service.id, ..._selectedSubServiceIds];
+      final ids = [widget.service.id, ..._selectedSubServiceIds, ..._extraServiceIds];
       final data = await Api.coupons(
         serviceId: widget.service.id,
         serviceIds: ids,
@@ -552,7 +635,58 @@ class _BookingScreenState extends State<BookingScreen> {
 
   int get _totalDuration => _minutes(widget.service) + _subServices
       .where((item) => _selectedSubServiceIds.contains(item.id))
+      .fold<int>(0, (sum, item) => sum + _minutes(item)) + _extraServices
       .fold<int>(0, (sum, item) => sum + _minutes(item));
+
+  Future<void> _pickExtraServices() async {
+    if (_otherServices.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No other services are available right now.')));
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Add another service'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView(
+              shrinkWrap: true,
+              children: _otherServices.map((item) => CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: _extraServiceIds.contains(item.id),
+                onChanged: (checked) {
+                  setDialogState(() {
+                    if (checked == true) { _extraServiceIds.add(item.id); } else { _extraServiceIds.remove(item.id); }
+                  });
+                  setState(() {});
+                },
+                title: Text(item.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                subtitle: Text(item.category, style: const TextStyle(fontSize: 11)),
+                secondary: Text('+ ${rupees(_priceOf(item))}', style: TextStyle(fontWeight: FontWeight.w500, color: KColors.flame, fontSize: 12)),
+              )).toList(),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () {
+              Navigator.pop(ctx);
+              _refreshCoupons(revalidate: true);
+            }, child: const Text('Done')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    _contactName.dispose();
+    _contactPhone.dispose();
+    _couponCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _confirm() async {
     final user = _user;
@@ -564,6 +698,22 @@ class _BookingScreenState extends State<BookingScreen> {
     if (_scheduleSelected && (_slot.isEmpty || !_scheduledSlots.contains(_slot))) {
       setState(() => _error = 'Please select an available scheduled time slot.');
       return;
+    }
+    if (_recurringSelected && _recurringDays.isEmpty) {
+      setState(() => _error = 'Select at least one repeat day for the recurring booking.');
+      return;
+    }
+    if (_bookForOther) {
+      if (_contactName.text.trim().length < 2) {
+        setState(() => _error = 'Enter the name of the person who will be at the address.');
+        return;
+      }
+      final rawPhone = _contactPhone.text.replaceAll(RegExp(r'\D'), '');
+      final phone = rawPhone.length > 10 ? rawPhone.substring(rawPhone.length - 10) : rawPhone;
+      if (!RegExp(r'^[6-9]\d{9}$').hasMatch(phone)) {
+        setState(() => _error = 'Enter a valid 10-digit mobile number for the contact person.');
+        return;
+      }
     }
     // Requirement: no booking can be created while device location is OFF.
     if (!await Geolocator.isLocationServiceEnabled()) {
@@ -632,13 +782,19 @@ class _BookingScreenState extends State<BookingScreen> {
         'providerId': '',
         'providerName': '',
         'address': bookingAddress,
-        'mode': _scheduleSelected ? 'scheduled' : 'instant',
+        'mode': _recurringSelected ? 'recurring' : (_scheduleSelected ? 'scheduled' : 'instant'),
         'date': _dateIso(_scheduleSelected ? _scheduledDate : DateTime.now()),
         'slot': _scheduleSelected ? _slot : 'ASAP',
         'amount': _totalAmount,
         'tierPreference': _tierPreference,
         if (_couponCode.isNotEmpty) 'couponCode': _couponCode,
         'selectedSubServiceIds': _selectedSubServiceIds.toList(),
+        if (_extraServiceIds.isNotEmpty) 'extraServiceIds': _extraServiceIds.toList(),
+        'bookFor': _bookForOther ? 'other' : 'self',
+        if (_bookForOther) 'contactName': _contactName.text.trim(),
+        if (_bookForOther) 'contactPhone': _contactPhone.text.replaceAll(RegExp(r'\D'), ''),
+        if (_recurringSelected) 'recurringDays': _recurringDays.toList(),
+        if (_useRewards) 'useRewards': true,
         'status': 'dispatched',
         'createdAt': DateTime.now().millisecondsSinceEpoch,
         'dispatchedAt': DateTime.now().millisecondsSinceEpoch,
@@ -756,12 +912,45 @@ class _BookingScreenState extends State<BookingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
+                        Expanded(child: Text('Services in this booking', style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text))),
+                        TextButton(
+                          onPressed: _pickExtraServices,
+                          child: Text('+ Add another service', style: TextStyle(color: KColors.blue)),
+                        ),
+                      ]),
+                      Text('Book multiple services in one visit. The total bill includes all selected services.', style: TextStyle(fontSize: 11, color: KColors.muted)),
+                      ..._extraServices.map((item) => Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Row(children: [
+                          const Icon(Icons.check_circle, color: KColors.green, size: 17),
+                          const SizedBox(width: 6),
+                          Expanded(child: Text(item.name, style: const TextStyle(fontSize: 13))),
+                          Text('+ ${rupees(_priceOf(item))}', style: TextStyle(fontWeight: FontWeight.w500, color: KColors.flame, fontSize: 12.5)),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () {
+                              setState(() => _extraServiceIds.remove(item.id));
+                              _refreshCoupons(revalidate: true);
+                            },
+                            icon: Icon(Icons.close, size: 16, color: KColors.muted),
+                          ),
+                        ]),
+                      )),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                CardBox(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
                         Text('Service type', style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
                         const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(color: KColors.amber.withOpacity(.25), borderRadius: BorderRadius.circular(999)),
-                          child: Text('Premium available', style: TextStyle(fontSize: 10, color: KColors.navy, fontWeight: FontWeight.w500)),
+                          child: Text('Premium available', style: TextStyle(fontSize: 10, color: KColors.accent, fontWeight: FontWeight.w500)),
                         ),
                       ]),
                       const SizedBox(height: 8),
@@ -839,11 +1028,38 @@ class _BookingScreenState extends State<BookingScreen> {
                     selected: _scheduleSelected,
                     selectedColor: KColors.flame.withOpacity(.2),
                     onSelected: (_) {
-                      setState(() => _scheduleSelected = true);
+                      setState(() {
+                        _scheduleSelected = true;
+                        _recurringSelected = false;
+                      });
                       _loadScheduledSlots();
                     },
                   ),
+                  ChoiceChip(
+                    label: const Text('Recurring'),
+                    selected: _recurringSelected,
+                    selectedColor: KColors.flame.withOpacity(.2),
+                    onSelected: (_) => setState(() {
+                      _recurringSelected = !_recurringSelected;
+                      if (_recurringSelected) { _scheduleSelected = false; _slot = 'ASAP'; }
+                    }),
+                  ),
                 ]),
+                if (_recurringSelected) ...[
+                  const SizedBox(height: 10),
+                  Text('Repeat this service on selected days', style: TextStyle(fontSize: 12, color: KColors.muted)),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 6, runSpacing: 6, children: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) {
+                    final key = day.toLowerCase();
+                    return FilterChip(
+                      label: Text(day),
+                      selected: _recurringDays.contains(key),
+                      onSelected: (selected) => setState(() {
+                        if (selected) { _recurringDays.add(key); } else { _recurringDays.remove(key); }
+                      }),
+                    );
+                  }).toList()),
+                ],
                 if (_scheduleSelected) ...[
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
@@ -927,6 +1143,46 @@ class _BookingScreenState extends State<BookingScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('Book for someone else', style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
+                        subtitle: Text('Add the name and mobile number of the person at the address. The Pro will call them.', style: TextStyle(fontSize: 11.5, color: KColors.muted)),
+                        value: _bookForOther,
+                        activeThumbColor: KColors.flame,
+                        onChanged: (v) => setState(() => _bookForOther = v),
+                      ),
+                      if (_bookForOther) ...[
+                        const SizedBox(height: 6),
+                        TextField(controller: _contactName, decoration: const InputDecoration(labelText: 'Contact person name')),
+                        const SizedBox(height: 10),
+                        TextField(controller: _contactPhone, keyboardType: TextInputType.phone, maxLength: 10, decoration: const InputDecoration(labelText: 'Contact person mobile number', counterText: '')),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                CardBox(
+                  child: (_user?.rewardsPoints ?? 0) > 0
+                    ? SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: Icon(Icons.card_giftcard, color: KColors.flame),
+                        title: Text('Use reward points', style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
+                        subtitle: Text('${_user!.rewardsPoints} points available (1 point = ₹1, up to 20% of bill)', style: TextStyle(fontSize: 11.5, color: KColors.muted)),
+                        value: _useRewards,
+                        activeThumbColor: KColors.flame,
+                        onChanged: (v) => setState(() => _useRewards = v),
+                      )
+                    : Row(children: [
+                        Icon(Icons.card_giftcard, color: KColors.flame, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text('Earn reward points on every completed booking. 1 point per ₹100 — use points on your next booking.', style: TextStyle(fontSize: 11.5, color: KColors.muted))),
+                      ]),
+                ),
+                const SizedBox(height: 12),
+                CardBox(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text('Coupon', style: TextStyle(fontWeight: FontWeight.w500, color: KColors.text)),
                       const SizedBox(height: 8),
                       Row(children: [
@@ -971,6 +1227,10 @@ class _BookingScreenState extends State<BookingScreen> {
                       _billRow('Service amount', _money(_totalAmount.toDouble())),
                       if (_discountApplied > 0)
                         _billRow('Coupon discount${_couponCode.isNotEmpty ? ' (${_couponCode})' : ''}', '- ${_money(_discountApplied.toDouble())}'),
+                      if (_subscriptionDiscount > 0)
+                        _billRow('Kaamdaar Plus discount (10%)', '- ${_money(_subscriptionDiscount.toDouble())}'),
+                      if (_rewardsUsed > 0)
+                        _billRow('Reward points used', '- ${_money(_rewardsUsed.toDouble())}'),
                       _billRow('Taxable amount', _money(_taxableAmount)),
                       if (_gstEnabled && _totalGst > 0) ...[
                         _billRow('CGST (${_cgstRate}%)', _money(_cgstAmount)),

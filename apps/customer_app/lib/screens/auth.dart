@@ -1,7 +1,8 @@
 /// Splash → Onboarding → Login → OTP (mirrors the web flow).
 library;
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../core/tr_text.dart';
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
@@ -43,15 +44,18 @@ class _SplashScreenState extends State<SplashScreen> {
             ? ProfileSetupScreen(user: user)
             : const HomeScreen(homeTab: 0);
       } else {
-        // First-time users see the 3 onboarding screens, then Login -> OTP.
-        var seenOnboarding = false;
+        // Language preference comes before login. On first launch show the
+        // language choice first, then the login screen.
+        var savedLanguage = '';
         try {
-          seenOnboarding = await Api.onboarded.timeout(
+          savedLanguage = await KaamdaarLanguage.load().timeout(
             const Duration(seconds: 2),
-            onTimeout: () => false,
+            onTimeout: () => '',
           );
         } catch (_) {}
-        next = seenOnboarding ? const LoginScreen() : const OnboardingScreen();
+        next = savedLanguage.isEmpty
+            ? const LanguageSelectionScreen(next: LoginScreen())
+            : const LoginScreen();
       }
     } catch (error, stackTrace) {
       debugPrint('Customer startup session restore failed: $error');
@@ -85,7 +89,7 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
             const SizedBox(height: 18),
             const Text('HAR KAAM TURANT',
-                style: TextStyle(color: Color(0xFFFFC857), fontSize: 14, letterSpacing: 2, fontWeight: FontWeight.w500)),
+                style: TextStyle(color: Color(0xFF8FB3E0), fontSize: 14, letterSpacing: 2, fontWeight: FontWeight.w500)),
             const SizedBox(height: 24),
             const SizedBox(
               width: 26,
@@ -110,7 +114,7 @@ class _SplashScreenState extends State<SplashScreen> {
                       style: TextStyle(color: Colors.white54, fontSize: 9)),
                   SizedBox(height: 4),
                   Text('Terms & Privacy',
-                      style: TextStyle(color: Color(0xFFFFC857), fontSize: 9, fontWeight: FontWeight.w500)),
+                      style: TextStyle(color: Color(0xFF8FB3E0), fontSize: 9, fontWeight: FontWeight.w500)),
                 ],
               ),
             ),
@@ -398,12 +402,33 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  Future<void> _openLanguage() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => const LanguageSelectionScreen(next: LoginScreen())));
+  }
+
+  /// Same number on a second phone: no OTP is sent. Show a clear popup.
+  Future<void> _showAlreadyLoggedIn(String message) async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(Icons.devices_other_rounded, color: KColors.flame, size: 34),
+        title: const Text('Already logged in'),
+        content: Text(message),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+        ],
+      ),
+    );
+  }
+
   Future<void> _sendOtp() async {
     final digits = _phone.text.replaceAll(RegExp(r'\\D'), '');
     if (!Api.isValidIndianMobile(digits)) {
       setState(() => _error = 'Enter a valid 10-digit Indian mobile number');
       return;
     }
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _busy = true;
       _error = null;
@@ -413,6 +438,13 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => OtpScreen(phone: '+91$digits', devCode: devCode)));
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.status == 409) {
+        await _showAlreadyLoggedIn(e.message);
+      } else {
+        setState(() => _error = e.message);
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
@@ -442,6 +474,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text('CUSTOMER APP', style: TextStyle(color: orange, fontSize: 10, fontWeight: FontWeight.w500, letterSpacing: 2)),
               ]),
               const Spacer(),
+              IconButton(
+                tooltip: 'Choose language',
+                onPressed: _openLanguage,
+                icon: Icon(Icons.translate_rounded, color: KColors.text),
+              ),
               Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                 decoration: BoxDecoration(color: const Color(0xFF243D31), borderRadius: BorderRadius.circular(30)),
                 child: const Row(children: [Icon(Icons.verified_user, color: Color(0xFF4ADE80), size: 14), SizedBox(width: 5), Text('SAFE', style: TextStyle(color: Color(0xFF4ADE80), fontSize: 10, fontWeight: FontWeight.w500))])),
@@ -475,6 +512,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const HomeScreen(homeTab: 0))),
                     child: Text('Continue', style: TextStyle(color: KColors.flame, fontWeight: FontWeight.w500)),
                   ),
+                  TextButton(
+                    onPressed: () async {
+                      await Api.clearSession();
+                      if (!mounted) return;
+                      setState(() => _existingUser = null);
+                    },
+                    child: Text('Use a different number', style: TextStyle(color: KColors.muted, fontWeight: FontWeight.w500)),
+                  ),
                 ]),
               ),
             ],
@@ -492,7 +537,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextField(
                   controller: _phone, keyboardType: TextInputType.phone,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-                  onChanged: (_) => setState(() => _error = null),
+                  onChanged: (value) {
+                    setState(() => _error = null);
+                    // Hide the keyboard as soon as the 10-digit number is complete.
+                    if (value.length == 10) {
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      SystemChannels.textInput.invokeMethod('TextInput.hide');
+                    }
+                  },
                   style: TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.w500, letterSpacing: 1),
                   decoration: InputDecoration(
                     prefixIcon: Padding(
@@ -514,7 +566,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 SizedBox(height: 54, child: ElevatedButton(
                   onPressed: _busy ? null : _sendOtp,
                   style: ElevatedButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white, disabledBackgroundColor: const Color(0xFFFFC28F), elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
-                  child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Continue with OTP', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                  child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Get OTP', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                 )),
                 const SizedBox(height: 14),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -566,6 +618,10 @@ class _OtpScreenState extends State<OtpScreen> {
   Future<void> _verify() async {
     final code = _otp.text.replaceAll(RegExp(r'\D'), '');
     if (code.length != 6) { setState(() => _error = 'Enter the 6-digit OTP sent to your mobile'); return; }
+    // Close the keyboard immediately when verification starts.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await SystemChannels.textInput.invokeMethod('TextInput.hide');
+    if (!mounted) return;
     setState(() { _busy = true; _error = null; });
     try {
       // Load the saved language in parallel with OTP verification.
@@ -579,6 +635,9 @@ class _OtpScreenState extends State<OtpScreen> {
       final Widget next = prefsLanguage.isEmpty
           ? LanguageSelectionScreen(next: destination)
           : destination;
+      FocusManager.instance.primaryFocus?.unfocus();
+      await SystemChannels.textInput.invokeMethod('TextInput.hide');
+      if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => next), (_) => false);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
@@ -611,7 +670,7 @@ class _OtpScreenState extends State<OtpScreen> {
                   color: Colors.white.withOpacity(.14),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(Icons.mark_email_read_outlined, color: Color(0xFFFFC857), size: 28),
+                child: const Icon(Icons.mark_email_read_outlined, color: Color(0xFF8FB3E0), size: 28),
               ),
               SizedBox(height: 18),
               Text('Almost there!', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w500)),

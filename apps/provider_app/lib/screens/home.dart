@@ -4,7 +4,9 @@ library;
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart';
+import '../core/tr_text.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:ui' show ImageFilter;
@@ -55,6 +57,8 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
     // settings or after a temporary network/service interruption.
     if (state == AppLifecycleState.resumed) {
       unawaited(_watchOffers());
+      unawaited(ProviderPushNotifications.instance.consumePendingAction());
+      unawaited(JobAlertCenter.instance.loadMissed());
     }
   }
 
@@ -87,29 +91,26 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
 
   Widget _providerNavItem(int index, IconData icon, String label) {
     final active = _tab == index;
+    const inactive = Color(0xFF8A94A6);
+    final color = active ? PColors.blue : inactive;
     return Expanded(
       child: Tooltip(
         message: label,
         child: InkWell(
-          borderRadius: BorderRadius.circular(40),
+          borderRadius: BorderRadius.circular(14),
           onTap: () => setState(() {
             _tab = index;
             _visitedTabs.add(index);
           }),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-            height: 56,
-            margin: const EdgeInsets.symmetric(horizontal: 2),
-            decoration: BoxDecoration(
-              color: active ? const Color(0xFF26364D) : Colors.transparent,
-              shape: BoxShape.circle,
-              boxShadow: active ? [
-                BoxShadow(color: PColors.flame.withValues(alpha: .30), blurRadius: 17, spreadRadius: 1),
-              ] : const [],
-              border: active ? Border.all(color: PColors.flame.withValues(alpha: .78), width: 1.2) : null,
-            ),
-            child: Icon(icon, color: active ? PColors.flame : Colors.white.withValues(alpha: .84), size: 23),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 1),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, color: color, size: 24),
+              const SizedBox(height: 3),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: color, fontSize: 10, fontWeight: active ? FontWeight.w600 : FontWeight.w500)),
+            ]),
           ),
         ),
       ),
@@ -123,49 +124,63 @@ class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserv
       JobsTab(),
       MissedBookingsTab(),
       WalletTab(),
-      ProfileTab(),
       IdCardTab(),
+      ProfileTab(),
     ];
-    return Scaffold(
-      body: IndexedStack(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (_tab != 0) {
+          setState(() => _tab = 0);
+          return;
+        }
+        final exit = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Are you sure to Exit'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes')),
+            ],
+          ),
+        );
+        if (exit == true) SystemNavigator.pop();
+      },
+      child: Scaffold(
+        body: IndexedStack(
         index: _tab,
         children: [
           for (var i = 0; i < pages.length; i++)
             if (_visitedTabs.contains(i)) pages[i] else const SizedBox.shrink(),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 5, 12, 12),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(42),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF111820).withOpacity(.97),
-                  borderRadius: BorderRadius.circular(42),
-                  border: Border.all(color: Colors.white.withOpacity(.15), width: 1.2),
-                  boxShadow: [BoxShadow(color: PColors.text.withOpacity(.24), blurRadius: 28, offset: const Offset(0, 10))],
-                ),
-                child: Row(children: [
-                  _providerNavItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
-                  _providerNavItem(1, Icons.work_rounded, KaamdaarLanguage.text('Jobs', 'Kaam')),
-                  _providerNavItem(2, Icons.event_busy_rounded, KaamdaarLanguage.text('Cancelled', 'Cancel')),
-                  _providerNavItem(3, Icons.account_balance_wallet_rounded, KaamdaarLanguage.text('Wallet', 'Wallet')),
-                  _providerNavItem(4, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
-                  _providerNavItem(5, Icons.badge_rounded, KaamdaarLanguage.text('ID Card', 'ID Card')),
-                ]),
-              ),
-            ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: PColors.card,
+          border: const Border(top: BorderSide(color: PColors.border)),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(.07), blurRadius: 18, offset: const Offset(0, -4))],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              _providerNavItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
+              _providerNavItem(1, Icons.work_rounded, KaamdaarLanguage.text('Jobs', 'Kaam')),
+              _providerNavItem(2, Icons.event_busy_rounded, KaamdaarLanguage.text('Cancelled', 'Cancel')),
+              _providerNavItem(3, Icons.account_balance_wallet_rounded, KaamdaarLanguage.text('Wallet', 'Wallet')),
+              _providerNavItem(4, Icons.badge_rounded, KaamdaarLanguage.text('ID Card', 'ID Card')),
+              _providerNavItem(5, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
+                        ]),
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 }
+
 
 /// Shared state for the signed-in Pro (loaded once, refreshed by each tab).
 class ProviderState {
@@ -190,7 +205,8 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
   List<BookingItem> _all = [];
   WalletInfo? _wallet;
   bool _walletLowShown = false;
-  bool _available = true;
+  bool _available = false;
+  bool _savingAvailability = false;
   bool _busy = false;
   bool _loading = true;
   bool _refreshing = false;
@@ -374,7 +390,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                 b.notifiedIds.contains(me.id) &&
                 !b.missedProviderIds.contains(me.id) &&
                 !b.rejectedProviderIds.contains(me.id) &&
-                (b.offerExpiresAt ?? (b.createdAt + 40000)) > nowMs)
+                (b.offerExpiresAt ?? (b.createdAt + 60000)) > nowMs)
             .toList();
         _active = jobs.where((b) => b.providerId == me.id && b.isLive).toList();
         _wallet = wallet;
@@ -414,17 +430,33 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
   }
 
   Future<void> _setAvailability(bool value) async {
+    // Ignore extra taps while the previous toggle request is still running.
+    if (_savingAvailability) return;
     final previous = _available;
-    setState(() => _available = value);
+    setState(() {
+      _available = value;
+      _savingAvailability = true;
+    });
     try {
-      await Api.setAvailability(value);
-      // Sync local provider state with the server response.
-      if (mounted) await _load(silent: true);
+      final updated = await Api.setAvailability(value);
+      if (!mounted) return;
+      setState(() {
+        if (updated != null) {
+          _available = updated.availabilityStatus == "available";
+          _busy = updated.availabilityStatus == "busy";
+          _me = updated;
+          ProviderState.provider = updated;
+        } else {
+          _available = value;
+        }
+      });
     } catch (e) {
       if (mounted) {
         setState(() => _available = previous);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
       }
+    } finally {
+      if (mounted) setState(() => _savingAvailability = false);
     }
   }
 
@@ -470,14 +502,21 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
     }
   }
 
+  bool _completedOn(BookingItem b, DateTime day) {
+    // Completion time is the source of truth; older rows may only have acceptedAt.
+    final ts = b.completedAt ?? b.acceptedAt ?? b.createdAt;
+    if (ts <= 0) return false;
+    final d = DateTime.fromMillisecondsSinceEpoch(ts);
+    return d.year == day.year && d.month == day.month && d.day == day.day;
+  }
+
   int get _todayJobs {
     final now = DateTime.now();
     return _all
         .where((b) =>
             b.providerId == _me?.id &&
             b.status == 'completed' &&
-            b.acceptedAt != null &&
-            DateTime.fromMillisecondsSinceEpoch(b.acceptedAt!).day == now.day)
+            _completedOn(b, now))
         .length;
   }
 
@@ -487,8 +526,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
         .where((b) =>
             b.providerId == _me?.id &&
             b.status == 'completed' &&
-            b.acceptedAt != null &&
-            DateTime.fromMillisecondsSinceEpoch(b.acceptedAt!).day == now.day)
+            _completedOn(b, now))
         .fold<int>(0, (sum, b) => sum + ((b.grandTotal > 0 ? b.grandTotal : b.amount.toDouble()) - b.commission).round());
   }
 
@@ -568,11 +606,29 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                         style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: 10.5)),
                     ])),
                     Switch(value: _busy ? false : _available, activeThumbColor: const Color(0xFF4ADE80),
-                      onChanged: _busy ? null : _setAvailability),
+                      onChanged: _busy || _savingAvailability ? null : _setAvailability),
                   ]),
                 ),
               ]),
             ),
+            if (me.status == 'suspended') ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: PColors.red.withValues(alpha: .10),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: PColors.red.withValues(alpha: .35)),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.pause_circle_outline_rounded, color: PColors.red, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(KaamdaarLanguage.text(
+                    'Account temporarily suspended: no service completed in the last 60 days. Contact Kaamdaar Admin to reactivate.',
+                    'Account अस्थायी रूप से suspended है: पिछले 60 दिनों में कोई सेवा पूरी नहीं हुई। दोबारा चालू करने के लिए Kaamdaar Admin से संपर्क करें।'), style: const TextStyle(color: PColors.red, fontSize: 12.5))),
+                ]),
+              ),
+            ],
             if (_serviceAreaMessage != null) ...[
               const SizedBox(height: 12),
               Container(
@@ -635,10 +691,11 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                             children: [
                               Row(
                                 children: [
-                                  const Text('Aaj accept nahi kiye',
+                                  const Text("Today's Missed Bookings",
                                       style: TextStyle(
-                                          fontWeight: FontWeight.normal,
-                                          fontSize: 13.5)),
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13.5,
+                                          color: PColors.red)),
                                   const SizedBox(width: 6),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
@@ -653,7 +710,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                                     child: Text('${today.length}',
                                         style: TextStyle(
                                             fontSize: 10.5,
-                                            fontWeight: FontWeight.normal,
+                                            fontWeight: FontWeight.w600,
                                             color: today.isEmpty
                                                 ? PColors.muted
                                                 : PColors.red)),
@@ -664,7 +721,7 @@ class _DashboardTabState extends State<DashboardTab> with WidgetsBindingObserver
                               Text(
                                 today.isEmpty
                                     ? 'Sab offers par reply kiya — aise hi chalte rahein.'
-                                    : _missedLine(today),
+                                    : 'You lost ${rupees(today.fold<double>(0, (s, m) => s + m.amount).round())} across ${today.length} missed booking${today.length == 1 ? '' : 's'}.',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -1066,7 +1123,15 @@ class _JobsTabState extends State<JobsTab> {
   @override
   Widget build(BuildContext context) {
     final view = _filter == 0 ? _jobs.where((b) => b.isLive).toList() : _jobs.where((b) => !b.isLive).toList();
-    return SafeArea(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragEnd: (details) {
+        final velocity = details.primaryVelocity ?? 0;
+        // Swipe left for Completed, swipe right for Ongoing.
+        if (velocity < -200 && _filter == 0) setState(() => _filter = 1);
+        if (velocity > 200 && _filter == 1) setState(() => _filter = 0);
+      },
+      child: SafeArea(
       child: Column(
         children: [
           Padding(
@@ -1079,7 +1144,10 @@ class _JobsTabState extends State<JobsTab> {
             ),
           ),
           Row(
-            children: ['Ongoing', 'Completed'].asMap().entries.map((e) {
+            children: [
+              KaamdaarLanguage.text('Ongoing', 'Chalu'),
+              KaamdaarLanguage.text('Completed', 'Complete'),
+            ].asMap().entries.map((e) {
               final active = _filter == e.key;
               return Padding(
                 padding: const EdgeInsets.only(right: 8, left: 8),
@@ -1175,6 +1243,7 @@ class _JobsTabState extends State<JobsTab> {
           ),
         ],
       ),
+    ),
     );
   }
 }
@@ -1818,8 +1887,6 @@ class _ProfileTabState extends State<ProfileTab> {
             child: Row(children: [const Icon(Icons.language), const SizedBox(width: 12), const Text('English'), if (current == 'en') const Spacer(), if (current == 'en') const Icon(Icons.check, color: PColors.green)])),
           SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'hinglish'),
             child: Row(children: [const Icon(Icons.chat_bubble_outline), const SizedBox(width: 12), const Text('Hinglish'), if (current == 'hinglish') const Spacer(), if (current == 'hinglish') const Icon(Icons.check, color: PColors.green)])),
-          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'hi'),
-            child: Row(children: [const Icon(Icons.translate_rounded), const SizedBox(width: 12), const Text('हिन्दी (Hindi)'), if (current == 'hi') const Spacer(), if (current == 'hi') const Icon(Icons.check, color: PColors.green)])),
         ],
       ),
     );

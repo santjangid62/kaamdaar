@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Valid providerId and FCM token are required" }, { status: 422 });
   }
   const requestIdentity = await firebaseIdentityFromRequest(req);
-  if (!requestIdentity) {
+  if (!requestIdentity || requestIdentity.role !== "provider" || requestIdentity.accountId !== providerId) {
     return NextResponse.json({ error: "A valid authorized device session is required to register notifications" }, { status: 401 });
   }
   const verifiedPhone = requestIdentity.phone;

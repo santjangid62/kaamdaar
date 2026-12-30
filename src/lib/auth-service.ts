@@ -46,12 +46,13 @@ export async function sendOtp(phone: string, role: "customer" | "provider" = "cu
 }
 
 /** Completes Firebase OTP and asks the server to resolve the verified account. */
-export async function verifyOtp(phone: string, code: string): Promise<{ user: User; isNew: boolean }>;
+export async function verifyOtp(phone: string, code: string, role?: "customer", referralCode?: string): Promise<{ user: User; isNew: boolean }>;
 export async function verifyOtp(phone: string, code: string, role: "provider"): Promise<{ provider: import("./types").Provider }>;
 export async function verifyOtp(
   phone: string,
   code: string,
   role: "customer" | "provider" = "customer",
+  referralCode = "",
 ): Promise<{ user: User; isNew: boolean } | { provider: import("./types").Provider }> {
   return authRequest({
     action: "verify_otp",
@@ -59,6 +60,7 @@ export async function verifyOtp(
     otp: code,
     role,
     platform: "web",
+    ...(referralCode ? { referralCode } : {}),
   });
 }
 

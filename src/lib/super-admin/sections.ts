@@ -33,6 +33,7 @@ export const SUPER_ADMIN_NAV: SuperNavGroup[] = [
     section: "Users & Providers",
     items: [
       { href: "/admin/customers", label: "Customers", icon: "User" },
+      { href: "/admin/live-customers", label: "Online Customers", icon: "MapPin" },
       { href: "/admin/suspended-accounts", label: "Suspended Accounts", icon: "UserX" },
       { href: "/admin/customer-complaints", label: "Customer Complaints", icon: "Headset" },
       { href: "/admin/service-providers", label: "Service Providers", icon: "Wrench" },

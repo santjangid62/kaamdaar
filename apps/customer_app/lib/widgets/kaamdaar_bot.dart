@@ -1,7 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../core/tr_text.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../core/api.dart';
+import '../core/app_language.dart';
 import '../core/theme.dart';
+import '../screens/auth.dart' show LoginScreen;
+import '../screens/bookings.dart' show BookingsScreen;
+import '../screens/notifications.dart' show NotificationsScreen;
+import '../screens/profile.dart' show ProfileScreen, AddressesScreen, WishlistScreen;
+import '../screens/service.dart' show ServiceDetailScreen;
 import 'kaamdaar_mobile_booking_flow.dart';
 
 Future<void> showKaamdaarBotSheet(BuildContext context) async {
@@ -39,7 +46,7 @@ class _KaamdaarBotLauncherState extends State<KaamdaarBotLauncher> {
           });
         },
         child: Material(
-          color: KColors.flame,
+          color: KColors.navy,
           elevation: 8,
           shape: const CircleBorder(),
           child: InkWell(
@@ -47,7 +54,7 @@ class _KaamdaarBotLauncherState extends State<KaamdaarBotLauncher> {
             onTap: () => _showBot(context),
             child: SizedBox(
               width: 54, height: 54,
-              child: Icon(Icons.smart_toy_rounded, color: KColors.text, size: 31),
+              child: ClipOval(child: Image.asset('assets/bot-avatar.jpg', width: 54, height: 54, fit: BoxFit.cover)),
             ),
           ),
         ),
@@ -74,10 +81,23 @@ class _KaamdaarBotSheet extends StatefulWidget {
 
 class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
   final _input = TextEditingController();
-  final List<Map<String, String>> _messages = [
-    {'role': 'assistant', 'text': 'नमस्ते! मैं आपका Kaamdaar Bot साथी हूँ। मैं आपके लिए क्या कर सकता हूँ?'},
-  ];
+  final List<Map<String, String>> _messages = [];
   bool _busy = false;
+
+  bool get _isEnglish => KaamdaarLanguage.language.value == 'en';
+  String _t(String en, String hi) => _isEnglish ? en : hi;
+
+  @override
+  void initState() {
+    super.initState();
+    _messages.add({
+      'role': 'assistant',
+      'text': _t(
+        'Hello! I am your Kaamdaar Bot companion. You can book a service, track bookings, open your wishlist, profile, addresses, Kaamdaar Plus and more.',
+        'नमस्ते! मैं आपका Kaamdaar Bot साथी हूँ। आप सेवा बुक कर सकते हैं, बुकिंग ट्रैक कर सकते हैं, विशलिस्ट, प्रोफ़ाइल, पता और कामदार प्लस आदि खोल सकते हैं।',
+      ),
+    });
+  }
   final stt.SpeechToText _speech = stt.SpeechToText();
   bool _speechReady = false;
   bool _listening = false;
@@ -89,20 +109,23 @@ class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
         onStatus: (status) { if (mounted) setState(() => _listening = status == 'listening'); },
         onError: (_) { if (mounted) setState(() => _listening = false); },
       );
-      if (!_speechReady) { if (mounted) setState(() => _messages.add({'role': 'assistant', 'text': 'इस डिवाइस पर speech recognition उपलब्ध नहीं है।'})); return; }
+      if (!_speechReady) {
+        if (mounted) setState(() => _messages.add({'role': 'assistant', 'text': _t('Speech recognition is not available on this device.', 'इस डिवाइस पर speech recognition उपलब्ध नहीं है।')}));
+        return;
+      }
       await _speech.listen(
-        localeId: 'hi_IN',
+        localeId: _isEnglish ? 'en_US' : 'hi_IN',
         listenFor: const Duration(seconds: 12),
         pauseFor: const Duration(seconds: 3),
         onResult: (result) {
           final words = result.recognizedWords.trim();
           if (!mounted || words.isEmpty) return;
-          final normalized = words.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').replaceAll(RegExp(r'\\s+'), ' ').trim();
+          final normalized = words.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
           final wake = normalized.contains('hallo kaamdaar') || normalized.contains('hello kaamdaar') || normalized.contains('halo kaamdaar');
           setState(() {
             if (wake) {
               _input.clear();
-              _messages.add({'role': 'assistant', 'text': 'जी, मैं सुन रहा हूँ। बताइए, कौन-सी सेवा चाहिए?'});
+              _messages.add({'role': 'assistant', 'text': _t('Yes, I am listening. Tell me which service you need.', 'जी, मैं सुन रहा हूँ। बताइए, कौन-सी सेवा चाहिए?')});
             } else {
               _input.text = words;
               _input.selection = TextSelection.collapsed(offset: _input.text.length);
@@ -113,8 +136,86 @@ class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
       );
       if (mounted) setState(() => _listening = true);
     } catch (_) {
-      if (mounted) setState(() { _listening = false; _messages.add({'role': 'assistant', 'text': 'Microphone शुरू नहीं हो पाया। Permission जाँचें।'}); });
+      if (mounted) setState(() { _listening = false; _messages.add({'role': 'assistant', 'text': _t('Microphone could not start. Check permissions.', 'Microphone शुरू नहीं हो पाया। Permission जाँचें।')}); });
     }
+  }
+
+  List<List<String>> _quickActions() => _isEnglish
+      ? [
+          ['Book a service', 'Book a service'],
+          ['My bookings', 'Track my booking'],
+          ['My wishlist', 'My wishlist'],
+          ['Kaamdaar Plus', 'Kaamdaar Plus'],
+          ['Saved addresses', 'Saved addresses'],
+          ['Profile', 'Edit my profile'],
+        ]
+      : [
+          ['सेवा बुक करें', 'सेवा बुक करें'],
+          ['मेरी बुकिंग', 'मेरी बुकिंग ट्रैक करो'],
+          ['मेरी विशलिस्ट', 'मेरी विशलिस्ट'],
+          ['कामदार प्लस', 'कामदार प्लस'],
+          ['सेव किए पते', 'मेरे सेव किए गए पते'],
+          ['प्रोफ़ाइल', 'मेरी प्रोफ़ाइल'],
+        ];
+
+  Future<void> _runQuick(String prompt) async {
+    if (_busy) return;
+    _input.text = prompt;
+    setState(() {});
+    await _send();
+  }
+
+  Future<void> _handleAction(dynamic action) async {
+    if (action is! Map) return;
+    final type = (action['type'] ?? '').toString();
+    final nav = Navigator.of(context);
+    if (type == 'service') {
+      final id = (action['id'] ?? '').toString();
+      if (id.isEmpty) return;
+      try {
+        final catalogue = await Api.catalog();
+        final service = catalogue.firstWhere((s) => s.id == id);
+        if (mounted) {
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => ServiceDetailScreen(service: service)));
+        }
+      } catch (_) {}
+      return;
+    }
+    Widget? page;
+    switch (type) {
+      case 'track':
+      case 'bookings':
+        page = const BookingsScreen();
+        break;
+      case 'wishlist':
+        page = const WishlistScreen();
+        break;
+      case 'addresses':
+        page = const AddressesScreen();
+        break;
+      case 'notifications':
+        page = const NotificationsScreen();
+        break;
+      case 'profile':
+      case 'plus':
+      case 'language':
+      case 'rewards':
+        page = Scaffold(
+          appBar: AppBar(title: Text(_t('Profile', 'प्रोफ़ाइल'))),
+          body: const ProfileScreen(),
+        );
+        break;
+      case 'login':
+        page = const LoginScreen();
+        break;
+      case 'services':
+        // Home already shows the service catalogue; just close the sheet.
+        nav.pop();
+        return;
+    }
+    if (page == null) return;
+    nav.pop();
+    nav.push(MaterialPageRoute(builder: (_) => page!));
   }
 
   Future<void> _send() async {
@@ -125,7 +226,7 @@ class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
     try {
       final data = await Api.post('/api/assistant', {
           'message': text,
-          'lang': RegExp(r'[\u0900-\u097F]').hasMatch(text) ? 'hi' : 'en',
+          'lang': _isEnglish ? 'en' : 'hi',
           'history': _messages.take(_messages.length - 1).toList().map((m) => {
             'role': m['role'] == 'assistant' ? 'assistant' : 'user',
             'content': m['text'],
@@ -134,10 +235,11 @@ class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
       final reply = (data['reply'] ?? '').toString();
       if (reply.isEmpty) throw Exception('Assistant unavailable');
       if (mounted) setState(() => _messages.add({'role': 'assistant', 'text': reply}));
+      await _handleAction(data['action']);
     } catch (_) {
       if (mounted) setState(() => _messages.add({
         'role': 'assistant',
-        'text': 'माफ़ कीजिए, अभी Bot से संपर्क नहीं हो पा रहा है। कृपया थोड़ी देर बाद प्रयास करें।',
+        'text': _t('Sorry, I cannot reach the bot service right now. Please try again shortly.', 'माफ़ कीजिए, अभी Bot से संपर्क नहीं हो पा रहा है। कृपया थोड़ी देर बाद प्रयास करें।'),
       }));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -159,11 +261,11 @@ class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
               boxShadow: [BoxShadow(color: KColors.navy.withOpacity(.25), blurRadius: 12, offset: const Offset(0, 4))],
             ),
             child: Row(children: [
-              IconBox(icon: Icons.smart_toy_rounded, color: KColors.text, size: 42, iconSize: 22, radius: 13, backgroundColor: KColors.flame),
+              ClipOval(child: Image.asset('assets/bot-avatar.jpg', width: 42, height: 42, fit: BoxFit.cover)),
               SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Kaamdaar Bot', style: TextStyle(color: Colors.white, fontWeight: FontWeight.normal)),
-                Text('आपका सेवा साथी', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                Text(_t('Your service companion', 'आपका सेवा साथी'), style: TextStyle(color: Colors.white70, fontSize: 12)),
               ])),
             ]),
           ),
@@ -184,11 +286,25 @@ class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
                     borderRadius: BorderRadius.circular(18),
                     boxShadow: [BoxShadow(color: Colors.black.withOpacity(.06), blurRadius: 8, offset: const Offset(0, 3))],
                   ),
-                  child: Text(item['text'] ?? '', style: TextStyle(color: mine ? Colors.white : KColors.navy)),
+                  child: Text(item['text'] ?? '', style: TextStyle(color: mine ? Colors.white : KColors.accent)),
                 ),
               );
             },
           )),
+          SizedBox(
+            height: 36,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: _quickActions().map((item) => Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ActionChip(
+                  label: Text(item[0], style: TextStyle(fontSize: 11.5, color: KColors.accent)),
+                  onPressed: _busy ? null : () => _runQuick(item[1]),
+                ),
+              )).toList(),
+            ),
+          ),
           const KaamdaarMobileBookingFlow(),
           if (_busy) const Padding(padding: EdgeInsets.all(6), child: LinearProgressIndicator()),
           Padding(
@@ -198,17 +314,17 @@ class _KaamdaarBotSheetState extends State<_KaamdaarBotSheet> {
                 controller: _input,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _send(),
-                decoration: const InputDecoration(hintText: 'अपना सवाल लिखें...', border: OutlineInputBorder()),
+                decoration: InputDecoration(hintText: _t('Ask your question...', 'अपना सवाल लिखें...'), border: const OutlineInputBorder()),
               )),
               const SizedBox(width: 8),
               IconButton(
-                tooltip: 'बोलें या “Hallo Kaamdaar” कहें',
+                tooltip: _t('Speak or say "Hello Kaamdaar"', 'बोलें या “Hallo Kaamdaar” कहें'),
                 onPressed: _busy ? null : _toggleSpeech,
-                icon: Icon(_listening ? Icons.mic : Icons.mic_none, color: _listening ? Colors.red : KColors.navy),
+                icon: Icon(_listening ? Icons.mic : Icons.mic_none, color: _listening ? KColors.red : KColors.accent),
               ),
               IconButton.filled(
                 onPressed: _busy ? null : _send,
-                style: IconButton.styleFrom(backgroundColor: KColors.flame, foregroundColor: KColors.navy),
+                style: IconButton.styleFrom(backgroundColor: KColors.flame, foregroundColor: Colors.white),
                 icon: const Icon(Icons.send_rounded),
               ),
             ]),

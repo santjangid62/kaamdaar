@@ -262,7 +262,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                     }}
                     className={`rounded-xl border px-2 py-2 text-xs font-semibold transition ${
                       tier === option
-                        ? "border-flame bg-flame text-[#071B30]"
+                        ? "border-flame bg-flame text-[#0F2244]"
                         : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
                     }`}
                   >
@@ -283,7 +283,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                   onClick={() => setMinRating(0)}
                   className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                     minRating === 0
-                      ? "border-flame bg-flame text-[#071B30]"
+                      ? "border-flame bg-flame text-[#0F2244]"
                       : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
                   }`}
                 >
@@ -325,7 +325,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
                     onClick={() => setOnlineOnly(option === "online")}
                     className={`rounded-xl border px-2 py-2 text-xs font-semibold transition ${
                       (option === "online") === onlineOnly
-                        ? "border-flame bg-flame text-[#071B30]"
+                        ? "border-flame bg-flame text-[#0F2244]"
                         : "border-[#C9D9EC] bg-white text-navy hover:border-primary"
                     }`}
                   >
@@ -407,7 +407,7 @@ function Explorer({ initialQuery, initialCategory, initialTier, services, subSer
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={s.services.searchPlaceholder}
-              className="w-full border-0 bg-transparent py-2.5 pl-10 pr-3 text-sm text-[#071B30] outline-none placeholder:text-[#94A3B8]"
+              className="w-full border-0 bg-transparent py-2.5 pl-10 pr-3 text-sm text-[#0F2244] outline-none placeholder:text-[#94A3B8]"
             />
           </div>
           <button type="submit" className="btn-primary shrink-0 px-6 py-2.5">

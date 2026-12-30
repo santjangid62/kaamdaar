@@ -1,7 +1,7 @@
 /// Live job offers, the way a Rapido driver sees one.
 ///
 /// The Pro app polls its dispatch inbox; when a fresh offer that carries this
-/// Pro's id in `notifiedIds` shows up, a full-screen alert rings for 40 seconds
+/// Pro's id in `notifiedIds` shows up, a full-screen alert rings for 60 seconds
 /// on top of whatever screen is open (sound loops until it is answered) with
 /// Accept / Reject. Accept allots the job server-side and opens it; Reject
 /// withdraws only this Pro's offer. Every declined or ignored offer is kept
@@ -11,7 +11,8 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import './tr_text.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,18 +25,20 @@ import 'models.dart';
 final GlobalKey<NavigatorState> jobAlertNavigatorKey =
     GlobalKey<NavigatorState>();
 
-/// One offer the Pro did not take (rejected, or the 40s window ran out).
+/// One offer the Pro did not take (rejected, or the 60s window ran out).
 class MissedJob {
   final String id;
   final String service;
   final String reason; // "declined" | "expired"
   final int at;
+  final double amount;
 
   const MissedJob({
     required this.id,
     required this.service,
     required this.reason,
     required this.at,
+    this.amount = 0,
   });
 
   bool get isToday {
@@ -46,16 +49,17 @@ class MissedJob {
 
   bool get expired => reason == "expired";
 
-  String get reasonLabel => expired ? "40s me reply nahi kiya" : "Cancelled by Provider";
+  String get reasonLabel => expired ? "1 minute me reply nahi kiya" : "Cancelled by Provider";
 
   Map<String, dynamic> toJson() =>
-      {"id": id, "service": service, "reason": reason, "at": at};
+      {"id": id, "service": service, "reason": reason, "at": at, "amount": amount};
 
   factory MissedJob.fromJson(Map<String, dynamic> j) => MissedJob(
         id: (j["id"] ?? "").toString(),
         service: (j["service"] ?? "").toString(),
         reason: (j["reason"] ?? "declined").toString(),
         at: (j["at"] as num?)?.toInt() ?? 0,
+        amount: (j["amount"] as num?)?.toDouble() ?? 0,
       );
 }
 
@@ -67,7 +71,7 @@ class JobAlertCenter {
   static const _kHandled = "kaamdaar.provider.handled";
 
   /// How long the offer rings before it gives up on its own.
-  static const int alertSeconds = 40;
+  static const int alertSeconds = 60;
   static const Duration _tick = Duration(seconds: 3);
 
   final ValueNotifier<List<MissedJob>> missed =
@@ -81,6 +85,7 @@ class JobAlertCenter {
   bool _checking = false;
   bool _started = false;
   final Set<String> _handled = <String>{};
+  final Set<String> _actionInFlight = <String>{};
 
   List<MissedJob> get missedToday =>
       missed.value.where((m) => m.isToday).toList();
@@ -126,37 +131,73 @@ class JobAlertCenter {
     _silence();
   }
 
-  /// Public wake-up hook used by FCM when a push arrives in the foreground.
-  Future<void> handleNotificationAction(String action, String bookingId) async {
-    if (bookingId.isEmpty || !const {'ACCEPT', 'CANCEL'}.contains(action)) return;
-    var me = _me;
-    if (me == null) {
-      final user = await Api.restoreSession();
-      if (user == null) return;
-      me = await Api.me(user.phone);
-      if (me == null) return;
-      _me = me;
-    }
-    final offers = await Api.inbox(me.id);
-    BookingItem? booking;
-    for (final row in offers) {
-      if (row.id == bookingId && row.status == 'dispatched' &&
-          row.notifiedIds.contains(me.id) &&
-          !row.missedProviderIds.contains(me.id) &&
-          !row.rejectedProviderIds.contains(me.id)) {
-        booking = row;
-        break;
+  /// Accept or decline an offer from a notification action.
+  /// Returns true when the action is finished (or no longer applies), and
+  /// false when the caller should keep the pending action and retry later.
+  Future<bool> handleNotificationAction(String action, String bookingId) async {
+    if (bookingId.isEmpty || !const {'ACCEPT', 'CANCEL'}.contains(action)) return true;
+    if (_actionInFlight.contains(bookingId)) return false;
+    _actionInFlight.add(bookingId);
+    try {
+      var me = _me;
+      if (me == null) {
+        final user = await Api.restoreSession();
+        if (user == null) return false;
+        me = await Api.me(user.phone);
+        if (me == null) return false;
+        _me = me;
       }
+      final List<BookingItem> offers;
+      try {
+        offers = await Api.inbox(me.id);
+      } catch (_) {
+        return false;
+      }
+      BookingItem? booking;
+      for (final row in offers) {
+        if (row.id == bookingId && row.status == 'dispatched' &&
+            row.notifiedIds.contains(me.id) &&
+            !row.missedProviderIds.contains(me.id) &&
+            !row.rejectedProviderIds.contains(me.id)) {
+          booking = row;
+          break;
+        }
+      }
+      // The offer already expired or was taken: nothing left to do.
+      if (booking == null) return true;
+      await cancelOffer(bookingId);
+      _handled.add(bookingId);
+      await _persistHandled();
+      if (action == 'ACCEPT') return await _accept(booking, me);
+      await _decline(booking, me, 'declined');
+      return true;
+    } finally {
+      _actionInFlight.remove(bookingId);
     }
-    if (booking == null) return;
-    await cancelOffer(bookingId);
+  }
+
+  /// Record a missed booking pushed by the server after the 60s offer window.
+  Future<void> recordMissedFromPush(
+    String bookingId,
+    String serviceName, {
+    double amount = 0,
+  }) async {
+    if (bookingId.isEmpty) return;
     _handled.add(bookingId);
     await _persistHandled();
-    if (action == 'ACCEPT') {
-      await _accept(booking, me);
-    } else {
-      await _decline(booking, me, 'declined');
-    }
+    if (missed.value.any((m) => m.id == bookingId)) return;
+    final next = [
+      ...missed.value,
+      MissedJob(
+        id: bookingId,
+        service: serviceName,
+        reason: 'expired',
+        at: DateTime.now().millisecondsSinceEpoch,
+        amount: amount,
+      ),
+    ];
+    missed.value = _prune(next);
+    await _persistMissed();
   }
 
   /// Public wake-up hook used by FCM when a push arrives in the foreground.
@@ -186,6 +227,7 @@ class JobAlertCenter {
               b.notifiedIds.contains(me.id) &&
               !b.missedProviderIds.contains(me.id) &&
               !b.rejectedProviderIds.contains(me.id) &&
+              !_actionInFlight.contains(b.id) &&
               !_handled.contains(b.id) &&
               now - b.createdAt >= -5000 &&
               (b.offerExpiresAt ?? (b.createdAt + alertSeconds * 1000)) > now)
@@ -230,7 +272,9 @@ class JobAlertCenter {
     }
   }
 
-  Future<void> _accept(BookingItem booking, ProviderItem me) async {
+  /// Returns true when the job is accepted (or was already taken), and false
+  /// on a temporary failure such as a network error.
+  Future<bool> _accept(BookingItem booking, ProviderItem me) async {
     final nav = jobAlertNavigatorKey.currentState;
     final messenger =
         nav == null ? null : ScaffoldMessenger.maybeOf(nav.context);
@@ -240,20 +284,24 @@ class JobAlertCenter {
       // an unaccepted offer and lists it as an active job.
       unawaited(checkNow());
       var navState = jobAlertNavigatorKey.currentState;
-      for (var i = 0; i < 20 && navState == null; i++) {
+      for (var i = 0; i < 120 && navState == null; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 100));
         navState = jobAlertNavigatorKey.currentState;
       }
-      if (navState == null) return;
+      if (navState == null) return true;
       navState.push(MaterialPageRoute(
           builder: (_) => JobDetailScreen(bookingId: updated.id, provider: me)));
       // Kept on top of the shell (not replacing it) so the watcher and the
       // missed counter keep working when the Pro comes back.
+      return true;
     } catch (e) {
-      final message = e.toString().contains("already accepted")
-          ? "Kisi aur Pro ne pehle accept kar liya"
-          : e.toString();
-      messenger?.showSnackBar(SnackBar(content: Text(message)));
+      if (e.toString().contains("already accepted")) {
+        messenger?.showSnackBar(const SnackBar(
+            content: Text("Kisi aur Pro ne pehle accept kar liya")));
+        return true;
+      }
+      messenger?.showSnackBar(SnackBar(content: Text(e.toString())));
+      return false;
     }
   }
 
@@ -263,17 +311,19 @@ class JobAlertCenter {
       try {
         await Api.decline(booking, me.id);
       } catch (_) {
-        // The 40s window already closed server-side; still count it locally.
+        // The 60s window already closed server-side; still count it locally.
       }
     }
     final now = DateTime.now().millisecondsSinceEpoch;
+    final jobValue = booking.grandTotal > 0 ? booking.grandTotal : booking.amount.toDouble();
     final next = [
       ...missed.value.where((m) => m.id != booking.id),
       MissedJob(
           id: booking.id,
           service: booking.serviceName,
           reason: reason,
-          at: now),
+          at: now,
+          amount: jobValue),
     ];
     missed.value = _prune(next);
     await _persistMissed();

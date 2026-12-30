@@ -70,6 +70,8 @@ const TONE: Record<string, string> = {
   blue: "bg-blue-50 text-blue-700",
   grey: "bg-slate-100 text-slate-600",
   red: "bg-red-50 text-red-600",
+  suspended: "bg-red-50 text-red-600",
+  blocked: "bg-red-100 text-red-700",
 };
 
 export function StatusPill({ status, tone }: { status: string; tone?: string }) {

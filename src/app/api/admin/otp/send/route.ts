@@ -4,6 +4,11 @@ import { normalizeIndianPhone } from "../../../../../server/firebase-auth";
 import { checkRateLimit, clientIp } from "../../../../../server/security";
 
 export async function POST(req: Request) {
+  // Never expose an admin OTP in an API response in production. Admins sign in
+  // with email and password there.
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json({ error: "Phone OTP login is disabled in production. Use email and password." }, { status: 403 });
+  }
   await ready();
   const ip = clientIp(req);
   const limit = checkRateLimit(`admin-otp-send:${ip}`, 20, 10 * 60_000);

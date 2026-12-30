@@ -12,6 +12,8 @@ import { hasPermission } from "../../../../../../lib/admin/permissions";
 import { recordAudit } from "../../../../../../server/audit";
 import { cleanAdminUserBody, clearAdminDataCaches, redactRow } from "../../../../../../server/admin-data";
 import { translateToHindi } from "../../../../../../server/ai-translate";
+import { refundCancelledBookingRewards, settleCompletedBookingRewards } from "../../../../../../server/rewards";
+import type { Booking } from "../../../../../../lib/types";
 
 function isCollection(value: string): value is Collection {
   return (COLLECTIONS as string[]).includes(value);
@@ -107,6 +109,18 @@ export async function PATCH(
 
   const row = await patch(collection, id, clean);
   if (!row) return NextResponse.json({ error: "Row not found" }, { status: 404 });
+  if (collection === "bookings" && existing && row.status !== existing.status) {
+    const before = String(existing.status ?? "");
+    try {
+      if (row.status === "cancelled" && before !== "completed") {
+        await refundCancelledBookingRewards(row as unknown as Booking);
+      } else if (row.status === "completed" && before !== "cancelled") {
+        await settleCompletedBookingRewards(row as unknown as Booking);
+      }
+    } catch (error) {
+      console.error("[rewards] admin booking status settlement failed", error);
+    }
+  }
   clearAdminDataCaches(collection);
   await recordAudit({ action: "updated", module: collection, title: `${collection} record updated`, description: id, reference: id });
   return NextResponse.json({ row: redactRow(collection, row as Record<string, unknown>) });

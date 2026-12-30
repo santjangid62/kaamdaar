@@ -8,22 +8,12 @@
 import { useEffect, useState } from "react";
 import { BadgeCheck, LayoutGrid, Star, Users } from "lucide-react";
 import { useLang } from "../lib/i18n";
+import type { LiveStatsData as Stats } from "../lib/stats";
 
-type Stats = {
-  customers: number;
-  providers: number;
-  onlinePros: number;
-  services: number;
-  completedBookings: number;
-  liveBookings: number;
-  avgRating: number;
-  areas: number;
-  updatedAt: string;
-};
-
-export default function LiveStats() {
+export default function LiveStats({ initialStats = null }: { initialStats?: Stats | null }) {
   const { s, lang } = useLang();
-  const [stats, setStats] = useState<Stats | null>(null);
+  // Server-sent numbers show in the first paint; the 20s poll keeps them fresh.
+  const [stats, setStats] = useState<Stats | null>(initialStats);
 
   useEffect(() => {
     let alive = true;

@@ -5,9 +5,14 @@ import { useRouter } from "next/navigation";
 import Year from "../../../components/Year";
 import { useEffect, useState } from "react";
 import { AlertCircle, Loader2, Lock, LogIn, Mail, Phone, ShieldCheck } from "lucide-react";
+import { useLang } from "../../../lib/i18n";
+import { trAdmin } from "../../../lib/admin-i18n";
+import { useDomTranslate } from "../../../lib/dom-translate";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { lang, setLang } = useLang();
+  useDomTranslate(lang, trAdmin);
   const [mode, setMode] = useState<"password" | "otp">("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -126,6 +131,13 @@ export default function AdminLoginPage() {
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-navy px-4 py-10">
       <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-flame/20 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 -right-24 h-[480px] w-[480px] rounded-full bg-blue-600/25 blur-3xl" />
+      <button
+        type="button"
+        onClick={() => setLang(lang === "hi" ? "en" : "hi")}
+        className="absolute right-4 top-4 z-10 rounded-lg border border-white/25 px-3 py-1.5 text-xs font-normal text-white/90 transition hover:bg-white/10"
+      >
+        {lang === "hi" ? "English" : "हिंदी"}
+      </button>
 
       <div className="relative w-full max-w-md">
         <div className="mb-6 text-center">

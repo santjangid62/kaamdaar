@@ -21,6 +21,9 @@ import {
 import AdminNotificationsBell from "./AdminNotificationsBell";
 import LocationButton from "../LocationButton";
 import { useApp } from "../AppProvider";
+import { useLang } from "../../lib/i18n";
+import { trAdmin } from "../../lib/admin-i18n";
+import { useDomTranslate } from "../../lib/dom-translate";
 import { registerWebPush } from "../../lib/web-push";
 import { icon } from "./registry";
 
@@ -70,10 +73,13 @@ export default function PanelShell({ variant, nav, homeHref, logoutUrl, children
   const router = useRouter();
   const pathname = usePathname();
   const { settings } = useApp();
+  const { lang, setLang } = useLang();
+  const t = (text: string) => trAdmin(text, lang);
+  useDomTranslate(lang, trAdmin);
 
   const isSuper = variant === "super";
-  const consoleName = isSuper ? "Super Admin Console" : "Admin Console";
-  const baseLabel = isSuper ? "Super Admin" : "Admin";
+  const consoleName = t(isSuper ? "Super Admin Console" : "Admin Console");
+  const baseLabel = t(isSuper ? "Super Admin" : "Admin");
 
   useEffect(() => {
     if (!isSuper) void registerWebPush("/api/admin/device-token");
@@ -135,7 +141,7 @@ export default function PanelShell({ variant, nav, homeHref, logoutUrl, children
   };
 
   const activeItem = flatNav.find((it) => isActive(it.href));
-  const title = activeItem?.label ?? "Dashboard";
+  const title = t(activeItem?.label ?? "Dashboard");
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -167,7 +173,7 @@ export default function PanelShell({ variant, nav, homeHref, logoutUrl, children
           <div key={group.section ?? `g${gi}`} className="mb-1.5">
             {group.section && (
               <p className="px-3 pb-1.5 pt-3 text-[10px] font-normal uppercase tracking-[0.16em] text-slate-400/70">
-                {group.section}
+                {t(group.section)}
               </p>
             )}
             {group.items.map((item) => {
@@ -188,7 +194,7 @@ export default function PanelShell({ variant, nav, homeHref, logoutUrl, children
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate">{t(item.label)}</span>
                 </Link>
               );
             })}
@@ -265,7 +271,7 @@ export default function PanelShell({ variant, nav, homeHref, logoutUrl, children
                 onClick={() => void logout()}
                 className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-normal text-slate-300 transition hover:bg-white/10 hover:text-white"
               >
-                <LogOut className="h-4 w-4" /> Log out
+                <LogOut className="h-4 w-4" /> {t("Log out")}
               </button>
             </div>
           </div>
@@ -298,7 +304,7 @@ export default function PanelShell({ variant, nav, homeHref, logoutUrl, children
               <input
                 type="search"
                 autoComplete="off"
-                aria-label="Search console sections"
+                aria-label={t("Search console sections")}
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -306,7 +312,7 @@ export default function PanelShell({ variant, nav, homeHref, logoutUrl, children
                 }}
                 onFocus={() => setSearchOpen(true)}
                 className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400"
-                placeholder="Jump to bookings, customers, payments…"
+                placeholder={t("Jump to bookings, customers, payments…")}
               />
             </label>
             {searchOpen && query.trim() !== "" && (
@@ -327,7 +333,7 @@ export default function PanelShell({ variant, nav, homeHref, logoutUrl, children
                         className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-600 transition hover:bg-blue-50 hover:text-blue-700"
                       >
                         <Icon className="h-4 w-4 text-slate-400" />
-                        {it.label}
+                        {t(it.label)}
                         <span className="ml-auto text-[10px] text-slate-400">{it.href}</span>
                       </Link>
                     );
@@ -338,6 +344,14 @@ export default function PanelShell({ variant, nav, homeHref, logoutUrl, children
           </div>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setLang(lang === "hi" ? "en" : "hi")}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-normal text-slate-600 transition hover:bg-slate-100"
+              title={t("Change language")}
+            >
+              {lang === "hi" ? "English" : "हिंदी"}
+            </button>
             <LocationButton variant="inline" className="hidden max-w-[12rem] xl:flex" />
             {today && (
               <span className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-normal text-slate-500 lg:flex">
@@ -377,7 +391,7 @@ export default function PanelShell({ variant, nav, homeHref, logoutUrl, children
                         className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50"
                         onClick={() => setMenuOpen(false)}
                       >
-                        <ShieldCheck className="h-4 w-4 text-blue-600" /> Open Admin Console
+                        <ShieldCheck className="h-4 w-4 text-blue-600" /> {t("Open Admin Console")}
                       </Link>
                     ) : (
                       <Link
@@ -385,7 +399,7 @@ export default function PanelShell({ variant, nav, homeHref, logoutUrl, children
                         className="flex items-center gap-2 px-4 py-2.5 text-sm font-normal text-blue-700 hover:bg-blue-50"
                         onClick={() => setMenuOpen(false)}
                       >
-                        <ShieldCheck className="h-4 w-4" /> Super Admin Centre
+                        <ShieldCheck className="h-4 w-4" /> {t("Super Admin Centre")}
                       </Link>
                     )}
                     <Link
@@ -393,14 +407,14 @@ export default function PanelShell({ variant, nav, homeHref, logoutUrl, children
                       className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50"
                       onClick={() => setMenuOpen(false)}
                     >
-                      <ExternalLink className="h-4 w-4" /> Customer website
+                      <ExternalLink className="h-4 w-4" /> {t("Customer website")}
                     </Link>
                     <button
                       type="button"
                       onClick={() => void logout()}
                       className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50"
                     >
-                      <LogOut className="h-4 w-4" /> Log out
+                      <LogOut className="h-4 w-4" /> {t("Log out")}
                     </button>
                   </div>
                 </>

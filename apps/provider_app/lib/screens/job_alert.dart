@@ -1,10 +1,11 @@
-/// Full-screen incoming-job alert: rings for 40 seconds and answers with
+/// Full-screen incoming-job alert: rings for 60 seconds and answers with
 /// `accepted`, `rejected` or `expired` (the value pops back to JobAlertCenter).
 library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../core/tr_text.dart';
 import 'package:flutter/services.dart';
 
 import '../core/job_alerts.dart';
@@ -30,7 +31,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
   @override
   void initState() {
     super.initState();
-    // Count down from the server's original 40-second deadline, not from
+    // Count down from the server's original 60-second deadline, not from
     // when a delayed/background notification happens to open this screen.
     final expiresAt = widget.booking.offerExpiresAt ??
         (widget.booking.createdAt + JobAlertCenter.alertSeconds * 1000);
@@ -167,7 +168,7 @@ class _JobAlertScreenState extends State<JobAlertScreen>
                                                                fontWeight: FontWeight.w500)),
                   const SizedBox(height: 7),
                   Text(
-                    KaamdaarLanguage.text('Check the location and earnings, then decide within 40 seconds.', 'Location aur earning check karke 40 seconds ke andar decision lein'),
+                    KaamdaarLanguage.text('Check the location and earnings, then decide within 1 minute.', 'Location aur earning check karke 1 minute ke andar decision lein'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white60, fontSize: 11.5, height: 1.35),
                   ),

@@ -107,7 +107,7 @@ export default function AdminLiveLocationsPage() {
             <h2 className="font-normal text-slate-900"><MapPin className="mr-2 inline h-4 w-4 text-blue-700" /> City-wide Jaipur provider locations</h2>
             <span className="text-xs text-slate-500">Provider pins show status; C = customer, P = provider; dashed line = direct GPS separation</span>
           </div>
-          <LiveProviderMap providers={providers} bookings={bookingLocations} selectedId={selectedProvider} onSelect={setSelectedProvider} />
+          <LiveProviderMap providers={providers} customers={[]} bookings={bookingLocations} selectedId={selectedProvider} onSelect={setSelectedProvider} />
           <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate-600">
             {(["available", "busy", "offline", "stale"] as const).map((status) => (
               <span key={status} className="inline-flex items-center gap-1.5"><i className={`h-2.5 w-2.5 rounded-full ${status === "available" ? "bg-emerald-600" : status === "busy" ? "bg-amber-500" : status === "offline" ? "bg-slate-500" : "bg-red-600"}`} />{STATUS[status].label}</span>

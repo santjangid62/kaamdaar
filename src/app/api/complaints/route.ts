@@ -10,8 +10,12 @@ export async function GET(req: Request) {
   const identity = await firebaseIdentityFromRequest(req);
   if (!identity) return NextResponse.json({ error: "Firebase sign-in is required" }, { status: 401 });
   const [users, providers] = await Promise.all([all<User>("users"), all<Provider>("providers")]);
-  const provider = providers.find((p) => normalizeIndianPhone(p.phone ?? "") === identity.phone);
-  const customer = users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
+  const provider = identity.role === "provider"
+    ? providers.find((p) => normalizeIndianPhone(p.phone ?? "") === identity.phone)
+    : undefined;
+  const customer = identity.role === "customer"
+    ? users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone)
+    : undefined;
   const rows = await all<Record<string, unknown> & { customerId?: string; providerId?: string; attachments?: Array<{ name: string; mimeType: string; size: number }> }>("complaints");
   // Provider identity takes precedence when the signed-in phone belongs to a
   // provider; expose only complaints attached to that provider's bookings.
@@ -41,6 +45,9 @@ export async function POST(req: Request) {
 
   const issue = String(body.issue ?? "").trim().slice(0, 3000);
   if (issue.length < 10) return NextResponse.json({ error: "Please describe the issue in at least 10 characters." }, { status: 422 });
+  if (identity.role !== "customer") {
+    return NextResponse.json({ error: "Customer account required" }, { status: 403 });
+  }
   const users = await all<User>("users");
   const customer = users.find((u) => normalizeIndianPhone(u.phone ?? "") === identity.phone);
   if (!customer) return NextResponse.json({ error: "Customer account not found" }, { status: 404 });

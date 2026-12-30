@@ -6,6 +6,12 @@ import { usePathname } from "next/navigation";
 import { isStaffPath, useApp } from "./AppProvider";
 import { useLang } from "../lib/i18n";
 
+// Login pages must stay usable: the location gate covers the whole screen and
+// would block the Send OTP button, so it never shows on auth screens.
+const AUTH_PATHS = ["/login", "/provider", "/admin/login", "/super-admin/login"];
+const isAuthPath = (pathname: string | null) =>
+  !!pathname && AUTH_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+
 /** Full-screen location gate shown first on every web workspace. */
 export default function LocationNotice() {
   const { locating, locationError, locationPromptVisible, detectLocation, dismissLocationPrompt } = useApp();
@@ -14,7 +20,7 @@ export default function LocationNotice() {
   const isStaff = isStaffPath(pathname);
   const heading = isStaff ? s.location.staffTitle : s.location.gateTitle;
   const intro = isStaff ? s.location.staffIntro : s.location.gateIntro;
-  if (!locationPromptVisible) return null;
+  if (!locationPromptVisible || isAuthPath(pathname)) return null;
 
   return (
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-y-auto bg-white px-4 py-8" role="dialog" aria-modal="true" aria-labelledby="location-gate-title">

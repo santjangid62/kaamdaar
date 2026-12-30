@@ -110,7 +110,7 @@ export default function ServiceCard({
               {cat(service.category)}
             </span>
             {isPremium ? (
-              <span className="rounded-full bg-amber px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#071B30] shadow-sm">
+              <span className="rounded-full bg-amber px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#0F2244] shadow-sm">
                 {s.services.premium}
               </span>
             ) : (
@@ -121,7 +121,7 @@ export default function ServiceCard({
                   </span>
                 )}
                 {service.popular && (
-                  <span className="rounded-full bg-amber px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#071B30] shadow-sm">
+                  <span className="rounded-full bg-amber px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#0F2244] shadow-sm">
                     {s.services.popularBadge}
                   </span>
                 )}
@@ -165,8 +165,8 @@ export default function ServiceCard({
             <span
               className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold transition ${
                 unavailable
-                  ? "bg-amber text-[#071B30] group-hover:bg-amber-hover"
-                  : "bg-flame text-[#071B30] group-hover:bg-amber-hover"
+                  ? "bg-amber text-[#0F2244] group-hover:bg-amber-hover"
+                  : "bg-flame text-[#0F2244] group-hover:bg-amber-hover"
               }`}
             >
               {unavailable ? (s.services.bookLater ?? "Book Later") : s.providers.bookNow}
@@ -177,7 +177,7 @@ export default function ServiceCard({
 
       {showUnavailable && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-[#071B30]/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-[#0F2244]/60 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="no-provider-title"
@@ -200,7 +200,7 @@ export default function ServiceCard({
               <X className="h-4 w-4" />
             </button>
             <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-softorange">
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-flame text-[#071B30] shadow-lg shadow-flame/25">
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-flame text-[#0F2244] shadow-lg shadow-flame/25">
                 <CalendarClock className="h-7 w-7" />
               </span>
             </div>

@@ -105,6 +105,7 @@ class ProviderItem {
   final bool verified;
   final bool policeVerified;
   final String availabilityStatus;
+  final String status;
   final int hourlyRate;
   final int reviewCount;
   final double distanceKm;
@@ -145,6 +146,7 @@ class ProviderItem {
         verified: j["verified"] == true,
         policeVerified: j["policeVerified"] == true,
         availabilityStatus: (j["availabilityStatus"] ?? "offline").toString(),
+        status: (j["status"] ?? "").toString(),
         hourlyRate: _int(j["hourlyRate"]),
         reviewCount: _int(j["reviewCount"]),
         distanceKm: distance,
@@ -175,6 +177,7 @@ class ProviderItem {
     this.verified = false,
     this.policeVerified = false,
     this.availabilityStatus = "offline",
+    this.status = "",
     this.hourlyRate = 0,
     this.reviewCount = 0,
     this.distanceKm = 0,
@@ -359,6 +362,9 @@ class BookingItem {
   final int? paymentVerifiedAt;
   final String notes;
   final String deliveryMode;
+  final String contactName;
+  final String contactPhone;
+  final int tipAmount;
   final double? customerLat;
   final double? customerLng;
 
@@ -422,6 +428,9 @@ class BookingItem {
         serviceItems: (j["serviceItems"] as List? ?? []).whereType<Map<String, dynamic>>().map((row) => Map<String, dynamic>.from(row)).toList(),
         paymentVerifiedAt: _optInt(j["paymentVerifiedAt"]),
         notes: (j["notes"] ?? "").toString(),
+        contactName: (j["contactName"] ?? "").toString(),
+        contactPhone: (j["contactPhone"] ?? "").toString(),
+        tipAmount: _int(j["tipAmount"]),
         customerLat: origin?["lat"] == null
             ? (address["lat"] == null ? null : _num(address["lat"]).toDouble())
             : _num(origin?["lat"]).toDouble(),
@@ -484,6 +493,9 @@ class BookingItem {
     this.serviceItems = const [],
     this.paymentVerifiedAt,
     this.notes = "",
+    this.contactName = "",
+    this.contactPhone = "",
+    this.tipAmount = 0,
     this.customerLat,
     this.customerLng,
   });

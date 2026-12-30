@@ -326,6 +326,10 @@ export const en = {
         q: "How do I pay?",
         a: "Pay securely after the service via UPI, card or cash — no advance payment is needed to book.",
       },
+      {
+        q: "Is there a warranty on appliance repair?",
+        a: "Yes. Appliance repair and service comes with a 60-day warranty on the repair work. If the same problem comes back, the Pro visits again.",
+      },
     ],
     reviews: [
       {
@@ -1055,6 +1059,10 @@ export const hi: Dict = {
       {
         q: "भुगतान कैसे करें?",
         a: "सेवा के बाद UPI, कार्ड या नकद से सुरक्षित भुगतान करें — बुकिंग के लिए एडवांस ज़रूरी नहीं।",
+      },
+      {
+        q: "एप्लायंस रिपेयर पर वारंटी मिलती है?",
+        a: "हाँ। एप्लायंस रिपेयर और सर्विस पर 60 दिन की वारंटी मिलती है। वही समस्या दोबारा आने पर प्रो फिर आकर ठीक करेंगे।",
       },
     ],
     reviews: [

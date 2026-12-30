@@ -1,7 +1,9 @@
 /// Home shell: bottom nav (Home / Bookings / Profile) with the mockup's
 library;
 /// home screen — location header, search, banner, categories, recent bookings.
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart';
+import '../core/tr_text.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
@@ -13,9 +15,13 @@ import 'dart:async';
 import '../core/api.dart';
 import '../core/app_language.dart';
 import '../core/models.dart';
+import '../widgets/ad_placeholder.dart';
+import '../widgets/ad_card.dart';
+import '../core/push_notifications.dart';
 import '../core/theme.dart';
 import 'bookings.dart';
 import 'notifications.dart';
+import 'location_picker.dart';
 import 'profile.dart';
 import 'service.dart';
 import 'service_discovery.dart';
@@ -247,56 +253,32 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _navItem(int index, IconData icon, String label) {
     final active = _tab == index;
+    const inactive = Color(0xFF8A94A6);
+    final color = active ? KColors.accent : inactive;
     return Expanded(
       child: Tooltip(
         message: label,
         child: InkWell(
-          borderRadius: BorderRadius.circular(40),
+          borderRadius: BorderRadius.circular(14),
           onTap: () => setState(() {
             _tab = index;
             _visitedTabs.add(index);
             _saveHomeTab(index);
           }),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-            height: 58,
-            margin: const EdgeInsets.symmetric(horizontal: 5),
-            decoration: BoxDecoration(
-              color: active ? const Color(0xFF26364D) : Colors.transparent,
-              shape: BoxShape.circle,
-              boxShadow: active ? [
-                BoxShadow(color: KColors.flame.withOpacity(.28), blurRadius: 18, spreadRadius: 1),
-              ] : const [],
-              border: active ? Border.all(color: KColors.flame.withOpacity(.72), width: 1.2) : null,
-            ),
-            child: Icon(icon, color: active ? KColors.flame : Colors.white.withOpacity(.82), size: 25),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, color: color, size: 25),
+              const SizedBox(height: 3),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: color, fontSize: 10.5, fontWeight: active ? FontWeight.w600 : FontWeight.w500)),
+            ]),
           ),
         ),
       ),
     );
   }
-
-  Widget _aiBotNavButton(BuildContext context) => InkWell(
-    customBorder: const CircleBorder(),
-    onTap: () => showKaamdaarBotSheet(context),
-    child: Container(
-      width: 66, height: 66,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xFFFFA12B), KColors.flame, Color(0xFFE85B00)],
-        ),
-        border: Border.all(color: Colors.white.withOpacity(.78), width: 2),
-        boxShadow: [
-          BoxShadow(color: KColors.flame.withOpacity(.48), blurRadius: 20, spreadRadius: 2),
-          BoxShadow(color: Colors.black.withOpacity(.24), blurRadius: 9, offset: const Offset(0, 5)),
-        ],
-      ),
-      child: Icon(Icons.smart_toy_rounded, color: KColors.text, size: 31),
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -312,9 +294,29 @@ class _HomeScreenState extends State<HomeScreen> {
       const ProfileScreen(),
     ];
     return PopScope(
-      // Android back from any root tab (including Profile) exits the app
-      // directly instead of routing back to Home.
-      canPop: true,
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (_tab != 0) {
+          setState(() {
+            _tab = 0;
+            _visitedTabs.add(0);
+            _saveHomeTab(0);
+          });
+          return;
+        }
+        final exit = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Are you sure to Exit'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes')),
+            ],
+          ),
+        );
+        if (exit == true) SystemNavigator.pop();
+      },
       child: Scaffold(
       body: Stack(children: [
         IndexedStack(
@@ -322,34 +324,29 @@ class _HomeScreenState extends State<HomeScreen> {
           children: pages,
         ),
       ]),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 2, 22, 8),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(34),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xCC111820),
-                  borderRadius: BorderRadius.circular(42),
-                  border: Border.all(color: Colors.white.withOpacity(.15), width: 1.2),
-                  boxShadow: [BoxShadow(color: KColors.text.withOpacity(.24), blurRadius: 22, offset: const Offset(0, 7))],
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: KColors.card,
+          border: Border(top: BorderSide(color: KColors.border)),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(.07), blurRadius: 18, offset: const Offset(0, -4))],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 8, 6, 4),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              _navItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
+              _navItem(1, Icons.calendar_month_rounded, KaamdaarLanguage.text('Bookings', 'Bookings')),
+              ValueListenableBuilder<String>(
+                valueListenable: KaamdaarLanguage.language,
+                builder: (_, lang, __) => _AnimatedBookNowButton(
+                  onTap: () => showKaamdaarBotSheet(context),
+                  label: lang == 'en' ? 'Book Now' : 'अभी बुक करें',
                 ),
-                child: Row(children: [
-                  _navItem(0, Icons.home_rounded, KaamdaarLanguage.text('Home', 'Home')),
-                  _navItem(1, Icons.receipt_long_rounded, KaamdaarLanguage.text('Bookings', 'Bookings')),
-                  // heightFactor: 1 keeps this slot at the button height; a plain
-                  // Center would stretch to the full screen height because the
-                  // Row passes loose height constraints, leaving the body 0 px.
-                  Expanded(child: Center(heightFactor: 1, child: _aiBotNavButton(context))),
-                  _navItem(3, Icons.star_rounded, KaamdaarLanguage.text('Reviews', 'Reviews')),
-                  _navItem(4, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
-                ]),
               ),
-            ),
+              _navItem(3, Icons.star_rounded, KaamdaarLanguage.text('Reviews', 'Reviews')),
+              _navItem(4, Icons.person_rounded, KaamdaarLanguage.text('Profile', 'Profile')),
+            ]),
           ),
         ),
       ),
@@ -376,6 +373,7 @@ class _HomeTabState extends State<_HomeTab> {
   Timer? _providerCountTimer;
   bool _refreshingProviderCounts = false;
   Map<String, int> _providerCounts = {};
+  Set<String> _wishlist = {};
   List<ServiceItem> _services = [];
   List<String> _categories = [];
   List<Map<String, dynamic>> _subcategories = [];
@@ -401,7 +399,15 @@ class _HomeTabState extends State<_HomeTab> {
     _providerCountTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _refreshProviderCounts();
     });
+    Api.wishlistChanges.addListener(_onWishlistChanged);
     _detectLocation();
+  }
+
+  /// Keep the heart markers in sync when the wishlist changes on another
+  /// screen (for example when a service is removed on the Wishlist page).
+  void _onWishlistChanged() {
+    if (!mounted) return;
+    setState(() => _wishlist = Set<String>.from(Api.wishlistChanges.value));
   }
 
   static const List<String> _fallbackSearchHints = [
@@ -437,7 +443,15 @@ class _HomeTabState extends State<_HomeTab> {
         return;
       }
       var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        final allow = await _askLocationPermission();
+        if (!allow) {
+          if (mounted) setState(() => _locationLabel = 'Location permission needed for nearby services');
+          await _load();
+          return;
+        }
+        permission = await Geolocator.requestPermission();
+      }
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
         if (mounted) setState(() => _locationLabel = 'Enable location to find nearby services');
         await _load();
@@ -501,6 +515,65 @@ class _HomeTabState extends State<_HomeTab> {
     }
   }
 
+  /// First-run location permission popup (shown before the system prompt).
+  Future<bool> _askLocationPermission() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool('kaamdaar.location.prompted') == true) return true;
+    if (!mounted) return false;
+    final allow = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.location_on_rounded, color: KColors.flame, size: 36),
+        title: const Text('Allow location access?'),
+        content: const Text('Kaamdaar uses your location to show services and verified professionals near you and to track your booking.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Allow')),
+        ],
+      ),
+    );
+    if (allow != true) return false;
+    await prefs.setBool('kaamdaar.location.prompted', true);
+    return true;
+  }
+
+  /// Open the full location details page (map + place search + saved area).
+  Future<void> _openLocationPicker() async {
+    final result = await Navigator.of(context).push<LocationChoice>(
+      MaterialPageRoute(builder: (_) => LocationPickerScreen(lat: _latitude, lng: _longitude, label: _locationLabel)),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _latitude = result.lat;
+      _longitude = result.lng;
+      _locationLabel = result.label;
+    });
+    try {
+      await Api.post('/api/location', {
+        'latitude': result.lat, 'longitude': result.lng, 'accuracy': 50, 'address': result.label,
+      });
+    } catch (_) {}
+    await _load();
+  }
+
+  Future<void> _toggleWishlist(ServiceItem s) async {
+    final user = _user;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please log in to save services to your wishlist.')));
+      return;
+    }
+    try {
+      final list = await Api.toggleWishlist(user.id, s.id);
+      if (!mounted) return;
+      setState(() => _wishlist = list.toSet());
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_wishlist.contains(s.id) ? 'Saved to wishlist' : 'Removed from wishlist'),
+      ));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
@@ -508,13 +581,20 @@ class _HomeTabState extends State<_HomeTab> {
       // bounded by the slowest request rather than the sum of each request.
       final userFuture = Api.restoreSession();
       final servicesFuture = Api.catalog(lat: _latitude, lng: _longitude);
-      // Populate the category -> icon-key map so category chips render the same
-      // vector icons chosen in the admin panel (web + app parity).
-      final categoriesFuture = Api.categories();
       final user = await userFuture;
+      if (user != null) {
+        // First login shows the notification permission popup and registers the token.
+        CustomerPushNotifications.instance.initialize();
+      }
       final services = await servicesFuture;
+      List<String> wishlist = const [];
+      if (user != null) {
+        try { wishlist = await Api.wishlist(user.id); } catch (_) {}
+      }
       List<String> categoryNames = const [];
-      try { categoryNames = await categoriesFuture; } catch (_) {}
+      // Categories come from the catalogue response already loaded above, so no
+      // second /api/catalog request is made.
+      try { categoryNames = await Api.categories(); } catch (_) {}
       Map<String, int> providerCounts = {};
       if (_latitude != null && _longitude != null) {
         try {
@@ -538,6 +618,7 @@ class _HomeTabState extends State<_HomeTab> {
       if (!mounted) return;
       setState(() {
         _user = user;
+        _wishlist = wishlist.toSet();
         // Root catalogue records define the main categories; keep the full catalogue
         // so selecting a main category shows every service beneath it.
         _services = services;
@@ -644,6 +725,7 @@ class _HomeTabState extends State<_HomeTab> {
 
   @override
   void dispose() {
+    Api.wishlistChanges.removeListener(_onWishlistChanged);
     _searchHintTimer?.cancel();
     _providerCountTimer?.cancel();
     _search.dispose();
@@ -655,58 +737,102 @@ class _HomeTabState extends State<_HomeTab> {
   void _open(ServiceItem s) {
     showModalBottomSheet<void>(
       context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
-      builder: (sheetContext) => SafeArea(top: false,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          decoration: BoxDecoration(color: KColors.card,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Center(child: Container(width: 42, height: 4,
-              decoration: BoxDecoration(color: KColors.border, borderRadius: BorderRadius.circular(8)))),
-            const SizedBox(height: 18),
-            Row(children: [
-              Container(width: 64, height: 64, clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(color: KColors.flame.withOpacity(.10), borderRadius: BorderRadius.circular(16)),
-                child: s.image.trim().isNotEmpty
-                  ? Image.network(s.image, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(iconFor(s.icon.isEmpty ? s.category : s.icon), color: KColors.flame, size: 30))
-                  : Icon(iconFor(s.icon.isEmpty ? s.category : s.icon), color: KColors.flame, size: 30)),
-              const SizedBox(width: 13),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.name, style: TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.normal)),
-                const SizedBox(height: 5),
-                Text(s.price == 0 ? 'Price on request' : 'Starting ${rupees(s.price)}',
-                  style: TextStyle(color: KColors.flame, fontWeight: FontWeight.normal, fontSize: 14)),
-              ])),
-            ]),
-            const SizedBox(height: 14),
-            Text(s.tagline.trim().isEmpty ? 'Professional home service at your doorstep.' : s.tagline,
-              style: TextStyle(color: KColors.muted, fontSize: 13, height: 1.45)),
-            const SizedBox(height: 12),
-            ProviderCountLabel(count: _providerCounts[s.id]),
-            const SizedBox(height: 18),
-            SizedBox(width: double.infinity, height: 52,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(sheetContext).pop();
-                  if (_providerCounts.containsKey(s.id) && (_providerCounts[s.id] ?? 0) == 0) {
-                    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
-                      icon: Icon(Icons.info_outline_rounded, color: KColors.flame, size: 34),
-                      title: const Text('No provider available'),
-                      content: const Text('No provider is available right now. Please try again later.'),
-                      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('OK'))],
-                    ));
-                    return;
-                  }
-                  Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => ServiceDetailScreen(service: s))).then((_) => _load());
-                },
-                icon: const Icon(Icons.arrow_forward_rounded),
-                label: const Text('Book Now', style: TextStyle(fontWeight: FontWeight.normal)),
-                style: ElevatedButton.styleFrom(backgroundColor: KColors.flame, foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)), elevation: 0))),
-          ]),
-        )),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(top: false,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(sheetContext).size.height * 0.82),
+            decoration: BoxDecoration(color: KColors.card,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Center(child: Container(width: 42, height: 4,
+                  decoration: BoxDecoration(color: KColors.border, borderRadius: BorderRadius.circular(8)))),
+                const SizedBox(height: 18),
+                Row(children: [
+                  Container(width: 64, height: 64, clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(color: KColors.flame.withOpacity(.10), borderRadius: BorderRadius.circular(16)),
+                    child: s.image.trim().isNotEmpty
+                      ? Image.network(s.image, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Icon(iconFor(s.icon.isEmpty ? s.category : s.icon), color: KColors.flame, size: 30))
+                      : Icon(iconFor(s.icon.isEmpty ? s.category : s.icon), color: KColors.flame, size: 30)),
+                  const SizedBox(width: 13),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(s.name, style: TextStyle(color: KColors.text, fontSize: 18, fontWeight: FontWeight.normal)),
+                    const SizedBox(height: 5),
+                    Text(s.price == 0 ? 'Price on request' : 'Starting ${rupees(s.price)}',
+                      style: TextStyle(color: KColors.flame, fontWeight: FontWeight.normal, fontSize: 14)),
+                  ])),
+                  IconButton(
+                    tooltip: 'Save to wishlist',
+                    onPressed: () async {
+                      await _toggleWishlist(s);
+                      setSheetState(() {});
+                    },
+                    icon: Icon(_wishlist.contains(s.id) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                      color: _wishlist.contains(s.id) ? KColors.red : KColors.muted),
+                  ),
+                ]),
+                const SizedBox(height: 14),
+                Text(s.tagline.trim().isEmpty ? 'Professional home service at your doorstep.' : s.tagline,
+                  style: TextStyle(color: KColors.muted, fontSize: 13, height: 1.45)),
+                if (s.description.trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(s.description, style: TextStyle(color: KColors.text, fontSize: 13, height: 1.45)),
+                ],
+                const SizedBox(height: 10),
+                Row(children: [
+                  Icon(Icons.schedule, size: 15, color: KColors.muted),
+                  const SizedBox(width: 5),
+                  Text(s.duration.isEmpty ? 'Duration as per work' : s.duration,
+                    style: TextStyle(color: KColors.muted, fontSize: 12.5)),
+                  const SizedBox(width: 12),
+                  Icon(Icons.star_rounded, size: 16, color: KColors.amber),
+                  const SizedBox(width: 2),
+                  Text(s.rating > 0 ? s.rating.toStringAsFixed(1) : 'New',
+                    style: TextStyle(color: KColors.text, fontSize: 12.5, fontWeight: FontWeight.w500)),
+                ]),
+                if (s.includes.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text('What\'s included', style: TextStyle(color: KColors.text, fontSize: 13, fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 6),
+                  ...s.includes.take(5).map((item) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Icon(Icons.check_circle, color: KColors.green, size: 15),
+                      const SizedBox(width: 6),
+                      Expanded(child: Text(item, style: TextStyle(color: KColors.muted, fontSize: 12.5))),
+                    ]),
+                  )),
+                ],
+                const SizedBox(height: 12),
+                ProviderCountLabel(count: _providerCounts[s.id]),
+                const SizedBox(height: 18),
+                SizedBox(width: double.infinity, height: 52,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.of(sheetContext).pop();
+                      if (_providerCounts.containsKey(s.id) && (_providerCounts[s.id] ?? 0) == 0) {
+                        showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+                          icon: Icon(Icons.info_outline_rounded, color: KColors.flame, size: 34),
+                          title: const Text('No provider available'),
+                          content: const Text('No provider is available right now. Please try again later.'),
+                          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('OK'))],
+                        ));
+                        return;
+                      }
+                      Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => ServiceDetailScreen(service: s))).then((_) => _load());
+                    },
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    label: const Text('View full details & book', style: TextStyle(fontWeight: FontWeight.normal)),
+                    style: ElevatedButton.styleFrom(backgroundColor: KColors.flame, foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)), elevation: 0))),
+              ]),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -757,7 +883,7 @@ class _HomeTabState extends State<_HomeTab> {
                   padding: const EdgeInsets.symmetric(horizontal: 15),
                   decoration: BoxDecoration(
                     gradient: selected
-                        ? const LinearGradient(colors: [Color(0xFFFF9A2E), KColors.flame])
+                        ? const LinearGradient(colors: [Color(0xFF4A7DC9), KColors.flame])
                         : null,
                     color: selected ? null : KColors.card,
                     borderRadius: BorderRadius.circular(14),
@@ -800,6 +926,7 @@ class _HomeTabState extends State<_HomeTab> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 112),
           children: [
+            const AdPlaceholder(),
             /* Kaamdaar brand + saved location + profile */
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               Container(
@@ -813,7 +940,7 @@ class _HomeTabState extends State<_HomeTab> {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('KAAMDAAR', style: TextStyle(color: KColors.text, fontSize: 15, fontWeight: FontWeight.w500, letterSpacing: 1.2)),
                 const SizedBox(height: 3),
-                InkWell(onTap: _detectLocation, child: Row(children: [
+                InkWell(onTap: _openLocationPicker, child: Row(children: [
                   Icon(Icons.location_on, color: KColors.flame, size: 14),
                   const SizedBox(width: 3),
                   Expanded(child: Text(_locationLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -838,6 +965,7 @@ class _HomeTabState extends State<_HomeTab> {
                   ),
                 ),
               ),
+              const SizedBox(width: 6),
               InkWell(
                 customBorder: const CircleBorder(),
                 onTap: widget.onOpenProfile,
@@ -932,44 +1060,8 @@ class _HomeTabState extends State<_HomeTab> {
               const SizedBox(height: 7),
             ],
             if (!filtering) ...[
-              // Admin-managed coupon advertisements for the app home placement.
-              ..._homeAds.map((ad) => Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF045B3A), Color(0xFF0E9F6E), Color(0xFFFFCD38)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  boxShadow: [BoxShadow(color: KColors.text.withOpacity(.12), blurRadius: 16, offset: const Offset(0, 7))],
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 13, 16, 15),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(color: KColors.card.withOpacity(.18), borderRadius: BorderRadius.circular(7)),
-                        child: const Text('OFFER', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.normal, letterSpacing: .8))),
-                      const Spacer(),
-                      if ((ad['couponCode'] ?? '').toString().isNotEmpty)
-                        Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
-                          child: Text((ad['couponCode'] ?? '').toString(),
-                            style: const TextStyle(color: Color(0xFF045B3A), fontSize: 11, fontWeight: FontWeight.w500))),
-                    ]),
-                    const SizedBox(height: 10),
-                    Text((ad['title'] ?? '').toString(),
-                      maxLines: 2, style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.2, fontWeight: FontWeight.normal)),
-                    if ((ad['description'] ?? '').toString().isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text((ad['description'] ?? '').toString(),
-                        maxLines: 2, style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.3)),
-                    ],
-                  ]),
-                ),
-              )),
+              // Admin-managed advertisements for the app home placement.
+              ..._homeAds.map((ad) => AdCard(ad: ad)),
               _ratingFilterBar(),
               const SizedBox(height: 16),
               if (_loading)
@@ -1108,4 +1200,90 @@ class _CustomerReviewsScreenState extends State<CustomerReviewsScreen> {
       },
     ),
   );
+}
+
+class _AnimatedBookNowButton extends StatefulWidget {
+  final VoidCallback onTap;
+  final String label;
+  const _AnimatedBookNowButton({required this.onTap, required this.label});
+
+  @override
+  State<_AnimatedBookNowButton> createState() => _AnimatedBookNowButtonState();
+}
+
+class _AnimatedBookNowButtonState extends State<_AnimatedBookNowButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: widget.onTap,
+        child: SizedBox(
+          height: 68,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.topCenter,
+            children: [
+              Positioned(
+                top: -24,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.92, end: 1.08).animate(
+                    CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+                  ),
+                  child: Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: KColors.navy,
+                      border: Border.all(color: Colors.white, width: 3),
+                      boxShadow: [
+                        BoxShadow(
+                          color: KColors.navy.withOpacity(.30),
+                          blurRadius: 14,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: ClipOval(child: Image.asset('assets/bot-avatar.jpg', width: 44, height: 44, fit: BoxFit.cover)),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 8,
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: KColors.accent,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import AdCard, { type WebAd } from "./AdCard";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
@@ -48,6 +49,7 @@ import { FALLBACK_ICON, ICONS, SERVICE_ICONS, categoryIconKey } from "../lib/ser
 import { useApp } from "./AppProvider";
 import { haversineKm } from "../lib/geo";
 import type { Provider, Service } from "../lib/types";
+import type { LiveStatsData } from "../lib/stats";
 
 /** Icons for the popular-services grid, keyed by service id (admin-managed). */
 const TILE_ICONS: Record<string, typeof Clock> = {
@@ -95,11 +97,14 @@ const POPULAR_IMAGES = [
 export default function HomeView({
   initialServices = [],
   initialProviders = [],
+  initialStats = null,
 }: {
   /** Catalogue rendered by the server, so the first HTML never shows 0 services. */
   initialServices?: Service[];
   /** Provider roster rendered by the server, so the first HTML never shows 0 Pros. */
   initialProviders?: Provider[];
+  /** Live counters rendered by the server, so the first HTML never shows "—". */
+  initialStats?: LiveStatsData | null;
 }) {
   const router = useRouter();
   const { lang, s } = useLang();
@@ -113,7 +118,7 @@ export default function HomeView({
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [unavailableTile, setUnavailableTile] = useState<string | null>(null);
   const [heroIndex, setHeroIndex] = useState(0);
-  const [homeAds, setHomeAds] = useState<Array<{ id: string; title: string; description?: string; image?: string; couponCode?: string }>>([]);
+  const [homeAds, setHomeAds] = useState<WebAd[]>([]);
   useEffect(() => {
     let cancelled = false;
     void fetch("/api/ads?placement=customer-web-home", { cache: "no-store" })
@@ -238,13 +243,13 @@ export default function HomeView({
                   />
                 ))}
               </div>
-              <div className="flex items-center justify-between gap-4 border-t border-[#C9D9EC] bg-white p-4 text-[#071B30]">
+              <div className="flex items-center justify-between gap-4 border-t border-[#C9D9EC] bg-white p-4 text-[#0F2244]">
                 <div className="flex items-center gap-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-provider-card-alt text-provider-green-dark">
                     <ShieldCheck className="h-5 w-5" />
                   </span>
                   <div>
-                    <p className="text-[15px] font-semibold text-[#071B30]">
+                    <p className="text-[15px] font-semibold text-[#0F2244]">
                       {lang === "hi" ? "पुलिस-वेरिफाइड एक्सपर्ट्स" : "Police-Verified Experts"}
                     </p>
                     <p className="text-xs text-[#5A687B]">
@@ -262,18 +267,14 @@ export default function HomeView({
       </section>
 
       {/* ── live numbers strip ───────────────────────────── */}
-      <LiveStats />
+      <LiveStats initialStats={initialStats} />
 
       {homeAds.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {homeAds.map((ad) => (
-              <Link key={ad.id} href={`/services${ad.couponCode ? `?coupon=${encodeURIComponent(ad.couponCode)}` : ""}`} className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9D9EC] bg-white p-4 shadow-[0_4px_16px_rgba(0,28,60,0.05)] transition hover:-translate-y-0.5 hover:border-primary">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-navy">{ad.title}</p>
-                  {ad.description && <p className="mt-1 line-clamp-2 text-xs text-[#5A687B]">{ad.description}</p>}
-                </div>
-                {ad.couponCode && <span className="shrink-0 rounded-full bg-softorange px-3 py-1 text-xs font-semibold text-flame-deep">{ad.couponCode}</span>}
+              <Link key={ad.id} href={`/services${ad.couponCode ? `?coupon=${encodeURIComponent(ad.couponCode)}` : ""}`} className="block overflow-hidden rounded-2xl transition hover:-translate-y-0.5">
+                <AdCard ad={ad} />
               </Link>
             ))}
           </div>
@@ -309,7 +310,7 @@ export default function HomeView({
                   <Icon className="h-6 w-6" strokeWidth={2} />
                 </span>
                 <div>
-                  <h3 className="text-[15px] font-semibold leading-snug text-[#071B30]">{catLabel(record.name)}</h3>
+                  <h3 className="text-[15px] font-semibold leading-snug text-[#0F2244]">{catLabel(record.name)}</h3>
                   <p className="mt-0.5 text-xs tabular-nums text-[#5A687B]">
                     {catServices.length} {lang === "hi" ? "सेवाएं" : "services"}
                   </p>
@@ -383,7 +384,7 @@ export default function HomeView({
                     </span>
                   )}
                   {Number(t.premiumPrice) > 0 && (
-                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-amber px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#071B30] shadow-sm">
+                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-amber px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#0F2244] shadow-sm">
                       <Crown className="h-3 w-3" /> {s.services.premium}
                     </span>
                   )}
@@ -403,7 +404,7 @@ export default function HomeView({
                         {rating}
                       </span>
                     </div>
-                    <h3 className="text-lg font-bold leading-6 text-[#071B30]">{tileLabel(t.id, t.name)}</h3>
+                    <h3 className="text-lg font-bold leading-6 text-[#0F2244]">{tileLabel(t.id, t.name)}</h3>
                     <p className="line-clamp-2 text-sm leading-5 text-[#5A687B]">
                       {t.tagline || (t.includes && t.includes.length
                         ? t.includes.slice(0, 2).map((item, i) => itemLabel(t.id, item, i)).join(", ")
@@ -417,7 +418,7 @@ export default function HomeView({
                         <IndianRupee className="mr-0.5 h-4 w-4" />{t.price}
                       </p>
                     </div>
-                    <span className="inline-flex min-h-11 items-center justify-center rounded-xl bg-flame px-5 py-2 text-sm font-semibold text-[#071B30] transition group-hover:bg-amber-hover">
+                    <span className="inline-flex min-h-11 items-center justify-center rounded-xl bg-flame px-5 py-2 text-sm font-semibold text-[#0F2244] transition group-hover:bg-amber-hover">
                       {s.providers.bookNow}
                     </span>
                   </div>
@@ -440,13 +441,13 @@ export default function HomeView({
           <div className="mt-9 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {s.how.steps.map((step, i) => {
               const Icon = STEPS_ICONS[i] ?? ShieldCheck;
-              const tone = ["bg-primary text-white", "bg-navy text-white", "bg-flame text-[#071B30]", "bg-provider-green text-white"][i % 4];
+              const tone = ["bg-primary text-white", "bg-navy text-white", "bg-flame text-[#0F2244]", "bg-provider-green text-white"][i % 4];
               return (
                 <div key={step.title} className="flex flex-col gap-3 rounded-2xl border border-[#C9D9EC] bg-sky p-5">
                   <span className={`grid h-11 w-11 place-items-center rounded-xl ${tone}`}>
                     <Icon className="h-5 w-5" />
                   </span>
-                  <h3 className="text-base font-bold text-[#071B30]">{step.title}</h3>
+                  <h3 className="text-base font-bold text-[#0F2244]">{step.title}</h3>
                   <p className="text-sm leading-6 text-[#5A687B]">{step.body}</p>
                 </div>
               );
@@ -475,7 +476,7 @@ export default function HomeView({
           <button
             type="button"
             onClick={() => openVoiceAssistant(true)}
-            className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber px-6 py-2.5 text-sm font-semibold text-[#071B30] transition hover:bg-amber-hover"
+            className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber px-6 py-2.5 text-sm font-semibold text-[#0F2244] transition hover:bg-amber-hover"
           >
             <Mic className="h-4 w-4" /> {s.voice.cta}
           </button>
@@ -491,7 +492,7 @@ export default function HomeView({
           <p className="text-sm text-[#5A687B]">{s.verified.sub}</p>
           <ul className="mt-1 space-y-3">
             {s.verified.checks.map((item) => (
-              <li key={item} className="flex items-start gap-2.5 text-sm font-medium text-[#071B30]">
+              <li key={item} className="flex items-start gap-2.5 text-sm font-medium text-[#0F2244]">
                 <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-provider-card-alt">
                   <Check className="h-3.5 w-3.5 text-provider-green-deep" />
                 </span>
@@ -499,7 +500,7 @@ export default function HomeView({
               </li>
             ))}
           </ul>
-          <Link href="/services" className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl bg-flame px-6 py-2.5 text-sm font-semibold text-[#071B30] transition hover:bg-amber-hover">
+          <Link href="/services" className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl bg-flame px-6 py-2.5 text-sm font-semibold text-[#0F2244] transition hover:bg-amber-hover">
             {s.verified.cta} <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -531,7 +532,7 @@ export default function HomeView({
                   {t.name.split(" ").map((n) => n[0]).join("")}
                 </span>
                 <span className="text-sm">
-                  <span className="block font-semibold text-[#071B30]">{t.name}</span>
+                  <span className="block font-semibold text-[#0F2244]">{t.name}</span>
                   <span className="block text-xs text-[#5A687B]">{t.place}</span>
                 </span>
               </figcaption>
@@ -545,7 +546,7 @@ export default function HomeView({
 
       {unavailableTile && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-[#071B30]/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-[#0F2244]/60 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           onClick={() => setUnavailableTile(null)}
@@ -555,11 +556,11 @@ export default function HomeView({
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-softorange">
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-flame text-[#071B30]">
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-flame text-[#0F2244]">
                 <CalendarCheck className="h-7 w-7" />
               </span>
             </div>
-            <h3 className="mt-5 text-xl font-bold text-[#071B30]">
+            <h3 className="mt-5 text-xl font-bold text-[#0F2244]">
               {s.services.bookLater ?? "Book Later"}
             </h3>
             <p className="mt-2 text-[15px] leading-6 text-[#5A687B]">

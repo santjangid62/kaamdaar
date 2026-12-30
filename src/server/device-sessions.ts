@@ -97,7 +97,7 @@ export async function createDeviceSession(input: {
     return {
       conflict: {
         code: "DEVICE_ALREADY_ACTIVE",
-        error: "This account is already active on another device. Sign out there or contact support.",
+        error: "You are Already Logged in, Please Logout First, then Login Again",
         existingDevice: {
           deviceName: existing?.deviceName || "Unknown device",
           location: existing?.locationLabel || "Location unavailable",
@@ -145,6 +145,11 @@ export async function validateDeviceSession(token: string): Promise<{
     if (!session || session.revokedAt || session.expiresAt <= Date.now() ||
         session.sessionId !== payload.sessionId || session.accountId !== payload.accountId ||
         session.role !== payload.role || session.phone !== payload.phone) return null;
+    const lastSeenAt = Number(session.lastSeenAt ?? session.loginAt ?? 0);
+    if (lastSeenAt > 0 && Date.now() - lastSeenAt > 30 * 24 * 60 * 60 * 1000) {
+      try { await patch("deviceSessions", payload.accountKey, { revokedAt: Date.now() }); } catch {}
+      return null;
+    }
     return {
       phone: session.phone,
       uid: session.uid,
@@ -163,7 +168,25 @@ export async function touchDeviceSession(accountKeyValue: string, sessionId: str
   const current = await get<DeviceSessionRecord>("deviceSessions", accountKeyValue);
   if (!current || current.sessionId !== sessionId || current.revokedAt) return;
   if (Date.now() - current.lastSeenAt < 5 * 60 * 1000) return;
-  await patch("deviceSessions", accountKeyValue, { lastSeenAt: Date.now() });
+  await patch("deviceSessions", accountKeyValue, { lastSeenAt: Date.now(), expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000 });
+}
+
+/** Return the active (not revoked, not expired) device session for an account. */
+export async function getActiveDeviceSession(role: AccountRole, accountId: string): Promise<DeviceSessionRecord | null> {
+  const current = await get<DeviceSessionRecord>("deviceSessions", accountKey(role, accountId));
+  if (!current || current.revokedAt || current.expiresAt <= Date.now()) return null;
+  return current;
+}
+
+/** Human-readable message when the same account is already active on another phone. */
+export function deviceConflictMessage(session: { deviceName?: string; locationLabel?: string; locationAt?: number | null; loginAt?: number }): string {
+  const when = session.loginAt
+    ? new Date(session.loginAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+    : "Unknown";
+  const locationTime = session.locationAt
+    ? new Date(session.locationAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+    : "";
+  return `You are Already Logged in on another phone, Please Logout First, then Login Again. Authorized device: ${session.deviceName || "Unknown device"}. Location: ${session.locationLabel || "Location unavailable"}.${locationTime ? ` Location updated: ${locationTime}.` : ""} Login time: ${when}.`;
 }
 
 export async function revokeDeviceSession(role: AccountRole, accountId: string): Promise<void> {
@@ -208,7 +231,7 @@ export async function consumeDevicePairingCodeAndCreateWebToken(code: string): P
 /** Short-lived, signed browser session issued after Firebase Phone OTP. */
 export function createWebSessionToken(input: { phone: string; uid: string; role: AccountRole; accountId: string }): string {
   const payload = Buffer.from(JSON.stringify({
-    ...input, exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60,
+    ...input, exp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
   })).toString("base64url");
   const unsigned = `kw1.${payload}`;
   return `${unsigned}.${sign(unsigned)}`;

@@ -74,3 +74,7 @@ apps/*/android/build/
 
 # Local Netlify folder
 .netlify
+
+# Java heap dumps
+*.hprof
+java_pid*.hprof

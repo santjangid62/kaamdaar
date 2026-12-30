@@ -5,7 +5,8 @@ import 'dart:async';
 
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../core/tr_text.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -54,6 +55,8 @@ class _SplashScreenState extends State<SplashScreen> {
 
     // Keep startup independent from the network/session service. If restoring
     // a previous session is slow or fails, show login instead of waiting here.
+    // No onboarding slides on launch: a returning Pro goes straight to work,
+    // a new Pro goes straight to login.
     Widget next = const LoginScreen();
     try {
       final user = await Api.restoreSession().timeout(
@@ -74,8 +77,10 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Use the same dark navy as the native Android launch screen, so launch
+    // shows one splash (no blue page then a second green page).
     return Scaffold(
-      backgroundColor: PColors.greenDark,
+      backgroundColor: const Color(0xFF0B2240),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -309,10 +314,75 @@ class _LoginScreenState extends State<LoginScreen> {
         _hint = code.isEmpty ? null : 'Demo OTP: $code';
       });
       _otpFocus.requestFocus();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.status == 409) {
+        await _showAlreadyLoggedIn(e.message);
+      } else {
+        setState(() => _error = e.message);
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Same number on a second phone: no OTP is sent. Show a clear popup.
+  Future<void> _showAlreadyLoggedIn(String message) async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(Icons.devices_other_rounded, color: PColors.flame, size: 34),
+        title: const Text('Already logged in'),
+        content: Text(message),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+        ],
+      ),
+    );
+  }
+
+  /// Show the location permission popup right after OTP verification, before
+  /// profile/registration, so the Pro is asked for location at login time.
+  Future<void> _askLocationAfterOtp() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        if (!mounted) return;
+        final open = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            icon: Icon(Icons.location_on_rounded, color: PColors.flame, size: 34),
+            title: const Text('Turn on location'),
+            content: const Text('Kaamdaar needs your location to send nearby service requests. Please turn on GPS / Location Services.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Later')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Open settings')),
+            ],
+          ),
+        );
+        if (open == true) await Geolocator.openLocationSettings();
+        return;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        if (!mounted) return;
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            icon: Icon(Icons.location_on_rounded, color: PColors.flame, size: 34),
+            title: const Text('Allow location access'),
+            content: const Text('Kaamdaar needs your location to send nearby service requests. Tap Allow on the next popup.'),
+            actions: [
+              FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Allow')),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        permission = await Geolocator.requestPermission();
+      }
+    } catch (_) {
+      // Location can be asked again from the dashboard.
     }
   }
 
@@ -322,12 +392,19 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _error = 'Enter the 6-digit OTP sent to your mobile');
       return;
     }
+    // Close the keyboard immediately when verification starts.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await SystemChannels.textInput.invokeMethod('TextInput.hide');
+    if (!mounted) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
       final user = await Api.verifyOtp(tenDigits(_phone.text), code);
+      // OTP verified: ask for location now, not after profile completion.
+      await _askLocationAfterOtp();
+      if (!mounted) return;
       final provider = await Api.me(user.phone);
       if (!mounted) return;
       final Widget destination = provider == null
@@ -337,6 +414,9 @@ class _LoginScreenState extends State<LoginScreen> {
       final Widget next = savedLanguage.isEmpty
           ? LanguageSelectionScreen(next: destination)
           : destination;
+      FocusManager.instance.primaryFocus?.unfocus();
+      await SystemChannels.textInput.invokeMethod('TextInput.hide');
+      if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => next),
         (route) => false,
@@ -382,7 +462,7 @@ class _LoginScreenState extends State<LoginScreen> {
             decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF102A43), Color(0xFF176B65)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(24)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.white.withOpacity(.16), borderRadius: BorderRadius.circular(14)),
-                child: const Icon(Icons.workspace_premium_outlined, color: Color(0xFFFFC857), size: 26)),
+                child: const Icon(Icons.workspace_premium_outlined, color: Color(0xFF8FB3E0), size: 26)),
               const SizedBox(height: 18),
               const Text('Your skills.\nYour earning.', style: TextStyle(color: Colors.white, fontSize: 27, height: 1.12, fontWeight: FontWeight.w500)),
               const SizedBox(height: 8),
@@ -402,7 +482,14 @@ class _LoginScreenState extends State<LoginScreen> {
               if (!_otpSent)
                 TextField(controller: _phone, keyboardType: TextInputType.phone,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-                  onChanged: (_) => setState(() => _error = null),
+                  onChanged: (value) {
+                    setState(() => _error = null);
+                    // Hide the keyboard as soon as the 10-digit number is complete.
+                    if (value.length == 10) {
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      SystemChannels.textInput.invokeMethod('TextInput.hide');
+                    }
+                  },
                   style: const TextStyle(color: PColors.text, fontSize: 18, fontWeight: FontWeight.w500, letterSpacing: 1),
                   decoration: InputDecoration(
                     prefixIcon: Padding(

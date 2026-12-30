@@ -107,9 +107,15 @@ Future<void> _showCustomerCancellation(RemoteMessage message) async {
 Future<void> providerNotificationActionBackground(NotificationResponse response) async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
-  if (response.actionId != 'CANCEL') return;
   final bookingId = response.payload ?? '';
   if (bookingId.isEmpty) return;
+  if (response.actionId == 'ACCEPT') {
+    // Store the action; the app accepts it and opens the job when its UI is ready.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('kaamdaar.provider.pendingAction', 'ACCEPT|$bookingId');
+    return;
+  }
+  if (response.actionId != 'CANCEL') return;
   try {
     final user = await Api.restoreSession();
     if (user == null) return;
@@ -207,7 +213,7 @@ Future<void> _showBackgroundOffer(RemoteMessage message) async {
   await _localNotifications.show(
     _notificationId(bookingId),
     message.data['title']?.toString() ?? 'New Kaamdaar job request',
-    message.data['body']?.toString() ?? 'Open Kaamdaar Provider to accept within 40 seconds.',
+    message.data['body']?.toString() ?? 'Open Kaamdaar Provider to accept within 1 minute.',
     const NotificationDetails(
       android: AndroidNotificationDetails(
         _jobChannelId,
@@ -221,7 +227,7 @@ Future<void> _showBackgroundOffer(RemoteMessage message) async {
         visibility: NotificationVisibility.public,
         fullScreenIntent: true,
         autoCancel: true,
-        timeoutAfter: 40000,
+        timeoutAfter: 60000,
         actions: <AndroidNotificationAction>[
           AndroidNotificationAction(
             'ACCEPT',
@@ -240,6 +246,54 @@ Future<void> _showBackgroundOffer(RemoteMessage message) async {
     ),
     payload: bookingId,
   );
+}
+
+Future<void> _showMissedBooking(RemoteMessage message) async {
+  final bookingId = message.data['bookingId']?.toString() ?? '';
+  if (bookingId.isEmpty) return;
+  await _prepareLocalNotifications();
+  await _localNotifications.show(
+    _notificationId(bookingId) + 4,
+    message.data['title']?.toString() ?? 'Booking Missed',
+    message.data['body']?.toString() ?? 'Aapne 1 minute mein booking accept nahi ki. Ye booking Missed me chali gayi.',
+    const NotificationDetails(
+      android: AndroidNotificationDetails(
+        _jobChannelId,
+        _jobChannelName,
+        channelDescription: 'Kaamdaar missed booking alerts',
+        importance: Importance.max,
+        priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+        category: AndroidNotificationCategory.message,
+        visibility: NotificationVisibility.public,
+        autoCancel: true,
+      ),
+    ),
+    payload: bookingId,
+  );
+}
+
+Future<void> _recordMissedInPrefs(
+    String bookingId, String serviceName, double amount) async {
+  if (bookingId.isEmpty) return;
+  final prefs = await SharedPreferences.getInstance();
+  final raw = prefs.getString('kaamdaar.provider.missed');
+  final history = raw == null
+      ? <Map<String, dynamic>>[]
+      : (jsonDecode(raw) as List).whereType<Map<String, dynamic>>().toList();
+  if (history.any((row) => row['id'] == bookingId)) return;
+  history.add({
+    'id': bookingId,
+    'service': serviceName,
+    'reason': 'expired',
+    'at': DateTime.now().millisecondsSinceEpoch,
+    'amount': amount,
+  });
+  await prefs.setString('kaamdaar.provider.missed', jsonEncode(history));
+  final handled = prefs.getStringList('kaamdaar.provider.handled') ?? <String>[];
+  if (!handled.contains(bookingId)) handled.add(bookingId);
+  await prefs.setStringList('kaamdaar.provider.handled', handled);
 }
 
 @pragma('vm:entry-point')
@@ -272,6 +326,16 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     await _showPaymentVerifyPending(message);
     return;
   }
+  if (message.data['type'] == 'job_offer_missed') {
+    await _localNotifications.cancel(_notificationId(bookingId));
+    await _showMissedBooking(message);
+    await _recordMissedInPrefs(
+      bookingId,
+      message.data['serviceName']?.toString() ?? 'Service',
+      double.tryParse(message.data['amount']?.toString() ?? '') ?? 0,
+    );
+    return;
+  }
   if (message.data['type'] == 'job_offer') {
     await _showBackgroundOffer(message);
   }
@@ -288,6 +352,7 @@ class ProviderPushNotifications {
   StreamSubscription<RemoteMessage>? _messageSubscription;
   StreamSubscription<RemoteMessage>? _openedSubscription;
   String? _registeredProviderId;
+  bool _consumingPendingAction = false;
 
   Future<void> initialize(String providerId) async {
     if (Firebase.apps.isEmpty || providerId.isEmpty) return;
@@ -339,6 +404,17 @@ class ProviderPushNotifications {
         await _showScheduledReschedule(message);
       } else if (message.data['type'] == 'payment_verify_pending') {
         await _showPaymentVerifyPending(message);
+      } else if (message.data['type'] == 'job_offer_missed') {
+        if (bookingId.isNotEmpty) {
+          await _localNotifications.cancel(_notificationId(bookingId));
+          await _showMissedBooking(message);
+          await JobAlertCenter.instance.recordMissedFromPush(
+            bookingId,
+            message.data['serviceName']?.toString() ?? 'Service',
+            amount: double.tryParse(message.data['amount']?.toString() ?? '') ?? 0,
+          );
+          await JobAlertCenter.instance.cancelOffer(bookingId);
+        }
       } else if (message.data['type'] == 'job_offer') {
         // Show an audible OS notification even while the Provider app is open;
         // the in-app offer screen separately starts the repeating siren.
@@ -363,5 +439,34 @@ class ProviderPushNotifications {
     // Mark initialized only after all setup steps succeed. If Android denies
     // a permission or Firebase temporarily fails, app-resume can retry setup.
     _registeredProviderId = providerId;
+    unawaited(consumePendingAction());
+  }
+
+  /// Accept a job that was accepted from a notification while the app was closed.
+  /// The saved action is removed only after it is handled, so a temporary
+  /// network or session failure retries on the next resume.
+  Future<void> consumePendingAction() async {
+    if (_consumingPendingAction) return;
+    _consumingPendingAction = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('kaamdaar.provider.pendingAction');
+      if (raw == null || raw.isEmpty) return;
+      final parts = raw.split('|');
+      if (parts.length != 2) {
+        await prefs.remove('kaamdaar.provider.pendingAction');
+        return;
+      }
+      final handled = await JobAlertCenter.instance
+          .handleNotificationAction(parts[0], parts[1]);
+      if (handled &&
+          prefs.getString('kaamdaar.provider.pendingAction') == raw) {
+        await prefs.remove('kaamdaar.provider.pendingAction');
+      }
+    } catch (_) {
+      // Keep the pending action so a later resume retries it.
+    } finally {
+      _consumingPendingAction = false;
+    }
   }
 }

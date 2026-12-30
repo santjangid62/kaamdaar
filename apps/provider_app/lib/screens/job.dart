@@ -5,7 +5,8 @@ library;
 import 'dart:async';
 import '../core/app_language.dart';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../core/tr_text.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -1038,11 +1039,16 @@ class _JobDetailScreenState extends State<JobDetailScreen> with WidgetsBindingOb
                         fontWeight: FontWeight.normal, fontSize: 14)),
                 Text('Booking #${b.id}',
                     style: const TextStyle(fontSize: 11, color: PColors.textDim)),
+                if (b.contactName.isNotEmpty || b.contactPhone.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text('Contact at address: ${b.contactName}${b.contactPhone.isNotEmpty ? ' • +91 ${b.contactPhone}' : ''}',
+                      style: const TextStyle(fontSize: 11.5, color: PColors.green, fontWeight: FontWeight.w500)),
+                ],
               ],
             ),
           ),
           IconButton(
-            onPressed: () => Clipboard.setData(ClipboardData(text: b.phone)),
+            onPressed: () => Clipboard.setData(ClipboardData(text: b.contactPhone.isNotEmpty ? b.contactPhone : b.phone)),
             icon: const Icon(Icons.copy, size: 18, color: PColors.muted),
           ),
         ],

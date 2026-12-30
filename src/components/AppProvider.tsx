@@ -78,12 +78,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Closed by default: only a first visit without a saved point opens the gate.
   const [locationPromptVisible, setLocationPromptVisible] = useState(false);
 
-  // Staff routes always verify this device, even in a tab where the customer
-  // gate was dismissed or a point is saved. This check ignores the session
-  // flag on purpose.
+  // Staff workspaces no longer block on the device location gate: it was
+  // covering the dashboard right after login and made sign-in look broken.
+  // Location is still verified lazily where a feature needs it.
+  // (Kept as a no-op so the effect identity stays stable.)
   useEffect(() => {
-    if (!isStaffPath(pathname)) return;
-    setLocationPromptVisible(true);
+    // Intentionally disabled.
   }, [pathname]);
   const [radiusKm, setRadiusKmState] = useState<3 | 5>(5);
   /** Latest known point, read by refreshCatalog without re-creating it. */
@@ -202,9 +202,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const res = await fetch(`/api/users/resolve?phone=${encodeURIComponent(session.phone)}`);
       // A missing lookup row can be caused by a transient DB/environment
       // mismatch. Do not log a returning customer out on refresh; only an
-      // explicit blocked/deleted response revokes the cached session.
-      if (res.status === 403) {
+      // explicit blocked/deleted response or an expired/revoked session
+      // (401/403) revokes the cached session.
+      if (res.status === 401 || res.status === 403) {
         clearSession();
+        resetAnalytics();
         setUser(null);
         return;
       }
@@ -232,10 +234,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
-    void fetch("/api/auth/session", { method: "DELETE", credentials: "same-origin" }).catch(() => undefined);
-    clearSession();
-    resetAnalytics();
-    setUser(null);
+    void (async () => {
+      try {
+        await fetch("/api/auth/session", { method: "DELETE", credentials: "same-origin" });
+      } catch {
+        /* best-effort revoke; still clear local state */
+      }
+      clearSession();
+      resetAnalytics();
+      setUser(null);
+      if (typeof window !== "undefined") {
+        // Full reload drops any stale client state that would otherwise keep
+        // the OTP/login flow stuck after signing out.
+        window.location.assign("/");
+      }
+    })();
   }, []);
 
   const refreshCatalog = useCallback(async () => {
@@ -335,8 +348,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         /* keep the last successful provider list */
       }
     };
+    // The catalogue is fetched once the cached location is known (or right
+    // after hydration when no location is saved). Avoid a duplicate fetch.
     queueMicrotask(() => {
-      void refreshCatalog();
       void refreshProviders();
     });
     const refreshOnFocus = () => {
@@ -369,30 +383,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const session = loadSession();
     if (session) {
-      void (async () => {
-        try {
-          const response = await fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin" });
-          if (!response.ok) {
-            clearSession();
-            setUser(null);
-            resetAnalytics();
-            return;
-          }
-          const identity = await response.json().catch(() => ({}));
-          if (identity.role !== "customer" || identity.phone !== session.phone) {
-            clearSession();
-            setUser(null);
-            resetAnalytics();
-            return;
-          }
-          setUser(session);
-          void identifyAccount(session.id);
-          await refreshUser();
-        } catch {
-          // Keep the cached account during a temporary network outage; APIs still enforce the cookie.
-          setUser(session);
-        }
-      })();
+      // Show the cached account at once. refreshUser validates the session and
+      // reloads the fresh profile in a single request (401/403 clears it).
+      setUser(session);
+      void identifyAccount(session.id);
+      void refreshUser();
     }
 
     let hasSavedLocation = false;
@@ -423,6 +418,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
+    // Fetch the catalogue once now if no saved location will trigger the
+    // location effect below (that effect refreshes it with area ranking).
+    if (!hasSavedLocation) void refreshCatalog();
+
     // Mark the app ready on the next tick, outside the effect body.
     window.setTimeout(() => setReady(true), 0);
 
@@ -431,15 +430,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // the gate.
     if (hasSavedLocation || promptDismissedThisSession) return;
 
-    // First visit: ask the browser for a device fix. This is a UI gate only;
-    // staff coordinates are not posted to the location API.
+    // First visit: ask the browser for a device fix. Staff workspaces skip the
+    // gate so admins/providers are not blocked after signing in.
+    if (isStaffRoute) return;
     window.setTimeout(() => setLocationPromptVisible(true), 0);
     manualLocationSelectedRef.current = false;
+    if (isStaffRoute) return;
     // If the user denies it, or the device cannot locate precisely, the prompt
     // shows the reason and offers a retry; the customer can also pick an area
     // by hand or dismiss the prompt instead of being stuck.
     void detectLocation();
-  }, [detectLocation, refreshUser]);
+  }, [detectLocation, refreshUser, refreshCatalog]);
 
   const value = useMemo<AppContextValue>(
     () => ({

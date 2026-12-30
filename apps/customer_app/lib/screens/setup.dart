@@ -3,11 +3,13 @@
 /// A first-time customer is created by the backend with an empty name, so the
 /// app sends them here before the catalogue; returning customers skip it.
 library;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../core/tr_text.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import 'auth.dart';
 import 'home.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
@@ -51,7 +53,22 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           MaterialPageRoute(builder: (_) => const HomeScreen(homeTab: 0)),
           (route) => false);
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (!mounted) return;
+      final status = e is ApiException ? e.status : null;
+      final text = e.toString().toLowerCase();
+      final accountGone = status == 401 || status == 403 || status == 404 ||
+          text.contains('not found') || text.contains('unavailable') || text.contains('required');
+      if (accountGone) {
+        // Admin removed the number or the session is stale: go back to login.
+        await Api.clearSession();
+        if (!mounted) return;
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (route) => false,
+        );
+        return;
+      }
+      setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -216,6 +233,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     'Aap ye details baad me Profile tab se badal sakte hain.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: KColors.muted, fontSize: 11.5)),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () async {
+                    await Api.clearSession();
+                    if (!mounted) return;
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      (route) => false,
+                    );
+                  },
+                  child: const Text('Use a different mobile number'),
+                ),
               ],
             ),
           ),
@@ -273,7 +302,7 @@ class _StepDot extends StatelessWidget {
             style: TextStyle(
                 fontSize: 10.5,
                                       fontWeight: FontWeight.w500,
-                      color: active ? KColors.navy : KColors.textDim)),
+                      color: active ? KColors.accent : KColors.textDim)),
       ],
     );
   }

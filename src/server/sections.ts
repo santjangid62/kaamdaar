@@ -1085,9 +1085,10 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
       const rows = await all<Record<string, unknown>>("couponAds");
       return {
         title: "Coupon Advertisements",
-        description: "Promotional banners linked to coupons. Only active ads inside their date range are shown.",
+        description: "Customer app ads. Choose the ad type, upload the image, GIF, carousel images or MP4 video, and pick the placement. Only active ads inside their date range are shown.",
         columns: [
           { key: "title", label: "Title" },
+          { key: "adTypeLabel", label: "Type" },
           { key: "couponCode", label: "Coupon" },
           { key: "placement", label: "Placement" },
           { key: "startDate", label: "Start" },
@@ -1096,6 +1097,8 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
         ],
         rows: rows.map((r) => ({
           ...r,
+          adType: String(r.adType ?? "image"),
+          adTypeLabel: r.adType === "video" ? "Video" : r.adType === "gif" ? "GIF" : r.adType === "carousel" ? "Carousel" : "Image",
           active: r.active === false ? "false" : "true",
           status: r.active === false ? "Inactive" : "Active",
         })),
@@ -1103,8 +1106,11 @@ export async function buildSection(slug: string): Promise<SectionDef | null> {
         fields: [
           { key: "title", label: "Ad title", required: true },
           { key: "description", label: "Description", type: "textarea", full: true },
-          { key: "image", label: "Banner image URL" },
-          { key: "couponCode", label: "Linked coupon code", required: true },
+          { key: "adType", label: "Ad type", type: "select", options: ["image", "gif", "carousel", "video"], default: "image", required: true, help: "image = one photo; gif = animated GIF; carousel = two or more images that auto-slide; video = MP4 video." },
+          { key: "image", label: "Image / GIF", type: "image", help: "Upload for image, GIF and carousel cover ads." },
+          { key: "images", label: "Carousel images", type: "images", help: "Carousel ad ke liye 2 ya zyada images upload karein. App inhe auto-slide karega." },
+          { key: "video", label: "Video (MP4)", type: "file", help: "Video ad ke liye MP4 upload karein (max 10 MB). App video ko loop mein chalayega." },
+          { key: "couponCode", label: "Linked coupon code", help: "Optional. Codes shown on the ad." },
           { key: "placement", label: "Placement", type: "select", options: ["customer-home", "customer-web-home", "services", "category", "app-home", "checkout"], default: "customer-home", required: true },
           { key: "startDate", label: "Start date (YYYY-MM-DD)" },
           { key: "endDate", label: "End date (YYYY-MM-DD)" },

@@ -100,6 +100,47 @@ export async function GET(request: Request) {
     );
   }
   const url = new URL(request.url);
+  // Forward search: location suggestions while the customer types a place name.
+  const q = (url.searchParams.get("q") ?? "").trim();
+  if (q) {
+    if (q.length < 2) return NextResponse.json({ results: [] });
+    try {
+      const searchUrl = new URL("https://nominatim.openstreetmap.org/search");
+      searchUrl.searchParams.set("format", "jsonv2");
+      searchUrl.searchParams.set("q", q.slice(0, 80));
+      searchUrl.searchParams.set("countrycodes", "in");
+      searchUrl.searchParams.set("limit", "6");
+      searchUrl.searchParams.set("addressdetails", "1");
+      searchUrl.searchParams.set("accept-language", "en");
+      const response = await fetch(searchUrl, {
+        cache: "no-store",
+        headers: { Accept: "application/json", "User-Agent": "Kaamdaar/1.0 (location search)" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) return NextResponse.json({ results: [] });
+      const rows = await response.json() as Array<{ display_name?: string; name?: string; lat?: string; lon?: string; address?: Record<string, string> }>;
+      const results = rows.map((row) => {
+        const a = row.address ?? {};
+        const locality = a.suburb || a.neighbourhood || a.village || a.town || a.city_district || a.city || row.name || "";
+        const city = a.city || a.town || a.village || a.state_district || a.county || "";
+        const lat = Number(row.lat);
+        const lng = Number(row.lon);
+        return {
+          label: [locality, city].filter(Boolean).join(", ") || row.display_name || row.name || "",
+          fullLabel: row.display_name || "",
+          area: locality,
+          city,
+          state: a.state || "",
+          pincode: a.postcode || "",
+          lat: Number.isFinite(lat) ? lat : 0,
+          lng: Number.isFinite(lng) ? lng : 0,
+        };
+      }).filter((row) => row.label && row.lat !== 0 && row.lng !== 0);
+      return NextResponse.json({ results }, { headers: { "Cache-Control": "private, max-age=120" } });
+    } catch {
+      return NextResponse.json({ results: [] });
+    }
+  }
   const lat = Number(url.searchParams.get("lat"));
   const lng = Number(url.searchParams.get("lng"));
   if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {

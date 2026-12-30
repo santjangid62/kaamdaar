@@ -4,6 +4,7 @@ import { isAuthed, getAdminSession } from "../../../../lib/admin/auth";
 import { hasPermission } from "../../../../lib/admin/permissions";
 import { recordAudit } from "../../../../server/audit";
 import type { Booking, User } from "../../../../lib/types";
+import { refundCancelledBookingRewards } from "../../../../server/rewards";
 
 export async function GET() {
   if (!(await isAuthed())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -39,6 +40,13 @@ export async function PATCH(req: Request) {
   if (decision === "approved") Object.assign(changes, { status: "cancelled", cancelledAt: reviewedAt, cancelledBy: "admin", cancellationReason: booking.cancellationRequest.reason, notifiedIds: [] });
   const updated = await patch<Booking>("bookings", bookingId, changes);
   if (!updated) return NextResponse.json({ error: "Could not update booking" }, { status: 404 });
+  if (decision === "approved") {
+    try {
+      await refundCancelledBookingRewards(updated);
+    } catch (error) {
+      console.error("[rewards] admin cancellation refund failed", error);
+    }
+  }
   if (decision === "approved" && booking.providerId) await releaseProviderBooking(booking.providerId, bookingId);
   const users = await all<User>("users");
   const customer = users.find((u) => u.id === booking.userId);

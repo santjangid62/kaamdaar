@@ -1,6 +1,7 @@
 /// Kaamdaar brand theme — light and dark palettes with flame orange accents.
 library;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import './tr_text.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,24 +10,27 @@ class KColors {
   static bool get isDark => _dark;
   static void setDark(bool value) => _dark = value;
 
-  // Light palette matches kaamdaar/src/app/globals.css.
-  static Color get bg => _dark ? const Color(0xFF0B1220) : const Color(0xFFF5FAFF);
+  // Light palette follows the reference home screen: deep blue primary on a
+  // soft grey-blue canvas with white rounded cards and an orange accent.
+  static Color get bg => _dark ? const Color(0xFF0B1220) : const Color(0xFFF4F6FA);
   static Color get card => _dark ? const Color(0xFF111C2E) : const Color(0xFFFFFFFF);
-  static Color get cardAlt => _dark ? const Color(0xFF16263D) : const Color(0xFFEDF7FF);
-  static Color get border => _dark ? const Color(0xFF24364F) : const Color(0xFFC9D9EC);
-  static Color get text => _dark ? const Color(0xFFE6EEF8) : const Color(0xFF071B30);
-  static Color get muted => _dark ? const Color(0xFF9FB0C4) : const Color(0xFF5A687B);
+  static Color get cardAlt => _dark ? const Color(0xFF16263D) : const Color(0xFFEEF3FB);
+  static Color get border => _dark ? const Color(0xFF24364F) : const Color(0xFFE2E8F2);
+  static Color get text => _dark ? const Color(0xFFE6EEF8) : const Color(0xFF10213D);
+  static Color get muted => _dark ? const Color(0xFF9FB0C4) : const Color(0xFF64748B);
   static Color get textDim => _dark ? const Color(0xFF6B7C92) : const Color(0xFF94A3B8);
+  /// Foreground accent for icons and text on cards — brighter in dark mode.
+  static Color get accent => _dark ? const Color(0xFF8DB7F0) : navy;
 
-  static const navy = Color(0xFF001C3C);
-  static const navySoft = Color(0xFF0043AD);
-  static const flame = Color(0xFFFF7D00);
-  static const flameDark = Color(0xFFE89A00);
-  static const amber = Color(0xFFFFCD38);
-  static Color get offwhite => _dark ? const Color(0xFF0B1220) : const Color(0xFFF5FAFF);
-  static const green = Color(0xFF03A878);
+  static const navy = Color(0xFF1B3B6F);
+  static const navySoft = Color(0xFF2B5CA8);
+  static const flame = Color(0xFF2B5CA8);
+  static const flameDark = Color(0xFF1B3B6F);
+  static const amber = Color(0xFF6B9BD1);
+  static Color get offwhite => _dark ? const Color(0xFF0B1220) : const Color(0xFFF4F6FA);
+  static const green = Color(0xFF1E9E6A);
   static const red = Color(0xFFDC4545);
-  static const blue = Color(0xFF0050BB);
+  static const blue = Color(0xFF1B3B6F);
 }
 
 /// Persists the customer app light/dark preference and notifies the app shell.
@@ -64,9 +68,9 @@ ThemeData kamTheme() {
     useMaterial3: true,
     brightness: KColors.isDark ? Brightness.dark : Brightness.light,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: KColors.flame,
+      seedColor: KColors.navy,
       brightness: KColors.isDark ? Brightness.dark : Brightness.light,
-      primary: KColors.flame,
+      primary: KColors.navy,
       onPrimary: Colors.white,
       secondary: KColors.flame,
       surface: KColors.card,
@@ -80,18 +84,18 @@ ThemeData kamTheme() {
   );
   return base.copyWith(
     appBarTheme: AppBarTheme(
-      backgroundColor: KColors.navy,
-      foregroundColor: Colors.white,
+      backgroundColor: KColors.card,
+      foregroundColor: KColors.isDark ? KColors.text : KColors.navy,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
-      titleTextStyle: const TextStyle(
-        color: Colors.white,
+      systemOverlayStyle: KColors.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      titleTextStyle: TextStyle(
+        color: KColors.text,
         fontSize: 18,
-        fontWeight: FontWeight.w500,
+        fontWeight: FontWeight.w600,
       ),
-      iconTheme: const IconThemeData(color: Colors.white),
+      iconTheme: IconThemeData(color: KColors.isDark ? KColors.text : KColors.navy),
     ),
     textTheme: base.textTheme.apply(
       bodyColor: KColors.text,
@@ -139,14 +143,14 @@ ThemeData kamTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: KColors.flame, width: 1.8),
+        borderSide: BorderSide(color: KColors.accent, width: 1.8),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: KColors.flame,
+        backgroundColor: KColors.navy,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: KColors.flame.withOpacity(.45),
+        disabledBackgroundColor: KColors.navy.withOpacity(.40),
         disabledForegroundColor: Colors.white70,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500),
@@ -160,7 +164,7 @@ ThemeData kamTheme() {
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: KColors.flame),
+      style: TextButton.styleFrom(foregroundColor: KColors.accent),
     ),
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: KColors.cardAlt,
@@ -173,9 +177,9 @@ ThemeData kamTheme() {
       headerBackgroundColor: KColors.navy,
       headerForegroundColor: Colors.white,
     ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: KColors.flame),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: KColors.navy),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: KColors.flame,
+      backgroundColor: KColors.navy,
       foregroundColor: Colors.white,
     ),
   );
@@ -203,11 +207,11 @@ class PrimaryBtn extends StatelessWidget {
       child: ElevatedButton(
         onPressed: busy ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: KColors.flame,
+          backgroundColor: KColors.navy,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: KColors.flame.withOpacity(.48),
+          disabledBackgroundColor: KColors.navy.withOpacity(.42),
           elevation: 1,
-          shadowColor: KColors.flame.withOpacity(.18),
+          shadowColor: KColors.navy.withOpacity(.18),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, letterSpacing: .1),
         ),

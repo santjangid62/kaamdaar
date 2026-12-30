@@ -1,14 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Heart, Mail, MessageCircle, ShieldCheck } from "lucide-react";
+import { ArrowRight, Download, Heart, Mail, MessageCircle, ShieldCheck } from "lucide-react";
 import Year from "./Year";
 import { useApp } from "./AppProvider";
 import { useLang } from "../lib/i18n";
 
 export default function Footer() {
   const { s } = useLang();
+  const [iosOpen, setIosOpen] = useState(false);
   const { settings, categories } = useApp();
   const siteName = settings.site_name?.trim() || "Kaamdaar";
   const tagline = settings.site_tagline?.trim() || s.footer.tagline;
@@ -66,6 +68,42 @@ export default function Footer() {
                 Book a service <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
+
+            <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3">
+              <p className="text-[11px] font-normal uppercase tracking-[0.16em] text-white/70">Download Kaamdaar app</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <a
+                  href="/downloads/kaamdaar-customer-lan.apk"
+                  download
+                  className="inline-flex items-center gap-2 rounded-lg bg-amber px-3 py-2 text-xs font-normal text-navy transition hover:bg-amber-hover"
+                >
+                  <Download className="h-4 w-4" /> Android app
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setIosOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-3 py-2 text-xs font-normal text-white transition hover:bg-white/10"
+                >
+                  <Download className="h-4 w-4" /> iOS app
+                </button>
+              </div>
+            </div>
+
+            {iosOpen && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                <div className="w-full max-w-sm rounded-2xl bg-white p-5 text-navy shadow-2xl">
+                  <h3 className="text-base font-normal">Coming Soon</h3>
+                  <p className="mt-2 text-sm text-slate-600">The iOS app is not available yet. Please use the Android app or the website.</p>
+                  <button
+                    type="button"
+                    onClick={() => setIosOpen(false)}
+                    className="mt-4 w-full rounded-lg bg-navy px-3 py-2 text-sm font-normal text-white"
+                  >
+                    OK
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <FooterColumn title="Company" links={companyLinks} />

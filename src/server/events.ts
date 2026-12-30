@@ -15,7 +15,7 @@ export const EVENT_TITLE: Record<string, string> = {
   accepted: "Pro accepted the job",
   declined: "Pro declined the offer",
   provider_notified: "Next Pro notified about the booking",
-  offer_missed: "Pro did not respond within 40 seconds",
+  offer_missed: "Pro did not respond within 60 seconds",
   dispatch_failed: "No Pro accepted within five minutes",
   enroute: "Pro started the journey",
   navigation: "Navigation started",

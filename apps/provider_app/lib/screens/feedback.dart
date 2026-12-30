@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../core/tr_text.dart';
 import '../core/app_language.dart';
 import '../core/api.dart';
 import '../core/theme.dart';

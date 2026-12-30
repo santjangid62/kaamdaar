@@ -66,7 +66,7 @@ export default function ProviderIdCardPrint({ cards }: { cards: IdCardData[] }) 
               {/* Header */}
               <header
                 className="relative px-5 pb-5 pt-4 text-white"
-                style={{ background: "linear-gradient(90deg, #071B30 0%, #0E2E52 55%, #12406F 100%)", WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" }}
+                style={{ background: "linear-gradient(90deg, #0F2244 0%, #152E57 55%, #2E5C9A 100%)", WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" }}
               >
                 <div className="flex items-center justify-between">
                   <div>
@@ -155,7 +155,7 @@ export default function ProviderIdCardPrint({ cards }: { cards: IdCardData[] }) 
               </div>
 
               {/* Footer */}
-              <footer className="flex items-center justify-between border-t border-slate-200 bg-[#071B30] px-5 py-2.5 text-[8px] text-slate-300">
+              <footer className="flex items-center justify-between border-t border-slate-200 bg-[#0F2244] px-5 py-2.5 text-[8px] text-slate-300">
                 <span>Official Kaamdaar Professional</span>
                 <span className="font-mono tracking-wider text-amber-300">ID: {p.idCardNumber}</span>
               </footer>

@@ -55,6 +55,9 @@ export const metadata: Metadata = {
   description:
     "Kaamdaar — book trained house help in minutes. Cleaning, laundry, kitchen prep, hourly help and more. Instant, scheduled and recurring bookings.",
   keywords: ["Kaamdaar", "Har Kaam Turant", "house help", "cleaning services", "home services India"],
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/kaamdaar-icon.png", apple: "/kaamdaar-icon.png" },
+  appleWebApp: { capable: true, title: "Kaamdaar", statusBarStyle: "default" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

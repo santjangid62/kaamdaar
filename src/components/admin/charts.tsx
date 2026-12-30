@@ -166,7 +166,7 @@ export function Donut({
           />
         ))}
       </g>
-      <text x="90" y="86" textAnchor="middle" fontSize="22" fontWeight="800" fill="#001C3C">
+      <text x="90" y="86" textAnchor="middle" fontSize="22" fontWeight="800" fill="#1B3B6F">
         {centerValue}
       </text>
       <text x="90" y="106" textAnchor="middle" fontSize="10" fill="#64748b">

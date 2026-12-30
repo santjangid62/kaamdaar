@@ -4,8 +4,16 @@ import { validateCouponCode } from "../../../../server/coupons";
 import { getServices } from "../../../../server/catalog";
 import { gstConfig } from "../../../../server/settings";
 import { calculateBill } from "../../../../lib/billing";
+import { checkRateLimit, clientIp } from "../../../../server/security";
 
 export async function POST(req: Request) {
+  const limit = checkRateLimit(`coupon-validate:${clientIp(req)}`, 60, 10 * 60_000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { ok: false, error: "Too many coupon checks. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
   let body: Record<string, unknown>;
   try {
     body = (await req.json()) as Record<string, unknown>;

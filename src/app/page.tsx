@@ -4,6 +4,7 @@ import HomeView from "../components/HomeView";
 import { getServices } from "../server/catalog";
 import { all, ready } from "../server/db";
 import { isPointServiceable } from "../server/service-areas";
+import { getStats } from "../server/stats";
 import type { Provider } from "../lib/types";
 import { publicProvider } from "../server/public-data";
 
@@ -18,9 +19,11 @@ export default async function HomePage() {
   // Request-time render: the counts must never come from a prerendered shell.
   await connection();
   await ready();
-  const [services, providerRows] = await Promise.all([
+  const [services, providerRows, stats] = await Promise.all([
     getServices(),
     all<Provider>("providers"),
+    // Server-render the live counters so the first HTML never shows "—".
+    getStats().catch(() => null),
   ]);
   // Same coverage roster that the app shell reads from /api/providers.
   // Only public fields go to the client; phones, tokens and live GPS are stripped.
@@ -33,5 +36,5 @@ export default async function HomePage() {
     .filter((provider) => serviceableIds.has(provider.id))
     .map((provider) => publicProvider(provider as Provider & Record<string, unknown>));
 
-  return <HomeView initialServices={services} initialProviders={providers} />;
+  return <HomeView initialServices={services} initialProviders={providers} initialStats={stats} />;
 }

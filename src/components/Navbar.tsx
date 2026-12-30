@@ -54,7 +54,7 @@ function LanguageSwitcher() {
                 setOpen(false);
               }}
               className={`flex w-full items-center justify-between px-3.5 py-2.5 text-sm transition hover:bg-sky ${
-                lang === l ? "font-semibold text-primary" : "text-[#071B30]"
+                lang === l ? "font-semibold text-primary" : "text-[#0F2244]"
               }`}
             >
               {l === "en" ? "English" : "हिंदी"}
@@ -157,7 +157,7 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-flame px-5 py-2.5 text-sm font-semibold text-[#071B30] transition hover:bg-amber-hover"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-flame px-5 py-2.5 text-sm font-semibold text-[#0F2244] transition hover:bg-amber-hover"
             >
               <LogIn className="h-4 w-4" />
               {lang === "hi" ? "लॉगिन / साइन अप" : "Login / Sign Up"}
@@ -239,7 +239,7 @@ export default function Navbar() {
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-flame px-4 py-2.5 text-center text-sm font-semibold text-[#071B30] transition hover:bg-amber-hover"
+                className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-flame px-4 py-2.5 text-center text-sm font-semibold text-[#0F2244] transition hover:bg-amber-hover"
               >
                 <LogIn className="h-4 w-4" />
                 {lang === "hi" ? "लॉगिन / साइन अप" : "Login / Sign Up"}

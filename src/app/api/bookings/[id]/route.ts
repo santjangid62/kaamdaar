@@ -13,9 +13,11 @@ import { isAuthed } from "../../../../lib/admin/auth";
 import { firebaseIdentityFromRequest } from "../../../../server/firebase-auth";
 import { safeEqualText } from "../../../../server/security";
 import { advanceProviderDispatch } from "../../../../server/dispatch";
+import { scheduleNextRecurring } from "../../../../server/recurring";
 import { inc } from "../../../../server/metrics";
-import { cancelProviderJobOffer, sendProviderBookingCancelled, sendProviderPaymentVerify } from "../../../../server/fcm";
+import { cancelProviderJobOffer, notifyCustomerPush, sendProviderBookingCancelled, sendProviderPaymentVerify, type CustomerPushPayload } from "../../../../server/fcm";
 import { recordCustomerCancellation } from "../../../../server/suspension";
+import { refundCancelledBookingRewards, settleCompletedBookingRewards } from "../../../../server/rewards";
 import type {
   Booking,
   BookingActor,
@@ -30,7 +32,7 @@ const ALLOWED = new Set([
   // NB: notifiedIds is deliberately absent — the notify list is server-owned,
   // so no client can dispatch a request or mask an offer from another Pro.
   "status", "providerId",
-  "paymentMethod", "date", "slot", "duration",
+  "paymentMethod", "date", "slot", "duration", "tipAmount",
 ]);
 
 function scheduledStartAt(booking: Booking): number | null {
@@ -114,9 +116,27 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // Customers may cancel their own active booking; provider lifecycle changes are server-verified.
   if (actorRole === "customer") {
     const keys = Object.keys(body.patch ?? {});
-    const customerFields = new Set(["status", "cancellationReason", "paymentMethod", "paymentReference", "paymentSubmitted", "date", "slot"]);
+    const customerFields = new Set(["status", "cancellationReason", "paymentMethod", "paymentReference", "paymentSubmitted", "date", "slot", "tipAmount"]);
     if (keys.some((key) => !customerFields.has(key))) {
       return NextResponse.json({ error: "Customers cannot edit provider or dispatch fields" }, { status: 403 });
+    }
+    // Tip for the professional: editable only before payment is verified.
+    if (keys.includes("tipAmount")) {
+      if (booking.status !== "completed") {
+        return NextResponse.json({ error: "A tip can be added only after the service is completed" }, { status: 409 });
+      }
+      if (booking.paidAt || booking.paymentStatus === "verified") {
+        return NextResponse.json({ error: "Tip cannot be changed after payment is verified" }, { status: 409 });
+      }
+      const requestedTip = Math.round(Number(body.patch?.tipAmount));
+      if (!Number.isFinite(requestedTip) || requestedTip < 0 || requestedTip > 2000) {
+        return NextResponse.json({ error: "Tip must be between ₹0 and ₹2,000" }, { status: 422 });
+      }
+      const previousTip = Math.max(0, Number(booking.tipAmount ?? 0));
+      const baseTotal = Math.max(0, Number(booking.grandTotal ?? booking.amount ?? 0) - previousTip);
+      changes.tipAmount = requestedTip;
+      changes.grandTotal = baseTotal + requestedTip;
+      changes.amount = baseTotal + requestedTip;
     }
     const now = Date.now();
     const scheduledAt = booking.mode === "scheduled" ? scheduledStartAt(booking) : null;
@@ -256,7 +276,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     }
     if (changes.status === "accepted") {
       const offerExpiresAt = booking.offerExpiresAt ??
-        ((booking.dispatchedAt ?? booking.createdAt) + 40_000);
+        ((booking.dispatchedAt ?? booking.createdAt) + 60_000);
       if (booking.status !== "dispatched" ||
           !(booking.notifiedIds ?? []).includes(authenticatedProviderId) ||
           Date.now() >= offerExpiresAt) {
@@ -428,7 +448,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
 
   // commission stays server-owned; recalculate if the amount ever changes
-  if (typeof changes.amount === "number") delete changes.amount;
+  if (typeof changes.amount === "number" && changes.tipAmount === undefined) delete changes.amount;
 
   // A Pro may withdraw only their own offer; the id comes from Firebase identity.
   let withdraw = body.patch?.withdrawNotify;
@@ -440,7 +460,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
   if (typeof withdraw === "string" && withdraw) {
     const offerExpiresAt = booking.offerExpiresAt ??
-      ((booking.dispatchedAt ?? booking.createdAt) + 40_000);
+      ((booking.dispatchedAt ?? booking.createdAt) + 60_000);
     if (booking.status !== "dispatched" ||
         !(booking.notifiedIds ?? []).includes(withdraw) ||
         Date.now() >= offerExpiresAt) {
@@ -527,7 +547,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // notify list is withdrawn server-side as well, so every other Pro's phone
   // stops showing the offer in the same write.
   if (changes.status === "accepted") {
-    const expiresAt = booking.offerExpiresAt ?? ((booking.dispatchedAt ?? booking.createdAt) + 40_000);
+    const expiresAt = booking.offerExpiresAt ?? ((booking.dispatchedAt ?? booking.createdAt) + 60_000);
     if (booking.status !== "dispatched" || Date.now() >= expiresAt) {
       return NextResponse.json({ error: "This provider offer has expired" }, { status: 409 });
     }
@@ -782,6 +802,31 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       // Non-fatal: profile count stays stale rather than failing the completion.
     }
   }
+  // Reward points: earn once on completion. The referral window advances only
+  // for a real completed booking (not a recurring follow-up).
+  if (updated.status === "completed" && booking.status !== "completed") {
+    try {
+      await settleCompletedBookingRewards(updated);
+    } catch (error) {
+      console.error("[rewards] completion settlement failed", error);
+    }
+  }
+  // Cancelled bookings return redeemed points once and never use the referral window.
+  if (updated.status === "cancelled" && booking.status !== "cancelled") {
+    try {
+      await refundCancelledBookingRewards(updated);
+    } catch (error) {
+      console.error("[rewards] cancellation refund failed", error);
+    }
+  }
+  // Recurring: after a completed occurrence, schedule the next repeat date.
+  if (changes.status === "completed" && updated.mode === "recurring") {
+    try {
+      await scheduleNextRecurring(updated);
+    } catch {
+      // Non-fatal: the completed booking stays saved.
+    }
+  }
   if (changes.status === "cancelled" && actorRole === "customer") {
     await insert("notifications", {
       id: uid("ntf"),
@@ -965,6 +1010,110 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       );
     }
   }
+  // Real customer device pushes for every visible booking update.
+  const customerPushes: CustomerPushPayload[] = [];
+  const statusMoved = typeof changes.status === "string" && changes.status !== booking.status;
+  if (actorRole === "provider" && statusMoved && updated.providerId) {
+    const proName = updated.providerName || "Your Pro";
+    const service = updated.serviceName || "your service";
+    if (updated.status === "accepted") {
+      customerPushes.push({
+        type: "booking_accepted",
+        title: "Provider accepted your booking",
+        bookingId: updated.id,
+        body: isOnline
+          ? `${proName} accepted your ${service} online class. Open the app for class details.`
+          : `${proName} accepted your ${service} booking${updated.etaMinutes ? ` and will arrive in about ${updated.etaMinutes} min` : ""}.`,
+      });
+    } else if (updated.status === "enroute") {
+      customerPushes.push({
+        type: "booking_enroute",
+        title: "Provider is on the way",
+        bookingId: updated.id,
+        body: `${proName} started for your ${service} booking. Track the live location in the app.`,
+      });
+    } else if (updated.status === "arrived") {
+      customerPushes.push({
+        type: "booking_arrived",
+        title: "Provider has arrived",
+        bookingId: updated.id,
+        body: `${proName} reached your location for ${service}. Open the app to see the start code.`,
+      });
+    } else if (updated.status === "in_progress") {
+      customerPushes.push({
+        type: "booking_started",
+        title: "Service started",
+        bookingId: updated.id,
+        body: `${service} work has started with ${proName}.`,
+      });
+    } else if (updated.status === "pending_confirm") {
+      customerPushes.push({
+        type: "booking_pending_confirm",
+        title: "Work completed — share the completion code",
+        bookingId: updated.id,
+        body: `${proName} marked ${service} complete. Open the app to see the completion code.`,
+      });
+    } else if (updated.status === "completed") {
+      customerPushes.push({
+        type: "booking_completed",
+        title: "Booking completed",
+        bookingId: updated.id,
+        body: `${service} is complete. Please complete the payment and share your review.`,
+      });
+    }
+  }
+  if (actorRole === "provider" && booking.mode === "scheduled" && changes.status === "dispatched") {
+    customerPushes.push({
+      type: "scheduled_provider_unavailable",
+      title: "Your scheduled provider is unavailable",
+      bookingId: booking.id,
+      body: "Your scheduled provider is unavailable. Kaamdaar is finding the next available provider.",
+    });
+  }
+  if (actorRole === "admin" && statusMoved && updated.status === "cancelled") {
+    customerPushes.push({
+      type: "booking_cancelled_by_admin",
+      title: "Booking cancelled by Kaamdaar Admin",
+      bookingId: updated.id,
+      body: `Your ${updated.serviceName || "service"} booking was cancelled after review. We are sorry for the inconvenience.`,
+    });
+  }
+  if (providerConfirmedPayment) {
+    const method = String(updated.paymentMethod ?? "").toUpperCase();
+    customerPushes.push({
+      type: "payment_verified",
+      title: "Payment received — invoice ready",
+      bookingId: updated.id,
+      body: `${updated.providerName || "Your Pro"} received your ${method} payment of ₹${updated.amount}. The invoice is ready to download.`,
+    });
+  }
+  if (actorRole === "customer" && (changes.date !== undefined || changes.slot !== undefined)) {
+    customerPushes.push({
+      type: "scheduled_booking_rescheduled",
+      title: "Booking rescheduled",
+      bookingId: updated.id,
+      body: `${updated.serviceName || "Your booking"} is now set for ${String(updated.date ?? booking.date)} · ${String(updated.slot ?? booking.slot)}.`,
+    });
+  }
+  if (changes.cancellationRequest && actorRole === "provider") {
+    customerPushes.push({
+      type: "provider_cancellation_request",
+      title: "Provider requested cancellation",
+      bookingId: updated.id,
+      body: `${updated.providerName || "Your Pro"} requested to cancel ${updated.serviceName || "your booking"}. Kaamdaar support will review it.`,
+    });
+  }
+  for (const payload of customerPushes) {
+    try {
+      const result = await notifyCustomerPush(updated.userId, payload);
+      if (result.failed > 0 && result.sent === 0) {
+        console.error("[fcm] customer push not delivered", payload.type, result.errors.join("; "));
+      }
+    } catch (error) {
+      console.error("[fcm] customer push failed", payload.type, error);
+    }
+  }
+
   if (actorRole === "provider") {
     const { startOtp: _startOtp, completeOtp: _completeOtp, additionalWorkOtp: _additionalWorkOtp, ...safeBooking } = updated;
     return NextResponse.json({ booking: safeBooking, serverNow: Date.now() });

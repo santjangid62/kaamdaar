@@ -10,6 +10,7 @@ import { createUserRegisteredNotification } from "../../../../server/notificatio
 import { firebaseIdentityFromRequest, normalizeIndianPhone } from "../../../../server/firebase-auth";
 import { migrateLegacyBlockedIfNeeded, refreshAccountStatus, type CustomerAccount } from "../../../../server/suspension";
 import { safeUser } from "../../../../server/public-data";
+import { applyReferralForNewUser } from "../../../../server/referrals";
 
 function referralCode(phone: string): string {
   return `KDM${phone.replace(/\D/g, "").slice(-4)}`;
@@ -61,9 +62,9 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   await ready();
-  let body: { phone?: string; platform?: "web" | "mobile_app" };
+  let body: { phone?: string; platform?: "web" | "mobile_app"; referralCode?: string };
   try {
-    body = (await req.json()) as { phone?: string };
+    body = (await req.json()) as { phone?: string; platform?: "web" | "mobile_app"; referralCode?: string };
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
@@ -106,6 +107,13 @@ export async function POST(req: Request) {
     status: "active",
     registrationPlatform: body.platform === "mobile_app" ? "mobile_app" : "web",
   });
+  if (body.referralCode) {
+    try {
+      await applyReferralForNewUser(user, body.referralCode);
+    } catch (error) {
+      console.error("[referral] signup referral could not be applied", error);
+    }
+  }
   await createUserRegisteredNotification(user);
   return NextResponse.json({ user: safeUser(user), isNew: true });
 }
