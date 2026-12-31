@@ -50,7 +50,7 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _decide() async {
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
     if (!mounted) return;
 
     // Keep startup independent from the network/session service. If restoring
@@ -77,67 +77,14 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Use the same dark navy as the native Android launch screen, so launch
-    // shows one splash (no blue page then a second green page).
-    return Scaffold(
-      backgroundColor: const Color(0xFF0B2240),
+    // Startup routing only: no branded splash screen after location permission.
+    return const Scaffold(
+      backgroundColor: Color(0xFF0B2240),
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.asset(
-              'assets/kaamdaar-logo-white.png',
-              width: 300,
-              height: 150,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-              errorBuilder: (_, __, ___) => const Text(
-                'KAAMDAAR',
-                style: TextStyle(color: Colors.white, fontSize: 38, letterSpacing: 2.2, fontWeight: FontWeight.w500),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(color: PColors.cardAlt, borderRadius: BorderRadius.circular(999)),
-              child: const Text('PROVIDER',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      letterSpacing: 1.6,
-                      fontWeight: FontWeight.w500)),
-            ),
-            const SizedBox(height: 10),
-            const Text('HAR KAAM TURANT',
-                style: TextStyle(color: PColors.amber, fontSize: 14, letterSpacing: 2, fontWeight: FontWeight.w500)),
-            const SizedBox(height: 24),
-            const SizedBox(
-              width: 26,
-              height: 26,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-            ),
-            const Spacer(),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 22),
-              child: Column(
-                children: [
-                  Text('© Unique IT Solutions. All rights reserved.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white60, fontSize: 10)),
-                  SizedBox(height: 5),
-                  Text('Made with Love & Care by Unique IT Solutions',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w500)),
-                  Text('A Unit of Unique Computers, The Best One',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white54, fontSize: 9)),
-                  SizedBox(height: 4),
-                  Text('Terms & Privacy',
-                      style: TextStyle(color: PColors.amber, fontSize: 9, fontWeight: FontWeight.w500)),
-                ],
-              ),
-            ),
-          ],
+        child: SizedBox(
+          width: 26,
+          height: 26,
+          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
         ),
       ),
     );

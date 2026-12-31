@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -22,6 +23,11 @@ class Api {
     'API_BASE',
     defaultValue: 'http://localhost:54137',
   );
+
+  static const String _networkMessage =
+      'Unable to reach the server. Check your internet connection and try again.';
+  static const String _timeoutMessage =
+      'Request timed out. Check your internet connection and try again.';
 
   static Future<String?> _token() => _secure.read(key: _kToken);
 
@@ -56,55 +62,88 @@ class Api {
     }
   }
 
+  static ApiException _networkError(Object error) {
+    if (error is ApiException) return error;
+    if (error is TimeoutException) return ApiException(_timeoutMessage);
+    return ApiException(_networkMessage);
+  }
+
   static Future<Map<String, dynamic>> get(String path) async {
-    final r = await http
-        .get(Uri.parse('$baseUrl$path'), headers: await _headers())
-        .timeout(const Duration(seconds: 20));
-    final data = await _decode(r);
-    if (r.statusCode == 401) {
-      await clearSession();
+    Object? lastError;
+    // GET is safe to retry once after a transient network failure.
+    for (var attempt = 0; attempt < 2; attempt++) {
+      if (attempt > 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+      try {
+        final r = await http
+            .get(Uri.parse('$baseUrl$path'), headers: await _headers())
+            .timeout(const Duration(seconds: 20));
+        final data = await _decode(r);
+        if (r.statusCode == 401) {
+          await clearSession();
+        }
+        if (r.statusCode >= 400) {
+          throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
+        }
+        return data;
+      } catch (error) {
+        lastError = error;
+        if (error is ApiException && error.status != null && error.status! < 500) {
+          rethrow;
+        }
+      }
     }
-    if (r.statusCode >= 400) {
-      throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
-    }
-    return data;
+    throw _networkError(lastError ?? Exception('network'));
   }
 
   static Future<Map<String, dynamic>> post(String path, Map body) async {
-    final r = await http
-        .post(Uri.parse('$baseUrl$path'), headers: await _headers(), body: jsonEncode(body))
-        .timeout(const Duration(seconds: 20));
-    _captureCookie(r);
-    final data = await _decode(r);
-    if (r.statusCode == 401) {
-      await clearSession();
+    try {
+      final r = await http
+          .post(Uri.parse('$baseUrl$path'), headers: await _headers(), body: jsonEncode(body))
+          .timeout(const Duration(seconds: 20));
+      _captureCookie(r);
+      final data = await _decode(r);
+      if (r.statusCode == 401) {
+        await clearSession();
+      }
+      if (r.statusCode >= 400) {
+        throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
+      }
+      return data;
+    } catch (error) {
+      throw _networkError(error);
     }
-    if (r.statusCode >= 400) {
-      throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
-    }
-    return data;
   }
 
   static Future<Map<String, dynamic>> delete(String path) async {
-    final r = await http
-        .delete(Uri.parse('$baseUrl$path'), headers: await _headers())
-        .timeout(const Duration(seconds: 20));
-    final data = await _decode(r);
-    if (r.statusCode >= 400) {
-      throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
+    try {
+      final r = await http
+          .delete(Uri.parse('$baseUrl$path'), headers: await _headers())
+          .timeout(const Duration(seconds: 20));
+      final data = await _decode(r);
+      if (r.statusCode >= 400) {
+        throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
+      }
+      return data;
+    } catch (error) {
+      throw _networkError(error);
     }
-    return data;
   }
 
   static Future<Map<String, dynamic>> patch(String path, Map body) async {
-    final r = await http
-        .patch(Uri.parse('$baseUrl$path'), headers: await _headers(), body: jsonEncode(body))
-        .timeout(const Duration(seconds: 20));
-    final data = await _decode(r);
-    if (r.statusCode >= 400) {
-      throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
+    try {
+      final r = await http
+          .patch(Uri.parse('$baseUrl$path'), headers: await _headers(), body: jsonEncode(body))
+          .timeout(const Duration(seconds: 20));
+      final data = await _decode(r);
+      if (r.statusCode >= 400) {
+        throw ApiException((data['error'] ?? 'Request failed').toString(), r.statusCode);
+      }
+      return data;
+    } catch (error) {
+      throw _networkError(error);
     }
-    return data;
   }
 
   /* ---------------- data CRUD ---------------- */
@@ -135,20 +174,24 @@ class Api {
   }
 
   static Future<void> loginPassword(String email, String password) async {
-    final r = await http
-        .post(
-          Uri.parse('$baseUrl/api/admin/login'),
-          headers: {'Content-Type': 'application/json', 'X-Kaamdaar-Client': 'mobile'},
-          body: jsonEncode({'email': email.trim(), 'password': password}),
-        )
-        .timeout(const Duration(seconds: 20));
-    _captureCookie(r);
-    final data = await _decode(r);
-    if (r.statusCode >= 400) {
-      throw ApiException((data['error'] ?? 'Login failed').toString(), r.statusCode);
+    try {
+      final r = await http
+          .post(
+            Uri.parse('$baseUrl/api/admin/login'),
+            headers: {'Content-Type': 'application/json', 'X-Kaamdaar-Client': 'mobile'},
+            body: jsonEncode({'email': email.trim(), 'password': password}),
+          )
+          .timeout(const Duration(seconds: 20));
+      _captureCookie(r);
+      final data = await _decode(r);
+      if (r.statusCode >= 400) {
+        throw ApiException((data['error'] ?? 'Login failed').toString(), r.statusCode);
+      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kEmail, email.trim().toLowerCase());
+    } catch (error) {
+      throw _networkError(error);
     }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kEmail, email.trim().toLowerCase());
   }
 
   static Future<void> sendOtp(String phone) async {
@@ -156,17 +199,21 @@ class Api {
   }
 
   static Future<void> verifyOtp(String phone, String otp) async {
-    final r = await http
-        .post(
-          Uri.parse('$baseUrl/api/admin/otp/verify'),
-          headers: {'Content-Type': 'application/json', 'X-Kaamdaar-Client': 'mobile'},
-          body: jsonEncode({'phone': '+91$phone', 'otp': otp}),
-        )
-        .timeout(const Duration(seconds: 20));
-    _captureCookie(r);
-    final data = await _decode(r);
-    if (r.statusCode >= 400) {
-      throw ApiException((data['error'] ?? 'Invalid OTP').toString(), r.statusCode);
+    try {
+      final r = await http
+          .post(
+            Uri.parse('$baseUrl/api/admin/otp/verify'),
+            headers: {'Content-Type': 'application/json', 'X-Kaamdaar-Client': 'mobile'},
+            body: jsonEncode({'phone': '+91$phone', 'otp': otp}),
+          )
+          .timeout(const Duration(seconds: 20));
+      _captureCookie(r);
+      final data = await _decode(r);
+      if (r.statusCode >= 400) {
+        throw ApiException((data['error'] ?? 'Invalid OTP').toString(), r.statusCode);
+      }
+    } catch (error) {
+      throw _networkError(error);
     }
   }
 

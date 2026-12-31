@@ -21,7 +21,7 @@ class LocationGate extends StatefulWidget {
 }
 
 class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver {
-  bool _checking = true, _ready = false, _busy = false, _splash = true;
+  bool _checking = true, _ready = false, _busy = false, _splash = false;
   bool _serviceOff = false, _permissionBlocked = false, _permissionGranted = false;
   double? _accuracy;
   String _message = 'Checking location permission…';
@@ -32,9 +32,7 @@ class _LocationGateState extends State<LocationGate> with WidgetsBindingObserver
   void dispose() { WidgetsBinding.instance.removeObserver(this); super.dispose(); }
 
   Future<void> _start() async {
-    await Future.delayed(const Duration(milliseconds: 900));
-    if (!mounted) return;
-    setState(() => _splash = false);
+    // Show the permission screen immediately on open.
     // Restore a completed check after process recreation only if GPS and the
     // location permission are still enabled on this device.
     try {
