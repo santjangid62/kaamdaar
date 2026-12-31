@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'core/api.dart';
 import 'core/theme.dart';
 import 'screens/login.dart';
+import 'screens/permissions_gate.dart';
 import 'screens/shell.dart';
 
 void main() {
@@ -19,7 +20,7 @@ class AdminApp extends StatelessWidget {
       title: 'Kaamdaar Admin',
       debugShowCheckedModeBanner: false,
       theme: kamTheme(),
-      home: const _Root(),
+      home: const PermissionsGate(child: _Root()),
     );
   }
 }
@@ -41,6 +42,7 @@ class _RootState extends State<_Root> {
   }
 
   void refresh() {
+    setState(() => _authed = null);
     Api.isLoggedIn().then((v) {
       if (mounted) setState(() => _authed = v);
     });
