@@ -5,7 +5,6 @@
 import { NextResponse } from "next/server";
 import { getServiceAreas, isPointServiceable, SERVICE_UNAVAILABLE_MESSAGE } from "../../../server/service-areas";
 
-export const instant = false;
 
 export async function GET(req: Request) {
   const url = new URL(req.url);

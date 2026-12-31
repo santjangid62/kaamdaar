@@ -9,7 +9,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import AdCard, { type WebAd } from "./AdCard";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import {
   AirVent,
   ArrowRight,
@@ -46,6 +45,7 @@ import { fill, useCatLabel, useLang } from "../lib/i18n";
 import { INCLUDE_HI, SERVICE_DETAIL_HI, SERVICE_HI } from "../lib/strings";
 import { openVoiceAssistant } from "../lib/assistant";
 import { FALLBACK_ICON, ICONS, SERVICE_ICONS, categoryIconKey } from "../lib/service-icons";
+import { HERO_SLIDES, serviceVectorImage } from "../lib/vector-images";
 import { useApp } from "./AppProvider";
 import { haversineKm } from "../lib/geo";
 import type { Provider, Service } from "../lib/types";
@@ -88,12 +88,6 @@ const CATEGORY_TONES = [
   "bg-softorange text-flame-deep",
 ];
 
-const POPULAR_IMAGES = [
-  "/stitch/customer_website_home/image_2.png",
-  "/stitch/customer_website_home/image_3.png",
-  "/stitch/customer_website_home/image_4.png",
-];
-
 export default function HomeView({
   initialServices = [],
   initialProviders = [],
@@ -115,7 +109,6 @@ export default function HomeView({
   const liveProviders = providers.length > 0 ? providers : initialProviders;
   // Start with the server catalogue so the first HTML already shows tiles.
   const [tiles, setTiles] = useState<Service[]>(() => initialServices.slice(0, 10));
-  const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [unavailableTile, setUnavailableTile] = useState<string | null>(null);
   const [heroIndex, setHeroIndex] = useState(0);
   const [homeAds, setHomeAds] = useState<WebAd[]>([]);
@@ -231,17 +224,25 @@ export default function HomeView({
           <div className="lg:col-span-5">
             <div className="overflow-hidden rounded-3xl border border-navy-soft bg-navy-700 shadow-2xl">
               <div className="relative h-[280px] w-full sm:h-[340px] lg:h-[360px]">
-                {["/stitch/customer_website_home/image_1.png", "/hero-home-vector.png", "/hero-home-vector-2.png"].map((src, i) => (
-                  <Image
-                    key={src}
-                    src={src}
-                    alt="Verified Kaamdaar technician at work"
-                    fill
-                    priority={i === 0}
-                    sizes="(max-width: 1024px) 100vw, 480px"
-                    className={`object-cover transition-opacity duration-1000 ${i === heroIndex ? "opacity-100" : "opacity-0"}`}
+                {HERO_SLIDES.map((slide, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={slide.src}
+                    src={slide.src}
+                    alt={lang === "hi" ? slide.altHi : slide.alt}
+                    loading={i === 0 ? "eager" : "lazy"}
+                    decoding="async"
+                    className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${i === heroIndex ? "opacity-100" : "opacity-0"}`}
                   />
                 ))}
+                <span className="pointer-events-none absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
+                  {HERO_SLIDES.map((slide, i) => (
+                    <span
+                      key={slide.src}
+                      className={`h-1.5 rounded-full transition-all ${i === heroIndex ? "w-6 bg-amber" : "w-1.5 bg-white/60"}`}
+                    />
+                  ))}
+                </span>
               </div>
               <div className="flex items-center justify-between gap-4 border-t border-[#C9D9EC] bg-white p-4 text-[#0F2244]">
                 <div className="flex items-center gap-3">
@@ -354,7 +355,7 @@ export default function HomeView({
             const rating = typeof (t as { rating?: number }).rating === "number" && (t as { rating?: number }).rating
               ? Number((t as { rating?: number }).rating).toFixed(1)
               : ["4.9", "4.8", "4.9", "4.8", "4.9", "4.8"][index % 6];
-            const photo = t.image && !failedImages.has(t.id) ? t.image : POPULAR_IMAGES[index % POPULAR_IMAGES.length];
+            const photo = serviceVectorImage(t);
             return (
               <article
                 key={t.id}
@@ -374,8 +375,9 @@ export default function HomeView({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={photo}
-                      alt={t.name}
-                      onError={() => setFailedImages((prev) => new Set(prev).add(t.id))}
+                      alt={tileLabel(t.id, t.name)}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-contain p-6 transition duration-300 group-hover:scale-[1.03]"
                     />
                   ) : (

@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
 import type { Service } from "../lib/types";
 import { useCatLabel, useLang, useServiceLabels } from "../lib/i18n";
-import { FALLBACK_ICON, ICONS, SERVICE_ICONS } from "../lib/service-icons";
+import { serviceVectorImage } from "../lib/vector-images";
 import { useApp } from "./AppProvider";
 
 /** Breadcrumb + service hero card (media, badges, H1, tagline), translated. */
@@ -21,14 +19,8 @@ export default function ServiceDetailHeader({
   const { s, lang } = useLang();
   const labels = useServiceLabels();
   const { providers } = useApp();
-  const [imgFailed, setImgFailed] = useState(false);
-  useEffect(() => { setImgFailed(false); }, [service.id]);
   const cat = useCatLabel();
   const { name, tagline } = labels(service);
-  const Icon =
-    (service.icon ? ICONS[service.icon] : undefined) ??
-    SERVICE_ICONS[service.id] ??
-    FALLBACK_ICON;
   const onlineCount = providers.filter(
     (p) => p.verified === true && p.availabilityStatus === "available" && !p.activeBookingId && (p.services ?? []).includes(service.id),
   ).length;
@@ -49,20 +41,13 @@ export default function ServiceDetailHeader({
 
       <div className="overflow-hidden rounded-3xl border border-[#C9D9EC] bg-white shadow-[0_4px_16px_rgba(0,28,60,0.05)]">
         <div className="relative h-56 w-full overflow-hidden bg-sky sm:h-72">
-          {service.image && !imgFailed ? (
-            <Image
-              src={service.image}
-              alt={name}
-              fill
-              unoptimized
-              onError={() => setImgFailed(true)}
-              className="object-contain p-8"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary-light via-sky to-softorange text-primary">
-              <Icon className="h-16 w-16" strokeWidth={1.5} />
-            </div>
-          )}
+          <img
+            src={serviceVectorImage(service)}
+            alt={name}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-contain p-6 sm:p-8"
+          />
         </div>
 
         <div className="flex flex-col gap-3 p-5 sm:p-6">

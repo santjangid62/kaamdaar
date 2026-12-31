@@ -1,4 +1,37 @@
-# Kaamdaar
+# Kaamdaar — Har Kaam Turant
+
+Home-services booking platform: customer website, customer/provider/admin Android apps and one shared Next.js API + MongoDB backend.
+
+## Project map
+
+| Folder | What is inside |
+| --- | --- |
+| `src/app` | Next.js pages (website + `/admin`, `/super-admin`, `/provider`, `/dashboard`) and `/api` routes |
+| `src/components` | Website UI components (home, services, booking, bot, admin screens) |
+| `src/lib` | Shared front-end logic: i18n, pricing, SEO, vector image map, admin auth |
+| `src/server` | Backend logic: database, catalogue, dispatch, payments, stats, push |
+| `src/app/api` | HTTP endpoints used by the website and all three mobile apps |
+| `apps/customer_app` | Customer Android app (Flutter) |
+| `apps/provider_app` | Provider (professional) Android app (Flutter) |
+| `apps/admin_app` | Admin back-office Android app (Flutter) |
+| `public` | Static images: `vector/` SVG illustrations, logos, icons, manifest |
+| `scripts` | Dev server, seeding, migrations, `client-setup` (one-click client setup), APK server |
+| `tests` | Node test files (`npm test`) |
+| `docs` | Setup, database design, screen map, handover guide, client notes |
+| `content` | Bot training knowledge base |
+| `netlify` | Netlify scheduled function |
+| `.github/workflows` | CI: web build, tests, Android APK builds |
+
+## Client setup (one click)
+
+Run `scripts/client-setup/setup-client.cmd` (double-click on Windows) to write `.env.local` for a new client, including brand domain and strong random secrets. See `scripts/client-setup/README.md` and `docs/CLIENT_HANDOVER_GUIDE.md`.
+
+## SEO and AI answer engines
+
+- Metadata, canonical URLs and Open Graph are set in `src/app/layout.tsx` and `src/lib/seo.ts`.
+- `src/app/sitemap.ts` builds the sitemap (static pages + live services), `src/app/robots.ts` sets crawler rules.
+- JSON-LD structured data: Organization + WebSite (site-wide), FAQPage (home and services), Service + BreadcrumbList (service detail pages).
+- `public/llms.txt` lists key pages and FAQs for AI answer engines.
 
 ## Production integrations
 

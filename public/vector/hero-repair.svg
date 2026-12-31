@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1392 752" role="img" aria-labelledby="title desc">
+  <title id="title">Kaamdaar electrician and plumber repairing a home</title>
+  <desc id="desc">Flat vector illustration of two verified technicians, one at an electrical panel and one holding a wrench next to a toolbox.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EAF4FF"/>
+      <stop offset="1" stop-color="#DCEBFF"/>
+    </linearGradient>
+    <linearGradient id="overall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B5CA8"/>
+      <stop offset="1" stop-color="#1B3B6F"/>
+    </linearGradient>
+  </defs>
+  <rect width="1392" height="752" fill="url(#bg)"/>
+  <circle cx="1120" cy="170" r="120" fill="#FFFFFF" opacity=".55"/>
+  <circle cx="210" cy="560" r="90" fill="#FFFFFF" opacity=".45"/>
+  <!-- right wall panel -->
+  <rect x="170" y="96" width="250" height="450" rx="20" fill="#F7FBFF" stroke="#C5DBF7" stroke-width="10"/>
+  <rect x="205" y="136" width="180" height="130" rx="14" fill="#C5DBF7"/>
+  <rect x="230" y="160" width="52" height="34" rx="8" fill="#1B3B6F"/>
+  <rect x="300" y="160" width="52" height="34" rx="8" fill="#2B5CA8"/>
+  <circle cx="256" cy="226" r="12" fill="#F5A524"/>
+  <circle cx="326" cy="226" r="12" fill="#FF6B2C"/>
+  <rect x="205" y="300" width="180" height="210" rx="14" fill="#E3F0FF" stroke="#C5DBF7" stroke-width="6"/>
+  <rect x="240" y="340" width="110" height="22" rx="11" fill="#BFD8F7"/>
+  <rect x="240" y="384" width="110" height="22" rx="11" fill="#BFD8F7"/>
+  <rect x="240" y="428" width="70" height="22" rx="11" fill="#BFD8F7"/>
+  <!-- cables -->
+  <path d="M205 170 C120 170 120 300 190 330" stroke="#2B5CA8" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <path d="M360 500 C470 520 470 640 610 652" stroke="#1B3B6F" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <path d="M205 250 C150 360 170 440 220 480" stroke="#FF6B2C" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <!-- floor line -->
+  <rect x="80" y="646" width="1240" height="14" rx="7" fill="#BFD8F7"/>
+  <!-- electrician -->
+  <ellipse cx="520" cy="646" rx="130" ry="18" fill="#B9D2F1" opacity=".8"/>
+  <rect x="470" y="470" width="56" height="150" rx="22" fill="#1B3B6F"/>
+  <rect x="536" y="470" width="56" height="150" rx="22" fill="#1B3B6F"/>
+  <rect x="458" y="600" width="74" height="36" rx="16" fill="#0F2244"/>
+  <rect x="534" y="600" width="74" height="36" rx="16" fill="#0F2244"/>
+  <path d="M452 320c0-42 32-74 74-74s74 32 74 74v170H452z" fill="url(#overall)"/>
+  <path d="M478 316c0-26 22-46 48-46s48 20 48 46v58H478z" fill="#EAF4FF"/>
+  <rect x="440" y="286" width="42" height="140" rx="20" fill="#F2B48C" transform="rotate(24 461 320)"/>
+  <circle cx="392" cy="344" r="24" fill="#F5A524"/>
+  <path d="M476 232c-4-38 22-64 52-64s56 26 52 64c-16-16-34-24-52-24s-36 8-52 24z" fill="#1B3B6F"/>
+  <circle cx="560" cy="244" r="5" fill="#0F2244"/>
+  <path d="M536 264c10 8 22 8 32 0" stroke="#0F2244" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- hard hat -->
+  <path d="M456 210c0-42 34-72 74-72s74 30 74 72z" fill="#F5A524"/>
+  <rect x="436" y="206" width="148" height="24" rx="12" fill="#FF6B2C"/>
+  <!-- plumber -->
+  <ellipse cx="960" cy="646" rx="140" ry="18" fill="#B9D2F1" opacity=".8"/>
+  <rect x="904" y="470" width="56" height="150" rx="22" fill="#1B3B6F"/>
+  <rect x="970" y="470" width="56" height="150" rx="22" fill="#1B3B6F"/>
+  <rect x="892" y="600" width="74" height="36" rx="16" fill="#0F2244"/>
+  <rect x="968" y="600" width="74" height="36" rx="16" fill="#0F2244"/>
+  <path d="M888 320c0-42 32-74 74-74s74 32 74 74v170H888z" fill="url(#overall)"/>
+  <path d="M914 316c0-26 22-46 48-46s48 20 48 46v58H914z" fill="#EAF4FF"/>
+  <!-- tool belt -->
+  <rect x="888" y="430" width="148" height="26" rx="10" fill="#7A4A22"/>
+  <rect x="882" y="436" width="44" height="66" rx="10" fill="#A3632E"/>
+  <!-- right arm holding wrench -->
+  <rect x="1010" y="280" width="42" height="140" rx="20" fill="#F2B48C" transform="rotate(-34 1031 320)"/>
+  <circle cx="1084" cy="252" r="24" fill="#F5A524"/>
+  <path d="M1086 224 l26-58 22 10-26 58z" fill="#8FA7C4"/>
+  <path d="M1112 150a26 26 0 1 1 30 14l-12-8-10 16-10-4 4-16z" fill="#8FA7C4"/>
+  <!-- plumber head -->
+  <circle cx="962" cy="222" r="52" fill="#F2B48C"/>
+  <path d="M910 218c-4-40 22-66 52-66s56 26 52 66c-16-18-34-26-52-26s-36 8-52 26z" fill="#0F2244"/>
+  <circle cx="1000" cy="230" r="5" fill="#0F2244"/>
+  <path d="M976 250c10 8 24 8 34 0" stroke="#0F2244" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M910 196c0-42 34-70 52-70s52 28 52 70z" fill="#7FB2F0"/>
+  <rect x="894" y="192" width="136" height="22" rx="11" fill="#2B5CA8"/>
+  <!-- work table with toolbox -->
+  <rect x="1120" y="520" width="200" height="18" rx="9" fill="#8FA7C4"/>
+  <rect x="1140" y="538" width="18" height="108" rx="6" fill="#2B5CA8"/>
+  <rect x="1282" y="538" width="18" height="108" rx="6" fill="#2B5CA8"/>
+  <rect x="1150" y="428" width="140" height="92" rx="14" fill="#FF6B2C"/>
+  <rect x="1168" y="406" width="104" height="34" rx="14" fill="none" stroke="#FF6B2C" stroke-width="12"/>
+  <rect x="1200" y="470" width="40" height="16" rx="8" fill="#FFF7E8"/>
+  <rect x="1130" y="360" width="20" height="60" rx="6" fill="#8FA7C4"/>
+  <rect x="1280" y="380" width="20" height="40" rx="6" fill="#F5A524"/>
+  <path d="M1100 470l8 20 20 8-20 8-8 20-8-20-20-8 20-8z" fill="#F5A524"/>
+  <path d="M760 540l6 16 16 6-16 6-6 16-6-16-16-6 16-6z" fill="#FF6B2C"/>
+</svg>

@@ -6,7 +6,6 @@ import AdminShell from "../../../components/admin/AdminShell";
 
 // the session check reads cookies() + the clock on every request — this route
 // blocks at request time instead of trying to prerender a static shell
-export const instant = false;
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   await connection();

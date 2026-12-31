@@ -4,7 +4,6 @@ import { connection } from "next/server";
 import { isSuperAuthed } from "../../../lib/super-admin/auth";
 import SuperAdminShell from "../../../components/super-admin/SuperAdminShell";
 
-export const instant = false;
 
 export default async function SuperAdminPanelLayout({ children }: { children: React.ReactNode }) {
   await connection();

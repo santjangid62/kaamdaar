@@ -1067,7 +1067,7 @@ export default function Assistant() {
           open ? "hidden" : "block"
         }`}
       >
-        {listening ? <Mic className="h-6 w-6 animate-pulse" /> : <img src="/bot-avatar.jpg" alt="Kaamdaar Bot" className="h-12 w-12 rounded-full object-cover" />}
+        {listening ? <Mic className="h-6 w-6 animate-pulse" /> : <img src="/vector/bot-avatar.svg" alt="Kaamdaar Bot" className="h-12 w-12 rounded-full object-cover" />}
       </button>
 
       {/* panel */}

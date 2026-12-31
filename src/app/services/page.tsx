@@ -4,14 +4,21 @@ import ServicesExplorer from "../../components/ServicesExplorer";
 import ServicesHero from "../../components/ServicesHero";
 import { connection } from "next/server";
 import { getServices, getServiceCategories, getCategories, getSubcategories } from "../../server/catalog";
+import { socialMeta } from "../../lib/seo";
 
 export const metadata: Metadata = {
-  title: "All services",
-  description: "Browse every house-help service with transparent starting rates.",
+  title: "All home services with transparent starting prices",
+  description:
+    "Browse every Kaamdaar home service — cleaning, kitchen help, laundry, appliance repair, plumbing, electrical, carpentry and more. Verified professionals, transparent starting prices and instant or scheduled booking.",
+  keywords: ["home services", "book home service online", "cleaning services", "AC service", "plumber", "electrician", "Kaamdaar services"],
+  ...socialMeta({
+    title: "All home services with transparent starting prices",
+    description: "Browse every Kaamdaar home service with verified professionals and transparent starting prices.",
+    path: "/services",
+  }),
 };
 
 // reads searchParams → rendered at request time
-export const instant = false;
 
 export default async function ServicesPage({
   searchParams,

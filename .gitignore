@@ -78,3 +78,6 @@ apps/*/android/build/
 # Java heap dumps
 *.hprof
 java_pid*.hprof
+
+# per-client setup notes generated locally
+docs/clients/

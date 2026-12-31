@@ -8,7 +8,6 @@ import CustomerComplaintsClient from "../../../../components/admin/CustomerCompl
 import ProviderIdCardsClient from "../../../../components/admin/ProviderIdCardsClient";
 import { buildSection } from "../../../../server/sections";
 
-export const instant = false;
 
 export default async function SectionPage({ params }: { params: Promise<{ section: string }> }) {
   await connection();

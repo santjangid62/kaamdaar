@@ -64,7 +64,6 @@ function cleanAddress(raw: unknown): Address | null {
 }
 
 // live dispatch inbox — never cached, the mobile apps poll it every few seconds
-export const instant = false;
 
 type BookingRequestBody = Partial<Booking> & {
   /** Extra top-level services booked together in one visit. */

@@ -1,5 +1,4 @@
 /** Public Provider verification page opened by scanning the ID card QR. */
-export const instant = false;
 import Link from "next/link";
 import { BadgeCheck, MapPin, Phone, ShieldCheck, Wrench } from "lucide-react";
 import { all, ready } from "../../../../server/db";

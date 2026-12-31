@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="t">
+  <title id="t">Beauty and grooming vector illustration</title>
+  <circle cx="120" cy="92" r="74" fill="#FFE9F0"/>
+  <!-- mirror -->
+  <ellipse cx="110" cy="80" rx="34" ry="42" fill="#FFFFFF" stroke="#F5A524" stroke-width="8"/>
+  <ellipse cx="110" cy="80" rx="24" ry="32" fill="#EAF4FF"/>
+  <rect x="102" y="122" width="16" height="22" rx="6" fill="#F5A524"/>
+  <rect x="88" y="142" width="44" height="10" rx="5" fill="#FF6B2C"/>
+  <!-- scissors -->
+  <circle cx="160" cy="62" r="12" fill="none" stroke="#2B5CA8" stroke-width="7"/>
+  <circle cx="188" cy="62" r="12" fill="none" stroke="#2B5CA8" stroke-width="7"/>
+  <line x1="152" y1="72" x2="186" y2="120" stroke="#8FA7C4" stroke-width="7" stroke-linecap="round"/>
+  <line x1="196" y1="72" x2="162" y2="120" stroke="#8FA7C4" stroke-width="7" stroke-linecap="round"/>
+  <!-- sparkle -->
+  <path d="M56 108l5 12 12 5-12 5-5 12-5-12-12-5 12-5z" fill="#FF6B2C"/>
+</svg>

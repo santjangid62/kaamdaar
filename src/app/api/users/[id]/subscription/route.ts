@@ -8,13 +8,13 @@ import { firebaseIdentityFromRequest } from "../../../../../server/firebase-auth
 import { safeUser } from "../../../../../server/public-data";
 import type { User } from "../../../../../lib/types";
 
-export const PLAN_ID = "kaamdaar_plus";
-export const PLAN_DISCOUNT_PERCENT = 10;
-export const PLAN_PRICE = 99;
-export const PLAN_DAYS = 30;
+const PLAN_ID = "kaamdaar_plus";
+const PLAN_DISCOUNT_PERCENT = 10;
+const PLAN_PRICE = 99;
+const PLAN_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type SubscriptionPlan = {
+type SubscriptionPlan = {
   plan: string;
   active: boolean;
   discountPercent: number;

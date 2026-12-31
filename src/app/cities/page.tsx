@@ -5,7 +5,6 @@ import { MapPin } from "lucide-react";
 import { CITIES } from "../../lib/seed";
 import { getServices } from "../../server/catalog";
 
-export const instant = false;
 
 export const metadata: Metadata = {
   title: "Cities we serve",

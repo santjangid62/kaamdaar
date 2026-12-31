@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="t">
+  <title id="t">Laundry and ironing vector illustration</title>
+  <circle cx="120" cy="92" r="74" fill="#EAF4FF"/>
+  <!-- shirt -->
+  <path d="M88 64l18-16 14 10 14-10 18 16-14 16v58H102V80z" fill="#2B5CA8"/>
+  <path d="M106 48c4 8 24 8 28 0l-6 12H112z" fill="#BFD8F7"/>
+  <rect x="112" y="78" width="16" height="46" rx="4" fill="#EAF4FF" opacity=".55"/>
+  <!-- bubbles -->
+  <circle cx="160" cy="58" r="12" fill="#BFD8F7"/>
+  <circle cx="178" cy="76" r="8" fill="#DCEBFF"/>
+  <circle cx="70" cy="60" r="10" fill="#BFD8F7"/>
+  <!-- sparkle -->
+  <path d="M184 104l6 14 14 6-14 6-6 14-6-14-14-6 14-6z" fill="#F5A524"/>
+</svg>

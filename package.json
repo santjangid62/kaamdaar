@@ -11,7 +11,7 @@
     "lint": "eslint",
     "test": "node --test",
     "bot:knowledge": "node scripts/build-bot-knowledge.mjs",
-    "bot:test": "node scripts/test-bot.mjs"
+    "bot:test": "node scripts/run-bot.mjs"
   },
   "dependencies": {
     "firebase": "^13.1.0",

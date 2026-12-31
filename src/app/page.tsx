@@ -7,13 +7,39 @@ import { isPointServiceable } from "../server/service-areas";
 import { getStats } from "../server/stats";
 import type { Provider } from "../lib/types";
 import { publicProvider } from "../server/public-data";
+import JsonLd from "../components/JsonLd";
+import { faqGraph, SITE_DESCRIPTION, socialMeta } from "../lib/seo";
 
 export const metadata: Metadata = {
-  title: "Kaamdaar — Har Kaam Turant | Trusted house help in minutes",
+  title: "Kaamdaar — Har Kaam Turant | Trusted home services in minutes",
+  description: SITE_DESCRIPTION,
+  ...socialMeta({
+    title: "Kaamdaar — Har Kaam Turant | Trusted home services in minutes",
+    description: SITE_DESCRIPTION,
+    path: "/",
+  }),
 };
 
+const HOME_FAQS = [
+  {
+    question: "How do I book a home service on Kaamdaar?",
+    answer: "Search or pick a service, choose instant or scheduled booking, select your address and time slot, then confirm. Kaamdaar assigns a verified professional and you can track the booking live.",
+  },
+  {
+    question: "Are Kaamdaar professionals verified?",
+    answer: "Yes. Every professional completes ID and police verification before receiving jobs. You get an OTP-verified start and 3-day service support.",
+  },
+  {
+    question: "What services can I book?",
+    answer: "Home cleaning, kitchen help, laundry and ironing, appliance repair, AC service, plumbing, electrical work, carpentry, painting, beauty and care services with transparent starting prices.",
+  },
+  {
+    question: "Can I book a service for a later date?",
+    answer: "Yes. Choose the scheduled option while booking and pick a future date and time slot.",
+  },
+];
+
 // The counts and tiles come from the live database, so render at request time.
-export const instant = false;
 
 export default async function HomePage() {
   // Request-time render: the counts must never come from a prerendered shell.
@@ -36,5 +62,10 @@ export default async function HomePage() {
     .filter((provider) => serviceableIds.has(provider.id))
     .map((provider) => publicProvider(provider as Provider & Record<string, unknown>));
 
-  return <HomeView initialServices={services} initialProviders={providers} initialStats={stats} />;
+  return (
+    <>
+      <JsonLd data={faqGraph(HOME_FAQS)} />
+      <HomeView initialServices={services} initialProviders={providers} initialStats={stats} />
+    </>
+  );
 }

@@ -9,7 +9,6 @@ import { minWallet } from "../../../../server/settings";
 import { isAuthed } from "../../../../lib/admin/auth";
 import { firebaseIdentityFromRequest } from "../../../../server/firebase-auth";
 
-export const instant = false;
 
 export async function GET(req: Request, ctx: { params: Promise<{ providerId: string }> }) {
   await ready();

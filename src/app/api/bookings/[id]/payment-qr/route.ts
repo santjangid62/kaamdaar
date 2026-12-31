@@ -10,7 +10,6 @@ import { qrPng, upiPaymentUri } from "../../../../../lib/qr";
 import { bookingBill } from "../../../../../lib/billing";
 import type { Booking, Provider } from "../../../../../lib/types";
 
-export const instant = false;
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   await ready();

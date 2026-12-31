@@ -15,7 +15,6 @@ import { WIDE_RING_KM } from "../../../lib/match";
 import type { Provider, Service } from "../../../lib/types";
 
 // live DB read — never part of the prerendered shell
-export const instant = false;
 
 export async function GET(req: Request) {
   await ready();

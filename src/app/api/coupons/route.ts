@@ -4,7 +4,6 @@ import { applicableCoupons } from "../../../server/coupons";
 import { getServices } from "../../../server/catalog";
 import { gstConfig } from "../../../server/settings";
 
-export const instant = false;
 
 export async function GET(req: Request) {
   const url = new URL(req.url);

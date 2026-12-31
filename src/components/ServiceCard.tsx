@@ -1,22 +1,12 @@
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { Service } from "../lib/types";
 import { Clock, Crown, X, CalendarClock } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { useEffect, useState } from "react";
 import { fill, useCatLabel, useLang, useServiceLabels } from "../lib/i18n";
-import { FALLBACK_ICON, ICONS, SERVICE_ICONS } from "../lib/service-icons";
+import { serviceVectorImage } from "../lib/vector-images";
 
 const NO_PROVIDER_POPUP = "No providers are available for this service right now. Please try again after some time.";
-
-const CATEGORY_TONES = [
-  "bg-softorange text-flame-deep",
-  "bg-primary-light text-primary",
-  "bg-provider-card-alt text-provider-green-dark",
-  "bg-sky text-navy",
-  "bg-softorange text-flame-deep",
-  "bg-primary-light text-primary",
-];
 
 export default function ServiceCard({
   service,
@@ -30,16 +20,10 @@ export default function ServiceCard({
   availableCount?: number;
 }) {
   const router = useRouter();
-  // static object lookup — admin icon, then id default, then generic tile
-  const Icon =
-    (service.icon ? ICONS[service.icon] : undefined) ??
-    SERVICE_ICONS[service.id] ??
-    FALLBACK_ICON;
   const { s } = useLang();
   const { providers } = useApp();
-  const [imgFailed, setImgFailed] = useState(false);
   const [showUnavailable, setShowUnavailable] = useState(false);
-  useEffect(() => { setImgFailed(false); setShowUnavailable(false); }, [service.id]);
+  useEffect(() => { setShowUnavailable(false); }, [service.id]);
   // Prefer the parent's batched count, else derive from the app-shell roster.
   // The roster fallback also respects the selected tier.
   const rosterCount = providers.filter((provider) => {
@@ -65,7 +49,6 @@ export default function ServiceCard({
   const isPremium = tier === "premium" && premiumRate > 0;
   const shownRate = isPremium ? premiumRate : service.price;
   const href = `/services/${service.id}${isPremium ? "?tier=premium" : ""}`;
-  const tone = CATEGORY_TONES[Math.abs(service.category.split("").reduce((a, c) => a + c.charCodeAt(0), 0)) % CATEGORY_TONES.length];
 
   const openCard = () => {
     if (unavailable) {
@@ -91,20 +74,13 @@ export default function ServiceCard({
       >
         {/* Media header */}
         <div className="relative h-40 w-full overflow-hidden bg-sky">
-          {service.image && !imgFailed ? (
-            <Image
-              src={service.image}
-              alt={name}
-              fill
-              unoptimized
-              onError={() => setImgFailed(true)}
-              className="object-contain p-4 transition duration-300 group-hover:scale-[1.03]"
-            />
-          ) : (
-            <div className={`flex h-full w-full items-center justify-center ${tone}`}>
-              <Icon className="h-12 w-12 transition duration-300 group-hover:scale-105" strokeWidth={1.7} />
-            </div>
-          )}
+          <img
+            src={serviceVectorImage(service)}
+            alt={name}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-contain p-4 transition duration-300 group-hover:scale-[1.03]"
+          />
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
             <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-navy shadow-sm backdrop-blur">
               {cat(service.category)}

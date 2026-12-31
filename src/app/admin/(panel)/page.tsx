@@ -34,7 +34,6 @@ import {
 
 // the dashboard reads the whole database on the server — same blocking rule
 // as the panel layout, so Next does not try to prerender it
-export const instant = false;
 
 function RangePill() {
   return (

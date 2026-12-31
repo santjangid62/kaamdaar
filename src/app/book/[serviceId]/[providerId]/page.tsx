@@ -1,7 +1,6 @@
 import { connection } from "next/server";
 import BookFlowClient from "./BookFlowClient";
 
-export const instant = false;
 
 export default async function BookPage() {
   await connection();

@@ -1,0 +1,28 @@
+# Kaamdaar — Har Kaam Turant
+
+> Kaamdaar is an Indian home-services booking platform. Customers book police-verified professionals for cleaning, kitchen help, laundry, appliance repair, plumbing, electrical work, carpentry, beauty and care services. Bookings can be instant (now) or scheduled, with transparent starting prices, OTP-verified job start, live tracking and 3-day service support.
+
+## Key pages
+
+- [Home](https://kaamdaar.netlify.app/): Book trusted home services in minutes.
+- [All services](https://kaamdaar.netlify.app/services): Full catalogue with categories and starting prices.
+- [How it works](https://kaamdaar.netlify.app/how-it-works): Booking steps, verification and support.
+- [Cities](https://kaamdaar.netlify.app/cities): Service areas.
+- [Help & support](https://kaamdaar.netlify.app/help): FAQs, contact and policies.
+- [About](https://kaamdaar.netlify.app/about): Company and trust information.
+- [Privacy policy](https://kaamdaar.netlify.app/privacy) and [Terms](https://kaamdaar.netlify.app/terms).
+
+## Apps and portals
+
+- Customer Android app: book and track services on the phone.
+- Provider Android app: professionals accept jobs, manage wallet and payouts.
+- Admin Android app and web admin panel: manage bookings, providers, customers, catalogue, payments and reports.
+
+## Frequently asked questions
+
+- **How do I book a service?** Search or pick a service, choose instant or scheduled, select your address and time slot, then confirm. A verified professional is assigned and you get live tracking.
+- **Are the professionals verified?** Yes. Providers complete ID and police verification before they can receive jobs.
+- **How are prices shown?** Every service shows a transparent starting price. The final amount is shown before you confirm the booking.
+- **What support do I get after service?** Every booking includes 3-day service support.
+- **Can I book later?** Yes. Choose a future date and time slot while booking.
+- **Which languages are supported?** English and Hindi across the website, bot and apps.

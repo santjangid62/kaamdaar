@@ -14,7 +14,10 @@ class KColors {
   static const green = Color(0xFF1E9E6A);
   static const red = Color(0xFFDC4545);
   static const amber = Color(0xFFC45100);
+  static const orange = Color(0xFFEA7A1F);
   static const blue = Color(0xFF2B6CB0);
+  static const purple = Color(0xFF7C4DDB);
+  static const teal = Color(0xFF0E9F9A);
 }
 
 ThemeData kamTheme() {

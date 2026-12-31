@@ -13,7 +13,6 @@ import { minWallet } from "../../../server/settings";
 import { rechargeWallet } from "../../../server/wallet";
 import type { Provider } from "../../../lib/types";
 
-export const instant = false;
 export type WalletTopup = {
   id: string;
   providerId: string;

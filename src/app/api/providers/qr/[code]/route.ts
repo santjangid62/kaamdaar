@@ -8,7 +8,6 @@ import { qrPng } from "../../../../../lib/qr";
 import { providerVerifyUrl } from "../../../../../server/provider-qr";
 import type { Provider } from "../../../../../lib/types";
 
-export const instant = false;
 
 export async function GET(req: Request, ctx: { params: Promise<{ code: string }> }) {
   await ready();

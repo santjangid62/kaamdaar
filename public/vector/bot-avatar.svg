@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="t">
+  <title id="t">Kaamdaar Bot avatar</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF6B2C"/>
+      <stop offset="1" stop-color="#F5A524"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="64" fill="url(#bg)"/>
+  <circle cx="64" cy="64" r="52" fill="#FFF7E8"/>
+  <!-- antenna -->
+  <line x1="64" y1="26" x2="64" y2="38" stroke="#1B3B6F" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="64" cy="22" r="7" fill="#FF6B2C"/>
+  <!-- head -->
+  <rect x="30" y="38" width="68" height="54" rx="22" fill="#1B3B6F"/>
+  <rect x="40" y="48" width="48" height="34" rx="14" fill="#EAF4FF"/>
+  <!-- eyes -->
+  <circle cx="53" cy="64" r="6" fill="#1B3B6F"/>
+  <circle cx="76" cy="64" r="6" fill="#1B3B6F"/>
+  <circle cx="55" cy="62" r="2" fill="#FFFFFF"/>
+  <circle cx="78" cy="62" r="2" fill="#FFFFFF"/>
+  <!-- smile -->
+  <path d="M54 74c6 6 14 6 20 0" fill="none" stroke="#2B5CA8" stroke-width="4" stroke-linecap="round"/>
+  <!-- ears -->
+  <rect x="20" y="56" width="12" height="22" rx="6" fill="#2B5CA8"/>
+  <rect x="96" y="56" width="12" height="22" rx="6" fill="#2B5CA8"/>
+  <!-- body -->
+  <path d="M44 98h40l8 20H36z" fill="#2B5CA8"/>
+  <circle cx="64" cy="108" r="6" fill="#F5A524"/>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="t">
+  <title id="t">Kaamdaar home service vector illustration</title>
+  <circle cx="120" cy="92" r="74" fill="#E3F0FF"/>
+  <!-- toolbox -->
+  <rect x="74" y="84" width="92" height="54" rx="12" fill="#2B5CA8"/>
+  <rect x="66" y="76" width="108" height="16" rx="8" fill="#1B3B6F"/>
+  <path d="M102 76c0-18 36-18 36 0" fill="none" stroke="#1B3B6F" stroke-width="9" stroke-linecap="round"/>
+  <rect x="110" y="100" width="20" height="14" rx="5" fill="#F5A524"/>
+  <!-- tools -->
+  <line x1="150" y1="72" x2="176" y2="40" stroke="#A3632E" stroke-width="9" stroke-linecap="round"/>
+  <path d="M170 46a12 12 0 0 1 20 8l-10-2-4 10-8-4z" fill="#8FA7C4"/>
+  <path d="M176 112l6 14 14 6-14 6-6 14-6-14-14-6 14-6z" fill="#F5A524"/>
+  <path d="M64 56l5 12 12 5-12 5-5 12-5-12-12-5 12-5z" fill="#FF6B2C"/>
+</svg>

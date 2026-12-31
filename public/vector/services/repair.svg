@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="t">
+  <title id="t">Home repair vector illustration</title>
+  <circle cx="120" cy="92" r="74" fill="#FFF1DC"/>
+  <!-- house -->
+  <path d="M76 92l44-40 44 40v54H76z" fill="#FFFFFF" stroke="#2B5CA8" stroke-width="7" stroke-linejoin="round"/>
+  <rect x="108" y="108" width="24" height="38" rx="6" fill="#2B5CA8"/>
+  <rect x="86" y="98" width="18" height="18" rx="5" fill="#DCEBFF"/>
+  <!-- wrench -->
+  <line x1="166" y1="140" x2="130" y2="70" stroke="#8FA7C4" stroke-width="12" stroke-linecap="round"/>
+  <path d="M120 62a18 18 0 0 1 30-12l-14 6 6 14-14 4a18 18 0 0 1-8-12z" fill="#8FA7C4"/>
+  <!-- plug bolt -->
+  <path d="M104 36l-14 20h12l-6 18 20-24h-12z" fill="#F5A524"/>
+  <path d="M190 72l5 12 12 5-12 5-5 12-5-12-12-5 12-5z" fill="#FF6B2C"/>
+</svg>

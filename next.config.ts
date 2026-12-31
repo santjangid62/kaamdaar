@@ -23,8 +23,8 @@ const nextConfig: NextConfig = {
     "localhost",
     ...(process.env.NODE_ENV === "production" ? [] : lanDevOrigins),
   ],
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: false,
+  partialPrefetching: false,
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

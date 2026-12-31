@@ -10,7 +10,6 @@ import { hasPermission } from "../../../../lib/admin/permissions";
 import { ActivityLog } from "../../../../components/admin/tracking";
 import { AutoRefresh, StatStrip, WidgetCard } from "../../../../components/admin/widgets";
 
-export const instant = false;
 
 export default async function ActivityLogPage() {
   const session = await getAdminSession();

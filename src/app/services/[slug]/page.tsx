@@ -6,10 +6,11 @@ import BookingBox from "../../../components/BookingBox";
 import ServiceDetailHeader from "../../../components/ServiceDetailHeader";
 import RelatedServices from "../../../components/RelatedServices";
 import { getServiceById, getServices } from "../../../server/catalog";
+import JsonLd from "../../../components/JsonLd";
+import { breadcrumbGraph, faqGraph, serviceGraph, socialMeta } from "../../../lib/seo";
 
 // The catalogue comes from the database (Admin panel), so pages render per
 // request; the static shell must not freeze a snapshot of it.
-export const instant = false;
 
 export async function generateMetadata({
   params,
@@ -19,7 +20,21 @@ export async function generateMetadata({
   const { slug } = await params;
   const service = await getServiceById(slug);
   if (!service) return { title: "Service not found" };
-  return { title: service.name, description: service.tagline };
+  const description =
+    service.tagline ||
+    `Book ${service.name} at home with verified Kaamdaar professionals. Transparent starting price, OTP-verified start and 3-day service support.`;
+  return {
+    title: service.name,
+    description,
+    keywords: [
+      service.name,
+      `book ${service.name}`,
+      `${service.name} at home`,
+      `${service.category || "home service"} near me`,
+      "Kaamdaar",
+    ],
+    ...socialMeta({ title: `${service.name} at home`, description, path: `/services/${service.id}` }),
+  };
 }
 
 // The App Shell must stay URL-independent for instant navigation: the
@@ -79,8 +94,30 @@ async function ServiceDetailView({
     )
     .slice(0, 3);
 
+  const faqs = [
+    {
+      question: `How much does ${service.name} cost?`,
+      answer: `${service.name} starts at ₹${service.price} ${service.unit || "per task"}. The final amount is shown before you confirm the booking.`,
+    },
+    {
+      question: `How do I book ${service.name}?`,
+      answer: `Open the ${service.name} page, choose instant or scheduled booking, select your address and time slot, then confirm. A verified professional is assigned and you can track the booking live.`,
+    },
+    {
+      question: `Are the professionals for ${service.name} verified?`,
+      answer: "Yes. Kaamdaar professionals complete ID and police verification, start the job with an OTP and the booking includes 3-day service support.",
+    },
+  ];
+
   return (
     <div className="section-shell py-10">
+      <JsonLd data={breadcrumbGraph([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+        { name: service.name, path: `/services/${service.id}` },
+      ])} />
+      <JsonLd data={serviceGraph(service)} />
+      <JsonLd data={faqGraph(faqs)} />
       <div className="grid gap-8 lg:grid-cols-3">
         {/* left: header + tabs */}
         <div className="lg:col-span-2">

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Suspense } from "react";
 import "./globals.css";
@@ -11,6 +11,8 @@ import Assistant from "../components/Assistant";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import SiteOnly from "../components/SiteOnly";
+import JsonLd from "../components/JsonLd";
+import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL, organizationGraph, socialMeta } from "../lib/seo";
 
 // Fonts are self-hosted in src/app/fonts so the app builds and runs
 // without a request to fonts.gstatic.com.
@@ -49,16 +51,40 @@ const jetbrainsMono = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: {
-    default: "Kaamdaar — Har Kaam Turant | Trusted house help in minutes",
+    default: "Kaamdaar — Har Kaam Turant | Trusted home services in minutes",
     template: "%s | Kaamdaar",
   },
-  description:
-    "Kaamdaar — book trained house help in minutes. Cleaning, laundry, kitchen prep, hourly help and more. Instant, scheduled and recurring bookings.",
-  keywords: ["Kaamdaar", "Har Kaam Turant", "house help", "cleaning services", "home services India"],
+  description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "Home Services",
+  alternates: { canonical: "/" },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+  },
   manifest: "/manifest.webmanifest",
   icons: { icon: "/kaamdaar-icon.png", apple: "/kaamdaar-icon.png" },
   appleWebApp: { capable: true, title: "Kaamdaar", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+  ...socialMeta({
+    title: "Kaamdaar — Har Kaam Turant | Trusted home services in minutes",
+    description: SITE_DESCRIPTION,
+    path: "/",
+  }),
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#001C3C",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -86,6 +112,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           </LangProvider>
         </AppProvider>
+        {/* Organization + WebSite structured data for search and AI answer engines */}
+        <JsonLd data={organizationGraph()} />
         {/* Firebase Phone Auth reCAPTCHA mount point */}
         <div id="kaamdaar-recaptcha" />
       </body>

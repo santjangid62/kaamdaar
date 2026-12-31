@@ -2,7 +2,6 @@
 import { NextResponse } from "next/server";
 import { activeAds } from "../../../server/coupons";
 
-export const instant = false;
 
 function adTypeOf(ad: { adType?: string; image?: string; video?: string; images?: string[] }): string {
   const declared = String(ad.adType ?? "").trim().toLowerCase();
